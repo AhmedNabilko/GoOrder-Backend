@@ -1,0 +1,211 @@
+package config
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/spf13/viper"
+)
+
+type Config struct {
+	Server   ServerConfig
+	Database DatabaseConfig
+	JWT      JWTConfig
+	Redis    RedisConfig
+	AWS      AWSConfig
+	PayMob   PayMobConfig
+	OAuth    OAuthConfig
+	FCM      FCMConfig
+	Email    EmailConfig
+	App      AppConfig
+}
+
+type ServerConfig struct {
+	Port        string
+	Environment string
+}
+
+type DatabaseConfig struct {
+	Host            string
+	Port            string
+	User            string
+	Password        string
+	DBName          string
+	SSLMode         string
+	TimeZone        string
+	LogLevel        string
+	MaxIdleConns    int
+	MaxOpenConns    int
+	ConnMaxLifetime int
+}
+
+type JWTConfig struct {
+	Secret        string
+	AccessExpiry  time.Duration
+	RefreshExpiry time.Duration
+}
+
+type RedisConfig struct {
+	Host     string
+	Port     string
+	Password string
+	DB       int
+}
+
+type AWSConfig struct {
+	Region          string
+	AccessKeyID     string
+	SecretAccessKey string
+	S3BucketName    string
+}
+
+type PayMobConfig struct {
+	APIKey        string
+	IntegrationID string
+	IFrameID      string
+	HMAC          string
+}
+
+type OAuthConfig struct {
+	Google   OAuthProvider
+	Facebook OAuthProvider
+}
+
+type OAuthProvider struct {
+	ClientID     string
+	ClientSecret string
+	RedirectURL  string
+}
+
+type FCMConfig struct {
+	ServerKey string
+	SenderID  string
+}
+
+type EmailConfig struct {
+	SMTPHost     string
+	SMTPPort     string
+	SMTPUser     string
+	SMTPPassword string
+	FromEmail    string
+	FromName     string
+}
+
+type AppConfig struct {
+	Name        string
+	FrontendURL string
+	BackendURL  string
+}
+
+func LoadConfig() (*Config, error) {
+	viper.SetConfigName(".env")
+	viper.SetConfigType("env")
+	viper.AddConfigPath(".")
+	viper.AutomaticEnv()
+
+	// Set defaults
+	viper.SetDefault("PORT", "8080")
+	viper.SetDefault("ENV", "development")
+	viper.SetDefault("APP_NAME", "GoOrder")
+	viper.SetDefault("DB_HOST", "localhost")
+	viper.SetDefault("DB_PORT", "5432")
+	viper.SetDefault("DB_SSLMODE", "disable")
+	viper.SetDefault("DB_TIMEZONE", "UTC")
+	viper.SetDefault("DB_LOG_LEVEL", "info")
+	viper.SetDefault("DB_MAX_IDLE_CONNS", 10)
+	viper.SetDefault("DB_MAX_OPEN_CONNS", 100)
+	viper.SetDefault("DB_CONN_MAX_LIFETIME", 60)
+	viper.SetDefault("REDIS_HOST", "localhost")
+	viper.SetDefault("REDIS_PORT", "6379")
+	viper.SetDefault("REDIS_DB", 0)
+
+	if err := viper.ReadInConfig(); err != nil {
+		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
+			return nil, fmt.Errorf("error reading config file: %w", err)
+		}
+		// Config file not found; using defaults and environment variables
+	}
+
+	config := &Config{
+		Server: ServerConfig{
+			Port:        viper.GetString("PORT"),
+			Environment: viper.GetString("ENV"),
+		},
+		Database: DatabaseConfig{
+			Host:            viper.GetString("DB_HOST"),
+			Port:            viper.GetString("DB_PORT"),
+			User:            viper.GetString("DB_USER"),
+			Password:        viper.GetString("DB_PASSWORD"),
+			DBName:          viper.GetString("DB_NAME"),
+			SSLMode:         viper.GetString("DB_SSLMODE"),
+			TimeZone:        viper.GetString("DB_TIMEZONE"),
+			LogLevel:        viper.GetString("DB_LOG_LEVEL"),
+			MaxIdleConns:    viper.GetInt("DB_MAX_IDLE_CONNS"),
+			MaxOpenConns:    viper.GetInt("DB_MAX_OPEN_CONNS"),
+			ConnMaxLifetime: viper.GetInt("DB_CONN_MAX_LIFETIME"),
+		},
+		JWT: JWTConfig{
+			Secret:        viper.GetString("JWT_SECRET"),
+			AccessExpiry:  viper.GetDuration("JWT_ACCESS_EXPIRY"),
+			RefreshExpiry: viper.GetDuration("JWT_REFRESH_EXPIRY"),
+		},
+		Redis: RedisConfig{
+			Host:     viper.GetString("REDIS_HOST"),
+			Port:     viper.GetString("REDIS_PORT"),
+			Password: viper.GetString("REDIS_PASSWORD"),
+			DB:       viper.GetInt("REDIS_DB"),
+		},
+		AWS: AWSConfig{
+			Region:          viper.GetString("AWS_REGION"),
+			AccessKeyID:     viper.GetString("AWS_ACCESS_KEY_ID"),
+			SecretAccessKey: viper.GetString("AWS_SECRET_ACCESS_KEY"),
+			S3BucketName:    viper.GetString("S3_BUCKET_NAME"),
+		},
+		PayMob: PayMobConfig{
+			APIKey:        viper.GetString("PAYMOB_API_KEY"),
+			IntegrationID: viper.GetString("PAYMOB_INTEGRATION_ID"),
+			IFrameID:      viper.GetString("PAYMOB_IFRAME_ID"),
+			HMAC:          viper.GetString("PAYMOB_HMAC"),
+		},
+		OAuth: OAuthConfig{
+			Google: OAuthProvider{
+				ClientID:     viper.GetString("GOOGLE_CLIENT_ID"),
+				ClientSecret: viper.GetString("GOOGLE_CLIENT_SECRET"),
+				RedirectURL:  viper.GetString("GOOGLE_REDIRECT_URL"),
+			},
+			Facebook: OAuthProvider{
+				ClientID:     viper.GetString("FACEBOOK_APP_ID"),
+				ClientSecret: viper.GetString("FACEBOOK_APP_SECRET"),
+				RedirectURL:  viper.GetString("FACEBOOK_REDIRECT_URL"),
+			},
+		},
+		FCM: FCMConfig{
+			ServerKey: viper.GetString("FCM_SERVER_KEY"),
+			SenderID:  viper.GetString("FCM_SENDER_ID"),
+		},
+		Email: EmailConfig{
+			SMTPHost:     viper.GetString("SMTP_HOST"),
+			SMTPPort:     viper.GetString("SMTP_PORT"),
+			SMTPUser:     viper.GetString("SMTP_USER"),
+			SMTPPassword: viper.GetString("SMTP_PASSWORD"),
+			FromEmail:    viper.GetString("SMTP_FROM_EMAIL"),
+			FromName:     viper.GetString("SMTP_FROM_NAME"),
+		},
+		App: AppConfig{
+			Name:        viper.GetString("APP_NAME"),
+			FrontendURL: viper.GetString("FRONTEND_URL"),
+			BackendURL:  viper.GetString("BACKEND_URL"),
+		},
+	}
+
+	return config, nil
+}
+
+func (c *DatabaseConfig) GetDSN() string {
+	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
+		c.Host, c.Port, c.User, c.Password, c.DBName, c.SSLMode)
+}
+
+func (c *RedisConfig) GetAddress() string {
+	return fmt.Sprintf("%s:%s", c.Host, c.Port)
+}
