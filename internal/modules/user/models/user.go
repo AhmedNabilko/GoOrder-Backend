@@ -1,0 +1,160 @@
+package usermodels
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/common/models"
+)
+
+// UserRole represents the role of a user in the system
+type UserRole string
+
+const (
+	RoleCustomer   UserRole = "customer"
+	RoleStoreOwner UserRole = "store_owner"
+	RoleDriver     UserRole = "driver"
+	RoleAdmin      UserRole = "admin"
+)
+
+// UserStatus represents the status of a user account
+type UserStatus string
+
+const (
+	StatusActive    UserStatus = "active"
+	StatusInactive  UserStatus = "inactive"
+	StatusSuspended UserStatus = "suspended"
+	StatusPending   UserStatus = "pending"
+)
+
+// AuthProvider represents the authentication provider
+type AuthProvider string
+
+const (
+	ProviderLocal    AuthProvider = "local"
+	ProviderGoogle   AuthProvider = "google"
+	ProviderFacebook AuthProvider = "facebook"
+)
+
+// User represents a user in the system
+type User struct {
+	models.BaseModel
+
+	// Basic Information
+	Email        string  `gorm:"uniqueIndex;not null;size:255" json:"email"`
+	Phone        *string `gorm:"uniqueIndex;size:20" json:"phone,omitempty"`
+	PasswordHash string  `gorm:"not null;size:255" json:"-"`
+	FirstName    string  `gorm:"not null;size:100" json:"first_name"`
+	LastName     string  `gorm:"not null;size:100" json:"last_name"`
+
+	// Role and Status
+	Role   UserRole   `gorm:"type:varchar(20);not null;index" json:"role"`
+	Status UserStatus `gorm:"type:varchar(20);not null;default:'pending'" json:"status"`
+
+	// Authentication
+	Provider      AuthProvider `gorm:"type:varchar(20);not null;default:'local'" json:"provider"`
+	ProviderID    *string      `gorm:"size:255" json:"-"`
+	EmailVerified bool         `gorm:"not null;default:false" json:"email_verified"`
+	PhoneVerified bool         `gorm:"not null;default:false" json:"phone_verified"`
+
+	// Profile
+	Avatar      *string    `gorm:"size:500" json:"avatar,omitempty"`
+	DateOfBirth *time.Time `json:"date_of_birth,omitempty"`
+	Gender      *string    `gorm:"size:10" json:"gender,omitempty"`
+
+	// Address (for customers and drivers)
+	Street     *string  `gorm:"size:255" json:"street,omitempty"`
+	City       *string  `gorm:"size:100" json:"city,omitempty"`
+	State      *string  `gorm:"size:100" json:"state,omitempty"`
+	PostalCode *string  `gorm:"size:20" json:"postal_code,omitempty"`
+	Country    *string  `gorm:"size:100" json:"country,omitempty"`
+	Latitude   *float64 `json:"latitude,omitempty"`
+	Longitude  *float64 `json:"longitude,omitempty"`
+
+	// Additional Settings
+	Language string  `gorm:"size:10;not null;default:'en'" json:"language"`
+	FCMToken *string `gorm:"size:500" json:"-"` // Firebase Cloud Messaging token
+
+	// Security
+	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`
+	RefreshToken *string    `gorm:"size:500" json:"-"`
+
+	// Timestamps are inherited from BaseModel (CreatedAt, UpdatedAt, DeletedAt)
+}
+
+// TableName specifies the table name for the User model
+func (User) TableName() string {
+	return "users"
+}
+
+// IsActive checks if the user account is active
+func (u *User) IsActive() bool {
+	return u.Status == StatusActive
+}
+
+// IsVerified checks if the user has verified their email
+func (u *User) IsVerified() bool {
+	return u.EmailVerified
+}
+
+// FullName returns the user's full name
+func (u *User) FullName() string {
+	return u.FirstName + " " + u.LastName
+}
+
+// HasRole checks if the user has a specific role
+func (u *User) HasRole(role UserRole) bool {
+	return u.Role == role
+}
+
+// IsCustomer checks if the user is a customer
+func (u *User) IsCustomer() bool {
+	return u.Role == RoleCustomer
+}
+
+// IsStoreOwner checks if the user is a store owner
+func (u *User) IsStoreOwner() bool {
+	return u.Role == RoleStoreOwner
+}
+
+// IsDriver checks if the user is a driver
+func (u *User) IsDriver() bool {
+	return u.Role == RoleDriver
+}
+
+// IsAdmin checks if the user is an admin
+func (u *User) IsAdmin() bool {
+	return u.Role == RoleAdmin
+}
+
+// PublicUser represents a sanitized user object for public responses
+type PublicUser struct {
+	ID            uuid.UUID  `json:"id"`
+	Email         string     `json:"email"`
+	Phone         *string    `json:"phone,omitempty"`
+	FirstName     string     `json:"first_name"`
+	LastName      string     `json:"last_name"`
+	Role          UserRole   `json:"role"`
+	Status        UserStatus `json:"status"`
+	Avatar        *string    `json:"avatar,omitempty"`
+	EmailVerified bool       `json:"email_verified"`
+	Language      string     `json:"language"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
+// ToPublic converts a User to a PublicUser (removes sensitive data)
+func (u *User) ToPublic() *PublicUser {
+	return &PublicUser{
+		ID:            u.ID,
+		Email:         u.Email,
+		Phone:         u.Phone,
+		FirstName:     u.FirstName,
+		LastName:      u.LastName,
+		Role:          u.Role,
+		Status:        u.Status,
+		Avatar:        u.Avatar,
+		EmailVerified: u.EmailVerified,
+		Language:      u.Language,
+		CreatedAt:     u.CreatedAt,
+	}
+}
