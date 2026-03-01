@@ -1,0 +1,121 @@
+package responses
+
+import (
+	"github.com/gofiber/fiber/v2"
+	"github.com/robaa12/goorder-backend/internal/common/errors"
+)
+
+// Response represents a standard API response structure
+type Response struct {
+	Success bool        `json:"success"`
+	Message string      `json:"message,omitempty"`
+	Data    interface{} `json:"data,omitempty"`
+	Error   *ErrorInfo  `json:"error,omitempty"`
+	Meta    *Meta       `json:"meta,omitempty"`
+}
+
+// ErrorInfo represents error details in the response
+type ErrorInfo struct {
+	Code    string      `json:"code"`
+	Message string      `json:"message"`
+	Details interface{} `json:"details,omitempty"`
+}
+
+// Meta represents pagination and other metadata
+type Meta struct {
+	Page       int   `json:"page,omitempty"`
+	Limit      int   `json:"limit,omitempty"`
+	Total      int64 `json:"total,omitempty"`
+	TotalPages int   `json:"total_pages,omitempty"`
+}
+
+// Success sends a successful response
+func Success(c *fiber.Ctx, statusCode int, message string, data interface{}) error {
+	return c.Status(statusCode).JSON(Response{
+		Success: true,
+		Message: message,
+		Data:    data,
+	})
+}
+
+// SuccessWithMeta sends a successful response with pagination metadata
+func SuccessWithMeta(c *fiber.Ctx, statusCode int, message string, data interface{}, meta *Meta) error {
+	return c.Status(statusCode).JSON(Response{
+		Success: true,
+		Message: message,
+		Data:    data,
+		Meta:    meta,
+	})
+}
+
+// Error sends an error response
+func Error(c *fiber.Ctx, appError *errors.AppError) error {
+	return c.Status(appError.StatusCode).JSON(Response{
+		Success: false,
+		Error: &ErrorInfo{
+			Code:    appError.Code,
+			Message: appError.Message,
+		},
+	})
+}
+
+// ErrorWithDetails sends an error response with additional details
+func ErrorWithDetails(c *fiber.Ctx, appError *errors.AppError, details interface{}) error {
+	return c.Status(appError.StatusCode).JSON(Response{
+		Success: false,
+		Error: &ErrorInfo{
+			Code:    appError.Code,
+			Message: appError.Message,
+			Details: details,
+		},
+	})
+}
+
+// ValidationError sends a validation error response
+func ValidationError(c *fiber.Ctx, details interface{}) error {
+	return c.Status(fiber.StatusUnprocessableEntity).JSON(Response{
+		Success: false,
+		Error: &ErrorInfo{
+			Code:    "VALIDATION_ERROR",
+			Message: "Validation failed",
+			Details: details,
+		},
+	})
+}
+
+// OK sends a 200 OK response
+func OK(c *fiber.Ctx, message string, data interface{}) error {
+	return Success(c, fiber.StatusOK, message, data)
+}
+
+// Created sends a 201 Created response
+func Created(c *fiber.Ctx, message string, data interface{}) error {
+	return Success(c, fiber.StatusCreated, message, data)
+}
+
+// NoContent sends a 204 No Content response
+func NoContent(c *fiber.Ctx) error {
+	return c.SendStatus(fiber.StatusNoContent)
+}
+
+// CalculateTotalPages calculates total pages for pagination
+func CalculateTotalPages(total int64, limit int) int {
+	if limit == 0 {
+		return 0
+	}
+	totalPages := int(total) / limit
+	if int(total)%limit > 0 {
+		totalPages++
+	}
+	return totalPages
+}
+
+// NewMeta creates a new Meta struct with pagination info
+func NewMeta(page, limit int, total int64) *Meta {
+	return &Meta{
+		Page:       page,
+		Limit:      limit,
+		Total:      total,
+		TotalPages: CalculateTotalPages(total, limit),
+	}
+}
