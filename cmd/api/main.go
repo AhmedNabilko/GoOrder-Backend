@@ -16,6 +16,11 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/config"
 	"github.com/robaa12/goorder-backend/internal/database"
+	"github.com/robaa12/goorder-backend/internal/middleware"
+	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
+	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
+	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 )
 
@@ -81,16 +86,47 @@ func main() {
 
 // setupRoutes configures all application routes
 func setupRoutes(app *fiber.App) {
+	// Get database instance
+	db := database.GetDB()
+
+	// Load config for JWT
+	cfg, _ := config.LoadConfig()
+
+	// Initialize JWT manager
+	jwtManager := jwt.NewJWTManager(&cfg.JWT)
+
+	// Initialize repositories
+	userRepository := userRepo.NewUserRepository(db)
+
+	// Initialize services
+	authSvc := authService.NewAuthService(userRepository, jwtManager)
+
+	// Initialize handlers
+	authHandler := authHandlers.NewAuthHandler(authSvc)
+
 	// API v1 routes
 	v1 := app.Group("/api/v1")
 
 	// Health check endpoint
 	v1.Get("/health", healthCheckHandler)
 
+	// Auth routes (public)
+	auth := v1.Group("/auth")
+	auth.Post("/register", authHandler.Register)
+	auth.Post("/login", authHandler.Login)
+	auth.Post("/refresh", authHandler.RefreshToken)
+	auth.Post("/oauth", authHandler.OAuthLogin)
+
+	// Auth routes (protected)
+	authProtected := v1.Group("/auth", middleware.AuthMiddleware(jwtManager))
+	authProtected.Post("/logout", authHandler.Logout)
+	authProtected.Post("/change-password", authHandler.ChangePassword)
+	authProtected.Get("/profile", authHandler.GetProfile)
+	authProtected.Put("/profile", authHandler.UpdateProfile)
+
 	// TODO: Add more route groups here as we develop modules
-	// auth := v1.Group("/auth")
-	// users := v1.Group("/users")
-	// stores := v1.Group("/stores")
+	// users := v1.Group("/users", middleware.AuthMiddleware(jwtManager))
+	// stores := v1.Group("/stores", middleware.AuthMiddleware(jwtManager))
 	// etc.
 }
 
