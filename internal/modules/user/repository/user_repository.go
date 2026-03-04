@@ -62,19 +62,6 @@ func (r *UserRepository) FindByPhone(phone string) (*usermodels.User, error) {
 	return &user, nil
 }
 
-// FindByProvider finds a user by OAuth provider and provider ID
-func (r *UserRepository) FindByProvider(provider usermodels.AuthProvider, providerID string) (*usermodels.User, error) {
-	var user usermodels.User
-	err := r.db.Where("provider = ? AND provider_id = ?", provider, providerID).First(&user).Error
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return &user, nil
-}
-
 // Update updates an existing user
 func (r *UserRepository) Update(user *usermodels.User) error {
 	return r.db.Save(user).Error
@@ -151,9 +138,16 @@ func (r *UserRepository) UpdateLastLogin(id uuid.UUID) error {
 	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("last_login_at", gorm.Expr("NOW()")).Error
 }
 
-// UpdateRefreshToken updates the refresh token for a user
+// UpdateRefreshToken updates the refresh token for a user.
+// Pass an empty string to clear the token (sets it to NULL in the database).
 func (r *UserRepository) UpdateRefreshToken(id uuid.UUID, token string) error {
-	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("refresh_token", token).Error
+	var value interface{}
+	if token == "" {
+		value = gorm.Expr("NULL")
+	} else {
+		value = token
+	}
+	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("refresh_token", value).Error
 }
 
 // VerifyEmail marks the user's email as verified

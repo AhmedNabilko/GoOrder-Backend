@@ -123,6 +123,15 @@ func (h *OAuthHandler) initiateOAuth(c *fiber.Ctx, provider string) error {
 }
 
 func (h *OAuthHandler) handleCallback(c *fiber.Ctx, provider string) error {
+	// The provider sends ?error= when the user denies access or something goes wrong.
+	if errParam := c.Query("error"); errParam != "" {
+		errDesc := c.Query("error_description")
+		if errDesc == "" {
+			errDesc = errParam
+		}
+		return responses.Error(c, errors.BadRequest("OAuth authorization denied: "+errDesc, nil))
+	}
+
 	var req dto.OAuthCallbackRequest
 	if err := c.QueryParser(&req); err != nil {
 		return responses.Error(c, errors.BadRequest("Invalid callback parameters", err))

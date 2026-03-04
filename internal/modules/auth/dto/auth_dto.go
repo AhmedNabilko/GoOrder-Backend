@@ -21,18 +21,6 @@ type LoginRequest struct {
 	Password string `json:"password" validate:"required"`
 }
 
-// OAuthLoginRequest represents OAuth login request payload
-type OAuthLoginRequest struct {
-	Provider    string              `json:"provider" validate:"required,oneof=google facebook"`
-	AccessToken string              `json:"access_token" validate:"required"`
-	ProviderID  string              `json:"provider_id" validate:"required"`
-	Email       string              `json:"email" validate:"required,email"`
-	FirstName   string              `json:"first_name" validate:"required"`
-	LastName    string              `json:"last_name" validate:"required"`
-	Avatar      string              `json:"avatar,omitempty"`
-	Role        usermodels.UserRole `json:"role" validate:"required,oneof=customer store_owner driver"`
-}
-
 // RefreshTokenRequest represents refresh token request payload
 type RefreshTokenRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required"`

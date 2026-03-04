@@ -6,10 +6,16 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
+	"time"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 )
+
+// httpClient is used for all outbound requests; a timeout prevents goroutine leaks
+// when the upstream provider is slow or unresponsive.
+var googleHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
 // GoogleOAuth implements the Provider interface for Google OAuth2
 type GoogleOAuth struct {
@@ -68,7 +74,7 @@ func (g *GoogleOAuth) GetUserInfo(accessToken string) (*UserInfo, error) {
 	}
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := googleHTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("google: failed to fetch user info: %w", err)
 	}
@@ -95,7 +101,12 @@ func (g *GoogleOAuth) GetUserInfo(accessToken string) (*UserInfo, error) {
 	firstName := raw.GivenName
 	lastName := raw.FamilyName
 	if firstName == "" && raw.Name != "" {
-		firstName = raw.Name
+		// Fall back to the full display name: split on the first space.
+		parts := strings.SplitN(raw.Name, " ", 2)
+		firstName = parts[0]
+		if len(parts) == 2 {
+			lastName = parts[1]
+		}
 	}
 
 	return &UserInfo{
@@ -105,5 +116,6 @@ func (g *GoogleOAuth) GetUserInfo(accessToken string) (*UserInfo, error) {
 		FirstName:     firstName,
 		LastName:      lastName,
 		Picture:       raw.Picture,
+		Provider:      ProviderGoogle,
 	}, nil
 }

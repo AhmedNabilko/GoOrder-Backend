@@ -112,35 +112,6 @@ func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
 	return responses.OK(c, "Token refreshed successfully", result)
 }
 
-// OAuthLogin godoc
-// @Summary OAuth login
-// @Description Login or register using OAuth provider (Google, Facebook)
-// @Tags auth
-// @Accept json
-// @Produce json
-// @Param request body dto.OAuthLoginRequest true "OAuth login details"
-// @Success 200 {object} responses.Response{data=dto.AuthResponse}
-// @Failure 400 {object} responses.Response
-// @Failure 422 {object} responses.Response
-// @Failure 500 {object} responses.Response
-// @Router /api/v1/auth/oauth [post]
-func (h *AuthHandler) OAuthLogin(c *fiber.Ctx) error {
-	var req dto.OAuthLoginRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
-		return err
-	}
-
-	result, err := h.authService.OAuthLogin(&req)
-	if err != nil {
-		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
-		}
-		return responses.Error(c, errors.InternalServerError("OAuth login failed", err))
-	}
-
-	return responses.OK(c, "OAuth login successful", result)
-}
-
 // Logout godoc
 // @Summary Logout user
 // @Description Logout current user (invalidate tokens)

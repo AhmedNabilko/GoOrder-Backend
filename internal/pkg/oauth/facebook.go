@@ -6,10 +6,15 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/facebook"
 )
+
+// facebookHTTPClient is used for all outbound requests; a timeout prevents goroutine
+// leaks when the upstream provider is slow or unresponsive.
+var facebookHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
 // FacebookOAuth implements the Provider interface for Facebook OAuth2
 type FacebookOAuth struct {
@@ -62,7 +67,7 @@ func (f *FacebookOAuth) GetUserInfo(accessToken string) (*UserInfo, error) {
 	}
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := facebookHTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("facebook: failed to fetch user info: %w", err)
 	}
@@ -88,12 +93,17 @@ func (f *FacebookOAuth) GetUserInfo(accessToken string) (*UserInfo, error) {
 		return nil, fmt.Errorf("facebook: failed to decode user info: %w", err)
 	}
 
+	if raw.ID == "" {
+		return nil, fmt.Errorf("facebook: provider returned an empty user ID")
+	}
+
 	return &UserInfo{
 		ID:            raw.ID,
 		Email:         raw.Email,
-		EmailVerified: true, // Facebook always returns verified email
+		EmailVerified: false, // Facebook does not expose a verified-email claim
 		FirstName:     raw.FirstName,
 		LastName:      raw.LastName,
 		Picture:       raw.Picture.Data.URL,
+		Provider:      ProviderFacebook,
 	}, nil
 }

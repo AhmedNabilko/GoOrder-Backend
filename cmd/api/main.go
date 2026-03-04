@@ -47,12 +47,44 @@ import (
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
 )
 
+// validateConfig checks that critical configuration values are present and sane.
+// It panics on startup rather than silently running with a broken config.
+func validateConfig(cfg *config.Config) {
+	var errs []string
+
+	if len(cfg.JWT.Secret) < 32 {
+		errs = append(errs, "JWT_SECRET must be at least 32 characters long")
+	}
+	if cfg.OAuth.Google.ClientID == "" || cfg.OAuth.Google.ClientSecret == "" {
+		errs = append(errs, "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set")
+	}
+	if cfg.OAuth.Google.RedirectURL == "" {
+		errs = append(errs, "GOOGLE_REDIRECT_URL must be set")
+	}
+	if cfg.OAuth.Facebook.ClientID == "" || cfg.OAuth.Facebook.ClientSecret == "" {
+		errs = append(errs, "FACEBOOK_APP_ID and FACEBOOK_APP_SECRET must be set")
+	}
+	if cfg.OAuth.Facebook.RedirectURL == "" {
+		errs = append(errs, "FACEBOOK_REDIRECT_URL must be set")
+	}
+
+	if len(errs) > 0 {
+		for _, e := range errs {
+			fmt.Fprintf(os.Stderr, "CONFIG ERROR: %s\n", e)
+		}
+		os.Exit(1)
+	}
+}
+
 func main() {
 	// Load configuration
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		panic(fmt.Sprintf("Failed to load config: %v", err))
 	}
+
+	// Validate critical configuration values before starting
+	validateConfig(cfg)
 
 	// Initialize logger
 	logger.InitLogger(cfg.Server.Environment)

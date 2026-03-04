@@ -51,6 +51,16 @@ func (r *RedisClient) Del(ctx context.Context, keys ...string) error {
 	return r.client.Del(ctx, keys...).Err()
 }
 
+// GetDel atomically retrieves and deletes a key. Returns ("", nil) if the key
+// does not exist, making it safe to use for one-time-use tokens.
+func (r *RedisClient) GetDel(ctx context.Context, key string) (string, error) {
+	val, err := r.client.GetDel(ctx, key).Result()
+	if err == redis.Nil {
+		return "", nil
+	}
+	return val, err
+}
+
 // Exists checks whether a key exists
 func (r *RedisClient) Exists(ctx context.Context, key string) (bool, error) {
 	count, err := r.client.Exists(ctx, key).Result()

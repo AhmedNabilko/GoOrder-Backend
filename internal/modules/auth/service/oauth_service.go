@@ -180,7 +180,8 @@ func (s *OAuthService) validateAndConsumeState(state, provider string) error {
 	ctx := context.Background()
 	key := oauthStatePrefix + state
 
-	storedProvider, err := s.redisClient.Get(ctx, key)
+	// Atomically get-and-delete the state key to prevent TOCTOU replay attacks.
+	storedProvider, err := s.redisClient.GetDel(ctx, key)
 	if err != nil {
 		return errors.InternalServerError("Failed to validate state token", err)
 	}
@@ -189,11 +190,6 @@ func (s *OAuthService) validateAndConsumeState(state, provider string) error {
 	}
 	if storedProvider != provider {
 		return errors.BadRequest("OAuth state token does not match provider", nil)
-	}
-
-	// Consume the state — delete it so it cannot be reused
-	if err := s.redisClient.Del(ctx, key); err != nil {
-		return errors.InternalServerError("Failed to consume state token", err)
 	}
 	return nil
 }
@@ -225,7 +221,12 @@ func (s *OAuthService) findOrCreateUser(provider string, info *oauth.UserInfo) (
 		return nil, errors.InternalServerError("Failed to check email", err)
 	}
 	if existingUser != nil {
-		// Link the OAuth provider to the existing account instead of blocking
+		// Only auto-link when the provider has verified the email address.
+		// An unverified email could be forged by the OAuth provider, allowing
+		// an attacker to take over an existing account.
+		if !info.EmailVerified {
+			return nil, errors.Conflict("An account with this email already exists. Please log in and link your "+provider+" account manually.", nil)
+		}
 		if !existingUser.IsActive() {
 			return nil, errors.Forbidden("Account is not active", nil)
 		}
