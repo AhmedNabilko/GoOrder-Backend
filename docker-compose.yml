@@ -15,7 +15,7 @@ services:
     networks:
       - goorder_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-goorder}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-goorder} -d ${DB_NAME:-goorder_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -71,6 +71,12 @@ services:
       - APP_NAME=${APP_NAME:-GoOrder}
       - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
       - BACKEND_URL=${BACKEND_URL:-http://localhost:8080}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - GOOGLE_REDIRECT_URL=${GOOGLE_REDIRECT_URL:-http://localhost:8080/api/v1/auth/oauth/google/callback}
+      - FACEBOOK_APP_ID=${FACEBOOK_APP_ID:-}
+      - FACEBOOK_APP_SECRET=${FACEBOOK_APP_SECRET:-}
+      - FACEBOOK_REDIRECT_URL=${FACEBOOK_REDIRECT_URL:-http://localhost:8080/api/v1/auth/oauth/facebook/callback}
     depends_on:
       postgres:
         condition: service_healthy

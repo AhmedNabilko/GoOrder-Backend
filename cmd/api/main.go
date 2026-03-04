@@ -1,3 +1,21 @@
+// @title GoOrder Backend API
+// @version 1.0
+// @description Multi-role delivery application backend API
+// @termsOfService http://swagger.io/terms/
+
+// @contact.name GoOrder Support
+// @contact.email support@goorder.com
+
+// @license.name MIT
+
+// @host localhost:8080
+// @BasePath /
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and the JWT token
+
 package main
 
 import (
@@ -11,6 +29,9 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	fiberSwagger "github.com/swaggo/fiber-swagger"
+
+	_ "github.com/robaa12/goorder-backend/docs"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -20,8 +41,10 @@ import (
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	"github.com/robaa12/goorder-backend/internal/pkg/cache"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
+	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
 )
 
 func main() {
@@ -49,12 +72,19 @@ func main() {
 		logger.Fatal(err, "Failed to ping database")
 	}
 
+	// Initialize Redis client
+	redisClient, err := cache.NewRedisClient(&cfg.Redis)
+	if err != nil {
+		logger.Fatal(err, "Failed to connect to Redis")
+	}
+	logger.Info("Redis connection established")
+
 	// Create Fiber app
 	app := fiber.New(fiber.Config{
 		ErrorHandler: errorHandler,
 		AppName:      cfg.App.Name,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  120 * time.Second,
 	})
 
@@ -69,7 +99,7 @@ func main() {
 	}))
 
 	// Routes
-	setupRoutes(app)
+	setupRoutes(app, cfg, redisClient)
 
 	// Start server in a goroutine
 	go func() {
@@ -81,41 +111,77 @@ func main() {
 	}()
 
 	// Graceful shutdown
-	gracefulShutdown(app)
+	gracefulShutdown(app, redisClient)
 }
 
 // setupRoutes configures all application routes
-func setupRoutes(app *fiber.App) {
+func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisClient) {
 	// Get database instance
 	db := database.GetDB()
-
-	// Load config for JWT
-	cfg, _ := config.LoadConfig()
 
 	// Initialize JWT manager
 	jwtManager := jwt.NewJWTManager(&cfg.JWT)
 
 	// Initialize repositories
 	userRepository := userRepo.NewUserRepository(db)
+	oauthRepository := userRepo.NewOAuthRepository(db)
+
+	// Initialize OAuth providers
+	googleProvider := oauth.NewGoogleOAuth(
+		cfg.OAuth.Google.ClientID,
+		cfg.OAuth.Google.ClientSecret,
+		cfg.OAuth.Google.RedirectURL,
+	)
+	facebookProvider := oauth.NewFacebookOAuth(
+		cfg.OAuth.Facebook.ClientID,
+		cfg.OAuth.Facebook.ClientSecret,
+		cfg.OAuth.Facebook.RedirectURL,
+	)
 
 	// Initialize services
 	authSvc := authService.NewAuthService(userRepository, jwtManager)
+	oauthSvc := authService.NewOAuthService(
+		userRepository,
+		oauthRepository,
+		jwtManager,
+		redisClient,
+		googleProvider,
+		facebookProvider,
+	)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authSvc)
+	oauthHandler := authHandlers.NewOAuthHandler(oauthSvc)
+
+	// Rate limiters
+	authRateLimit := middleware.RateLimiter(20, time.Minute)  // 20 req/min for auth endpoints
+	oauthRateLimit := middleware.RateLimiter(10, time.Minute) // 10 req/min for OAuth endpoints
 
 	// API v1 routes
 	v1 := app.Group("/api/v1")
 
+	// Swagger UI
+	app.Get("/swagger/*", fiberSwagger.WrapHandler)
+
 	// Health check endpoint
 	v1.Get("/health", healthCheckHandler)
 
-	// Auth routes (public)
-	auth := v1.Group("/auth")
+	// Auth routes (public) — rate limited
+	auth := v1.Group("/auth", authRateLimit)
 	auth.Post("/register", authHandler.Register)
 	auth.Post("/login", authHandler.Login)
 	auth.Post("/refresh", authHandler.RefreshToken)
-	auth.Post("/oauth", authHandler.OAuthLogin)
+
+	// OAuth routes (public) — rate limited
+	oauthGroup := auth.Group("/oauth", oauthRateLimit)
+	oauthGroup.Get("/google", oauthHandler.GoogleAuth)
+	oauthGroup.Get("/google/callback", oauthHandler.GoogleCallback)
+	oauthGroup.Get("/facebook", oauthHandler.FacebookAuth)
+	oauthGroup.Get("/facebook/callback", oauthHandler.FacebookCallback)
+
+	// OAuth link (protected)
+	oauthProtected := auth.Group("/oauth", middleware.AuthMiddleware(jwtManager))
+	oauthProtected.Post("/link", oauthHandler.LinkProvider)
 
 	// Auth routes (protected)
 	authProtected := v1.Group("/auth", middleware.AuthMiddleware(jwtManager))
@@ -170,7 +236,7 @@ func errorHandler(c *fiber.Ctx, err error) error {
 }
 
 // gracefulShutdown handles graceful shutdown of the application
-func gracefulShutdown(app *fiber.App) {
+func gracefulShutdown(app *fiber.App, redisClient *cache.RedisClient) {
 	// Create channel to listen for interrupt signals
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
@@ -191,6 +257,13 @@ func gracefulShutdown(app *fiber.App) {
 	// Close database connection
 	if err := database.Close(); err != nil {
 		logger.Error(err, "Failed to close database connection")
+	}
+
+	// Close Redis connection
+	if redisClient != nil {
+		if err := redisClient.Close(); err != nil {
+			logger.Error(err, "Failed to close Redis connection")
+		}
 	}
 
 	logger.Info("Server stopped")

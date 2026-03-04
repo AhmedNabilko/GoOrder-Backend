@@ -113,3 +113,15 @@ type TokenResponse struct {
 type MessageResponse struct {
 	Message string `json:"message"`
 }
+
+// OAuthCallbackRequest represents the query parameters sent by the OAuth provider on callback
+type OAuthCallbackRequest struct {
+	Code  string `query:"code" validate:"required"`
+	State string `query:"state" validate:"required"`
+}
+
+// OAuthLinkRequest is used to link an OAuth provider to an already-authenticated account
+type OAuthLinkRequest struct {
+	Provider string `json:"provider" validate:"required,oneof=google facebook"`
+	Code     string `json:"code" validate:"required"`
+}

@@ -67,7 +67,7 @@ func (s *AuthService) Register(req *dto.RegisterRequest) (*dto.AuthResponse, err
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
 		Role:         req.Role,
-		Status:       usermodels.StatusPending,
+		Status:       usermodels.StatusActive,
 		Provider:     usermodels.ProviderLocal,
 		Language:     language,
 	}
@@ -110,6 +110,12 @@ func (s *AuthService) Login(req *dto.LoginRequest) (*dto.AuthResponse, error) {
 	}
 	if user == nil {
 		return nil, errors.ErrInvalidCredentials
+	}
+
+	// OAuth-only users have no password hash — give a clear error instead of
+	// leaking "invalid credentials" with a misleading bcrypt comparison.
+	if user.PasswordHash == "" && user.Provider != usermodels.ProviderLocal {
+		return nil, errors.BadRequest("This account uses "+string(user.Provider)+" sign-in. Please use OAuth to log in.", nil)
 	}
 
 	// Check if password is correct

@@ -1,0 +1,306 @@
+package service
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/common/errors"
+	"github.com/robaa12/goorder-backend/internal/modules/auth/dto"
+	authomodels "github.com/robaa12/goorder-backend/internal/modules/auth/models"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	"github.com/robaa12/goorder-backend/internal/pkg/cache"
+	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
+	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
+)
+
+const (
+	oauthStateExpiry = 5 * time.Minute
+	oauthStatePrefix = "oauth:state:"
+)
+
+// OAuthService handles server-side OAuth2 flows
+type OAuthService struct {
+	userRepo      *repository.UserRepository
+	oauthRepo     *repository.OAuthRepository
+	jwtManager    *jwt.JWTManager
+	redisClient   *cache.RedisClient
+	googleOAuth   oauth.Provider
+	facebookOAuth oauth.Provider
+}
+
+// NewOAuthService creates a new OAuth service
+func NewOAuthService(
+	userRepo *repository.UserRepository,
+	oauthRepo *repository.OAuthRepository,
+	jwtManager *jwt.JWTManager,
+	redisClient *cache.RedisClient,
+	googleOAuth oauth.Provider,
+	facebookOAuth oauth.Provider,
+) *OAuthService {
+	return &OAuthService{
+		userRepo:      userRepo,
+		oauthRepo:     oauthRepo,
+		jwtManager:    jwtManager,
+		redisClient:   redisClient,
+		googleOAuth:   googleOAuth,
+		facebookOAuth: facebookOAuth,
+	}
+}
+
+// GetAuthorizationURL generates a state token, stores it in Redis, and returns
+// the provider's authorization URL along with the state value.
+func (s *OAuthService) GetAuthorizationURL(provider string) (authURL string, state string, err error) {
+	p, err := s.resolveProvider(provider)
+	if err != nil {
+		return "", "", err
+	}
+
+	state, err = generateState()
+	if err != nil {
+		return "", "", errors.InternalServerError("Failed to generate state token", err)
+	}
+
+	ctx := context.Background()
+	key := oauthStatePrefix + state
+	if err := s.redisClient.Set(ctx, key, provider, oauthStateExpiry); err != nil {
+		return "", "", errors.InternalServerError("Failed to store state token", err)
+	}
+
+	authURL, err = p.GetAuthURL(state)
+	if err != nil {
+		return "", "", errors.InternalServerError("Failed to generate authorization URL", err)
+	}
+	return authURL, state, nil
+}
+
+// HandleCallback validates the state, exchanges the code, and either signs in or
+// registers the user. Returns an AuthResponse with JWT tokens on success.
+func (s *OAuthService) HandleCallback(provider, code, state string) (*dto.AuthResponse, error) {
+	// Validate and consume the state token
+	if err := s.validateAndConsumeState(state, provider); err != nil {
+		return nil, err
+	}
+
+	p, err := s.resolveProvider(provider)
+	if err != nil {
+		return nil, err
+	}
+
+	// Exchange the authorization code for tokens
+	oauthToken, err := p.ExchangeCode(code)
+	if err != nil {
+		return nil, errors.BadRequest("Failed to exchange OAuth code", err)
+	}
+
+	// Fetch user info from the provider
+	userInfo, err := p.GetUserInfo(oauthToken.AccessToken)
+	if err != nil {
+		return nil, errors.BadRequest("Failed to fetch user info from provider", err)
+	}
+
+	if userInfo.Email == "" {
+		return nil, errors.BadRequest("OAuth provider did not return an email address", nil)
+	}
+
+	// Find or create the user
+	user, err := s.findOrCreateUser(provider, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	// Upsert the OAuth provider record
+	if err := s.upsertOAuthProvider(user.ID, provider, userInfo.ID, oauthToken); err != nil {
+		return nil, err
+	}
+
+	// Generate JWT token pair
+	return s.issueTokens(user)
+}
+
+// LinkProvider links an OAuth provider to an already-authenticated user's account.
+func (s *OAuthService) LinkProvider(userID uuid.UUID, req *dto.OAuthLinkRequest) error {
+	// Verify user exists
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return errors.InternalServerError("Failed to find user", err)
+	}
+	if user == nil {
+		return errors.ErrUserNotFound
+	}
+
+	p, err := s.resolveProvider(req.Provider)
+	if err != nil {
+		return err
+	}
+
+	// Exchange the code
+	oauthToken, err := p.ExchangeCode(req.Code)
+	if err != nil {
+		return errors.BadRequest("Failed to exchange OAuth code", err)
+	}
+
+	// Get user info from provider
+	userInfo, err := p.GetUserInfo(oauthToken.AccessToken)
+	if err != nil {
+		return errors.BadRequest("Failed to fetch user info from provider", err)
+	}
+
+	// Ensure the provider account is not already linked to a different user
+	existing, err := s.oauthRepo.FindByProvider(req.Provider, userInfo.ID)
+	if err != nil {
+		return errors.InternalServerError("Failed to check provider link", err)
+	}
+	if existing != nil && existing.UserID != userID {
+		return errors.Conflict("This OAuth account is already linked to a different user", nil)
+	}
+
+	// Upsert the link
+	return s.upsertOAuthProvider(userID, req.Provider, userInfo.ID, oauthToken)
+}
+
+// --- private helpers ---
+
+func (s *OAuthService) resolveProvider(provider string) (oauth.Provider, error) {
+	switch provider {
+	case oauth.ProviderGoogle:
+		return s.googleOAuth, nil
+	case oauth.ProviderFacebook:
+		return s.facebookOAuth, nil
+	default:
+		return nil, errors.BadRequest(fmt.Sprintf("Unsupported OAuth provider: %s", provider), nil)
+	}
+}
+
+func (s *OAuthService) validateAndConsumeState(state, provider string) error {
+	ctx := context.Background()
+	key := oauthStatePrefix + state
+
+	storedProvider, err := s.redisClient.Get(ctx, key)
+	if err != nil {
+		return errors.InternalServerError("Failed to validate state token", err)
+	}
+	if storedProvider == "" {
+		return errors.BadRequest("Invalid or expired OAuth state token", nil)
+	}
+	if storedProvider != provider {
+		return errors.BadRequest("OAuth state token does not match provider", nil)
+	}
+
+	// Consume the state — delete it so it cannot be reused
+	if err := s.redisClient.Del(ctx, key); err != nil {
+		return errors.InternalServerError("Failed to consume state token", err)
+	}
+	return nil
+}
+
+func (s *OAuthService) findOrCreateUser(provider string, info *oauth.UserInfo) (*usermodels.User, error) {
+	// 1. Check if already linked via oauth_providers table
+	op, err := s.oauthRepo.FindByProvider(provider, info.ID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to find OAuth provider record", err)
+	}
+	if op != nil {
+		user, err := s.userRepo.FindByID(op.UserID)
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to find linked user", err)
+		}
+		if user == nil {
+			return nil, errors.ErrUserNotFound
+		}
+		if !user.IsActive() {
+			return nil, errors.Forbidden("Account is not active", nil)
+		}
+		_ = s.userRepo.UpdateLastLogin(user.ID)
+		return user, nil
+	}
+
+	// 2. Check if a user with the same email already exists
+	existingUser, err := s.userRepo.FindByEmail(info.Email)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to check email", err)
+	}
+	if existingUser != nil {
+		// Link the OAuth provider to the existing account instead of blocking
+		if !existingUser.IsActive() {
+			return nil, errors.Forbidden("Account is not active", nil)
+		}
+		_ = s.userRepo.UpdateLastLogin(existingUser.ID)
+		return existingUser, nil
+	}
+
+	// 3. Create a brand-new user
+	authProvider := usermodels.AuthProvider(provider)
+	user := &usermodels.User{
+		Email:         info.Email,
+		PasswordHash:  "",
+		FirstName:     info.FirstName,
+		LastName:      info.LastName,
+		Role:          usermodels.RoleCustomer,
+		Status:        usermodels.StatusActive,
+		Provider:      authProvider,
+		ProviderID:    &info.ID,
+		EmailVerified: info.EmailVerified,
+		Language:      "en",
+	}
+	if info.Picture != "" {
+		user.Avatar = &info.Picture
+	}
+
+	if err := s.userRepo.Create(user); err != nil {
+		return nil, errors.InternalServerError("Failed to create user", err)
+	}
+
+	return user, nil
+}
+
+func (s *OAuthService) upsertOAuthProvider(userID uuid.UUID, provider, providerUserID string, token *oauth.Token) error {
+	op := &authomodels.OAuthProvider{
+		UserID:         userID,
+		Provider:       provider,
+		ProviderUserID: providerUserID,
+		AccessToken:    &token.AccessToken,
+	}
+	if token.RefreshToken != "" {
+		op.RefreshToken = &token.RefreshToken
+	}
+	if !token.ExpiresAt.IsZero() {
+		op.ExpiresAt = &token.ExpiresAt
+	}
+	if err := s.oauthRepo.Upsert(op); err != nil {
+		return errors.InternalServerError("Failed to save OAuth provider link", err)
+	}
+	return nil
+}
+
+func (s *OAuthService) issueTokens(user *usermodels.User) (*dto.AuthResponse, error) {
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to generate tokens", err)
+	}
+
+	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
+		return nil, errors.InternalServerError("Failed to save refresh token", err)
+	}
+
+	return &dto.AuthResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(s.jwtManager.GetAccessExpiry().Seconds()),
+		User:         user.ToPublic(),
+	}, nil
+}
+
+// generateState creates a cryptographically random 32-byte hex string
+func generateState() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
