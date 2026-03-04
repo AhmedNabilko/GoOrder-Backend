@@ -11,7 +11,7 @@ definitions:
       token_type:
         type: string
       user:
-        $ref: "#/definitions/usermodels.PublicUser"
+        $ref: '#/definitions/usermodels.PublicUser'
     type: object
   dto.ChangePasswordRequest:
     properties:
@@ -21,8 +21,30 @@ definitions:
         minLength: 8
         type: string
     required:
-      - current_password
-      - new_password
+    - current_password
+    - new_password
+    type: object
+  dto.CreateTranslationRequest:
+    properties:
+      ar:
+        type: string
+      category:
+        enum:
+        - auth
+        - validation
+        - error
+        - notification
+        - general
+        type: string
+      en:
+        type: string
+      key:
+        maxLength: 255
+        type: string
+    required:
+    - ar
+    - en
+    - key
     type: object
   dto.LoginRequest:
     properties:
@@ -31,8 +53,8 @@ definitions:
       password:
         type: string
     required:
-      - email
-      - password
+    - email
+    - password
     type: object
   dto.OAuthLinkRequest:
     properties:
@@ -40,54 +62,19 @@ definitions:
         type: string
       provider:
         enum:
-          - google
-          - facebook
+        - google
+        - facebook
         type: string
     required:
-      - code
-      - provider
-    type: object
-  dto.OAuthLoginRequest:
-    properties:
-      access_token:
-        type: string
-      avatar:
-        type: string
-      email:
-        type: string
-      first_name:
-        type: string
-      last_name:
-        type: string
-      provider:
-        enum:
-          - google
-          - facebook
-        type: string
-      provider_id:
-        type: string
-      role:
-        allOf:
-          - $ref: "#/definitions/usermodels.UserRole"
-        enum:
-          - customer
-          - store_owner
-          - driver
-    required:
-      - access_token
-      - email
-      - first_name
-      - last_name
-      - provider
-      - provider_id
-      - role
+    - code
+    - provider
     type: object
   dto.RefreshTokenRequest:
     properties:
       refresh_token:
         type: string
     required:
-      - refresh_token
+    - refresh_token
     type: object
   dto.RegisterRequest:
     properties:
@@ -99,8 +86,8 @@ definitions:
         type: string
       language:
         enum:
-          - en
-          - ar
+        - en
+        - ar
         type: string
       last_name:
         maxLength: 100
@@ -113,17 +100,17 @@ definitions:
         type: string
       role:
         allOf:
-          - $ref: "#/definitions/usermodels.UserRole"
+        - $ref: '#/definitions/usermodels.UserRole'
         enum:
-          - customer
-          - store_owner
-          - driver
+        - customer
+        - store_owner
+        - driver
     required:
-      - email
-      - first_name
-      - last_name
-      - password
-      - role
+    - email
+    - first_name
+    - last_name
+    - password
+    - role
     type: object
   dto.TokenResponse:
     properties:
@@ -134,6 +121,37 @@ definitions:
       refresh_token:
         type: string
       token_type:
+        type: string
+    type: object
+  dto.TranslationResponse:
+    properties:
+      ar:
+        type: string
+      category:
+        type: string
+      created_at:
+        type: string
+      en:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  dto.UpdatePreferenceRequest:
+    properties:
+      currency:
+        maxLength: 10
+        type: string
+      language:
+        enum:
+        - en
+        - ar
+        type: string
+      timezone:
+        maxLength: 50
         type: string
     type: object
   dto.UpdateProfileRequest:
@@ -148,20 +166,52 @@ definitions:
         type: string
       gender:
         enum:
-          - male
-          - female
-          - other
+        - male
+        - female
+        - other
         type: string
       language:
         enum:
-          - en
-          - ar
+        - en
+        - ar
         type: string
       last_name:
         maxLength: 100
         minLength: 2
         type: string
       phone:
+        type: string
+    type: object
+  dto.UpdateTranslationRequest:
+    properties:
+      ar:
+        type: string
+      category:
+        enum:
+        - auth
+        - validation
+        - error
+        - notification
+        - general
+        type: string
+      en:
+        type: string
+    type: object
+  dto.UserPreferenceResponse:
+    properties:
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: string
+      language:
+        type: string
+      timezone:
+        type: string
+      updated_at:
+        type: string
+      user_id:
         type: string
     type: object
   responses.ErrorInfo:
@@ -187,11 +237,11 @@ definitions:
     properties:
       data: {}
       error:
-        $ref: "#/definitions/responses.ErrorInfo"
+        $ref: '#/definitions/responses.ErrorInfo'
       message:
         type: string
       meta:
-        $ref: "#/definitions/responses.Meta"
+        $ref: '#/definitions/responses.Meta'
       success:
         type: boolean
     type: object
@@ -216,34 +266,34 @@ definitions:
       phone:
         type: string
       role:
-        $ref: "#/definitions/usermodels.UserRole"
+        $ref: '#/definitions/usermodels.UserRole'
       status:
-        $ref: "#/definitions/usermodels.UserStatus"
+        $ref: '#/definitions/usermodels.UserStatus'
     type: object
   usermodels.UserRole:
     enum:
-      - customer
-      - store_owner
-      - driver
-      - admin
+    - customer
+    - store_owner
+    - driver
+    - admin
     type: string
     x-enum-varnames:
-      - RoleCustomer
-      - RoleStoreOwner
-      - RoleDriver
-      - RoleAdmin
+    - RoleCustomer
+    - RoleStoreOwner
+    - RoleDriver
+    - RoleAdmin
   usermodels.UserStatus:
     enum:
-      - active
-      - inactive
-      - suspended
-      - pending
+    - active
+    - inactive
+    - suspended
+    - pending
     type: string
     x-enum-varnames:
-      - StatusActive
-      - StatusInactive
-      - StatusSuspended
-      - StatusPending
+    - StatusActive
+    - StatusInactive
+    - StatusSuspended
+    - StatusPending
 host: localhost:8080
 info:
   contact:
@@ -259,464 +309,663 @@ paths:
   /api/v1/auth/change-password:
     post:
       consumes:
-        - application/json
+      - application/json
       description: Change user password
       parameters:
-        - description: Password change details
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/dto.ChangePasswordRequest"
+      - description: Password change details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ChangePasswordRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Change password
       tags:
-        - auth
+      - auth
   /api/v1/auth/login:
     post:
       consumes:
-        - application/json
+      - application/json
       description: Login with email/phone and password
       parameters:
-        - description: Login credentials
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/dto.LoginRequest"
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
             allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/dto.AuthResponse"
-                type: object
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AuthResponse'
+              type: object
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       summary: Login user
       tags:
-        - auth
+      - auth
   /api/v1/auth/logout:
     post:
       consumes:
-        - application/json
+      - application/json
       description: Logout current user (invalidate tokens)
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Logout user
       tags:
-        - auth
-  /api/v1/auth/oauth:
-    post:
-      consumes:
-        - application/json
-      description: Login or register using OAuth provider (Google, Facebook)
-      parameters:
-        - description: OAuth login details
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/dto.OAuthLoginRequest"
-      produces:
-        - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/dto.AuthResponse"
-                type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: "#/definitions/responses.Response"
-        "422":
-          description: Unprocessable Entity
-          schema:
-            $ref: "#/definitions/responses.Response"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/responses.Response"
-      summary: OAuth login
-      tags:
-        - auth
+      - auth
   /api/v1/auth/oauth/facebook:
     get:
       description: Redirects the client to the Facebook authorization page
       produces:
-        - application/json
+      - application/json
       responses:
         "302":
           description: Redirect to Facebook
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       summary: Initiate Facebook OAuth2 login
       tags:
-        - oauth
+      - oauth
   /api/v1/auth/oauth/facebook/callback:
     get:
       description: Exchanges the authorization code for tokens and returns JWT tokens
       parameters:
-        - description: Authorization code from Facebook
-          in: query
-          name: code
-          required: true
-          type: string
-        - description: State token for CSRF protection
-          in: query
-          name: state
-          required: true
-          type: string
+      - description: Authorization code from Facebook
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: State token for CSRF protection
+        in: query
+        name: state
+        required: true
+        type: string
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
             allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/dto.AuthResponse"
-                type: object
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AuthResponse'
+              type: object
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       summary: Handle Facebook OAuth2 callback
       tags:
-        - oauth
+      - oauth
   /api/v1/auth/oauth/google:
     get:
       description: Redirects the client to the Google authorization page
       produces:
-        - application/json
+      - application/json
       responses:
         "302":
           description: Redirect to Google
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       summary: Initiate Google OAuth2 login
       tags:
-        - oauth
+      - oauth
   /api/v1/auth/oauth/google/callback:
     get:
       description: Exchanges the authorization code for tokens and returns JWT tokens
       parameters:
-        - description: Authorization code from Google
-          in: query
-          name: code
-          required: true
-          type: string
-        - description: State token for CSRF protection
-          in: query
-          name: state
-          required: true
-          type: string
+      - description: Authorization code from Google
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: State token for CSRF protection
+        in: query
+        name: state
+        required: true
+        type: string
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
             allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/dto.AuthResponse"
-                type: object
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AuthResponse'
+              type: object
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       summary: Handle Google OAuth2 callback
       tags:
-        - oauth
+      - oauth
   /api/v1/auth/oauth/link:
     post:
       consumes:
-        - application/json
-      description:
-        Links a Google or Facebook account to an already-authenticated
+      - application/json
+      description: Links a Google or Facebook account to an already-authenticated
         user
       parameters:
-        - description: Provider and authorization code
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/dto.OAuthLinkRequest"
+      - description: Provider and authorization code
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.OAuthLinkRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "409":
           description: Conflict
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Link an OAuth provider to the current account
       tags:
-        - oauth
+      - oauth
   /api/v1/auth/profile:
     get:
       consumes:
-        - application/json
+      - application/json
       description: Get current user profile
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
             allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/usermodels.PublicUser"
-                type: object
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/usermodels.PublicUser'
+              type: object
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Not Found
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Get user profile
       tags:
-        - auth
+      - auth
     put:
       consumes:
-        - application/json
+      - application/json
       description: Update current user profile
       parameters:
-        - description: Profile update details
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/dto.UpdateProfileRequest"
+      - description: Profile update details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateProfileRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
             allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/usermodels.PublicUser"
-                type: object
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/usermodels.PublicUser'
+              type: object
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Update user profile
       tags:
-        - auth
+      - auth
   /api/v1/auth/refresh:
     post:
       consumes:
-        - application/json
+      - application/json
       description: Get a new access token using refresh token
       parameters:
-        - description: Refresh token
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/dto.RefreshTokenRequest"
+      - description: Refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RefreshTokenRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
             allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/dto.TokenResponse"
-                type: object
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TokenResponse'
+              type: object
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       summary: Refresh access token
       tags:
-        - auth
+      - auth
   /api/v1/auth/register:
     post:
       consumes:
-        - application/json
+      - application/json
       description: Register a new user account
       parameters:
-        - description: Registration details
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/dto.RegisterRequest"
+      - description: Registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "201":
           description: Created
           schema:
             allOf:
-              - $ref: "#/definitions/responses.Response"
-              - properties:
-                  data:
-                    $ref: "#/definitions/dto.AuthResponse"
-                type: object
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AuthResponse'
+              type: object
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "409":
           description: Conflict
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/responses.Response"
+            $ref: '#/definitions/responses.Response'
       summary: Register a new user
       tags:
-        - auth
+      - auth
+  /api/v1/translations:
+    get:
+      description: Returns all translation entries. Supports ?category= filter and
+        ?page=/?limit= pagination.
+      parameters:
+      - description: Filter by category (auth|validation|error|notification|general)
+        in: query
+        name: category
+        type: string
+      - description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.TranslationResponse'
+                  type: array
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List translation keys
+      tags:
+      - translations
+    post:
+      consumes:
+      - application/json
+      description: Adds a new translation entry with English and Arabic values.
+      parameters:
+      - description: Translation data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTranslationRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TranslationResponse'
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a translation key
+      tags:
+      - translations
+  /api/v1/translations/{key}:
+    delete:
+      description: Soft-deletes a translation entry by its dot-notation key.
+      parameters:
+      - description: Translation key (e.g. auth.invalid_credentials)
+        in: path
+        name: key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a translation key
+      tags:
+      - translations
+    put:
+      consumes:
+      - application/json
+      description: Updates an existing translation entry identified by its dot-notation
+        key.
+      parameters:
+      - description: Translation key (e.g. auth.invalid_credentials)
+        in: path
+        name: key
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateTranslationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TranslationResponse'
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update a translation key
+      tags:
+      - translations
+  /api/v1/users/preferences:
+    get:
+      description: Retrieve the authenticated user's language/timezone/currency preferences.
+        Returns defaults if none are saved yet.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserPreferenceResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get user language preferences
+      tags:
+      - preferences
+    put:
+      consumes:
+      - application/json
+      description: Create or update the authenticated user's language/timezone/currency
+        preferences (upsert). Partial updates are supported.
+      parameters:
+      - description: Preference fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdatePreferenceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserPreferenceResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update user language preferences
+      tags:
+      - preferences
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and the JWT token

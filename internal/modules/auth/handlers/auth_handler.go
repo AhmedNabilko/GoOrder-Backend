@@ -36,17 +36,18 @@ func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/register [post]
 func (h *AuthHandler) Register(c *fiber.Ctx) error {
+	lang := getLang(c)
 	var req dto.RegisterRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
 		return err
 	}
 
 	result, err := h.authService.Register(&req)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Registration failed", err))
+		return responses.I18nError(c, errors.InternalServerError("Registration failed", err), lang)
 	}
 
 	return responses.Created(c, "User registered successfully", result)
@@ -66,17 +67,18 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/login [post]
 func (h *AuthHandler) Login(c *fiber.Ctx) error {
+	lang := getLang(c)
 	var req dto.LoginRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
 		return err
 	}
 
 	result, err := h.authService.Login(&req)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Login failed", err))
+		return responses.I18nError(c, errors.InternalServerError("Login failed", err), lang)
 	}
 
 	return responses.OK(c, "Login successful", result)
@@ -96,17 +98,18 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/refresh [post]
 func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
+	lang := getLang(c)
 	var req dto.RefreshTokenRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
 		return err
 	}
 
 	result, err := h.authService.RefreshToken(&req)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Token refresh failed", err))
+		return responses.I18nError(c, errors.InternalServerError("Token refresh failed", err), lang)
 	}
 
 	return responses.OK(c, "Token refreshed successfully", result)
@@ -124,17 +127,18 @@ func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/logout [post]
 func (h *AuthHandler) Logout(c *fiber.Ctx) error {
+	lang := getLang(c)
 	// Get user ID from context (set by auth middleware)
 	userID, err := getUserIDFromContext(c)
 	if err != nil {
-		return responses.Error(c, errors.Unauthorized("Unauthorized", err))
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
 	}
 
 	if err := h.authService.Logout(userID); err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Logout failed", err))
+		return responses.I18nError(c, errors.InternalServerError("Logout failed", err), lang)
 	}
 
 	return responses.OK(c, "Logout successful", nil)
@@ -155,22 +159,23 @@ func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/change-password [post]
 func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
+	lang := getLang(c)
 	// Get user ID from context (set by auth middleware)
 	userID, err := getUserIDFromContext(c)
 	if err != nil {
-		return responses.Error(c, errors.Unauthorized("Unauthorized", err))
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
 	}
 
 	var req dto.ChangePasswordRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
 		return err
 	}
 
 	if err := h.authService.ChangePassword(userID, &req); err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Password change failed", err))
+		return responses.I18nError(c, errors.InternalServerError("Password change failed", err), lang)
 	}
 
 	return responses.OK(c, "Password changed successfully", nil)
@@ -189,18 +194,19 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/profile [get]
 func (h *AuthHandler) GetProfile(c *fiber.Ctx) error {
+	lang := getLang(c)
 	// Get user ID from context (set by auth middleware)
 	userID, err := getUserIDFromContext(c)
 	if err != nil {
-		return responses.Error(c, errors.Unauthorized("Unauthorized", err))
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
 	}
 
 	profile, err := h.authService.GetProfile(userID)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Failed to get profile", err))
+		return responses.I18nError(c, errors.InternalServerError("Failed to get profile", err), lang)
 	}
 
 	return responses.OK(c, "Profile retrieved successfully", profile)
@@ -221,26 +227,36 @@ func (h *AuthHandler) GetProfile(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/profile [put]
 func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
+	lang := getLang(c)
 	// Get user ID from context (set by auth middleware)
 	userID, err := getUserIDFromContext(c)
 	if err != nil {
-		return responses.Error(c, errors.Unauthorized("Unauthorized", err))
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
 	}
 
 	var req dto.UpdateProfileRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
 		return err
 	}
 
 	profile, err := h.authService.UpdateProfile(userID, &req)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Profile update failed", err))
+		return responses.I18nError(c, errors.InternalServerError("Profile update failed", err), lang)
 	}
 
 	return responses.OK(c, "Profile updated successfully", profile)
+}
+
+// getLang extracts the resolved language from the Fiber context.
+// It is set by I18nMiddleware on every request and defaults to "en".
+func getLang(c *fiber.Ctx) string {
+	if lang, ok := c.Locals("lang").(string); ok && lang != "" {
+		return lang
+	}
+	return "en"
 }
 
 // getUserIDFromContext extracts user ID from Fiber context

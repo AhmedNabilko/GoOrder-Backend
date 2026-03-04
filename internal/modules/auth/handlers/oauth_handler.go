@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
+
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -89,21 +90,22 @@ func (h *OAuthHandler) FacebookCallback(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/auth/oauth/link [post]
 func (h *OAuthHandler) LinkProvider(c *fiber.Ctx) error {
+	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
 	if err != nil {
-		return responses.Error(c, errors.Unauthorized("Unauthorized", err))
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
 	}
 
 	var req dto.OAuthLinkRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
 		return err
 	}
 
 	if err := h.oauthService.LinkProvider(userID, &req); err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Failed to link OAuth provider", err))
+		return responses.I18nError(c, errors.InternalServerError("Failed to link OAuth provider", err), lang)
 	}
 
 	return responses.OK(c, "OAuth provider linked successfully", nil)
@@ -112,40 +114,42 @@ func (h *OAuthHandler) LinkProvider(c *fiber.Ctx) error {
 // --- shared helpers ---
 
 func (h *OAuthHandler) initiateOAuth(c *fiber.Ctx, provider string) error {
+	lang := getLang(c)
 	authURL, _, err := h.oauthService.GetAuthorizationURL(provider)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("Failed to initiate OAuth flow", err))
+		return responses.I18nError(c, errors.InternalServerError("Failed to initiate OAuth flow", err), lang)
 	}
 	return c.Redirect(authURL, fiber.StatusTemporaryRedirect)
 }
 
 func (h *OAuthHandler) handleCallback(c *fiber.Ctx, provider string) error {
+	lang := getLang(c)
 	// The provider sends ?error= when the user denies access or something goes wrong.
 	if errParam := c.Query("error"); errParam != "" {
 		errDesc := c.Query("error_description")
 		if errDesc == "" {
 			errDesc = errParam
 		}
-		return responses.Error(c, errors.BadRequest("OAuth authorization denied: "+errDesc, nil))
+		return responses.I18nError(c, errors.BadRequest("OAuth authorization denied: "+errDesc, nil), lang)
 	}
 
 	var req dto.OAuthCallbackRequest
 	if err := c.QueryParser(&req); err != nil {
-		return responses.Error(c, errors.BadRequest("Invalid callback parameters", err))
+		return responses.I18nError(c, errors.BadRequest("Invalid callback parameters", err), lang)
 	}
 	if req.Code == "" || req.State == "" {
-		return responses.Error(c, errors.BadRequest("Missing code or state parameter", nil))
+		return responses.I18nError(c, errors.BadRequest("Missing code or state parameter", nil), lang)
 	}
 
 	result, err := h.oauthService.HandleCallback(provider, req.Code, req.State)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.Error(c, appErr)
+			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, errors.InternalServerError("OAuth callback failed", err))
+		return responses.I18nError(c, errors.InternalServerError("OAuth callback failed", err), lang)
 	}
 
 	return responses.OK(c, "OAuth login successful", result)
