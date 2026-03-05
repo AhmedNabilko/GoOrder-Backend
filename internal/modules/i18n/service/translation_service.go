@@ -1,6 +1,7 @@
 package service
 
 import (
+	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/modules/i18n/dto"
 	i18nmodels "github.com/robaa12/goorder-backend/internal/modules/i18n/models"
 	"github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
@@ -65,6 +66,10 @@ func (s *TranslationService) Update(key string, req *dto.UpdateTranslationReques
 	}
 	if req.Category != "" {
 		updates["category"] = req.Category
+	}
+
+	if len(updates) == 0 {
+		return nil, errors.BadRequest("Request body must include at least one field to update", nil)
 	}
 
 	updated, err := s.repo.Update(key, updates)

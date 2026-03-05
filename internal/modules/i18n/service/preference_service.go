@@ -3,6 +3,7 @@ package service
 import (
 	"github.com/google/uuid"
 
+	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/modules/i18n/dto"
 	i18nmodels "github.com/robaa12/goorder-backend/internal/modules/i18n/models"
 	"github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
@@ -45,6 +46,10 @@ func (s *PreferenceService) GetPreference(userID uuid.UUID) (*dto.UserPreference
 // UpdatePreference upserts the preference record for a user and returns
 // the updated values.
 func (s *PreferenceService) UpdatePreference(userID uuid.UUID, req *dto.UpdatePreferenceRequest) (*dto.UserPreferenceResponse, error) {
+	if req.Language == "" && req.Timezone == "" && req.Currency == "" {
+		return nil, apperrors.BadRequest("Request body must include at least one field to update", nil)
+	}
+
 	pref := &i18nmodels.UserPreference{
 		UserID:   userID,
 		Language: req.Language,
