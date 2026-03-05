@@ -33,7 +33,7 @@ cmd/api/main.go                  ← route registration + i18n bootstrap
 
 **Purpose**: Create the file scaffolding and migration that all user stories depend on. No business logic yet.
 
-- [x] T001 Create migration file `migrations/20260305000001_create_i18n_tables.sql` with `user_preferences`, `translations`, and `entity_translations` tables exactly as specified in `specs/001-add-translations/data-model.md` (Section 6 — Full Migration File)
+- [x] T001 Create migration file `migrations/20260305000001_create_i18n_tables.sql` with `user_preferences`, `translations`, `store_translations`, and `product_translations` tables exactly as specified in `specs/001-add-translations/data-model.md` (Section 7 — Full Migration File)
 - [x] T002 [P] Create directory `internal/pkg/i18n/` and empty placeholder files: `i18n.go`, `helpers.go`
 - [x] T003 [P] Create directory `internal/modules/i18n/` with empty subdirectory structure: `models/`, `dto/`, `repository/`, `service/`, `handlers/`
 - [x] T004 [P] Create baseline translation seed files `internal/modules/i18n/locales/en.json` and `internal/modules/i18n/locales/ar.json`
@@ -52,7 +52,7 @@ cmd/api/main.go                  ← route registration + i18n bootstrap
 - [x] T006 Implement `internal/pkg/i18n/helpers.go`
 - [x] T007 Implement i18n module models in `internal/modules/i18n/models/translation.go`
 - [x] T008 [P] Implement i18n module models in `internal/modules/i18n/models/user_preference.go`
-- [x] T009 [P] Implement i18n module models in `internal/modules/i18n/models/entity_translation.go`
+- [x] T009 [P] Implement per-entity translation models: `internal/modules/i18n/models/store_translation.go` (StoreTranslation) and `internal/modules/i18n/models/product_translation.go` (ProductTranslation) as specified in `specs/001-add-translations/data-model.md` Sections 3 and 4
 - [x] T010 Implement `internal/middleware/i18n.go`
 - [x] T011 Bootstrap i18n in `cmd/api/main.go`
 
@@ -112,15 +112,15 @@ cmd/api/main.go                  ← route registration + i18n bootstrap
 
 ## Phase 6: User Story 4 — Bilingual Content for Store and Product Entities (Priority: P4)
 
-**Goal**: Establish the `entity_translations` table and helper so that when store/product modules are built (future sprints), they can store and retrieve bilingual `name` and `description` values using `GetEntityTranslation`. The table is queryable — filters and sorts work directly on Arabic/English values.
+**Goal**: Establish the `store_translations` and `product_translations` tables and per-entity repositories so that when store/product modules are built (future sprints), they can store and retrieve bilingual `name` and `description` values using the entity's own repository. The tables are queryable — filters and sorts work directly on Arabic/English values.
 
-**Independent Test**: Directly insert rows into `entity_translations` (via psql or a test seed), call `i18n.GetEntityTranslation(db, "ar", entityID, "store", "name")` and verify the Arabic value is returned. Call with `lang="ar"` when only `en` exists and verify English fallback is returned.
+**Independent Test**: Directly insert rows into `store_translations` (via psql or a test seed), call the store translation repository's `GetTranslation(db, storeID, "name", "ar")` and verify the Arabic value is returned. Call with `lang="ar"` when only `en` exists and verify English fallback is returned.
 
-- [x] T029 [P] [US4] Implement `internal/modules/i18n/dto/entity_translation_dto.go`
-- [x] T030 [US4] Implement `internal/modules/i18n/repository/entity_translation_repository.go`
-- [x] T031 [US4] Verify `internal/pkg/i18n/helpers.go` `GetEntityTranslation`
+- [x] T029 [P] [US4] Implement `internal/modules/i18n/dto/store_translation_dto.go` and `internal/modules/i18n/dto/product_translation_dto.go`
+- [x] T030 [US4] Implement `internal/modules/i18n/repository/store_translation_repository.go` with `GetTranslation`, `UpsertTranslation`, `DeleteAllForStore` methods; implement `internal/modules/i18n/repository/product_translation_repository.go` with equivalent methods
+- [x] T031 [US4] Remove `internal/pkg/i18n/helpers.go` (no shared polymorphic helper needed); verify `go build ./...` passes cleanly after removal
 
-**Checkpoint**: `GetEntityTranslation` helper is usable by any module. `entity_translations` table accepts upserts and enforces the unique constraint. `DeleteAllForEntity` can be called safely from store/product deletion handlers in future sprints. `go build ./...` passes.
+**Checkpoint**: `store_translation_repository` and `product_translation_repository` are usable by any module. Both tables accept upserts and enforce their unique constraints. `DeleteAllForStore` / `DeleteAllForProduct` can be called safely from store/product deletion handlers in future sprints. `internal/pkg/i18n/helpers.go` removed. `go build ./...` passes.
 
 ---
 
@@ -248,5 +248,6 @@ All four can work simultaneously — zero file conflicts between story phases.
 - `[Story]` label maps each task to the user story in `spec.md` for full traceability
 - Existing functions in `validators.go` and `responses.go` are **preserved unchanged** — new i18n-aware variants are added alongside (no breaking changes to existing handlers)
 - The `users.language` column on the `users` table is **kept as-is** for backward compatibility; `user_preferences.language` is the authoritative source going forward
-- `entity_translations` has no enforced FK to `stores`/`products` — referential integrity is enforced at the service layer; `DeleteAllForEntity` must be called in store/product deletion handlers (future sprints)
+- `store_translations` and `product_translations` use enforced FK constraints with `ON DELETE CASCADE`; no application-layer referential integrity needed. Future translatable entities require a new migration each (accepted tradeoff for query performance).
+- Each entity module owns its translation repository — no shared polymorphic helper exists. `internal/pkg/i18n/helpers.go` is removed.
 - Commit after each phase checkpoint using conventional commit format: `feat(i18n): <description>`

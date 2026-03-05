@@ -59,25 +59,25 @@ An administrator can create, update, and delete translation entries for any text
 
 ### User Story 4 - Bilingual Content for Store and Product Entities (Priority: P4)
 
-Store owners can provide names and descriptions in both English and Arabic when creating or updating stores and products. These translations are stored in a shared entity translation table (keyed by entity ID, entity type, field name, and language), making them fully queryable and filterable. Consumers receive the value in their preferred language.
+Store owners can provide names and descriptions in both English and Arabic when creating or updating stores and products. These translations are stored in dedicated per-entity translation tables (`store_translations`, `product_translations`), each keyed by entity ID, field name, and language. Each entity module owns its own translation lookup in its own repository — there is no shared polymorphic helper. Records are fully queryable and filterable via standard SQL. Consumers receive the value in their preferred language.
 
-**Why this priority**: Future stores and products will need bilingual content. Establishing the translation table pattern now prevents costly data migrations later and enables search/filter on translated fields — but it does not block the core translation engine.
+**Why this priority**: Future stores and products will need bilingual content. Establishing the per-entity translation table pattern now prevents costly data migrations later and provides optimal query performance with entity-specific indexes — but it does not block the core translation engine.
 
-**Independent Test**: Can be tested by inserting translation records for a store's `name` field in both `en` and `ar`, then fetching the store as an Arabic-language user and verifying the Arabic name is returned.
+**Independent Test**: Can be tested by inserting translation records into `store_translations` for a store's `name` field in both `en` and `ar`, then fetching the store as an Arabic-language user and verifying the Arabic name is returned.
 
 **Acceptance Scenarios**:
 
-1. **Given** a store has translation records for `name` in both `en` and `ar`, **When** an Arabic-language user fetches the store, **Then** the Arabic name is returned in the `name` field.
-2. **Given** a store has a translation record for `name` in `en` only, **When** an Arabic-language user fetches the store, **Then** the English name is returned as a fallback.
+1. **Given** a store has records in `store_translations` for `name` in both `en` and `ar`, **When** an Arabic-language user fetches the store, **Then** the Arabic name is returned in the `name` field.
+2. **Given** a store has a record in `store_translations` for `name` in `en` only, **When** an Arabic-language user fetches the store, **Then** the English name is returned as a fallback.
 3. **Given** a store is created without providing a name translation in any language, **When** the creation request is submitted, **Then** the request is rejected with a validation error.
-4. **Given** translation records exist for a store's `name` field, **When** a query filters stores by name in Arabic, **Then** the filter operates directly against the stored Arabic value without requiring JSON parsing.
+4. **Given** translation records exist in `store_translations` for a store's `name` field, **When** a query filters stores by name in Arabic, **Then** the filter operates directly against the stored Arabic value without requiring JSON parsing.
 
 ---
 
 ### Edge Cases
 
 - What happens when a translation key exists in the system but has no Arabic value — the English value is used as fallback.
-- What happens when an entity has no translation record for the requested language — the English record for that field is returned as fallback; if no English record exists either, an empty string is returned (not an error).
+- What happens when an entity has no translation record for the requested language in its translation table — the English record for that field is returned as fallback; if no English record exists either, an empty string is returned (not an error).
 - What happens when the `Accept-Language` header contains a complex locale string (e.g., `ar-EG, en;q=0.9`) — the system extracts the primary language tag (`ar`) and uses it.
 - What happens when the translation store is unavailable at startup — the system loads a hardcoded baseline set of translations so it can still start up and serve responses.
 - What happens when two admin requests attempt to update the same translation key simultaneously — the last write wins; no partial updates occur.
@@ -95,8 +95,8 @@ Store owners can provide names and descriptions in both English and Arabic when 
 - **FR-006**: Administrators MUST be able to create, read, update, and delete translation entries via a dedicated API.
 - **FR-007**: Each translation entry MUST have a unique key, an English value, and an Arabic value.
 - **FR-008**: Deleting a translation key MUST NOT cause errors in consuming code — a fallback (the key itself) MUST be returned.
-- **FR-009**: The system MUST support bilingual text fields for store and product entities via a dedicated entity translation table. Each record in this table identifies the entity (by ID and type), the field name, the language code, and the translated value. This allows querying, filtering, and indexing on translated fields without JSON parsing overhead.
-- **FR-010**: When fetching a bilingual entity, the system MUST return the language-appropriate value from the entity translation table for each bilingual field, falling back to the English value if no record exists for the requested language.
+- **FR-009**: The system MUST support bilingual text fields for store and product entities via dedicated per-entity translation tables (`store_translations`, `product_translations`). Each record identifies the entity (by its own ID column, e.g., `store_id`), the field name, the language code, and the translated value. Each entity module owns its translation lookup in its own repository — no shared polymorphic helper exists. This allows querying, filtering, and indexing on translated fields without JSON parsing overhead.
+- **FR-010**: When fetching a bilingual entity, the system MUST return the language-appropriate value from that entity's translation table for each bilingual field, falling back to the English value if no record exists for the requested language.
 - **FR-011**: Translation management endpoints MUST be restricted to users with the admin role.
 - **FR-012**: The system MUST load translations at startup so that language resolution is available immediately without a database round-trip per request.
 - **FR-013**: The system MUST refresh its in-memory translation cache via a periodic background reload at most every 60 seconds, ensuring admin changes to translation entries are reflected in live responses within that window without a service restart.
@@ -105,7 +105,7 @@ Store owners can provide names and descriptions in both English and Arabic when 
 
 - **Translation Entry**: A named piece of text identified by a unique key. Has an English value, an Arabic value, and a category (e.g., `validation`, `error`, `notification`, `general`). Managed by admins. Loaded into memory at startup and refreshed every 60 seconds.
 - **User Preference**: A record linked one-to-one with a user account that stores language preference, timezone, and currency. Created automatically on first save; updated on subsequent calls. Applies to authenticated users only.
-- **Entity Translation**: A record in a shared translation table that stores a single translated value for a specific field on a specific entity. Identified by entity ID, entity type (e.g., `store`, `product`), field name (e.g., `name`, `description`), and language code. Supports standard SQL querying, filtering, sorting, and indexing on translated fields. Replaces the "Bilingual Field" column-per-language pattern.
+- **Entity Translation**: Per-entity translation tables (`store_translations`, `product_translations`) that store a single translated value for a specific field on a specific entity. Each table is keyed by its own entity ID column (e.g., `store_id`, `product_id`), field name (e.g., `name`, `description`), and language code. Each entity module owns its own translation repository and lookup logic — no shared polymorphic table or helper is used. Supports standard SQL querying, filtering, sorting, and indexing on translated fields.
 
 ## Success Criteria *(mandatory)*
 
@@ -115,7 +115,7 @@ Store owners can provide names and descriptions in both English and Arabic when 
 - **SC-002**: Language resolution adds no perceptible latency — responses with language resolution complete within the same time bounds as equivalent responses without it (under 50ms overhead per request at normal load).
 - **SC-003**: A user who sets their language preference to Arabic receives Arabic-language responses on all subsequent requests without specifying the language again.
 - **SC-004**: Admins can add or update a translation entry and see it reflected in live responses within 60 seconds, without a service restart.
-- **SC-005**: Bilingual store and product content stored in the entity translation table is correctly returned in the requesting user's language in 100% of test cases, and translated fields can be filtered and sorted via standard queries without additional transformation.
+- **SC-005**: Bilingual store and product content stored in per-entity translation tables (`store_translations`, `product_translations`) is correctly returned in the requesting user's language in 100% of test cases, and translated fields can be filtered and sorted via standard queries without additional transformation.
 - **SC-006**: All translation management operations are inaccessible to non-admin roles — 0% unauthorized access in access control tests.
 
 ## Clarifications
@@ -124,7 +124,7 @@ Store owners can provide names and descriptions in both English and Arabic when 
 
 - Q: When an admin updates or creates a translation entry at runtime, how should the in-memory translation cache be refreshed? → A: Periodic background reload (every 60 seconds)
 - Q: Should unauthenticated (guest) users also have their language preference persisted across requests, or is persistence strictly limited to authenticated users? → A: Authenticated users only (guests use query param / header per-request)
-- Q: Which storage pattern should be used for bilingual content on store/product entities? → A: Separate translation table (entity_id + field_name + lang + value)
+- Q: Which storage pattern should be used for bilingual content on store/product entities? → A: Per-entity translation tables (`store_translations`, `product_translations`), each with its own entity ID column. Each entity module owns its own translation lookup — no shared polymorphic table or helper.
 
 ## Assumptions
 
