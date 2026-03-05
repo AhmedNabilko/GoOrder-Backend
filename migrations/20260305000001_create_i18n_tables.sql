@@ -30,28 +30,44 @@ CREATE TABLE translations (
 CREATE INDEX idx_translations_category   ON translations (category);
 CREATE INDEX idx_translations_deleted_at ON translations (deleted_at);
 
--- entity_translations: polymorphic bilingual fields for store/product entities
-CREATE TABLE entity_translations (
-    id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    entity_id   UUID         NOT NULL,
-    entity_type VARCHAR(50)  NOT NULL,
-    field       VARCHAR(100) NOT NULL,
-    lang        VARCHAR(10)  NOT NULL,
-    value       TEXT         NOT NULL,
-    created_at  TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    deleted_at  TIMESTAMPTZ,
-    CONSTRAINT entity_translations_unique UNIQUE (entity_id, entity_type, field, lang)
+-- store_translations: bilingual name/description fields for store entities
+CREATE TABLE store_translations (
+    id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    store_id   UUID         NOT NULL,
+    field      VARCHAR(100) NOT NULL,
+    lang       VARCHAR(10)  NOT NULL,
+    value      TEXT         NOT NULL,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+    CONSTRAINT store_translations_unique UNIQUE (store_id, field, lang)
 );
-CREATE INDEX idx_entity_translations_entity      ON entity_translations (entity_type, entity_id);
-CREATE INDEX idx_entity_translations_search      ON entity_translations (entity_type, field, lang, value);
-CREATE INDEX idx_entity_translations_deleted_at  ON entity_translations (deleted_at);
+CREATE INDEX idx_store_translations_store   ON store_translations (store_id);
+CREATE INDEX idx_store_translations_search  ON store_translations (field, lang, value);
+CREATE INDEX idx_store_translations_deleted ON store_translations (deleted_at);
+
+-- product_translations: bilingual name/description fields for product entities
+CREATE TABLE product_translations (
+    id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id UUID         NOT NULL,
+    field      VARCHAR(100) NOT NULL,
+    lang       VARCHAR(10)  NOT NULL,
+    value      TEXT         NOT NULL,
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+    CONSTRAINT product_translations_unique UNIQUE (product_id, field, lang)
+);
+CREATE INDEX idx_product_translations_product ON product_translations (product_id);
+CREATE INDEX idx_product_translations_search  ON product_translations (field, lang, value);
+CREATE INDEX idx_product_translations_deleted ON product_translations (deleted_at);
 
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE IF EXISTS entity_translations;
+DROP TABLE IF EXISTS product_translations;
+DROP TABLE IF EXISTS store_translations;
 DROP TABLE IF EXISTS translations;
 DROP TABLE IF EXISTS user_preferences;
 -- +goose StatementEnd
