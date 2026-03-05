@@ -95,6 +95,9 @@ func main() {
 
 	// Validate critical configuration values before starting
 	validateConfig(cfg)
+	if err := cfg.Validate(); err != nil {
+		logger.Fatal(err, "Invalid configuration")
+	}
 
 	// Initialize logger
 	logger.InitLogger(cfg.Server.Environment)
@@ -203,7 +206,10 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	db := database.GetDB()
 
 	// Initialize JWT manager
-	jwtManager := jwt.NewJWTManager(&cfg.JWT)
+	jwtManager, err := jwt.NewJWTManager(&cfg.JWT)
+	if err != nil {
+		logger.Fatal(err, "Failed to initialize JWT manager")
+	}
 
 	// Initialize repositories
 	userRepository := userRepo.NewUserRepository(db)
