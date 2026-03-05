@@ -51,6 +51,9 @@ func Init(db *gorm.DB) error {
 // load fetches all rows from the translations table and replaces the in-memory
 // map atomically under a write lock.
 func (t *Translator) load() error {
+	if t.db == nil {
+		return fmt.Errorf("i18n: database connection is nil")
+	}
 	var rows []translationRow
 	if err := t.db.
 		Table("translations").
