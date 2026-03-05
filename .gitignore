@@ -54,7 +54,7 @@ docker/data/
 # Build artifacts
 main
 goorder-backend
-api
+/api
 
 # Test cache
 .test-cache/
