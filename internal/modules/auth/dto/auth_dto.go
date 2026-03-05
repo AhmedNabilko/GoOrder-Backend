@@ -49,7 +49,7 @@ type UpdateProfileRequest struct {
 	LastName    *string `json:"last_name,omitempty" validate:"omitempty,min=2,max=100"`
 	Phone       *string `json:"phone,omitempty" validate:"omitempty,e164"`
 	Avatar      *string `json:"avatar,omitempty" validate:"omitempty,url"`
-	DateOfBirth *string `json:"date_of_birth,omitempty"`
+	DateOfBirth *string `json:"date_of_birth,omitempty" validate:"omitempty,datetime=2006-01-02"`
 	Gender      *string `json:"gender,omitempty" validate:"omitempty,oneof=male female other"`
 	Language    *string `json:"language,omitempty" validate:"omitempty,oneof=en ar"`
 }
