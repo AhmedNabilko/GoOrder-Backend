@@ -2,6 +2,7 @@ package jwt
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -34,13 +35,17 @@ type JWTManager struct {
 	refreshExpiry time.Duration
 }
 
-// NewJWTManager creates a new JWT manager
-func NewJWTManager(cfg *config.JWTConfig) *JWTManager {
+// NewJWTManager creates a new JWT manager.
+// Returns an error if the secret is empty, which would allow signing with an empty key.
+func NewJWTManager(cfg *config.JWTConfig) (*JWTManager, error) {
+	if cfg.Secret == "" {
+		return nil, fmt.Errorf("jwt: secret must not be empty")
+	}
 	return &JWTManager{
 		secret:        cfg.Secret,
 		accessExpiry:  cfg.AccessExpiry,
 		refreshExpiry: cfg.RefreshExpiry,
-	}
+	}, nil
 }
 
 // GenerateAccessToken generates a new access token
