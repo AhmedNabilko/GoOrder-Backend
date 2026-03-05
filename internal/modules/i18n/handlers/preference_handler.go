@@ -4,6 +4,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
+	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -88,27 +89,10 @@ func (h *PreferenceHandler) UpdatePreference(c *fiber.Ctx) error {
 // getLang extracts the resolved language from the Fiber context.
 // Set by I18nMiddleware on every request; defaults to "en".
 func getLang(c *fiber.Ctx) string {
-	if lang, ok := c.Locals("lang").(string); ok && lang != "" {
-		return lang
-	}
-	return "en"
+	return contextutil.GetLang(c)
 }
 
 // getUserIDFromContext extracts the user UUID stored by AuthMiddleware.
 func getUserIDFromContext(c *fiber.Ctx) (uuid.UUID, error) {
-	userIDValue := c.Locals("userID")
-	if userIDValue == nil {
-		return uuid.Nil, errors.Unauthorized("User ID not found in context", nil)
-	}
-	if userID, ok := userIDValue.(uuid.UUID); ok {
-		return userID, nil
-	}
-	if str, ok := userIDValue.(string); ok {
-		id, err := uuid.Parse(str)
-		if err != nil {
-			return uuid.Nil, errors.Unauthorized("Invalid user ID format", err)
-		}
-		return id, nil
-	}
-	return uuid.Nil, errors.Unauthorized("Invalid user ID type in context", nil)
+	return contextutil.GetUserID(c)
 }
