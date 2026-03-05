@@ -201,6 +201,29 @@ func LoadConfig() (*Config, error) {
 	return config, nil
 }
 
+// Validate checks that all required configuration values are present.
+func (c *Config) Validate() error {
+	var missing []string
+
+	if c.JWT.Secret == "" {
+		missing = append(missing, "JWT_SECRET")
+	}
+	if c.Database.User == "" {
+		missing = append(missing, "DB_USER")
+	}
+	if c.Database.Password == "" {
+		missing = append(missing, "DB_PASSWORD")
+	}
+	if c.Database.DBName == "" {
+		missing = append(missing, "DB_NAME")
+	}
+
+	if len(missing) > 0 {
+		return fmt.Errorf("missing required configuration: %v", missing)
+	}
+	return nil
+}
+
 func (c *DatabaseConfig) GetDSN() string {
 	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		c.Host, c.Port, c.User, c.Password, c.DBName, c.SSLMode)

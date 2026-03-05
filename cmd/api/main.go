@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -40,8 +42,12 @@ import (
 	"github.com/robaa12/goorder-backend/internal/middleware"
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
+	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
+	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
+	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
+	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
@@ -77,6 +83,10 @@ func validateConfig(cfg *config.Config) {
 }
 
 func main() {
+	// Root context — cancelled on graceful shutdown to stop background goroutines.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	// Load configuration
 	cfg, err := config.LoadConfig()
 	if err != nil {
@@ -85,6 +95,9 @@ func main() {
 
 	// Validate critical configuration values before starting
 	validateConfig(cfg)
+	if err := cfg.Validate(); err != nil {
+		logger.Fatal(err, "Invalid configuration")
+	}
 
 	// Initialize logger
 	logger.InitLogger(cfg.Server.Environment)
@@ -103,6 +116,22 @@ func main() {
 	if err := database.Ping(); err != nil {
 		logger.Fatal(err, "Failed to ping database")
 	}
+
+	db := database.GetDB()
+
+	// Seed translations from locale JSON files (upsert — safe to re-run)
+	localesDir := localesPath()
+	if err := i18n.SeedTranslations(db, localesDir); err != nil {
+		logger.Error(err, "Failed to seed translations (non-fatal)")
+	}
+
+	// Load translation cache into memory
+	if err := i18n.Init(db); err != nil {
+		logger.Error(err, "Failed to init i18n cache (non-fatal)")
+	}
+
+	// Start background reload every 60 seconds
+	i18n.StartBackgroundReload(ctx, db, 60*time.Second)
 
 	// Initialize Redis client
 	redisClient, err := cache.NewRedisClient(&cfg.Redis)
@@ -142,8 +171,33 @@ func main() {
 		}
 	}()
 
-	// Graceful shutdown
-	gracefulShutdown(app, redisClient)
+	// Graceful shutdown (cancel root ctx to stop background goroutines)
+	gracefulShutdown(app, redisClient, cancel)
+}
+
+// localesPath returns the absolute path to the i18n locale JSON files.
+// It resolves relative to the binary's source directory so it works both
+// when running via `go run` and when running the compiled binary from repo root.
+func localesPath() string {
+	// Try the path relative to the repository root first (works for `make run` / Docker).
+	if _, err := os.Stat("internal/modules/i18n/locales"); err == nil {
+		return "internal/modules/i18n/locales"
+	}
+	// Fallback: derive from caller's source file location (works for `go test`).
+	_, filename, _, ok := runtimeCallerZero()
+	if ok {
+		base := filepath.Dir(filepath.Dir(filepath.Dir(filename)))
+		candidate := filepath.Join(base, "internal", "modules", "i18n", "locales")
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	return "internal/modules/i18n/locales"
+}
+
+// runtimeCallerZero wraps runtime.Caller(0) to allow localesPath to be tested.
+func runtimeCallerZero() (uintptr, string, int, bool) {
+	return runtime.Caller(2)
 }
 
 // setupRoutes configures all application routes
@@ -152,11 +206,16 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	db := database.GetDB()
 
 	// Initialize JWT manager
-	jwtManager := jwt.NewJWTManager(&cfg.JWT)
+	jwtManager, err := jwt.NewJWTManager(&cfg.JWT)
+	if err != nil {
+		logger.Fatal(err, "Failed to initialize JWT manager")
+	}
 
 	// Initialize repositories
 	userRepository := userRepo.NewUserRepository(db)
 	oauthRepository := userRepo.NewOAuthRepository(db)
+	preferenceRepository := i18nRepo.NewPreferenceRepository(db)
+	translationRepository := i18nRepo.NewTranslationRepository(db)
 
 	// Initialize OAuth providers
 	googleProvider := oauth.NewGoogleOAuth(
@@ -180,14 +239,29 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 		googleProvider,
 		facebookProvider,
 	)
+	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
+	translationSvc := i18nService.NewTranslationService(translationRepository)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authSvc)
 	oauthHandler := authHandlers.NewOAuthHandler(oauthSvc)
+	preferenceHandler := i18nHandlers.NewPreferenceHandler(preferenceSvc)
+	translationHandler := i18nHandlers.NewTranslationHandler(translationSvc)
 
 	// Rate limiters
 	authRateLimit := middleware.RateLimiter(20, time.Minute)  // 20 req/min for auth endpoints
 	oauthRateLimit := middleware.RateLimiter(10, time.Minute) // 10 req/min for OAuth endpoints
+
+	// Global i18n middleware: resolves lang from ?lang= query param, Accept-Language
+	// header, or falls back to "en". Preference-based resolution (step 3) is handled
+	// separately by PreferenceLanguageMiddleware on authenticated route groups, because
+	// the global middleware runs before AuthMiddleware sets c.Locals("userID").
+	app.Use(middleware.I18nMiddleware(nil))
+
+	// Convenience alias: applied on every authenticated route group so that users who
+	// set a language preference automatically get responses in their preferred language
+	// when no explicit ?lang= or Accept-Language is present.
+	prefLang := middleware.PreferenceLanguageMiddleware(preferenceRepository)
 
 	// API v1 routes
 	v1 := app.Group("/api/v1")
@@ -212,20 +286,31 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	oauthGroup.Get("/facebook/callback", oauthHandler.FacebookCallback)
 
 	// OAuth link (protected)
-	oauthProtected := auth.Group("/oauth", middleware.AuthMiddleware(jwtManager))
+	oauthProtected := auth.Group("/oauth", middleware.AuthMiddleware(jwtManager), prefLang)
 	oauthProtected.Post("/link", oauthHandler.LinkProvider)
 
 	// Auth routes (protected)
-	authProtected := v1.Group("/auth", middleware.AuthMiddleware(jwtManager))
+	authProtected := v1.Group("/auth", middleware.AuthMiddleware(jwtManager), prefLang)
 	authProtected.Post("/logout", authHandler.Logout)
 	authProtected.Post("/change-password", authHandler.ChangePassword)
 	authProtected.Get("/profile", authHandler.GetProfile)
 	authProtected.Put("/profile", authHandler.UpdateProfile)
 
-	// TODO: Add more route groups here as we develop modules
-	// users := v1.Group("/users", middleware.AuthMiddleware(jwtManager))
-	// stores := v1.Group("/stores", middleware.AuthMiddleware(jwtManager))
-	// etc.
+	// User preferences routes (authenticated)
+	users := v1.Group("/users", middleware.AuthMiddleware(jwtManager), prefLang)
+	users.Get("/preferences", preferenceHandler.GetPreference)
+	users.Put("/preferences", preferenceHandler.UpdatePreference)
+
+	// Translation admin routes (admin only)
+	translations := v1.Group("/translations",
+		middleware.AuthMiddleware(jwtManager),
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	translations.Get("", translationHandler.ListTranslations)
+	translations.Post("", translationHandler.CreateTranslation)
+	translations.Put("/:key", translationHandler.UpdateTranslation)
+	translations.Delete("/:key", translationHandler.DeleteTranslation)
 }
 
 // healthCheckHandler handles health check requests
@@ -244,6 +329,12 @@ func healthCheckHandler(c *fiber.Ctx) error {
 
 // errorHandler is a custom error handler for Fiber
 func errorHandler(c *fiber.Ctx, err error) error {
+	// Validation errors are already written to the response by ValidateRequest /
+	// ValidateRequestI18n — nothing to do here.
+	if err == validators.ErrValidationHandled {
+		return nil
+	}
+
 	// Log the error
 	logger.Error(err, "Request error")
 
@@ -267,8 +358,9 @@ func errorHandler(c *fiber.Ctx, err error) error {
 	})
 }
 
-// gracefulShutdown handles graceful shutdown of the application
-func gracefulShutdown(app *fiber.App, redisClient *cache.RedisClient) {
+// gracefulShutdown handles graceful shutdown of the application.
+// cancelRoot cancels the root context, stopping background goroutines (e.g. i18n reload).
+func gracefulShutdown(app *fiber.App, redisClient *cache.RedisClient, cancelRoot context.CancelFunc) {
 	// Create channel to listen for interrupt signals
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
@@ -276,6 +368,9 @@ func gracefulShutdown(app *fiber.App, redisClient *cache.RedisClient) {
 	// Block until signal is received
 	<-quit
 	logger.Info("Shutting down server gracefully...")
+
+	// Cancel root context to stop background goroutines
+	cancelRoot()
 
 	// Create context with timeout for shutdown
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

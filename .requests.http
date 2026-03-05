@@ -9,8 +9,8 @@
 # After a successful login/register, copy the
 # access_token value here to use in protected routes
 # ─────────────────────────────────────────────
-@accessToken = REPLACE_WITH_ACCESS_TOKEN
-@refreshToken = REPLACE_WITH_REFRESH_TOKEN
+@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNzNlNjg3MmYtYzY2NS00ODE5LWJhZWUtNjI5YzZhMTdiM2JkIiwiZW1haWwiOiJhYmRlbGhhbWlkLjE5MTgwMjBAc3RlbWdoYXJiaXlhLm1vZS5lZHUuZWciLCJyb2xlIjoiY3VzdG9tZXIiLCJ0eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyNjc2MjA4LCJuYmYiOjE3NzI2NzUzMDgsImlhdCI6MTc3MjY3NTMwOH0.xRc1X2--g0zglmhul7jd1HQc-7H3iuXYDZZr8ciNY3s
+@refreshToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNzNlNjg3MmYtYzY2NS00ODE5LWJhZWUtNjI5YzZhMTdiM2JkIiwiZW1haWwiOiJhYmRlbGhhbWlkLjE5MTgwMjBAc3RlbWdoYXJiaXlhLm1vZS5lZHUuZWciLCJyb2xlIjoiY3VzdG9tZXIiLCJ0eXBlIjoicmVmcmVzaCIsImV4cCI6MTc3MzI4MDEwOCwibmJmIjoxNzcyNjc1MzA4LCJpYXQiOjE3NzI2NzUzMDh9.m9SAYNJ1CgJnrfGb18S0CHDvqAlUkYi6jGtnAOmbj14
 
 
 ### ─────────────────────────────────────────────

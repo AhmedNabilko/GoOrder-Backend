@@ -86,4 +86,6 @@ var (
 	ErrInvalidInput            = BadRequest("Invalid input", nil)
 	ErrInternalServer          = InternalServerError("Internal server error", nil)
 	ErrDatabaseError           = InternalServerError("Database error", nil)
+	ErrTranslationNotFound     = NotFound("Translation not found", nil)
+	ErrTranslationKeyExists    = Conflict("Translation key already exists", nil)
 )

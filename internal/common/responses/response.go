@@ -3,6 +3,7 @@ package responses
 import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
+	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
 
 // Response represents a standard API response structure
@@ -118,4 +119,41 @@ func NewMeta(page, limit int, total int64) *Meta {
 		Total:      total,
 		TotalPages: CalculateTotalPages(total, limit),
 	}
+}
+
+// I18nError translates appErr.Message using the i18n engine and sends an error
+// response. It uses appErr.Code as the translation key; if no translation is
+// found the key falls back to appErr.Message (the T() function returns the key
+// unchanged when no row exists, and that would differ from the message — so we
+// check whether the result equals the key and fall back to the original message).
+func I18nError(c *fiber.Ctx, appErr *errors.AppError, lang string) error {
+	translated := i18n.T(lang, appErr.Code)
+	// i18n.T returns the key unchanged when no translation is found.
+	// In that case fall back to the original English message.
+	if translated == appErr.Code {
+		translated = appErr.Message
+	}
+	return c.Status(appErr.StatusCode).JSON(Response{
+		Success: false,
+		Error: &ErrorInfo{
+			Code:    appErr.Code,
+			Message: translated,
+		},
+	})
+}
+
+// I18nValidationError sends a translated validation error response.
+func I18nValidationError(c *fiber.Ctx, details interface{}, lang string) error {
+	message := i18n.T(lang, "error.validation_failed")
+	if message == "error.validation_failed" {
+		message = "Validation failed"
+	}
+	return c.Status(fiber.StatusUnprocessableEntity).JSON(Response{
+		Success: false,
+		Error: &ErrorInfo{
+			Code:    "VALIDATION_ERROR",
+			Message: message,
+			Details: details,
+		},
+	})
 }
