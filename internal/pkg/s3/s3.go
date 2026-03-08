@@ -13,18 +13,17 @@ import (
 	"github.com/robaa12/goorder-backend/internal/config"
 )
 
-// S3Service handles file uploads and deletions on AWS S3.
 type S3Service struct {
-	client     *s3.Client
-	bucketName string
-	region     string
+	client       *s3.Client
+	bucketName   string
+	accountID    string
+	publicDomain string
 }
 
-// NewS3Service creates a real S3 client from the application AWS config.
 func NewS3Service(cfg *config.AWSConfig) (*S3Service, error) {
 	region := cfg.Region
 	if region == "" {
-		region = "us-east-1"
+		region = "auto"
 	}
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(),
@@ -41,15 +40,19 @@ func NewS3Service(cfg *config.AWSConfig) (*S3Service, error) {
 		return nil, fmt.Errorf("failed to load AWS config: %w", err)
 	}
 
+	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+		o.BaseEndpoint = aws.String(fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.R2AccountID))
+		o.UsePathStyle = true
+	})
+
 	return &S3Service{
-		client:     s3.NewFromConfig(awsCfg),
-		bucketName: cfg.S3BucketName,
-		region:     region,
+		client:       client,
+		bucketName:   cfg.S3BucketName,
+		accountID:    cfg.R2AccountID,
+		publicDomain: cfg.R2PublicDomain,
 	}, nil
 }
 
-// UploadFile uploads a file to S3 and returns its public URL.
-// key is the S3 object key, e.g. "users/{userID}/avatar.jpg".
 func (s *S3Service) UploadFile(ctx context.Context, key string, body io.Reader, contentType string) (string, error) {
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(s.bucketName),
@@ -58,21 +61,25 @@ func (s *S3Service) UploadFile(ctx context.Context, key string, body io.Reader, 
 		ContentType: aws.String(contentType),
 	})
 	if err != nil {
-		return "", fmt.Errorf("failed to upload file to S3: %w", err)
+		return "", fmt.Errorf("failed to upload file to R2: %w", err)
 	}
 
-	url := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", s.bucketName, s.region, key)
+	var url string
+	if s.publicDomain != "" {
+		url = fmt.Sprintf("https://%s/%s", s.publicDomain, key)
+	} else {
+		url = fmt.Sprintf("https://pub-%s.r2.dev/%s", s.bucketName, key)
+	}
 	return url, nil
 }
 
-// DeleteFile removes an object from S3.
 func (s *S3Service) DeleteFile(ctx context.Context, key string) error {
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{
 		Bucket: aws.String(s.bucketName),
 		Key:    aws.String(key),
 	})
 	if err != nil {
-		return fmt.Errorf("failed to delete file from S3: %w", err)
+		return fmt.Errorf("failed to delete file from R2: %w", err)
 	}
 	return nil
 }
