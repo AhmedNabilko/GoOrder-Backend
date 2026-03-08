@@ -4,46 +4,75 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"strings"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"github.com/robaa12/goorder-backend/internal/config"
-	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 )
 
+// S3Service handles file uploads and deletions on AWS S3.
 type S3Service struct {
+	client     *s3.Client
 	bucketName string
 	region     string
 }
 
+// NewS3Service creates a real S3 client from the application AWS config.
 func NewS3Service(cfg *config.AWSConfig) (*S3Service, error) {
 	region := cfg.Region
 	if region == "" {
 		region = "us-east-1"
 	}
 
-	if cfg.S3BucketName == "" {
-		logger.Warn("S3 bucket is not configured, using local placeholder URLs")
+	awsCfg, err := awsconfig.LoadDefaultConfig(context.Background(),
+		awsconfig.WithRegion(region),
+		awsconfig.WithCredentialsProvider(
+			credentials.NewStaticCredentialsProvider(
+				cfg.AccessKeyID,
+				cfg.SecretAccessKey,
+				"",
+			),
+		),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load AWS config: %w", err)
 	}
 
-	logger.Warn("AWS SDK is not available in go.mod; using S3 stub service")
-
 	return &S3Service{
+		client:     s3.NewFromConfig(awsCfg),
 		bucketName: cfg.S3BucketName,
 		region:     region,
 	}, nil
 }
 
-func (s *S3Service) UploadFile(_ context.Context, key string, _ io.Reader, _ string) (string, error) {
-	bucket := strings.TrimSpace(s.bucketName)
-	if bucket == "" {
-		bucket = "local-bucket"
+// UploadFile uploads a file to S3 and returns its public URL.
+// key is the S3 object key, e.g. "users/{userID}/avatar.jpg".
+func (s *S3Service) UploadFile(ctx context.Context, key string, body io.Reader, contentType string) (string, error) {
+	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:      aws.String(s.bucketName),
+		Key:         aws.String(key),
+		Body:        body,
+		ContentType: aws.String(contentType),
+	})
+	if err != nil {
+		return "", fmt.Errorf("failed to upload file to S3: %w", err)
 	}
 
-	// TODO: implement real S3 upload
-	return fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", bucket, s.region, key), nil
+	url := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", s.bucketName, s.region, key)
+	return url, nil
 }
 
-func (s *S3Service) DeleteFile(_ context.Context, _ string) error {
-	// TODO: implement real S3 delete
+// DeleteFile removes an object from S3.
+func (s *S3Service) DeleteFile(ctx context.Context, key string) error {
+	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: aws.String(s.bucketName),
+		Key:    aws.String(key),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to delete file from S3: %w", err)
+	}
 	return nil
 }
