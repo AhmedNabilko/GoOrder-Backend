@@ -213,3 +213,60 @@ func (r *UserRepository) CountByStatus(status usermodels.UserStatus) (int64, err
 	}
 	return count, nil
 }
+
+func (r *UserRepository) CreateAddress(address *usermodels.Address) error {
+	if err := r.db.Create(address).Error; err != nil {
+		return apperrors.InternalServerError("Failed to create address", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) FindAddressByID(id uuid.UUID) (*usermodels.Address, error) {
+	var address usermodels.Address
+	err := r.db.Where("id = ?", id).First(&address).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, apperrors.InternalServerError("Failed to find address", err)
+	}
+
+	return &address, nil
+}
+
+func (r *UserRepository) FindAddressesByUserID(userID uuid.UUID) ([]*usermodels.Address, error) {
+	var addresses []*usermodels.Address
+	if err := r.db.Where("user_id = ?", userID).Order("is_default DESC, created_at DESC").Find(&addresses).Error; err != nil {
+		return nil, apperrors.InternalServerError("Failed to list addresses", err)
+	}
+
+	return addresses, nil
+}
+
+func (r *UserRepository) UpdateAddress(address *usermodels.Address) error {
+	if err := r.db.Save(address).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update address", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) DeleteAddress(id uuid.UUID) error {
+	if err := r.db.Delete(&usermodels.Address{}, id).Error; err != nil {
+		return apperrors.InternalServerError("Failed to delete address", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) UnsetDefaultAddresses(userID uuid.UUID) error {
+	if err := r.db.Model(&usermodels.Address{}).Where("user_id = ?", userID).Update("is_default", false).Error; err != nil {
+		return apperrors.InternalServerError("Failed to unset default addresses", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) UpdateAvatar(userID uuid.UUID, avatarURL string) error {
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", userID).Update("avatar", avatarURL).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update avatar", err)
+	}
+	return nil
+}

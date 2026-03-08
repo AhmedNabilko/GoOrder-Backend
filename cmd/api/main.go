@@ -45,12 +45,16 @@ import (
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
+	"github.com/robaa12/goorder-backend/internal/modules/user"
+	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
+	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
 )
 
 // validateConfig checks that critical configuration values are present and sane.
@@ -216,6 +220,10 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	oauthRepository := userRepo.NewOAuthRepository(db)
 	preferenceRepository := i18nRepo.NewPreferenceRepository(db)
 	translationRepository := i18nRepo.NewTranslationRepository(db)
+	s3Svc, err := s3pkg.NewS3Service(&cfg.AWS)
+	if err != nil {
+		logger.Fatal(err, "Failed to initialize S3 service")
+	}
 
 	// Initialize OAuth providers
 	googleProvider := oauth.NewGoogleOAuth(
@@ -241,12 +249,14 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
 	translationSvc := i18nService.NewTranslationService(translationRepository)
+	userSvc := userservice.NewUserService(userRepository, s3Svc)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authSvc)
 	oauthHandler := authHandlers.NewOAuthHandler(oauthSvc)
 	preferenceHandler := i18nHandlers.NewPreferenceHandler(preferenceSvc)
 	translationHandler := i18nHandlers.NewTranslationHandler(translationSvc)
+	userHandler := userhandlers.NewUserHandler(userSvc)
 
 	// Rate limiters
 	authRateLimit := middleware.RateLimiter(20, time.Minute)  // 20 req/min for auth endpoints
@@ -300,6 +310,8 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	users := v1.Group("/users", middleware.AuthMiddleware(jwtManager), prefLang)
 	users.Get("/preferences", preferenceHandler.GetPreference)
 	users.Put("/preferences", preferenceHandler.UpdatePreference)
+
+	user.SetupUserRoutes(v1.Group("", middleware.AuthMiddleware(jwtManager), prefLang), userHandler)
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",
