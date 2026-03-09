@@ -67,7 +67,7 @@ func (s *AuthService) Register(req *dto.RegisterRequest) (*dto.AuthResponse, err
 		PasswordHash: hashedPassword,
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
-		Role:         req.Role,
+		Role:         usermodels.RoleCustomer,
 		Status:       usermodels.StatusActive,
 		Provider:     usermodels.ProviderLocal,
 		Language:     language,

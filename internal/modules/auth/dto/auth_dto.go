@@ -1,18 +1,18 @@
 package dto
 
 import (
-	"github.com/robaa12/goorder-backend/internal/modules/user/models"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
-// RegisterRequest represents the registration request payload
+// RegisterRequest represents the registration request payload.
+// Role is intentionally absent — registrations always create a customer account.
 type RegisterRequest struct {
-	Email     string              `json:"email" validate:"required,email"`
-	Password  string              `json:"password" validate:"required,min=8"`
-	FirstName string              `json:"first_name" validate:"required,min=2,max=100"`
-	LastName  string              `json:"last_name" validate:"required,min=2,max=100"`
-	Phone     string              `json:"phone,omitempty" validate:"omitempty,e164"`
-	Role      usermodels.UserRole `json:"role" validate:"required,oneof=customer store_owner driver"`
-	Language  string              `json:"language,omitempty" validate:"omitempty,oneof=en ar"`
+	Email     string `json:"email" validate:"required,email"`
+	Password  string `json:"password" validate:"required,min=8"`
+	FirstName string `json:"first_name" validate:"required,min=2,max=100"`
+	LastName  string `json:"last_name" validate:"required,min=2,max=100"`
+	Phone     string `json:"phone,omitempty" validate:"omitempty,e164"`
+	Language  string `json:"language,omitempty" validate:"omitempty,oneof=en ar"`
 }
 
 // LoginRequest represents the login request payload
