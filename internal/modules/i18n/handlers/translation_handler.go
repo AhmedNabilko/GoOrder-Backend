@@ -22,16 +22,17 @@ func NewTranslationHandler(svc *service.TranslationService) *TranslationHandler 
 
 // ListTranslations godoc
 // @Summary List translation keys
-// @Description Returns all translation entries. Supports ?category= filter and ?page=/?limit= pagination.
+// @Description Returns all translation entries with optional filtering by category and pagination. Supports ?category= filter (auth|validation|error|notification|general) and ?page=/?limit= pagination parameters. Default page is 1, default limit is 20 (max 100).
 // @Tags translations
 // @Produce json
 // @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Param category query string false "Filter by category (auth|validation|error|notification|general)"
 // @Param page query int false "Page number (default 1)"
 // @Param limit query int false "Items per page (default 20, max 100)"
-// @Success 200 {object} responses.Response{data=[]dto.TranslationResponse}
-// @Failure 403 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Success 200 {object} responses.Response{data=[]dto.TranslationResponse} "Translations retrieved successfully"
+// @Failure 403 {object} responses.Response "Forbidden - admin only"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/translations [get]
 func (h *TranslationHandler) ListTranslations(c *fiber.Ctx) error {
 	lang := getLang(c)
@@ -53,17 +54,18 @@ func (h *TranslationHandler) ListTranslations(c *fiber.Ctx) error {
 
 // CreateTranslation godoc
 // @Summary Create a translation key
-// @Description Adds a new translation entry with English and Arabic values.
+// @Description Adds a new translation entry with English and Arabic values. The key should be in dot-notation format (e.g., auth.invalid_credentials). Category is optional and helps organize translations by type.
 // @Tags translations
 // @Accept json
 // @Produce json
 // @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Param request body dto.CreateTranslationRequest true "Translation data"
-// @Success 201 {object} responses.Response{data=dto.TranslationResponse}
-// @Failure 403 {object} responses.Response
-// @Failure 409 {object} responses.Response
-// @Failure 422 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Success 201 {object} responses.Response{data=dto.TranslationResponse} "Translation created successfully"
+// @Failure 403 {object} responses.Response "Forbidden - admin only"
+// @Failure 409 {object} responses.Response "Translation key already exists"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/translations [post]
 func (h *TranslationHandler) CreateTranslation(c *fiber.Ctx) error {
 	lang := getLang(c)
@@ -85,18 +87,19 @@ func (h *TranslationHandler) CreateTranslation(c *fiber.Ctx) error {
 
 // UpdateTranslation godoc
 // @Summary Update a translation key
-// @Description Updates an existing translation entry identified by its dot-notation key.
+// @Description Updates an existing translation entry identified by its dot-notation key. At least one of the English, Arabic, or category fields must be provided. Only provided fields are updated.
 // @Tags translations
 // @Accept json
 // @Produce json
 // @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Param key path string true "Translation key (e.g. auth.invalid_credentials)"
 // @Param request body dto.UpdateTranslationRequest true "Fields to update"
-// @Success 200 {object} responses.Response{data=dto.TranslationResponse}
-// @Failure 403 {object} responses.Response
-// @Failure 404 {object} responses.Response
-// @Failure 422 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Success 200 {object} responses.Response{data=dto.TranslationResponse} "Translation updated successfully"
+// @Failure 403 {object} responses.Response "Forbidden - admin only"
+// @Failure 404 {object} responses.Response "Translation key not found"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/translations/{key} [put]
 func (h *TranslationHandler) UpdateTranslation(c *fiber.Ctx) error {
 	lang := getLang(c)
@@ -123,15 +126,16 @@ func (h *TranslationHandler) UpdateTranslation(c *fiber.Ctx) error {
 
 // DeleteTranslation godoc
 // @Summary Delete a translation key
-// @Description Soft-deletes a translation entry by its dot-notation key.
+// @Description Soft-deletes a translation entry by its dot-notation key. The translation is marked as deleted but remains in the database for audit purposes.
 // @Tags translations
 // @Produce json
 // @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Param key path string true "Translation key (e.g. auth.invalid_credentials)"
 // @Success 204 "No Content"
-// @Failure 403 {object} responses.Response
-// @Failure 404 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Failure 403 {object} responses.Response "Forbidden - admin only"
+// @Failure 404 {object} responses.Response "Translation key not found"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/translations/{key} [delete]
 func (h *TranslationHandler) DeleteTranslation(c *fiber.Ctx) error {
 	lang := getLang(c)

@@ -22,11 +22,12 @@ func NewOAuthHandler(oauthService *service.OAuthService) *OAuthHandler {
 
 // GoogleAuth godoc
 // @Summary Initiate Google OAuth2 login
-// @Description Redirects the client to the Google authorization page
+// @Description Redirects the client to Google's authorization page for OAuth2 login. Returns a 302 redirect with the Google consent screen URL.
 // @Tags oauth
 // @Produce json
-// @Success 302 "Redirect to Google"
-// @Failure 500 {object} responses.Response
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Success 302 "Redirect to Google consent screen"
+// @Failure 500 {object} responses.Response "Failed to initiate OAuth flow"
 // @Router /api/v1/auth/oauth/google [get]
 func (h *OAuthHandler) GoogleAuth(c *fiber.Ctx) error {
 	return h.initiateOAuth(c, "google")
@@ -34,14 +35,14 @@ func (h *OAuthHandler) GoogleAuth(c *fiber.Ctx) error {
 
 // GoogleCallback godoc
 // @Summary Handle Google OAuth2 callback
-// @Description Exchanges the authorization code for tokens and returns JWT tokens
+// @Description Exchanges the authorization code from Google for user information and creates or updates the user account. Returns JWT access and refresh tokens along with the user profile.
 // @Tags oauth
 // @Produce json
 // @Param code query string true "Authorization code from Google"
 // @Param state query string true "State token for CSRF protection"
-// @Success 200 {object} responses.Response{data=dto.AuthResponse}
-// @Failure 400 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Success 200 {object} responses.Response{data=dto.AuthResponse} "OAuth login successful"
+// @Failure 400 {object} responses.Response "Invalid or missing code/state parameters"
+// @Failure 500 {object} responses.Response "OAuth callback processing failed"
 // @Router /api/v1/auth/oauth/google/callback [get]
 func (h *OAuthHandler) GoogleCallback(c *fiber.Ctx) error {
 	return h.handleCallback(c, "google")
@@ -49,11 +50,12 @@ func (h *OAuthHandler) GoogleCallback(c *fiber.Ctx) error {
 
 // FacebookAuth godoc
 // @Summary Initiate Facebook OAuth2 login
-// @Description Redirects the client to the Facebook authorization page
+// @Description Redirects the client to Facebook's authorization page for OAuth2 login. Returns a 302 redirect with the Facebook consent screen URL.
 // @Tags oauth
 // @Produce json
-// @Success 302 "Redirect to Facebook"
-// @Failure 500 {object} responses.Response
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Success 302 "Redirect to Facebook consent screen"
+// @Failure 500 {object} responses.Response "Failed to initiate OAuth flow"
 // @Router /api/v1/auth/oauth/facebook [get]
 func (h *OAuthHandler) FacebookAuth(c *fiber.Ctx) error {
 	return h.initiateOAuth(c, "facebook")
@@ -61,14 +63,14 @@ func (h *OAuthHandler) FacebookAuth(c *fiber.Ctx) error {
 
 // FacebookCallback godoc
 // @Summary Handle Facebook OAuth2 callback
-// @Description Exchanges the authorization code for tokens and returns JWT tokens
+// @Description Exchanges the authorization code from Facebook for user information and creates or updates the user account. Returns JWT access and refresh tokens along with the user profile.
 // @Tags oauth
 // @Produce json
 // @Param code query string true "Authorization code from Facebook"
 // @Param state query string true "State token for CSRF protection"
-// @Success 200 {object} responses.Response{data=dto.AuthResponse}
-// @Failure 400 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Success 200 {object} responses.Response{data=dto.AuthResponse} "OAuth login successful"
+// @Failure 400 {object} responses.Response "Invalid or missing code/state parameters"
+// @Failure 500 {object} responses.Response "OAuth callback processing failed"
 // @Router /api/v1/auth/oauth/facebook/callback [get]
 func (h *OAuthHandler) FacebookCallback(c *fiber.Ctx) error {
 	return h.handleCallback(c, "facebook")
@@ -76,18 +78,19 @@ func (h *OAuthHandler) FacebookCallback(c *fiber.Ctx) error {
 
 // LinkProvider godoc
 // @Summary Link an OAuth provider to the current account
-// @Description Links a Google or Facebook account to an already-authenticated user
+// @Description Links a Google or Facebook account to an already-authenticated user. Allows users to add OAuth login methods to their existing email/password account. The authorization code comes from the OAuth provider's login flow.
 // @Tags oauth
 // @Accept json
 // @Produce json
 // @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Param request body dto.OAuthLinkRequest true "Provider and authorization code"
-// @Success 200 {object} responses.Response
-// @Failure 400 {object} responses.Response
-// @Failure 401 {object} responses.Response
-// @Failure 409 {object} responses.Response
-// @Failure 422 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Success 200 {object} responses.Response "OAuth provider linked successfully"
+// @Failure 400 {object} responses.Response "Invalid request body"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 409 {object} responses.Response "Provider already linked"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/auth/oauth/link [post]
 func (h *OAuthHandler) LinkProvider(c *fiber.Ctx) error {
 	lang := getLang(c)

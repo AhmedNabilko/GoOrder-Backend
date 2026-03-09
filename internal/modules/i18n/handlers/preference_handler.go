@@ -24,13 +24,14 @@ func NewPreferenceHandler(svc *service.PreferenceService) *PreferenceHandler {
 
 // GetPreference godoc
 // @Summary Get user language preferences
-// @Description Retrieve the authenticated user's language/timezone/currency preferences. Returns defaults if none are saved yet.
+// @Description Retrieve the authenticated user's language, timezone, and currency preferences. Returns defaults (language: en, timezone: UTC, currency: EGP) if no preferences have been saved yet.
 // @Tags preferences
 // @Produce json
 // @Security BearerAuth
-// @Success 200 {object} responses.Response{data=dto.UserPreferenceResponse}
-// @Failure 401 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Success 200 {object} responses.Response{data=dto.UserPreferenceResponse} "User preferences retrieved successfully"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/users/preferences [get]
 func (h *PreferenceHandler) GetPreference(c *fiber.Ctx) error {
 	lang := getLang(c)
@@ -52,16 +53,17 @@ func (h *PreferenceHandler) GetPreference(c *fiber.Ctx) error {
 
 // UpdatePreference godoc
 // @Summary Update user language preferences
-// @Description Create or update the authenticated user's language/timezone/currency preferences (upsert). Partial updates are supported.
+// @Description Create or update the authenticated user's language, timezone, and currency preferences (upsert). All fields are optional and only provided fields will be updated. Timezone should be an IANA timezone string (e.g., UTC, Africa/Cairo, America/New_York).
 // @Tags preferences
 // @Accept json
 // @Produce json
 // @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Param request body dto.UpdatePreferenceRequest true "Preference fields to update"
-// @Success 200 {object} responses.Response{data=dto.UserPreferenceResponse}
-// @Failure 401 {object} responses.Response
-// @Failure 422 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Success 200 {object} responses.Response{data=dto.UserPreferenceResponse} "User preferences updated successfully"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/users/preferences [put]
 func (h *PreferenceHandler) UpdatePreference(c *fiber.Ctx) error {
 	lang := getLang(c)

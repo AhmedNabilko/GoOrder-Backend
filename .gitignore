@@ -55,6 +55,7 @@ docker/data/
 main
 goorder-backend
 /api
+docs/
 
 # Test cache
 .test-cache/

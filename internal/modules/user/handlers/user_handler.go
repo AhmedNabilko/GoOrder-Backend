@@ -20,6 +20,19 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 	return &UserHandler{userService: userService}
 }
 
+// GetProfile godoc
+// @Summary Get user profile
+// @Description Retrieve the authenticated user's profile information including email, name, phone, and account details.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Success 200 {object} responses.Response{data=dto.UserResponse} "User profile retrieved successfully"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 404 {object} responses.Response "User not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/profile [get]
 func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -38,6 +51,21 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 	return responses.OK(c, "Profile retrieved successfully", result)
 }
 
+// UpdateProfile godoc
+// @Summary Update user profile
+// @Description Update the authenticated user's profile information. All fields are optional and only provided fields will be updated.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body object true "Profile update details (first_name, last_name, phone, gender, language - all optional)"
+// @Success 200 {object} responses.Response{data=dto.UserResponse} "User profile updated successfully"
+// @Failure 400 {object} responses.Response "Invalid request body"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/profile [put]
 func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -61,6 +89,20 @@ func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 	return responses.OK(c, "Profile updated successfully", result)
 }
 
+// UploadAvatar godoc
+// @Summary Upload user avatar
+// @Description Upload a profile picture for the authenticated user. The image is stored in S3 and the URL is returned. Supports JPEG, PNG, and GIF formats.
+// @Tags users
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param avatar formData file true "Avatar image file"
+// @Success 200 {object} responses.Response{data=object} "Avatar uploaded successfully"
+// @Failure 400 {object} responses.Response "Invalid or missing avatar file"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/avatar [post]
 func (h *UserHandler) UploadAvatar(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -92,6 +134,18 @@ func (h *UserHandler) UploadAvatar(c *fiber.Ctx) error {
 	return responses.OK(c, "Avatar uploaded successfully", fiber.Map{"avatar": avatarURL})
 }
 
+// DeleteAvatar godoc
+// @Summary Delete user avatar
+// @Description Remove the authenticated user's profile picture. The image is deleted from S3 storage.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Success 200 {object} responses.Response "Avatar deleted successfully"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/avatar [delete]
 func (h *UserHandler) DeleteAvatar(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -109,6 +163,21 @@ func (h *UserHandler) DeleteAvatar(c *fiber.Ctx) error {
 	return responses.OK(c, "Avatar deleted successfully", nil)
 }
 
+// CreateAddress godoc
+// @Summary Create a new address
+// @Description Create a new delivery address for the authenticated user. Can optionally set this address as the default for future deliveries.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.CreateAddressRequest true "Address details"
+// @Success 201 {object} responses.Response{data=dto.AddressResponse} "Address created successfully"
+// @Failure 400 {object} responses.Response "Invalid request body"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/addresses [post]
 func (h *UserHandler) CreateAddress(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -132,6 +201,18 @@ func (h *UserHandler) CreateAddress(c *fiber.Ctx) error {
 	return responses.Created(c, "Address created successfully", result)
 }
 
+// GetAddresses godoc
+// @Summary Get all user addresses
+// @Description Retrieve all delivery addresses saved by the authenticated user.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Success 200 {object} responses.Response{data=[]dto.AddressResponse} "Addresses retrieved successfully"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/addresses [get]
 func (h *UserHandler) GetAddresses(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -150,6 +231,21 @@ func (h *UserHandler) GetAddresses(c *fiber.Ctx) error {
 	return responses.OK(c, "Addresses retrieved successfully", result)
 }
 
+// GetAddress godoc
+// @Summary Get a specific address
+// @Description Retrieve details of a specific delivery address by ID.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param id path string true "Address ID (UUID)"
+// @Success 200 {object} responses.Response{data=dto.AddressResponse} "Address retrieved successfully"
+// @Failure 400 {object} responses.Response "Invalid address ID"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 404 {object} responses.Response "Address not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/addresses/{id} [get]
 func (h *UserHandler) GetAddress(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -173,6 +269,23 @@ func (h *UserHandler) GetAddress(c *fiber.Ctx) error {
 	return responses.OK(c, "Address retrieved successfully", result)
 }
 
+// UpdateAddress godoc
+// @Summary Update a delivery address
+// @Description Update an existing delivery address. All fields are optional and only provided fields will be updated.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param id path string true "Address ID (UUID)"
+// @Param request body object true "Address update details (label, address_line1, address_line2, city, state, postal_code, country, latitude, longitude, is_default - all optional)"
+// @Success 200 {object} responses.Response{data=dto.AddressResponse} "Address updated successfully"
+// @Failure 400 {object} responses.Response "Invalid request body or address ID"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 404 {object} responses.Response "Address not found"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/addresses/{id} [put]
 func (h *UserHandler) UpdateAddress(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -201,6 +314,21 @@ func (h *UserHandler) UpdateAddress(c *fiber.Ctx) error {
 	return responses.OK(c, "Address updated successfully", result)
 }
 
+// DeleteAddress godoc
+// @Summary Delete a delivery address
+// @Description Remove a delivery address. The address is soft-deleted and cannot be used for future deliveries.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param id path string true "Address ID (UUID)"
+// @Success 200 {object} responses.Response "Address deleted successfully"
+// @Failure 400 {object} responses.Response "Invalid address ID"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 404 {object} responses.Response "Address not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/addresses/{id} [delete]
 func (h *UserHandler) DeleteAddress(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -223,6 +351,21 @@ func (h *UserHandler) DeleteAddress(c *fiber.Ctx) error {
 	return responses.OK(c, "Address deleted successfully", nil)
 }
 
+// SetDefaultAddress godoc
+// @Summary Set default delivery address
+// @Description Mark a specific address as the user's default address for future deliveries.
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param id path string true "Address ID (UUID)"
+// @Success 200 {object} responses.Response "Default address set successfully"
+// @Failure 400 {object} responses.Response "Invalid address ID"
+// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
+// @Failure 404 {object} responses.Response "Address not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/users/addresses/{id}/default [patch]
 func (h *UserHandler) SetDefaultAddress(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)

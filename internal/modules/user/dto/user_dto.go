@@ -31,7 +31,7 @@ type UserResponse struct {
 }
 
 type UpgradeRoleRequest struct {
-	Role usermodels.UserRole `json:"role" validate:"required,oneof=driver store_owner"`
+	Role usermodels.UserRole `json:"role" validate:"required,oneof=driver store_owner" example:"driver"`
 }
 
 type RoleUpgradeResponse struct {

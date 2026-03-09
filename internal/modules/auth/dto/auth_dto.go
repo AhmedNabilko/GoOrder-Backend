@@ -7,23 +7,23 @@ import (
 // RegisterRequest represents the registration request payload.
 // Role is intentionally absent — registrations always create a customer account.
 type RegisterRequest struct {
-	Email     string `json:"email" validate:"required,email"`
-	Password  string `json:"password" validate:"required,min=8"`
-	FirstName string `json:"first_name" validate:"required,min=2,max=100"`
-	LastName  string `json:"last_name" validate:"required,min=2,max=100"`
-	Phone     string `json:"phone,omitempty" validate:"omitempty,e164"`
-	Language  string `json:"language,omitempty" validate:"omitempty,oneof=en ar"`
+	Email     string `json:"email" validate:"required,email" example:"ahmed.hassan@example.com"`
+	Password  string `json:"password" validate:"required,min=8" example:"SecurePassword123"`
+	FirstName string `json:"first_name" validate:"required,min=2,max=100" example:"Ahmed"`
+	LastName  string `json:"last_name" validate:"required,min=2,max=100" example:"Hassan"`
+	Phone     string `json:"phone,omitempty" validate:"omitempty,e164" example:"+201001234567"`
+	Language  string `json:"language,omitempty" validate:"omitempty,oneof=en ar" example:"ar"`
 }
 
 // LoginRequest represents the login request payload
 type LoginRequest struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required"`
+	Email    string `json:"email" validate:"required,email" example:"ahmed.hassan@example.com"`
+	Password string `json:"password" validate:"required" example:"SecurePassword123"`
 }
 
 // RefreshTokenRequest represents refresh token request payload
 type RefreshTokenRequest struct {
-	RefreshToken string `json:"refresh_token" validate:"required"`
+	RefreshToken string `json:"refresh_token" validate:"required" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
 }
 
 // ForgotPasswordRequest represents forgot password request payload
@@ -39,19 +39,19 @@ type ResetPasswordRequest struct {
 
 // ChangePasswordRequest represents change password request payload
 type ChangePasswordRequest struct {
-	CurrentPassword string `json:"current_password" validate:"required"`
-	NewPassword     string `json:"new_password" validate:"required,min=8"`
+	CurrentPassword string `json:"current_password" validate:"required" example:"OldPassword123"`
+	NewPassword     string `json:"new_password" validate:"required,min=8" example:"NewSecurePassword456"`
 }
 
 // UpdateProfileRequest represents update profile request payload
 type UpdateProfileRequest struct {
-	FirstName   *string `json:"first_name,omitempty" validate:"omitempty,min=2,max=100"`
-	LastName    *string `json:"last_name,omitempty" validate:"omitempty,min=2,max=100"`
-	Phone       *string `json:"phone,omitempty" validate:"omitempty,e164"`
-	Avatar      *string `json:"avatar,omitempty" validate:"omitempty,url"`
-	DateOfBirth *string `json:"date_of_birth,omitempty" validate:"omitempty,datetime=2006-01-02"`
-	Gender      *string `json:"gender,omitempty" validate:"omitempty,oneof=male female other"`
-	Language    *string `json:"language,omitempty" validate:"omitempty,oneof=en ar"`
+	FirstName   *string `json:"first_name,omitempty" validate:"omitempty,min=2,max=100" example:"Ahmed"`
+	LastName    *string `json:"last_name,omitempty" validate:"omitempty,min=2,max=100" example:"Hassan"`
+	Phone       *string `json:"phone,omitempty" validate:"omitempty,e164" example:"+201001234567"`
+	Avatar      *string `json:"avatar,omitempty" validate:"omitempty,url" example:"https://s3.amazonaws.com/avatars/user123.jpg"`
+	DateOfBirth *string `json:"date_of_birth,omitempty" validate:"omitempty,datetime=2006-01-02" example:"1990-05-15"`
+	Gender      *string `json:"gender,omitempty" validate:"omitempty,oneof=male female other" example:"male"`
+	Language    *string `json:"language,omitempty" validate:"omitempty,oneof=en ar" example:"ar"`
 }
 
 // UpdateAddressRequest represents update address request payload
@@ -110,6 +110,6 @@ type OAuthCallbackRequest struct {
 
 // OAuthLinkRequest is used to link an OAuth provider to an already-authenticated account
 type OAuthLinkRequest struct {
-	Provider string `json:"provider" validate:"required,oneof=google facebook"`
-	Code     string `json:"code" validate:"required"`
+	Provider string `json:"provider" validate:"required,oneof=google facebook" example:"google"`
+	Code     string `json:"code" validate:"required" example:"4/0AX4XfWj..."`
 }

@@ -330,6 +330,13 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 }
 
 // healthCheckHandler handles health check requests
+// @Summary Health check
+// @Description Check the health status of the API and database connection
+// @Tags system
+// @Produce json
+// @Success 200 {object} responses.Response "Service is healthy"
+// @Failure 503 {object} responses.Response "Service unavailable - database connection failed"
+// @Router /api/v1/health [get]
 func healthCheckHandler(c *fiber.Ctx) error {
 	// Check database connection
 	if err := database.Ping(); err != nil {
