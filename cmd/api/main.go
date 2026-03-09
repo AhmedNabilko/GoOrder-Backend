@@ -55,6 +55,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
 	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/seed"
 )
 
 // validateConfig checks that critical configuration values are present and sane.
@@ -128,6 +129,9 @@ func main() {
 	if err := i18n.SeedTranslations(db, localesDir); err != nil {
 		logger.Error(err, "Failed to seed translations (non-fatal)")
 	}
+
+	// Seed admin user from ADMIN_EMAIL / ADMIN_PASSWORD env vars (idempotent)
+	seed.SeedAdmin(db)
 
 	// Load translation cache into memory
 	if err := i18n.Init(db); err != nil {
@@ -249,7 +253,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
 	translationSvc := i18nService.NewTranslationService(translationRepository)
-	userSvc := userservice.NewUserService(userRepository, s3Svc)
+	userSvc := userservice.NewUserService(userRepository, s3Svc, jwtManager)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authSvc)
@@ -306,12 +310,12 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	authProtected.Get("/profile", authHandler.GetProfile)
 	authProtected.Put("/profile", authHandler.UpdateProfile)
 
-	// User preferences routes (authenticated)
+	// User routes (authenticated)
 	users := v1.Group("/users", middleware.AuthMiddleware(jwtManager), prefLang)
 	users.Get("/preferences", preferenceHandler.GetPreference)
 	users.Put("/preferences", preferenceHandler.UpdatePreference)
 
-	user.SetupUserRoutes(v1.Group("", middleware.AuthMiddleware(jwtManager), prefLang), userHandler)
+	user.SetupUserRoutes(users, userHandler)
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",
