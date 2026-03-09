@@ -54,6 +54,7 @@ docker/data/
 # Build artifacts
 main
 goorder-backend
+/api
 
 # Test cache
 .test-cache/
@@ -61,3 +62,10 @@ goorder-backend
 # Project planning and documentation
 Go-Orders.md
 SPRINT_PLAN*.md
+changes.md
+
+# AI tooling directories
+.opencode/
+.specify/
+avatar.jpeg
+pgadmin-servers.json

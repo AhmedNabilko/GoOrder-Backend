@@ -57,6 +57,8 @@ type AWSConfig struct {
 	AccessKeyID     string
 	SecretAccessKey string
 	S3BucketName    string
+	R2AccountID     string // Cloudflare account ID (required for R2 endpoint)
+	R2PublicDomain  string // Optional custom domain; empty = use pub-<bucket>.r2.dev
 }
 
 type PayMobConfig struct {
@@ -160,6 +162,8 @@ func LoadConfig() (*Config, error) {
 			AccessKeyID:     viper.GetString("AWS_ACCESS_KEY_ID"),
 			SecretAccessKey: viper.GetString("AWS_SECRET_ACCESS_KEY"),
 			S3BucketName:    viper.GetString("S3_BUCKET_NAME"),
+			R2AccountID:     viper.GetString("R2_ACCOUNT_ID"),
+			R2PublicDomain:  viper.GetString("R2_PUBLIC_DOMAIN"),
 		},
 		PayMob: PayMobConfig{
 			APIKey:        viper.GetString("PAYMOB_API_KEY"),
@@ -199,6 +203,29 @@ func LoadConfig() (*Config, error) {
 	}
 
 	return config, nil
+}
+
+// Validate checks that all required configuration values are present.
+func (c *Config) Validate() error {
+	var missing []string
+
+	if c.JWT.Secret == "" {
+		missing = append(missing, "JWT_SECRET")
+	}
+	if c.Database.User == "" {
+		missing = append(missing, "DB_USER")
+	}
+	if c.Database.Password == "" {
+		missing = append(missing, "DB_PASSWORD")
+	}
+	if c.Database.DBName == "" {
+		missing = append(missing, "DB_NAME")
+	}
+
+	if len(missing) > 0 {
+		return fmt.Errorf("missing required configuration: %v", missing)
+	}
+	return nil
 }
 
 func (c *DatabaseConfig) GetDSN() string {

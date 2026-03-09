@@ -1,0 +1,425 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"mime/multipart"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/robaa12/goorder-backend/internal/common/errors"
+	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
+	"github.com/robaa12/goorder-backend/internal/pkg/logger"
+	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+)
+
+const maxAvatarSize = 5 * 1024 * 1024
+
+var (
+	ErrAddressNotFound   = errors.NotFound("Address not found", nil)
+	ErrNotAddressOwner   = errors.Forbidden("You don't own this address", nil)
+	ErrUnsupportedAvatar = errors.BadRequest("Avatar must be a JPEG or PNG image", nil)
+	ErrAvatarTooLarge    = errors.BadRequest("Avatar file size must be less than or equal to 5MB", nil)
+)
+
+type UserService struct {
+	userRepo   *repository.UserRepository
+	s3         *s3pkg.S3Service
+	jwtManager *jwt.JWTManager
+}
+
+func NewUserService(userRepo *repository.UserRepository, s3 *s3pkg.S3Service, jwtManager *jwt.JWTManager) *UserService {
+	return &UserService{
+		userRepo:   userRepo,
+		s3:         s3,
+		jwtManager: jwtManager,
+	}
+}
+
+func (s *UserService) GetProfile(userID uuid.UUID) (*usermodels.PublicUser, error) {
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to find user", err)
+	}
+	if user == nil {
+		return nil, errors.ErrUserNotFound
+	}
+
+	return user.ToPublic(), nil
+}
+
+func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequest) (*usermodels.PublicUser, error) {
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to find user", err)
+	}
+	if user == nil {
+		return nil, errors.ErrUserNotFound
+	}
+
+	updates := make(map[string]interface{})
+	if req.FirstName != nil {
+		updates["first_name"] = *req.FirstName
+	}
+	if req.LastName != nil {
+		updates["last_name"] = *req.LastName
+	}
+	if req.Phone != nil {
+		if *req.Phone != "" {
+			exists, existsErr := s.userRepo.ExistsByPhone(*req.Phone)
+			if existsErr != nil {
+				return nil, errors.InternalServerError("Failed to check phone", existsErr)
+			}
+			if exists {
+				existingUser, findErr := s.userRepo.FindByPhone(*req.Phone)
+				if findErr != nil {
+					return nil, errors.InternalServerError("Failed to check phone", findErr)
+				}
+				if existingUser != nil && existingUser.ID != userID {
+					return nil, errors.ErrPhoneAlreadyExists
+				}
+			}
+			updates["phone"] = *req.Phone
+		} else {
+			updates["phone"] = nil
+		}
+	}
+	if req.Gender != nil {
+		if *req.Gender == "" {
+			updates["gender"] = nil
+		} else {
+			updates["gender"] = *req.Gender
+		}
+	}
+	if req.Language != nil {
+		updates["language"] = *req.Language
+	}
+
+	if len(updates) > 0 {
+		updates["updated_at"] = time.Now()
+		if err := s.userRepo.UpdateFields(userID, updates); err != nil {
+			return nil, errors.InternalServerError("Failed to update profile", err)
+		}
+	}
+
+	updatedUser, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to get updated user", err)
+	}
+
+	return updatedUser.ToPublic(), nil
+}
+
+func (s *UserService) UploadAvatar(userID uuid.UUID, file multipart.File, header *multipart.FileHeader) (string, error) {
+	if header.Size > maxAvatarSize {
+		return "", ErrAvatarTooLarge
+	}
+
+	contentType := strings.TrimSpace(header.Header.Get("Content-Type"))
+	if contentType != "image/jpeg" && contentType != "image/png" {
+		return "", ErrUnsupportedAvatar
+	}
+
+	ext := strings.ToLower(filepath.Ext(header.Filename))
+	if contentType == "image/jpeg" && ext == "" {
+		ext = ".jpg"
+	}
+	if contentType == "image/png" && ext == "" {
+		ext = ".png"
+	}
+	if ext == ".jpeg" {
+		ext = ".jpg"
+	}
+	if ext != ".jpg" && ext != ".png" {
+		if contentType == "image/jpeg" {
+			ext = ".jpg"
+		} else if contentType == "image/png" {
+			ext = ".png"
+		}
+	}
+
+	key := fmt.Sprintf("users/%s/avatar%s", userID.String(), ext)
+	logger.Info(fmt.Sprintf("[Avatar] uploading — userID=%s key=%s contentType=%s size=%d", userID, key, contentType, header.Size))
+	avatarURL, err := s.s3.UploadFile(context.Background(), key, file, contentType)
+	if err != nil {
+		return "", errors.InternalServerError("Failed to upload avatar", err)
+	}
+
+	if err := s.userRepo.UpdateAvatar(userID, avatarURL); err != nil {
+		return "", errors.InternalServerError("Failed to update avatar", err)
+	}
+
+	return avatarURL, nil
+}
+
+func (s *UserService) DeleteAvatar(userID uuid.UUID) error {
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return errors.InternalServerError("Failed to find user", err)
+	}
+	if user == nil {
+		return errors.ErrUserNotFound
+	}
+
+	if user.Avatar != nil && strings.TrimSpace(*user.Avatar) != "" {
+		key := parseAvatarKey(*user.Avatar)
+		if key != "" {
+			if err := s.s3.DeleteFile(context.Background(), key); err != nil {
+				return errors.InternalServerError("Failed to delete avatar", err)
+			}
+		}
+	}
+
+	if err := s.userRepo.UpdateFields(userID, map[string]interface{}{"avatar": nil, "updated_at": time.Now()}); err != nil {
+		return errors.InternalServerError("Failed to clear avatar", err)
+	}
+
+	return nil
+}
+
+func (s *UserService) CreateAddress(userID uuid.UUID, req *dto.CreateAddressRequest) (*dto.AddressResponse, error) {
+	address := &usermodels.Address{
+		UserID:       userID,
+		Label:        req.Label,
+		AddressLine1: req.AddressLine1,
+		City:         req.City,
+		Country:      req.Country,
+		Latitude:     req.Latitude,
+		Longitude:    req.Longitude,
+		IsDefault:    req.IsDefault,
+	}
+
+	if req.AddressLine2 != "" {
+		address.AddressLine2 = &req.AddressLine2
+	}
+	if req.State != "" {
+		address.State = &req.State
+	}
+	if req.PostalCode != "" {
+		address.PostalCode = &req.PostalCode
+	}
+
+	if req.IsDefault {
+		if err := s.userRepo.UnsetDefaultAddresses(userID); err != nil {
+			return nil, errors.InternalServerError("Failed to update default address", err)
+		}
+	}
+
+	if err := s.userRepo.CreateAddress(address); err != nil {
+		return nil, errors.InternalServerError("Failed to create address", err)
+	}
+
+	return toAddressResponse(address), nil
+}
+
+func (s *UserService) GetAddresses(userID uuid.UUID) ([]*dto.AddressResponse, error) {
+	addresses, err := s.userRepo.FindAddressesByUserID(userID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to get addresses", err)
+	}
+
+	result := make([]*dto.AddressResponse, 0, len(addresses))
+	for _, address := range addresses {
+		result = append(result, toAddressResponse(address))
+	}
+
+	return result, nil
+}
+
+func (s *UserService) GetAddress(userID, addressID uuid.UUID) (*dto.AddressResponse, error) {
+	address, err := s.userRepo.FindAddressByID(addressID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to get address", err)
+	}
+	if address == nil {
+		return nil, ErrAddressNotFound
+	}
+	if address.UserID != userID {
+		return nil, ErrNotAddressOwner
+	}
+
+	return toAddressResponse(address), nil
+}
+
+func (s *UserService) UpdateAddress(userID, addressID uuid.UUID, req *dto.UpdateAddressRequest) (*dto.AddressResponse, error) {
+	address, err := s.userRepo.FindAddressByID(addressID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to get address", err)
+	}
+	if address == nil {
+		return nil, ErrAddressNotFound
+	}
+	if address.UserID != userID {
+		return nil, ErrNotAddressOwner
+	}
+
+	if req.Label != nil {
+		address.Label = *req.Label
+	}
+	if req.AddressLine1 != nil {
+		address.AddressLine1 = *req.AddressLine1
+	}
+	if req.AddressLine2 != nil {
+		if *req.AddressLine2 == "" {
+			address.AddressLine2 = nil
+		} else {
+			address.AddressLine2 = req.AddressLine2
+		}
+	}
+	if req.City != nil {
+		address.City = *req.City
+	}
+	if req.State != nil {
+		if *req.State == "" {
+			address.State = nil
+		} else {
+			address.State = req.State
+		}
+	}
+	if req.PostalCode != nil {
+		if *req.PostalCode == "" {
+			address.PostalCode = nil
+		} else {
+			address.PostalCode = req.PostalCode
+		}
+	}
+	if req.Country != nil {
+		address.Country = *req.Country
+	}
+	if req.Latitude != nil {
+		address.Latitude = req.Latitude
+	}
+	if req.Longitude != nil {
+		address.Longitude = req.Longitude
+	}
+	if req.IsDefault != nil {
+		if *req.IsDefault {
+			if err := s.userRepo.UnsetDefaultAddresses(userID); err != nil {
+				return nil, errors.InternalServerError("Failed to update default address", err)
+			}
+		}
+		address.IsDefault = *req.IsDefault
+	}
+
+	if err := s.userRepo.UpdateAddress(address); err != nil {
+		return nil, errors.InternalServerError("Failed to update address", err)
+	}
+
+	return toAddressResponse(address), nil
+}
+
+func (s *UserService) DeleteAddress(userID, addressID uuid.UUID) error {
+	address, err := s.userRepo.FindAddressByID(addressID)
+	if err != nil {
+		return errors.InternalServerError("Failed to get address", err)
+	}
+	if address == nil {
+		return ErrAddressNotFound
+	}
+	if address.UserID != userID {
+		return ErrNotAddressOwner
+	}
+
+	if err := s.userRepo.DeleteAddress(addressID); err != nil {
+		return errors.InternalServerError("Failed to delete address", err)
+	}
+
+	return nil
+}
+
+func (s *UserService) SetDefaultAddress(userID, addressID uuid.UUID) error {
+	address, err := s.userRepo.FindAddressByID(addressID)
+	if err != nil {
+		return errors.InternalServerError("Failed to get address", err)
+	}
+	if address == nil {
+		return ErrAddressNotFound
+	}
+	if address.UserID != userID {
+		return ErrNotAddressOwner
+	}
+
+	if err := s.userRepo.UnsetDefaultAddresses(userID); err != nil {
+		return errors.InternalServerError("Failed to update default address", err)
+	}
+
+	address.IsDefault = true
+	if err := s.userRepo.UpdateAddress(address); err != nil {
+		return errors.InternalServerError("Failed to set default address", err)
+	}
+
+	return nil
+}
+
+func toAddressResponse(address *usermodels.Address) *dto.AddressResponse {
+	return &dto.AddressResponse{
+		ID:           address.ID,
+		Label:        address.Label,
+		AddressLine1: address.AddressLine1,
+		AddressLine2: address.AddressLine2,
+		City:         address.City,
+		State:        address.State,
+		PostalCode:   address.PostalCode,
+		Country:      address.Country,
+		Latitude:     address.Latitude,
+		Longitude:    address.Longitude,
+		IsDefault:    address.IsDefault,
+		CreatedAt:    address.CreatedAt,
+	}
+}
+
+func parseAvatarKey(avatarURL string) string {
+	urlPath := strings.TrimSpace(avatarURL)
+	urlPath = strings.TrimPrefix(urlPath, "https://")
+	parts := strings.SplitN(urlPath, "/", 2)
+	if len(parts) != 2 {
+		return ""
+	}
+	return parts[1]
+}
+
+func (s *UserService) UpgradeUserRole(targetUserID uuid.UUID, req *dto.UpgradeRoleRequest) (*dto.RoleUpgradeResponse, error) {
+	user, err := s.userRepo.FindByID(targetUserID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to find user", err)
+	}
+	if user == nil {
+		return nil, errors.ErrUserNotFound
+	}
+
+	if user.Role != usermodels.RoleCustomer {
+		return nil, errors.BadRequest("Only customers can be upgraded to driver or store_owner", nil)
+	}
+
+	if err := s.userRepo.UpdateFields(targetUserID, map[string]interface{}{
+		"role":       req.Role,
+		"updated_at": time.Now(),
+	}); err != nil {
+		return nil, errors.InternalServerError("Failed to upgrade user role", err)
+	}
+
+	user.Role = req.Role
+
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to generate tokens", err)
+	}
+
+	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
+		return nil, errors.InternalServerError("Failed to save refresh token", err)
+	}
+
+	return &dto.RoleUpgradeResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(s.jwtManager.GetAccessExpiry().Seconds()),
+		User:         user.ToPublic(),
+	}, nil
+}

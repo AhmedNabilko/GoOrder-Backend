@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/gorm"
 )
@@ -20,7 +21,10 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 
 // Create creates a new user in the database
 func (r *UserRepository) Create(user *usermodels.User) error {
-	return r.db.Create(user).Error
+	if err := r.db.Create(user).Error; err != nil {
+		return apperrors.InternalServerError("Failed to create user", err)
+	}
+	return nil
 }
 
 // FindByID finds a user by ID
@@ -31,7 +35,7 @@ func (r *UserRepository) FindByID(id uuid.UUID) (*usermodels.User, error) {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
-		return nil, err
+		return nil, apperrors.InternalServerError("Failed to find user", err)
 	}
 	return &user, nil
 }
@@ -44,7 +48,7 @@ func (r *UserRepository) FindByEmail(email string) (*usermodels.User, error) {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
-		return nil, err
+		return nil, apperrors.InternalServerError("Failed to find user", err)
 	}
 	return &user, nil
 }
@@ -57,29 +61,41 @@ func (r *UserRepository) FindByPhone(phone string) (*usermodels.User, error) {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
-		return nil, err
+		return nil, apperrors.InternalServerError("Failed to find user", err)
 	}
 	return &user, nil
 }
 
 // Update updates an existing user
 func (r *UserRepository) Update(user *usermodels.User) error {
-	return r.db.Save(user).Error
+	if err := r.db.Save(user).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update user", err)
+	}
+	return nil
 }
 
 // UpdateFields updates specific fields of a user
 func (r *UserRepository) UpdateFields(id uuid.UUID, fields map[string]interface{}) error {
-	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Updates(fields).Error
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Updates(fields).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update user fields", err)
+	}
+	return nil
 }
 
 // Delete soft deletes a user
 func (r *UserRepository) Delete(id uuid.UUID) error {
-	return r.db.Delete(&usermodels.User{}, id).Error
+	if err := r.db.Delete(&usermodels.User{}, id).Error; err != nil {
+		return apperrors.InternalServerError("Failed to delete user", err)
+	}
+	return nil
 }
 
 // HardDelete permanently deletes a user from the database
 func (r *UserRepository) HardDelete(id uuid.UUID) error {
-	return r.db.Unscoped().Delete(&usermodels.User{}, id).Error
+	if err := r.db.Unscoped().Delete(&usermodels.User{}, id).Error; err != nil {
+		return apperrors.InternalServerError("Failed to delete user", err)
+	}
+	return nil
 }
 
 // List retrieves users with pagination and optional filters
@@ -89,7 +105,6 @@ func (r *UserRepository) List(offset, limit int, filters map[string]interface{})
 
 	query := r.db.Model(&usermodels.User{})
 
-	// Apply filters
 	if filters != nil {
 		if role, ok := filters["role"]; ok {
 			query = query.Where("role = ?", role)
@@ -105,15 +120,12 @@ func (r *UserRepository) List(offset, limit int, filters map[string]interface{})
 		}
 	}
 
-	// Count total records
 	if err := query.Count(&total).Error; err != nil {
-		return nil, 0, err
+		return nil, 0, apperrors.InternalServerError("Failed to count users", err)
 	}
 
-	// Get paginated results
-	err := query.Offset(offset).Limit(limit).Order("created_at DESC").Find(&users).Error
-	if err != nil {
-		return nil, 0, err
+	if err := query.Offset(offset).Limit(limit).Order("created_at DESC").Find(&users).Error; err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to list users", err)
 	}
 
 	return users, total, nil
@@ -122,20 +134,27 @@ func (r *UserRepository) List(offset, limit int, filters map[string]interface{})
 // ExistsByEmail checks if a user with the given email exists
 func (r *UserRepository) ExistsByEmail(email string) (bool, error) {
 	var count int64
-	err := r.db.Model(&usermodels.User{}).Where("email = ?", email).Count(&count).Error
-	return count > 0, err
+	if err := r.db.Model(&usermodels.User{}).Where("email = ?", email).Count(&count).Error; err != nil {
+		return false, apperrors.InternalServerError("Failed to check email existence", err)
+	}
+	return count > 0, nil
 }
 
 // ExistsByPhone checks if a user with the given phone exists
 func (r *UserRepository) ExistsByPhone(phone string) (bool, error) {
 	var count int64
-	err := r.db.Model(&usermodels.User{}).Where("phone = ?", phone).Count(&count).Error
-	return count > 0, err
+	if err := r.db.Model(&usermodels.User{}).Where("phone = ?", phone).Count(&count).Error; err != nil {
+		return false, apperrors.InternalServerError("Failed to check phone existence", err)
+	}
+	return count > 0, nil
 }
 
 // UpdateLastLogin updates the last login timestamp
 func (r *UserRepository) UpdateLastLogin(id uuid.UUID) error {
-	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("last_login_at", gorm.Expr("NOW()")).Error
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("last_login_at", gorm.Expr("NOW()")).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update last login", err)
+	}
+	return nil
 }
 
 // UpdateRefreshToken updates the refresh token for a user.
@@ -147,34 +166,107 @@ func (r *UserRepository) UpdateRefreshToken(id uuid.UUID, token string) error {
 	} else {
 		value = token
 	}
-	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("refresh_token", value).Error
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("refresh_token", value).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update refresh token", err)
+	}
+	return nil
 }
 
 // VerifyEmail marks the user's email as verified
 func (r *UserRepository) VerifyEmail(id uuid.UUID) error {
-	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("email_verified", true).Error
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("email_verified", true).Error; err != nil {
+		return apperrors.InternalServerError("Failed to verify email", err)
+	}
+	return nil
 }
 
 // VerifyPhone marks the user's phone as verified
 func (r *UserRepository) VerifyPhone(id uuid.UUID) error {
-	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("phone_verified", true).Error
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("phone_verified", true).Error; err != nil {
+		return apperrors.InternalServerError("Failed to verify phone", err)
+	}
+	return nil
 }
 
 // UpdateStatus updates the user's status
 func (r *UserRepository) UpdateStatus(id uuid.UUID, status usermodels.UserStatus) error {
-	return r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("status", status).Error
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("status", status).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update user status", err)
+	}
+	return nil
 }
 
 // CountByRole counts users by role
 func (r *UserRepository) CountByRole(role usermodels.UserRole) (int64, error) {
 	var count int64
-	err := r.db.Model(&usermodels.User{}).Where("role = ?", role).Count(&count).Error
-	return count, err
+	if err := r.db.Model(&usermodels.User{}).Where("role = ?", role).Count(&count).Error; err != nil {
+		return 0, apperrors.InternalServerError("Failed to count users by role", err)
+	}
+	return count, nil
 }
 
 // CountByStatus counts users by status
 func (r *UserRepository) CountByStatus(status usermodels.UserStatus) (int64, error) {
 	var count int64
-	err := r.db.Model(&usermodels.User{}).Where("status = ?", status).Count(&count).Error
-	return count, err
+	if err := r.db.Model(&usermodels.User{}).Where("status = ?", status).Count(&count).Error; err != nil {
+		return 0, apperrors.InternalServerError("Failed to count users by status", err)
+	}
+	return count, nil
+}
+
+func (r *UserRepository) CreateAddress(address *usermodels.Address) error {
+	if err := r.db.Create(address).Error; err != nil {
+		return apperrors.InternalServerError("Failed to create address", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) FindAddressByID(id uuid.UUID) (*usermodels.Address, error) {
+	var address usermodels.Address
+	err := r.db.Where("id = ?", id).First(&address).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, apperrors.InternalServerError("Failed to find address", err)
+	}
+
+	return &address, nil
+}
+
+func (r *UserRepository) FindAddressesByUserID(userID uuid.UUID) ([]*usermodels.Address, error) {
+	var addresses []*usermodels.Address
+	if err := r.db.Where("user_id = ?", userID).Order("is_default DESC, created_at DESC").Find(&addresses).Error; err != nil {
+		return nil, apperrors.InternalServerError("Failed to list addresses", err)
+	}
+
+	return addresses, nil
+}
+
+func (r *UserRepository) UpdateAddress(address *usermodels.Address) error {
+	if err := r.db.Save(address).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update address", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) DeleteAddress(id uuid.UUID) error {
+	if err := r.db.Delete(&usermodels.Address{}, id).Error; err != nil {
+		return apperrors.InternalServerError("Failed to delete address", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) UnsetDefaultAddresses(userID uuid.UUID) error {
+	if err := r.db.Model(&usermodels.Address{}).Where("user_id = ?", userID).Update("is_default", false).Error; err != nil {
+		return apperrors.InternalServerError("Failed to unset default addresses", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) UpdateAvatar(userID uuid.UUID, avatarURL string) error {
+	if err := r.db.Model(&usermodels.User{}).Where("id = ?", userID).Update("avatar", avatarURL).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update avatar", err)
+	}
+	return nil
 }

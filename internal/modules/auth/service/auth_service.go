@@ -10,6 +10,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	"github.com/robaa12/goorder-backend/internal/pkg/hash"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
+	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 )
 
 // AuthService handles authentication business logic
@@ -66,7 +67,7 @@ func (s *AuthService) Register(req *dto.RegisterRequest) (*dto.AuthResponse, err
 		PasswordHash: hashedPassword,
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
-		Role:         req.Role,
+		Role:         usermodels.RoleCustomer,
 		Status:       usermodels.StatusActive,
 		Provider:     usermodels.ProviderLocal,
 		Language:     language,
@@ -139,8 +140,7 @@ func (s *AuthService) Login(req *dto.LoginRequest) (*dto.AuthResponse, error) {
 		return nil, errors.InternalServerError("Failed to save refresh token", err)
 	}
 	if err := s.userRepo.UpdateLastLogin(user.ID); err != nil {
-		// Log but don't fail the login
-		// logger.Error(err, "Failed to update last login")
+		logger.Error(err, "Failed to update last login")
 	}
 
 	return &dto.AuthResponse{

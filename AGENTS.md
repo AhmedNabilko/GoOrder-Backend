@@ -264,3 +264,10 @@ Copy `.env.example` to `.env` and configure:
 5. Format code: `make fmt`
 6. Lint code: `make lint`
 7. Commit with conventional format
+
+## Active Technologies
+- Go 1.21+ (module: `github.com/robaa12/goorder-backend`) + Fiber v2, GORM, go-playground/validator v10, zerolog, Viper, redis/go-redis/v9 (001-add-translations)
+- PostgreSQL 15+ (primary), Redis (language preference cache — optional, not required for MVP) (001-add-translations)
+
+## Recent Changes
+- 001-add-translations: Added Go 1.21+ (module: `github.com/robaa12/goorder-backend`) + Fiber v2, GORM, go-playground/validator v10, zerolog, Viper, redis/go-redis/v9
