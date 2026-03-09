@@ -2,8 +2,11 @@ package s3
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"io"
+	"net/http"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
@@ -11,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"github.com/robaa12/goorder-backend/internal/config"
+	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 )
 
 type S3Service struct {
@@ -43,6 +47,16 @@ func NewS3Service(cfg *config.AWSConfig) (*S3Service, error) {
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.BaseEndpoint = aws.String(fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.R2AccountID))
 		o.UsePathStyle = true
+		o.HTTPClient = &http.Client{
+			Timeout: 60 * time.Second,
+			Transport: &http.Transport{
+				TLSClientConfig:       &tls.Config{MinVersion: tls.VersionTLS12},
+				ExpectContinueTimeout: 0,
+				ForceAttemptHTTP2:     true,
+				MaxIdleConns:          10,
+				IdleConnTimeout:       90 * time.Second,
+			},
+		}
 	})
 
 	return &S3Service{
@@ -61,6 +75,7 @@ func (s *S3Service) UploadFile(ctx context.Context, key string, body io.Reader, 
 		ContentType: aws.String(contentType),
 	})
 	if err != nil {
+		logger.Error(err, fmt.Sprintf("[S3] upload failed — bucket=%s key=%s", s.bucketName, key))
 		return "", fmt.Errorf("failed to upload file to R2: %w", err)
 	}
 
