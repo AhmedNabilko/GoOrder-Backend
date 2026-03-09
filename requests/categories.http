@@ -6,7 +6,7 @@
 # Login as admin first, then paste your token here
 # POST {{baseUrl}}/auth/login  →  copy data.access_token
 # ─────────────────────────────────────────────
-@adminToken = YOUR_ADMIN_TOKEN_HERE
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjM5NmRmYWItMGZhMi00M2EzLWFiNjEtNTY4NjJhMWE1MTQ5IiwiZW1haWwiOiJjdXN0b21lckBleGFtcGxlLmNvbSIsInJvbGUiOiJjdXN0b21lciIsInR5cGUiOiJhY2Nlc3MiLCJleHAiOjE3NzMwOTEzMzMsIm5iZiI6MTc3MzA5MDQzMywiaWF0IjoxNzczMDkwNDMzfQ.2TzoVp2eoj52gXAYD0Z0pVwHCko-Ah0KW2j5E9GDV1w
 @categoryId = PASTE_CATEGORY_ID_HERE
 @childCategoryId = PASTE_CHILD_CATEGORY_ID_HERE
 
@@ -25,6 +25,8 @@ Authorization: Bearer {{adminToken}}
   "is_coming_soon": false,
   "is_published": true,
   "sort_order": 1,
+  "href": "/categories/food",
+  "color": "#FF5733",
   "translations": [
     { "lang": "en", "name": "Food", "description": "All food items" },
     { "lang": "ar", "name": "طعام", "description": "جميع المواد الغذائية" }
@@ -142,7 +144,7 @@ Authorization: Bearer {{adminToken}}
   "is_published": true,
   "sort_order": 0,
   "translations": [
-    { "lang": "en", "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+    { "lang": "en", "name": "namw" },
     { "lang": "ar", "name": "اسم" }
   ]
 }
@@ -258,6 +260,8 @@ Authorization: Bearer {{adminToken}}
 
 {
   "image_url": "https://example.com/food.png",
+  "href": "/categories/food-beverage",
+  "color": "#4CAF50",
   "translations": [
     { "lang": "en", "name": "Food & Beverage", "description": "Food and drink categories" },
     { "lang": "ar", "name": "طعام ومشروبات", "description": "فئات الطعام والمشروبات" }
