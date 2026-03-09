@@ -2,9 +2,11 @@ package middleware
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
 
 // RequireRole creates a middleware that checks if the user has one of the required roles
@@ -33,7 +35,9 @@ func RequireRole(allowedRoles ...usermodels.UserRole) fiber.Handler {
 			}
 		}
 
-		return responses.Error(c, errors.Forbidden("Insufficient permissions for this resource", nil))
+		lang := contextutil.GetLang(c)
+
+		return responses.Error(c, errors.Forbidden(i18n.T(lang, "auth.insufficient_permissions"), nil))
 	}
 }
 

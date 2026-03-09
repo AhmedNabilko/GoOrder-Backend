@@ -12,6 +12,8 @@ type TranslationInput struct {
 type CreateCategoryRequest struct {
 	ParentID     *string            `json:"parent_id"     validate:"omitempty,uuid4"`
 	ImageURL     *string            `json:"image_url"     validate:"omitempty,url"`
+	Href         *string            `json:"href"          validate:"omitempty,max=500"`
+	Color        *string            `json:"color"         validate:"omitempty,max=50"`
 	IsNew        bool               `json:"is_new"`
 	IsComingSoon bool               `json:"is_coming_soon"`
 	IsPublished  bool               `json:"is_published"`
@@ -22,6 +24,8 @@ type CreateCategoryRequest struct {
 type UpdateCategoryRequest struct {
 	ParentID     *string            `json:"parent_id"     validate:"omitempty,uuid4"`
 	ImageURL     *string            `json:"image_url"     validate:"omitempty,url"`
+	Href         *string            `json:"href"          validate:"omitempty,max=500"`
+	Color        *string            `json:"color"         validate:"omitempty,max=50"`
 	IsNew        *bool              `json:"is_new"`
 	IsComingSoon *bool              `json:"is_coming_soon"`
 	IsPublished  *bool              `json:"is_published"`
@@ -34,6 +38,8 @@ type CategoryResponse struct {
 	ID           string             `json:"id"`
 	ParentID     *string            `json:"parent_id,omitempty"`
 	ImageURL     *string            `json:"image_url,omitempty"`
+	Href         *string            `json:"href,omitempty"`
+	Color        *string            `json:"color,omitempty"`
 	IsNew        bool               `json:"is_new"`
 	IsComingSoon bool               `json:"is_coming_soon"`
 	IsPublished  bool               `json:"is_published"`

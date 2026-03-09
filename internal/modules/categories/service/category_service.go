@@ -80,6 +80,8 @@ func (s *categoryService) Create(ctx context.Context, req *dto.CreateCategoryReq
 	cat := &models.Category{
 		ParentID:     parentUUID,
 		ImageURL:     req.ImageURL,
+		Href:         req.Href,
+		Color:        req.Color,
 		IsNew:        req.IsNew,
 		IsComingSoon: req.IsComingSoon,
 		IsPublished:  req.IsPublished,
@@ -198,6 +200,12 @@ func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.Upd
 	if req.ImageURL != nil {
 		cat.ImageURL = req.ImageURL
 	}
+	if req.Href != nil {
+		cat.Href = req.Href
+	}
+	if req.Color != nil {
+		cat.Color = req.Color
+	}
 	if req.IsNew != nil {
 		cat.IsNew = *req.IsNew
 	}
@@ -309,6 +317,8 @@ func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
 	resp := &dto.CategoryResponse{
 		ID:           cat.ID.String(),
 		ImageURL:     cat.ImageURL,
+		Href:         cat.Href,
+		Color:        cat.Color,
 		IsNew:        cat.IsNew,
 		IsComingSoon: cat.IsComingSoon,
 		IsPublished:  cat.IsPublished,
