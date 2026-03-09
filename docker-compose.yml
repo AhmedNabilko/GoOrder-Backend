@@ -38,6 +38,26 @@ services:
       timeout: 5s
       retries: 5
 
+  # Database Migrations
+  migrate:
+    image: gomicro/goose:latest
+    container_name: goorder_migrate
+    command:
+      - "goose"
+      - "-dir"
+      - "/migrations"
+      - "postgres"
+      - "host=postgres port=5432 user=${DB_USER:-goorder} password=${DB_PASSWORD:-goorder123} dbname=${DB_NAME:-goorder_db} sslmode=disable"
+      - "up"
+    volumes:
+      - ./migrations:/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - goorder_network
+    restart: on-failure
+
   # GoOrder API Application
   app:
     build:
@@ -77,11 +97,19 @@ services:
       - FACEBOOK_APP_ID=${FACEBOOK_APP_ID:-}
       - FACEBOOK_APP_SECRET=${FACEBOOK_APP_SECRET:-}
       - FACEBOOK_REDIRECT_URL=${FACEBOOK_REDIRECT_URL:-http://localhost:8080/api/v1/auth/oauth/facebook/callback}
+      - AWS_REGION=${AWS_REGION:-auto}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME:-goorder-files}
+      - R2_ACCOUNT_ID=${R2_ACCOUNT_ID:-}
+      - R2_PUBLIC_DOMAIN=${R2_PUBLIC_DOMAIN:-}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - goorder_network
 

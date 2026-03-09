@@ -1,0 +1,271 @@
+### GoOrder Backend API — Auth
+@baseUrl = http://localhost:8080/api/v1
+@contentType = application/json
+
+# ─────────────────────────────────────────────
+# After a successful login/register, copy the tokens here
+# ─────────────────────────────────────────────
+@accessToken = YOUR_ACCESS_TOKEN_HERE
+@refreshToken = YOUR_REFRESH_TOKEN_HERE
+
+
+### ─────────────────────────────────────────────
+### REGISTER
+### ─────────────────────────────────────────────
+
+### 2. Register — customer (happy path)
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "customer@example.com",
+  "password": "password123",
+  "first_name": "Alice",
+  "last_name": "Smith",
+  "role": "customer",
+  "language": "en"
+}
+
+###
+
+### 3. Register — store owner
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "owner@example.com",
+  "password": "password123",
+  "first_name": "Bob",
+  "last_name": "Jones",
+  "phone": "+201012345678",
+  "role": "store_owner",
+  "language": "ar"
+}
+
+###
+
+### 4. Register — driver
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "driver@example.com",
+  "password": "password123",
+  "first_name": "Charlie",
+  "last_name": "Brown",
+  "phone": "+201098765432",
+  "role": "driver",
+  "language": "en"
+}
+
+###
+
+### 5. Register — duplicate email (expect 409)
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "customer@example.com",
+  "password": "password123",
+  "first_name": "Alice",
+  "last_name": "Smith",
+  "role": "customer"
+}
+
+###
+
+### 6. Register — missing required fields (expect 422)
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "bad-email",
+  "password": "short"
+}
+
+###
+
+### 7. Register — invalid phone format (expect 422)
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "email": "newuser@example.com",
+  "password": "password123",
+  "first_name": "Dave",
+  "last_name": "Wilson",
+  "phone": "0123456789",
+  "role": "customer"
+}
+
+
+### ─────────────────────────────────────────────
+### LOGIN
+### ─────────────────────────────────────────────
+
+### 8. Login — correct credentials (copy tokens to variables above)
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "customer@example.com",
+  "password": "password123"
+}
+
+###
+
+### 9. Login — wrong password (expect 401)
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "customer@example.com",
+  "password": "wrongpassword"
+}
+
+###
+
+### 10. Login — non-existent user (expect 401)
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "nobody@example.com",
+  "password": "password123"
+}
+
+###
+
+### 11. Login — invalid email format (expect 422)
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "not-an-email",
+  "password": "password123"
+}
+
+
+### ─────────────────────────────────────────────
+### TOKEN REFRESH
+### ─────────────────────────────────────────────
+
+### 12. Refresh token — valid (update @refreshToken first)
+POST {{baseUrl}}/auth/refresh
+Content-Type: {{contentType}}
+
+{
+  "refresh_token": "{{refreshToken}}"
+}
+
+###
+
+### 13. Refresh token — invalid/expired token (expect 401)
+POST {{baseUrl}}/auth/refresh
+Content-Type: {{contentType}}
+
+{
+  "refresh_token": "this.is.not.a.real.token"
+}
+
+
+### ─────────────────────────────────────────────
+### PROFILE  (requires Bearer token)
+### ─────────────────────────────────────────────
+
+### 14. Get profile — authenticated
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 15. Get profile — no token (expect 401)
+GET {{baseUrl}}/auth/profile
+
+###
+
+### 16. Update profile — change name and language
+PUT {{baseUrl}}/auth/profile
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "first_name": "Alicia",
+  "last_name": "Johnson",
+  "language": "ar"
+}
+
+###
+
+### 17. Update profile — change phone number
+PUT {{baseUrl}}/auth/profile
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "phone": "+201011112222"
+}
+
+###
+
+### 18. Update profile — invalid avatar URL (expect 422)
+PUT {{baseUrl}}/auth/profile
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "avatar": "not-a-url"
+}
+
+
+### ─────────────────────────────────────────────
+### CHANGE PASSWORD  (requires Bearer token)
+### ─────────────────────────────────────────────
+
+### 19. Change password — happy path
+POST {{baseUrl}}/auth/change-password
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "current_password": "password123",
+  "new_password": "newpassword456"
+}
+
+###
+
+### 20. Change password — wrong current password (expect 401)
+POST {{baseUrl}}/auth/change-password
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "current_password": "wrongcurrent",
+  "new_password": "newpassword456"
+}
+
+###
+
+### 21. Change password — new password too short (expect 422)
+POST {{baseUrl}}/auth/change-password
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "current_password": "password123",
+  "new_password": "short"
+}
+
+
+### ─────────────────────────────────────────────
+### LOGOUT  (requires Bearer token)
+### ─────────────────────────────────────────────
+
+### 22. Logout — authenticated user
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 23. Logout — no token (expect 401)
+POST {{baseUrl}}/auth/logout
