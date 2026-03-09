@@ -1,0 +1,367 @@
+### GoOrder Backend API — Categories
+@baseUrl = http://localhost:8080/api/v1
+@contentType = application/json
+
+# ─────────────────────────────────────────────
+# Login as admin first, then paste your token here
+# POST {{baseUrl}}/auth/login  →  copy data.access_token
+# ─────────────────────────────────────────────
+@adminToken = YOUR_ADMIN_TOKEN_HERE
+@categoryId = PASTE_CATEGORY_ID_HERE
+@childCategoryId = PASTE_CHILD_CATEGORY_ID_HERE
+
+
+### ─────────────────────────────────────────────
+### CREATE  —  POST /api/v1/categories
+### ─────────────────────────────────────────────
+
+### 1. Create root category — happy path (expect 201)
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "is_new": true,
+  "is_coming_soon": false,
+  "is_published": true,
+  "sort_order": 1,
+  "translations": [
+    { "lang": "en", "name": "Food", "description": "All food items" },
+    { "lang": "ar", "name": "طعام", "description": "جميع المواد الغذائية" }
+  ]
+}
+
+###
+
+### 2. Create child category (set @categoryId from request 1 first)
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "parent_id": "{{categoryId}}",
+  "is_new": false,
+  "is_coming_soon": false,
+  "is_published": true,
+  "sort_order": 1,
+  "translations": [
+    { "lang": "en", "name": "Fast Food", "description": "Burgers, fries and more" },
+    { "lang": "ar", "name": "وجبات سريعة", "description": "برغر وبطاطس والمزيد" }
+  ]
+}
+
+###
+
+### 3. Create unpublished/draft category
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "is_new": false,
+  "is_coming_soon": true,
+  "is_published": false,
+  "sort_order": 99,
+  "translations": [
+    { "lang": "en", "name": "Groceries" },
+    { "lang": "ar", "name": "بقالة" }
+  ]
+}
+
+###
+
+### 4. Create — missing Arabic translation (expect 400 category.missing_translations)
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "is_published": true,
+  "sort_order": 0,
+  "translations": [
+    { "lang": "en", "name": "Drinks" }
+  ]
+}
+
+###
+
+### 5. Create — duplicate name conflict (expect 409 category.name_conflict)
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "is_published": true,
+  "sort_order": 0,
+  "translations": [
+    { "lang": "en", "name": "Food" },
+    { "lang": "ar", "name": "أي اسم" }
+  ]
+}
+
+###
+
+### 6. Create — invalid parent_id (expect 400 category.invalid_parent)
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "parent_id": "00000000-0000-0000-0000-000000000000",
+  "is_published": true,
+  "sort_order": 0,
+  "translations": [
+    { "lang": "en", "name": "Orphan" },
+    { "lang": "ar", "name": "يتيم" }
+  ]
+}
+
+###
+
+### 7. Create — no auth token (expect 401)
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+
+{
+  "is_published": true,
+  "sort_order": 0,
+  "translations": [
+    { "lang": "en", "name": "Sneaky" },
+    { "lang": "ar", "name": "خفي" }
+  ]
+}
+
+###
+
+### 8. Create — validation error: name too long (expect 422)
+POST {{baseUrl}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "is_published": true,
+  "sort_order": 0,
+  "translations": [
+    { "lang": "en", "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+    { "lang": "ar", "name": "اسم" }
+  ]
+}
+
+
+### ─────────────────────────────────────────────
+### LIST  —  GET /api/v1/categories
+### ─────────────────────────────────────────────
+
+### 9. List — default (published only, English, page 1)
+GET {{baseUrl}}/categories
+
+###
+
+### 10. List — Arabic language via query param
+GET {{baseUrl}}/categories?lang=ar
+
+###
+
+### 11. List — Arabic via Accept-Language header
+GET {{baseUrl}}/categories
+Accept-Language: ar
+
+###
+
+### 12. List — paginated (page 2, limit 5)
+GET {{baseUrl}}/categories?page=2&limit=5
+
+###
+
+### 13. List — filter by parent_id (set @categoryId first)
+GET {{baseUrl}}/categories?parent_id={{categoryId}}
+
+###
+
+### 14. List — admin sees all including unpublished
+GET {{baseUrl}}/categories?published=all
+Authorization: Bearer {{adminToken}}
+
+###
+
+### 15. List — tree view, English
+GET {{baseUrl}}/categories?tree=true
+
+###
+
+### 16. List — tree view, Arabic
+GET {{baseUrl}}/categories?tree=true&lang=ar
+
+###
+
+### 17. List — tree view, admin sees all nodes
+GET {{baseUrl}}/categories?tree=true&published=all
+Authorization: Bearer {{adminToken}}
+
+
+### ─────────────────────────────────────────────
+### GET BY ID  —  GET /api/v1/categories/:id
+### ─────────────────────────────────────────────
+
+### 18. Get by ID — English (set @categoryId first)
+GET {{baseUrl}}/categories/{{categoryId}}
+
+###
+
+### 19. Get by ID — Arabic
+GET {{baseUrl}}/categories/{{categoryId}}?lang=ar
+
+###
+
+### 20. Get by ID — not found (expect 404 category.not_found)
+GET {{baseUrl}}/categories/00000000-0000-0000-0000-000000000000
+
+###
+
+### 21. Get by ID — malformed UUID (expect 404)
+GET {{baseUrl}}/categories/not-a-uuid
+
+
+### ─────────────────────────────────────────────
+### UPDATE  —  PUT /api/v1/categories/:id
+### ─────────────────────────────────────────────
+
+### 22. Update — change sort_order and publish flag
+PUT {{baseUrl}}/categories/{{categoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "sort_order": 5,
+  "is_published": false
+}
+
+###
+
+### 23. Update — update Arabic translation only
+PUT {{baseUrl}}/categories/{{categoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "translations": [
+    { "lang": "ar", "name": "أكل", "description": "جميع أنواع الأكل" }
+  ]
+}
+
+###
+
+### 24. Update — update both translations and image_url
+PUT {{baseUrl}}/categories/{{categoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "image_url": "https://example.com/food.png",
+  "translations": [
+    { "lang": "en", "name": "Food & Beverage", "description": "Food and drink categories" },
+    { "lang": "ar", "name": "طعام ومشروبات", "description": "فئات الطعام والمشروبات" }
+  ]
+}
+
+###
+
+### 25. Update — reparent child to root (remove parent)
+PUT {{baseUrl}}/categories/{{childCategoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "parent_id": null
+}
+
+###
+
+### 26. Update — circular parent: set category as its own parent (expect 400 category.circular_parent)
+PUT {{baseUrl}}/categories/{{categoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "parent_id": "{{categoryId}}"
+}
+
+###
+
+### 27. Update — name conflict with another category (expect 409 category.name_conflict)
+PUT {{baseUrl}}/categories/{{childCategoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "translations": [
+    { "lang": "en", "name": "Food" },
+    { "lang": "ar", "name": "طعام" }
+  ]
+}
+
+###
+
+### 28. Update — not found (expect 404)
+PUT {{baseUrl}}/categories/00000000-0000-0000-0000-000000000000
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "sort_order": 1
+}
+
+###
+
+### 29. Update — no auth token (expect 401)
+PUT {{baseUrl}}/categories/{{categoryId}}
+Content-Type: {{contentType}}
+
+{
+  "sort_order": 1
+}
+
+###
+
+### 30. Update — non-admin user (expect 403)
+# Login as a non-admin user first and paste that token below
+PUT {{baseUrl}}/categories/{{categoryId}}
+Content-Type: {{contentType}}
+Authorization: Bearer YOUR_NON_ADMIN_TOKEN_HERE
+
+{
+  "sort_order": 1
+}
+
+
+### ─────────────────────────────────────────────
+### DELETE  —  DELETE /api/v1/categories/:id
+### ─────────────────────────────────────────────
+
+### 31. Delete — soft-delete a category (expect 200 category.deleted)
+DELETE {{baseUrl}}/categories/{{childCategoryId}}
+Authorization: Bearer {{adminToken}}
+
+###
+
+### 32. Delete — already deleted (expect 404 category.not_found)
+DELETE {{baseUrl}}/categories/{{childCategoryId}}
+Authorization: Bearer {{adminToken}}
+
+###
+
+### 33. Delete — not found (expect 404)
+DELETE {{baseUrl}}/categories/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{adminToken}}
+
+###
+
+### 34. Delete — no auth token (expect 401)
+DELETE {{baseUrl}}/categories/{{categoryId}}
+
+###
+
+### 35. Delete — non-admin user (expect 403)
+# Login as a non-admin user first and paste that token below
+DELETE {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer YOUR_NON_ADMIN_TOKEN_HERE

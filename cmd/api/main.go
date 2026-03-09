@@ -42,6 +42,9 @@ import (
 	"github.com/robaa12/goorder-backend/internal/middleware"
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
+	categoryHandlers "github.com/robaa12/goorder-backend/internal/modules/categories/handlers"
+	categoryRepository "github.com/robaa12/goorder-backend/internal/modules/categories/repository"
+	categoryService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
@@ -300,6 +303,26 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	users := v1.Group("/users", middleware.AuthMiddleware(jwtManager), prefLang)
 	users.Get("/preferences", preferenceHandler.GetPreference)
 	users.Put("/preferences", preferenceHandler.UpdatePreference)
+
+	// Categories
+	categoryRepo    := categoryRepository.NewCategoryRepository(db)
+	categorySvc     := categoryService.NewCategoryService(categoryRepo)
+	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc)
+
+	// Public category routes — I18nMiddleware already applied globally
+	categories := v1.Group("/categories")
+	categories.Get("", categoryHandler.List)
+	categories.Get("/:id", categoryHandler.GetByID)
+
+	// Admin-only category routes
+	categoriesAdmin := v1.Group("/categories",
+		middleware.AuthMiddleware(jwtManager),
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	categoriesAdmin.Post("", categoryHandler.Create)
+	categoriesAdmin.Put("/:id", categoryHandler.Update)
+	categoriesAdmin.Delete("/:id", categoryHandler.Delete)
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",

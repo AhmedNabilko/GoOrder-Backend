@@ -3,7 +3,11 @@
     "allow": [
       "Bash(git fetch:*)",
       "Bash(powershell:*)",
-      "Bash(powershell.exe:*)"
+      "Bash(powershell.exe:*)",
+      "Bash(cat:*)",
+      "Bash(go build:*)",
+      "Bash(go:*)",
+      "Bash(grep:*)"
     ]
   }
 }
