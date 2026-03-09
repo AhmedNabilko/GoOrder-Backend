@@ -9,70 +9,63 @@
 # After a successful login/register, copy the
 # access_token value here to use in protected routes
 # ─────────────────────────────────────────────
-@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNzNlNjg3MmYtYzY2NS00ODE5LWJhZWUtNjI5YzZhMTdiM2JkIiwiZW1haWwiOiJhYmRlbGhhbWlkLjE5MTgwMjBAc3RlbWdoYXJiaXlhLm1vZS5lZHUuZWciLCJyb2xlIjoiY3VzdG9tZXIiLCJ0eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzcyNjc2MjA4LCJuYmYiOjE3NzI2NzUzMDgsImlhdCI6MTc3MjY3NTMwOH0.xRc1X2--g0zglmhul7jd1HQc-7H3iuXYDZZr8ciNY3s
+@accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZDQxNjMyZDEtNGNmNi00NmE3LThkNGItMDBhOTZmMTg3M2RkIiwiZW1haWwiOiJjdXN0b21lckBleGFtcGxlLmNvbSIsInJvbGUiOiJjdXN0b21lciIsInR5cGUiOiJhY2Nlc3MiLCJleHAiOjE3NzMwOTY3NTAsIm5iZiI6MTc3MzA5NTg1MCwiaWF0IjoxNzczMDk1ODUwfQ.f3jlEvXuaMLB_gr9Pkn2Umqxe-nQOuqzDL1zabSrHP4
 @refreshToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNzNlNjg3MmYtYzY2NS00ODE5LWJhZWUtNjI5YzZhMTdiM2JkIiwiZW1haWwiOiJhYmRlbGhhbWlkLjE5MTgwMjBAc3RlbWdoYXJiaXlhLm1vZS5lZHUuZWciLCJyb2xlIjoiY3VzdG9tZXIiLCJ0eXBlIjoicmVmcmVzaCIsImV4cCI6MTc3MzI4MDEwOCwibmJmIjoxNzcyNjc1MzA4LCJpYXQiOjE3NzI2NzUzMDh9.m9SAYNJ1CgJnrfGb18S0CHDvqAlUkYi6jGtnAOmbj14
 
+# ─────────────────────────────────────────────
+# Admin access: Set ADMIN_EMAIL and ADMIN_PASSWORD
+# in .env, restart the app, then login with those
+# credentials to get an admin token for role upgrades
+# ─────────────────────────────────────────────
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiODdmNTZmYTktNzUzZS00ZTk4LTgyOTgtZTc4MGIxODI3MTViIiwiZW1haWwiOiJhZG1pbkBnb29yZGVyLmNvbSIsInJvbGUiOiJhZG1pbiIsInR5cGUiOiJhY2Nlc3MiLCJleHAiOjE3NzMwOTc1NDksIm5iZiI6MTc3MzA5NjY0OSwiaWF0IjoxNzczMDk2NjQ5fQ.sbsMmpt3cN0TM74We7PsoY8rMvPo8JHARwrDYnO6qTE
+@customerIdToUpgrade = d41632d1-4cf6-46a7-8d4b-00a96f1873dd
 
-### ─────────────────────────────────────────────
+@addressId = 00000000-0000-0000-0000-000000000000
+
+
+### ═══════════════════════════════════════════
 ### HEALTH
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
 
 ### 1. Health check
 GET {{baseUrl}}/health
 
 
-### ─────────────────────────────────────────────
-### REGISTER
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
+### AUTH — REGISTER
+### ═══════════════════════════════════════════
 
 ### 2. Register — customer (happy path)
+###     Note: /register always creates customer accounts (role field removed)
 POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
 {
-  "email": "customer@example.com",
+  "email": "robaa@example.com",
   "password": "password123",
   "first_name": "Alice",
   "last_name": "Smith",
-  "role": "customer",
   "language": "en"
 }
 
 ###
 
-### 3. Register — store owner
+### 3. Register — another customer with phone
 POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
 {
-  "email": "owner@example.com",
+  "email": "customer2@example.com",
   "password": "password123",
   "first_name": "Bob",
   "last_name": "Jones",
   "phone": "+201012345678",
-  "role": "store_owner",
   "language": "ar"
 }
 
 ###
 
-### 4. Register — driver
-POST {{baseUrl}}/auth/register
-Content-Type: {{contentType}}
-
-{
-  "email": "driver@example.com",
-  "password": "password123",
-  "first_name": "Charlie",
-  "last_name": "Brown",
-  "phone": "+201098765432",
-  "role": "driver",
-  "language": "en"
-}
-
-###
-
-### 5. Register — duplicate email (expect 409)
+### 4. Register — duplicate email (expect 409)
 POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
@@ -80,13 +73,12 @@ Content-Type: {{contentType}}
   "email": "customer@example.com",
   "password": "password123",
   "first_name": "Alice",
-  "last_name": "Smith",
-  "role": "customer"
+  "last_name": "Smith"
 }
 
 ###
 
-### 6. Register — missing required fields (expect 422)
+### 5. Register — missing required fields (expect 422)
 POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
@@ -97,7 +89,7 @@ Content-Type: {{contentType}}
 
 ###
 
-### 7. Register — invalid phone format (expect 422)
+### 6. Register — invalid phone format (expect 422)
 POST {{baseUrl}}/auth/register
 Content-Type: {{contentType}}
 
@@ -106,16 +98,15 @@ Content-Type: {{contentType}}
   "password": "password123",
   "first_name": "Dave",
   "last_name": "Wilson",
-  "phone": "0123456789",
-  "role": "customer"
+  "phone": "0123456789"
 }
 
 
-### ─────────────────────────────────────────────
-### LOGIN
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
+### AUTH — LOGIN
+### ═══════════════════════════════════════════
 
-### 8. Login — correct credentials (copy tokens to variables above)
+### 7. Login — customer (copy tokens to variables above)
 POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
 
@@ -126,7 +117,19 @@ Content-Type: {{contentType}}
 
 ###
 
-### 9. Login — wrong password (expect 401)
+### 8. Login — admin (copy admin token to @adminToken variable)
+###     Use ADMIN_EMAIL and ADMIN_PASSWORD from your .env
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "admin@goorder.com",
+  "password": "goorder"
+}
+
+###
+
+### 11. Login — wrong password (expect 401)
 POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
 
@@ -148,7 +151,7 @@ Content-Type: {{contentType}}
 
 ###
 
-### 11. Login — invalid email format (expect 422)
+### 12. Login — invalid email format (expect 422)
 POST {{baseUrl}}/auth/login
 Content-Type: {{contentType}}
 
@@ -158,11 +161,11 @@ Content-Type: {{contentType}}
 }
 
 
-### ─────────────────────────────────────────────
-### TOKEN REFRESH
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
+### AUTH — TOKEN REFRESH
+### ═══════════════════════════════════════════
 
-### 12. Refresh token — valid (update @refreshToken first)
+### 14. Refresh token — valid (update @refreshToken first)
 POST {{baseUrl}}/auth/refresh
 Content-Type: {{contentType}}
 
@@ -172,7 +175,7 @@ Content-Type: {{contentType}}
 
 ###
 
-### 13. Refresh token — invalid/expired token (expect 401)
+### 14. Refresh token — invalid/expired token (expect 401)
 POST {{baseUrl}}/auth/refresh
 Content-Type: {{contentType}}
 
@@ -181,22 +184,22 @@ Content-Type: {{contentType}}
 }
 
 
-### ─────────────────────────────────────────────
-### PROFILE  (requires Bearer token)
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
+### AUTH — PROFILE  (protected)
+### ═══════════════════════════════════════════
 
-### 14. Get profile — authenticated
+### 15. Get auth profile — authenticated
 GET {{baseUrl}}/auth/profile
 Authorization: Bearer {{accessToken}}
 
 ###
 
-### 15. Get profile — no token (expect 401)
+### 16. Get auth profile — no token (expect 401)
 GET {{baseUrl}}/auth/profile
 
 ###
 
-### 16. Update profile — change name and language
+### 17. Update auth profile — change name and language
 PUT {{baseUrl}}/auth/profile
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -209,7 +212,7 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
-### 17. Update profile — change phone number
+### 18. Update auth profile — change phone number
 PUT {{baseUrl}}/auth/profile
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -220,7 +223,7 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
-### 18. Update profile — invalid avatar URL (expect 422)
+### 19. Update auth profile — invalid avatar URL (expect 422)
 PUT {{baseUrl}}/auth/profile
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -230,11 +233,11 @@ Authorization: Bearer {{accessToken}}
 }
 
 
-### ─────────────────────────────────────────────
-### CHANGE PASSWORD  (requires Bearer token)
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
+### AUTH — CHANGE PASSWORD  (protected)
+### ═══════════════════════════════════════════
 
-### 19. Change password — happy path
+### 20. Change password — happy path
 POST {{baseUrl}}/auth/change-password
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -246,7 +249,7 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
-### 20. Change password — wrong current password (expect 401)
+### 21. Change password — wrong current password (expect 401)
 POST {{baseUrl}}/auth/change-password
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -258,7 +261,7 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
-### 21. Change password — new password too short (expect 422)
+### 22. Change password — new password too short (expect 422)
 POST {{baseUrl}}/auth/change-password
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -269,40 +272,49 @@ Authorization: Bearer {{accessToken}}
 }
 
 
-### ─────────────────────────────────────────────
-### LOGOUT  (requires Bearer token)
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
+### AUTH — LOGOUT  (protected)
+### ═══════════════════════════════════════════
 
-### 22. Logout — authenticated user
+### 23. Logout — authenticated user
 POST {{baseUrl}}/auth/logout
 Authorization: Bearer {{accessToken}}
 
 ###
 
-### 23. Logout — no token (expect 401)
+### 24. Logout — no token (expect 401)
 POST {{baseUrl}}/auth/logout
 
 
-### ─────────────────────────────────────────────
-### OAUTH — server-side flow
-### (browser-driven; these show the initiation URLs)
-### ─────────────────────────────────────────────
+### ═══════════════════════════════════════════
+### AUTH — OAUTH (browser-driven flows)
+### ═══════════════════════════════════════════
 
-### 24. Initiate Google OAuth (expect 307 redirect to Google)
+### 25. Initiate Google OAuth (expect 307 redirect to Google)
 GET {{baseUrl}}/auth/oauth/google
 
 ###
 
-### 25. Initiate Facebook OAuth (expect 307 redirect to Facebook)
+### 26. Initiate Facebook OAuth (expect 307 redirect to Facebook)
 GET {{baseUrl}}/auth/oauth/facebook
 
+###
 
-### ─────────────────────────────────────────────
-### OAUTH LINK  (requires Bearer token)
-### ─────────────────────────────────────────────
+### 27. Google OAuth callback (handled by browser — shown for reference)
+### GET {{baseUrl}}/auth/oauth/google/callback?code=AUTH_CODE&state=STATE
 
-### 26. Link Google account to current user
-###     (requires a real auth code from Google — replace CODE below)
+###
+
+### 28. Facebook OAuth callback (handled by browser — shown for reference)
+### GET {{baseUrl}}/auth/oauth/facebook/callback?code=AUTH_CODE&state=STATE
+
+
+### ═══════════════════════════════════════════
+### AUTH — OAUTH LINK  (protected)
+### ═══════════════════════════════════════════
+
+### 29. Link Google account to current user
+###     (requires a real auth code from Google)
 POST {{baseUrl}}/auth/oauth/link
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -314,8 +326,8 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
-### 27. Link Facebook account to current user
-###     (requires a real auth code from Facebook — replace CODE below)
+### 30. Link Facebook account to current user
+###     (requires a real auth code from Facebook)
 POST {{baseUrl}}/auth/oauth/link
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -327,7 +339,7 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
-### 28. Link — missing provider field (expect 422)
+### 31. Link — missing provider field (expect 422)
 POST {{baseUrl}}/auth/oauth/link
 Content-Type: {{contentType}}
 Authorization: Bearer {{accessToken}}
@@ -338,7 +350,7 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
-### 29. Link — no token (expect 401)
+### 32. Link — no token (expect 401)
 POST {{baseUrl}}/auth/oauth/link
 Content-Type: {{contentType}}
 
@@ -346,3 +358,475 @@ Content-Type: {{contentType}}
   "provider": "google",
   "code": "someAuthCode"
 }
+
+
+### ═══════════════════════════════════════════
+### ADMIN — ROLE UPGRADE  (admin only)
+### ═══════════════════════════════════════════
+
+### 33. Upgrade customer to driver (admin token required)
+###     Replace USER_ID with the UUID of the customer to upgrade
+###     Returns fresh tokens for the upgraded user
+PATCH {{baseUrl}}/users/{{customerIdToUpgrade}}/role
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "role": "driver"
+}
+
+###
+
+### 39. Upgrade customer to store_owner (admin token required)
+PATCH {{baseUrl}}/users/{{customerIdToUpgrade}}/role
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "role": "store_owner"
+}
+
+###
+
+### 40. Upgrade role — invalid role value (expect 422)
+###     Only "driver" and "store_owner" allowed
+PATCH {{baseUrl}}/users/{{customerIdToUpgrade}}/role
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "role": "admin"
+}
+
+###
+
+### 41. Upgrade role — non-admin token (expect 403)
+PATCH {{baseUrl}}/users/{{customerIdToUpgrade}}/role
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "role": "driver"
+}
+
+###
+
+### 42. Upgrade role — invalid user ID (expect 400)
+PATCH {{baseUrl}}/users/not-a-uuid/role
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "role": "driver"
+}
+
+
+### ═══════════════════════════════════════════
+### USER — PROFILE  (protected)
+### ═══════════════════════════════════════════
+
+### 43. Get user profile
+GET {{baseUrl}}/users/profile
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 39. Get user profile — no token (expect 401)
+GET {{baseUrl}}/users/profile
+
+###
+
+### 40. Update user profile — change name, gender, language
+PUT {{baseUrl}}/users/profile
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "first_name": "Alice",
+  "last_name": "Updated",
+  "gender": "female",
+  "language": "ar"
+}
+
+###
+
+### 41. Update user profile — phone only
+PUT {{baseUrl}}/users/profile
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "phone": "+201099998888"
+}
+
+###
+
+### 42. Update user profile — invalid gender (expect 422)
+PUT {{baseUrl}}/users/profile
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "gender": "unknown"
+}
+
+###
+
+### 43. Update user profile — invalid phone format (expect 422)
+PUT {{baseUrl}}/users/profile
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "phone": "01012345678"
+}
+
+
+### ═══════════════════════════════════════════
+### USER — AVATAR  (protected, multipart)
+### ═══════════════════════════════════════════
+
+### 44. Upload avatar — multipart/form-data
+###     In VS Code REST Client: use < to attach a file
+POST {{baseUrl}}/users/avatar
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="avatar"; filename="avatar.jpg"
+Content-Type: image/jpeg
+
+< ./avatar.jpeg
+------Boundary--
+
+###
+
+### 45. Upload avatar — missing file (expect 400)
+POST {{baseUrl}}/users/avatar
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 46. Delete avatar
+DELETE {{baseUrl}}/users/avatar
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 47. Delete avatar — no token (expect 401)
+DELETE {{baseUrl}}/users/avatar
+
+
+### ═══════════════════════════════════════════
+### USER — ADDRESSES  (protected)
+### ═══════════════════════════════════════════
+
+### 48. Create address — home (happy path)
+POST {{baseUrl}}/users/addresses
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "label": "home",
+  "address_line1": "123 Tahrir Square",
+  "address_line2": "Apt 4B",
+  "city": "Cairo",
+  "state": "Cairo Governorate",
+  "postal_code": "11511",
+  "country": "EG",
+  "latitude": 30.0444,
+  "longitude": 31.2357,
+  "is_default": true
+}
+
+###
+
+### 49. Create address — work
+POST {{baseUrl}}/users/addresses
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "label": "work",
+  "address_line1": "456 Corniche El Nil",
+  "city": "Cairo",
+  "country": "EG",
+  "is_default": false
+}
+
+###
+
+### 50. Create address — missing required fields (expect 422)
+POST {{baseUrl}}/users/addresses
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "label": "home",
+  "city": "Cairo"
+}
+
+###
+
+### 51. Create address — invalid label (expect 422)
+POST {{baseUrl}}/users/addresses
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "label": "office",
+  "address_line1": "789 Street",
+  "city": "Alexandria",
+  "country": "EG"
+}
+
+###
+
+### 52. List all addresses
+GET {{baseUrl}}/users/addresses
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 53. List addresses — no token (expect 401)
+GET {{baseUrl}}/users/addresses
+
+###
+
+### 54. Get single address — valid ID (replace @addressId)
+GET {{baseUrl}}/users/addresses/{{addressId}}
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 55. Get single address — invalid UUID (expect 400)
+GET {{baseUrl}}/users/addresses/not-a-uuid
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 56. Get single address — non-existent ID (expect 404)
+GET {{baseUrl}}/users/addresses/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 57. Update address — change city and postal code
+PUT {{baseUrl}}/users/addresses/{{addressId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "city": "Alexandria",
+  "postal_code": "21500",
+  "state": "Alexandria Governorate"
+}
+
+###
+
+### 58. Update address — change label to other
+PUT {{baseUrl}}/users/addresses/{{addressId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "label": "other"
+}
+
+###
+
+### 59. Update address — invalid label (expect 422)
+PUT {{baseUrl}}/users/addresses/{{addressId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "label": "school"
+}
+
+###
+
+### 60. Set address as default
+PATCH {{baseUrl}}/users/addresses/{{addressId}}/default
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 61. Set default — invalid UUID (expect 400)
+PATCH {{baseUrl}}/users/addresses/bad-uuid/default
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 62. Delete address
+DELETE {{baseUrl}}/users/addresses/{{addressId}}
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 63. Delete address — invalid UUID (expect 400)
+DELETE {{baseUrl}}/users/addresses/not-a-uuid
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 64. Delete address — no token (expect 401)
+DELETE {{baseUrl}}/users/addresses/{{addressId}}
+
+
+### ═══════════════════════════════════════════
+### USER — PREFERENCES  (protected)
+### ═══════════════════════════════════════════
+
+### 65. Get language preferences
+GET {{baseUrl}}/users/preferences
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 66. Get preferences — no token (expect 401)
+GET {{baseUrl}}/users/preferences
+
+###
+
+### 67. Update preferences — switch to Arabic
+PUT {{baseUrl}}/users/preferences
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "language": "ar",
+  "timezone": "Africa/Cairo",
+  "currency": "EGP"
+}
+
+###
+
+### 68. Update preferences — switch to English
+PUT {{baseUrl}}/users/preferences
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "language": "en",
+  "timezone": "UTC",
+  "currency": "USD"
+}
+
+###
+
+### 69. Update preferences — language only (partial update)
+PUT {{baseUrl}}/users/preferences
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "language": "ar"
+}
+
+
+### ═══════════════════════════════════════════
+### TRANSLATIONS  (admin only)
+### ═══════════════════════════════════════════
+
+### 70. List all translations (admin)
+GET {{baseUrl}}/translations
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 71. List translations — filter by category
+GET {{baseUrl}}/translations?category=auth&page=1&limit=10
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 72. List translations — filter by validation category
+GET {{baseUrl}}/translations?category=validation
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 73. Create translation key (admin)
+POST {{baseUrl}}/translations
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "key": "general.welcome",
+  "en": "Welcome to GoOrder",
+  "ar": "مرحباً بك في GoOrder",
+  "category": "general"
+}
+
+###
+
+### 74. Create translation — duplicate key (expect 409)
+POST {{baseUrl}}/translations
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "key": "auth.invalid_credentials",
+  "en": "Invalid credentials",
+  "ar": "بيانات اعتماد غير صالحة",
+  "category": "auth"
+}
+
+###
+
+### 75. Create translation — missing fields (expect 422)
+POST {{baseUrl}}/translations
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "key": "general.test"
+}
+
+###
+
+### 76. Update translation key (admin)
+PUT {{baseUrl}}/translations/general.welcome
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "en": "Welcome back to GoOrder!",
+  "ar": "مرحباً بعودتك إلى GoOrder!"
+}
+
+###
+
+### 77. Update translation — non-existent key (expect 404)
+PUT {{baseUrl}}/translations/general.nonexistent
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "en": "Does not exist"
+}
+
+###
+
+### 78. Delete translation key (admin)
+DELETE {{baseUrl}}/translations/general.welcome
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 79. Delete translation — non-existent key (expect 404)
+DELETE {{baseUrl}}/translations/general.nonexistent
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 80. Translations — no token (expect 401)
+GET {{baseUrl}}/translations
+
+###
+
+### 81. Translations — non-admin token (expect 403)
+###     Login as a customer first, use that token here
+GET {{baseUrl}}/translations
+Authorization: Bearer {{accessToken}}
