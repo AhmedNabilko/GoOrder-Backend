@@ -300,18 +300,18 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	oauthGroup.Get("/facebook/callback", oauthHandler.FacebookCallback)
 
 	// OAuth link (protected)
-	oauthProtected := auth.Group("/oauth", middleware.AuthMiddleware(jwtManager), prefLang)
+	oauthProtected := auth.Group("/oauth", middleware.AuthMiddleware(jwtManager, userRepository), prefLang)
 	oauthProtected.Post("/link", oauthHandler.LinkProvider)
 
 	// Auth routes (protected)
-	authProtected := v1.Group("/auth", middleware.AuthMiddleware(jwtManager), prefLang)
+	authProtected := v1.Group("/auth", middleware.AuthMiddleware(jwtManager, userRepository), prefLang)
 	authProtected.Post("/logout", authHandler.Logout)
 	authProtected.Post("/change-password", authHandler.ChangePassword)
 	authProtected.Get("/profile", authHandler.GetProfile)
 	authProtected.Put("/profile", authHandler.UpdateProfile)
 
 	// User routes (authenticated)
-	users := v1.Group("/users", middleware.AuthMiddleware(jwtManager), prefLang)
+	users := v1.Group("/users", middleware.AuthMiddleware(jwtManager, userRepository), prefLang)
 	users.Get("/preferences", preferenceHandler.GetPreference)
 	users.Put("/preferences", preferenceHandler.UpdatePreference)
 
@@ -319,7 +319,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",
-		middleware.AuthMiddleware(jwtManager),
+		middleware.AuthMiddleware(jwtManager, userRepository),
 		prefLang,
 		middleware.RequireAdmin(),
 	)
