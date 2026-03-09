@@ -245,6 +245,46 @@ func (h *UserHandler) SetDefaultAddress(c *fiber.Ctx) error {
 	return responses.OK(c, "Default address set successfully", nil)
 }
 
+// UpgradeUserRole godoc
+// @Summary      Upgrade a user's role (admin only)
+// @Description  Upgrades a customer to driver or store_owner. Returns fresh tokens for the upgraded user.
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id   path     string                  true  "User ID"
+// @Param        request body dto.UpgradeRoleRequest   true  "New role"
+// @Success      200  {object} responses.Response{data=dto.RoleUpgradeResponse}
+// @Failure      400  {object} responses.Response
+// @Failure      401  {object} responses.Response
+// @Failure      403  {object} responses.Response
+// @Failure      404  {object} responses.Response
+// @Failure      500  {object} responses.Response
+// @Router       /api/v1/users/{id}/role [patch]
+func (h *UserHandler) UpgradeUserRole(c *fiber.Ctx) error {
+	lang := getLang(c)
+
+	targetUserID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, errors.BadRequest("Invalid user ID", err), lang)
+	}
+
+	var req dto.UpgradeRoleRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.userService.UpgradeUserRole(targetUserID, &req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to upgrade user role", err), lang)
+	}
+
+	return responses.OK(c, "User role upgraded successfully", result)
+}
+
 func getLang(c *fiber.Ctx) string {
 	return contextutil.GetLang(c)
 }

@@ -14,6 +14,8 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
+	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
 )
 
@@ -27,14 +29,16 @@ var (
 )
 
 type UserService struct {
-	userRepo *repository.UserRepository
-	s3       *s3pkg.S3Service
+	userRepo   *repository.UserRepository
+	s3         *s3pkg.S3Service
+	jwtManager *jwt.JWTManager
 }
 
-func NewUserService(userRepo *repository.UserRepository, s3 *s3pkg.S3Service) *UserService {
+func NewUserService(userRepo *repository.UserRepository, s3 *s3pkg.S3Service, jwtManager *jwt.JWTManager) *UserService {
 	return &UserService{
-		userRepo: userRepo,
-		s3:       s3,
+		userRepo:   userRepo,
+		s3:         s3,
+		jwtManager: jwtManager,
 	}
 }
 
@@ -141,6 +145,7 @@ func (s *UserService) UploadAvatar(userID uuid.UUID, file multipart.File, header
 	}
 
 	key := fmt.Sprintf("users/%s/avatar%s", userID.String(), ext)
+	logger.Info(fmt.Sprintf("[Avatar] uploading — userID=%s key=%s contentType=%s size=%d", userID, key, contentType, header.Size))
 	avatarURL, err := s.s3.UploadFile(context.Background(), key, file, contentType)
 	if err != nil {
 		return "", errors.InternalServerError("Failed to upload avatar", err)
@@ -377,4 +382,44 @@ func parseAvatarKey(avatarURL string) string {
 		return ""
 	}
 	return parts[1]
+}
+
+func (s *UserService) UpgradeUserRole(targetUserID uuid.UUID, req *dto.UpgradeRoleRequest) (*dto.RoleUpgradeResponse, error) {
+	user, err := s.userRepo.FindByID(targetUserID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to find user", err)
+	}
+	if user == nil {
+		return nil, errors.ErrUserNotFound
+	}
+
+	if user.Role != usermodels.RoleCustomer {
+		return nil, errors.BadRequest("Only customers can be upgraded to driver or store_owner", nil)
+	}
+
+	if err := s.userRepo.UpdateFields(targetUserID, map[string]interface{}{
+		"role":       req.Role,
+		"updated_at": time.Now(),
+	}); err != nil {
+		return nil, errors.InternalServerError("Failed to upgrade user role", err)
+	}
+
+	user.Role = req.Role
+
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to generate tokens", err)
+	}
+
+	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
+		return nil, errors.InternalServerError("Failed to save refresh token", err)
+	}
+
+	return &dto.RoleUpgradeResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(s.jwtManager.GetAccessExpiry().Seconds()),
+		User:         user.ToPublic(),
+	}, nil
 }

@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 type UpdateProfileRequest struct {
@@ -26,4 +28,16 @@ type UserResponse struct {
 	Avatar        *string   `json:"avatar,omitempty"`
 	Language      string    `json:"language"`
 	CreatedAt     time.Time `json:"created_at"`
+}
+
+type UpgradeRoleRequest struct {
+	Role usermodels.UserRole `json:"role" validate:"required,oneof=driver store_owner"`
+}
+
+type RoleUpgradeResponse struct {
+	AccessToken  string                 `json:"access_token"`
+	RefreshToken string                 `json:"refresh_token"`
+	TokenType    string                 `json:"token_type"`
+	ExpiresIn    int64                  `json:"expires_in"`
+	User         *usermodels.PublicUser `json:"user"`
 }
