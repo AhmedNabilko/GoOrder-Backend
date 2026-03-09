@@ -1,5 +1,32 @@
 basePath: /
 definitions:
+  dto.AddressResponse:
+    properties:
+      address_line1:
+        type: string
+      address_line2:
+        type: string
+      city:
+        type: string
+      country:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      is_default:
+        type: boolean
+      label:
+        type: string
+      latitude:
+        type: number
+      longitude:
+        type: number
+      postal_code:
+        type: string
+      state:
+        type: string
+    type: object
   dto.AuthResponse:
     properties:
       access_token:
@@ -16,17 +43,61 @@ definitions:
   dto.ChangePasswordRequest:
     properties:
       current_password:
+        example: OldPassword123
         type: string
       new_password:
+        example: NewSecurePassword456
         minLength: 8
         type: string
     required:
     - current_password
     - new_password
     type: object
+  dto.CreateAddressRequest:
+    properties:
+      address_line1:
+        example: 123 Tahrir Street
+        type: string
+      address_line2:
+        example: Apartment 5B
+        type: string
+      city:
+        example: Cairo
+        type: string
+      country:
+        example: Egypt
+        type: string
+      is_default:
+        example: true
+        type: boolean
+      label:
+        enum:
+        - home
+        - work
+        - other
+        example: home
+        type: string
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      postal_code:
+        example: "11511"
+        type: string
+      state:
+        example: Cairo Governorate
+        type: string
+    required:
+    - address_line1
+    - city
+    - country
+    type: object
   dto.CreateTranslationRequest:
     properties:
       ar:
+        example: بيانات اعتماد غير صحيحة
         type: string
       category:
         enum:
@@ -35,10 +106,13 @@ definitions:
         - error
         - notification
         - general
+        example: auth
         type: string
       en:
+        example: Invalid credentials
         type: string
       key:
+        example: auth.invalid_credentials
         maxLength: 255
         type: string
     required:
@@ -49,8 +123,10 @@ definitions:
   dto.LoginRequest:
     properties:
       email:
+        example: ahmed.hassan@example.com
         type: string
       password:
+        example: SecurePassword123
         type: string
     required:
     - email
@@ -59,11 +135,13 @@ definitions:
   dto.OAuthLinkRequest:
     properties:
       code:
+        example: 4/0AX4XfWj...
         type: string
       provider:
         enum:
         - google
         - facebook
+        example: google
         type: string
     required:
     - code
@@ -72,6 +150,7 @@ definitions:
   dto.RefreshTokenRequest:
     properties:
       refresh_token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
         type: string
     required:
     - refresh_token
@@ -79,8 +158,10 @@ definitions:
   dto.RegisterRequest:
     properties:
       email:
+        example: ahmed.hassan@example.com
         type: string
       first_name:
+        example: Ahmed
         maxLength: 100
         minLength: 2
         type: string
@@ -88,29 +169,38 @@ definitions:
         enum:
         - en
         - ar
+        example: ar
         type: string
       last_name:
+        example: Hassan
         maxLength: 100
         minLength: 2
         type: string
       password:
+        example: SecurePassword123
         minLength: 8
         type: string
       phone:
+        example: "+201001234567"
         type: string
-      role:
-        allOf:
-        - $ref: '#/definitions/usermodels.UserRole'
-        enum:
-        - customer
-        - store_owner
-        - driver
     required:
     - email
     - first_name
     - last_name
     - password
-    - role
+    type: object
+  dto.RoleUpgradeResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      refresh_token:
+        type: string
+      token_type:
+        type: string
+      user:
+        $ref: '#/definitions/usermodels.PublicUser'
     type: object
   dto.TokenResponse:
     properties:
@@ -143,48 +233,24 @@ definitions:
   dto.UpdatePreferenceRequest:
     properties:
       currency:
+        example: EGP
         maxLength: 10
         type: string
       language:
         enum:
         - en
         - ar
+        example: ar
         type: string
       timezone:
+        example: Africa/Cairo
         maxLength: 50
-        type: string
-    type: object
-  dto.UpdateProfileRequest:
-    properties:
-      avatar:
-        type: string
-      date_of_birth:
-        type: string
-      first_name:
-        maxLength: 100
-        minLength: 2
-        type: string
-      gender:
-        enum:
-        - male
-        - female
-        - other
-        type: string
-      language:
-        enum:
-        - en
-        - ar
-        type: string
-      last_name:
-        maxLength: 100
-        minLength: 2
-        type: string
-      phone:
         type: string
     type: object
   dto.UpdateTranslationRequest:
     properties:
       ar:
+        example: بيانات اعتماد غير صحيحة
         type: string
       category:
         enum:
@@ -193,9 +259,23 @@ definitions:
         - error
         - notification
         - general
+        example: auth
         type: string
       en:
+        example: Invalid credentials
         type: string
+    type: object
+  dto.UpgradeRoleRequest:
+    properties:
+      role:
+        allOf:
+        - $ref: '#/definitions/usermodels.UserRole'
+        enum:
+        - driver
+        - store_owner
+        example: driver
+    required:
+    - role
     type: object
   dto.UserPreferenceResponse:
     properties:
@@ -212,6 +292,31 @@ definitions:
       updated_at:
         type: string
       user_id:
+        type: string
+    type: object
+  dto.UserResponse:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      email_verified:
+        type: boolean
+      first_name:
+        type: string
+      id:
+        type: string
+      language:
+        type: string
+      last_name:
+        type: string
+      phone:
+        type: string
+      role:
+        type: string
+      status:
         type: string
     type: object
   responses.ErrorInfo:
@@ -310,8 +415,14 @@ paths:
     post:
       consumes:
       - application/json
-      description: Change user password
+      description: Change the authenticated user's password. Both the current and
+        new passwords must be provided. The new password must be at least 8 characters
+        long.
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Password change details
         in: body
         name: request
@@ -322,23 +433,23 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Password successfully changed
           schema:
             $ref: '#/definitions/responses.Response'
         "400":
-          description: Bad Request
+          description: Invalid request body
           schema:
             $ref: '#/definitions/responses.Response'
         "401":
-          description: Unauthorized
+          description: Unauthorized or incorrect current password
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -350,8 +461,14 @@ paths:
     post:
       consumes:
       - application/json
-      description: Login with email/phone and password
+      description: Authenticate user with email and password. Returns JWT access and
+        refresh tokens along with the user profile. An optional Accept-Language header
+        (en|ar) can be provided for response translations.
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Login credentials
         in: body
         name: request
@@ -362,7 +479,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: User successfully authenticated
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -371,19 +488,19 @@ paths:
                   $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
-          description: Bad Request
+          description: Invalid request body
           schema:
             $ref: '#/definitions/responses.Response'
         "401":
-          description: Unauthorized
+          description: Invalid credentials
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       summary: Login user
@@ -393,20 +510,27 @@ paths:
     post:
       consumes:
       - application/json
-      description: Logout current user (invalidate tokens)
+      description: Invalidates the user's current session tokens. The refresh token
+        is blacklisted and cannot be reused. An optional Accept-Language header can
+        be provided for response translations.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       produces:
       - application/json
       responses:
         "200":
-          description: OK
+          description: User successfully logged out
           schema:
             $ref: '#/definitions/responses.Response'
         "401":
-          description: Unauthorized
+          description: Unauthorized - invalid or missing token
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -416,14 +540,20 @@ paths:
       - auth
   /api/v1/auth/oauth/facebook:
     get:
-      description: Redirects the client to the Facebook authorization page
+      description: Redirects the client to Facebook's authorization page for OAuth2
+        login. Returns a 302 redirect with the Facebook consent screen URL.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       produces:
       - application/json
       responses:
         "302":
-          description: Redirect to Facebook
+          description: Redirect to Facebook consent screen
         "500":
-          description: Internal Server Error
+          description: Failed to initiate OAuth flow
           schema:
             $ref: '#/definitions/responses.Response'
       summary: Initiate Facebook OAuth2 login
@@ -431,7 +561,9 @@ paths:
       - oauth
   /api/v1/auth/oauth/facebook/callback:
     get:
-      description: Exchanges the authorization code for tokens and returns JWT tokens
+      description: Exchanges the authorization code from Facebook for user information
+        and creates or updates the user account. Returns JWT access and refresh tokens
+        along with the user profile.
       parameters:
       - description: Authorization code from Facebook
         in: query
@@ -447,7 +579,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: OAuth login successful
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -456,11 +588,11 @@ paths:
                   $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
-          description: Bad Request
+          description: Invalid or missing code/state parameters
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: OAuth callback processing failed
           schema:
             $ref: '#/definitions/responses.Response'
       summary: Handle Facebook OAuth2 callback
@@ -468,14 +600,20 @@ paths:
       - oauth
   /api/v1/auth/oauth/google:
     get:
-      description: Redirects the client to the Google authorization page
+      description: Redirects the client to Google's authorization page for OAuth2
+        login. Returns a 302 redirect with the Google consent screen URL.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       produces:
       - application/json
       responses:
         "302":
-          description: Redirect to Google
+          description: Redirect to Google consent screen
         "500":
-          description: Internal Server Error
+          description: Failed to initiate OAuth flow
           schema:
             $ref: '#/definitions/responses.Response'
       summary: Initiate Google OAuth2 login
@@ -483,7 +621,9 @@ paths:
       - oauth
   /api/v1/auth/oauth/google/callback:
     get:
-      description: Exchanges the authorization code for tokens and returns JWT tokens
+      description: Exchanges the authorization code from Google for user information
+        and creates or updates the user account. Returns JWT access and refresh tokens
+        along with the user profile.
       parameters:
       - description: Authorization code from Google
         in: query
@@ -499,7 +639,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: OAuth login successful
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -508,11 +648,11 @@ paths:
                   $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
-          description: Bad Request
+          description: Invalid or missing code/state parameters
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: OAuth callback processing failed
           schema:
             $ref: '#/definitions/responses.Response'
       summary: Handle Google OAuth2 callback
@@ -523,8 +663,13 @@ paths:
       consumes:
       - application/json
       description: Links a Google or Facebook account to an already-authenticated
-        user
+        user. Allows users to add OAuth login methods to their existing email/password
+        account. The authorization code comes from the OAuth provider's login flow.
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Provider and authorization code
         in: body
         name: request
@@ -535,27 +680,27 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: OAuth provider linked successfully
           schema:
             $ref: '#/definitions/responses.Response'
         "400":
-          description: Bad Request
+          description: Invalid request body
           schema:
             $ref: '#/definitions/responses.Response'
         "401":
-          description: Unauthorized
+          description: Unauthorized - invalid or missing token
           schema:
             $ref: '#/definitions/responses.Response'
         "409":
-          description: Conflict
+          description: Provider already linked
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -567,12 +712,18 @@ paths:
     get:
       consumes:
       - application/json
-      description: Get current user profile
+      description: Retrieve the authenticated user's complete profile information
+        including email, name, phone, avatar, and account status.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       produces:
       - application/json
       responses:
         "200":
-          description: OK
+          description: User profile retrieved successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -581,15 +732,15 @@ paths:
                   $ref: '#/definitions/usermodels.PublicUser'
               type: object
         "401":
-          description: Unauthorized
+          description: Unauthorized - invalid or missing token
           schema:
             $ref: '#/definitions/responses.Response'
         "404":
-          description: Not Found
+          description: User not found
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -600,19 +751,26 @@ paths:
     put:
       consumes:
       - application/json
-      description: Update current user profile
+      description: Update the authenticated user's profile information. All fields
+        are optional and only provided fields will be updated. Supports updating name,
+        phone, avatar, date of birth, gender, and language preference.
       parameters:
-      - description: Profile update details
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Profile update details (first_name, last_name, phone, avatar,
+          date_of_birth, gender, language - all optional)
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.UpdateProfileRequest'
+          type: object
       produces:
       - application/json
       responses:
         "200":
-          description: OK
+          description: User profile updated successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -621,19 +779,19 @@ paths:
                   $ref: '#/definitions/usermodels.PublicUser'
               type: object
         "400":
-          description: Bad Request
+          description: Invalid request body
           schema:
             $ref: '#/definitions/responses.Response'
         "401":
-          description: Unauthorized
+          description: Unauthorized - invalid or missing token
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -645,7 +803,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Get a new access token using refresh token
+      description: Obtain a new access token using a valid refresh token. Returns
+        a new access token with the same expiration window (15 minutes).
       parameters:
       - description: Refresh token
         in: body
@@ -657,7 +816,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Token successfully refreshed
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -666,19 +825,19 @@ paths:
                   $ref: '#/definitions/dto.TokenResponse'
               type: object
         "400":
-          description: Bad Request
+          description: Invalid request body
           schema:
             $ref: '#/definitions/responses.Response'
         "401":
-          description: Unauthorized
+          description: Invalid or expired refresh token
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       summary: Refresh access token
@@ -688,8 +847,15 @@ paths:
     post:
       consumes:
       - application/json
-      description: Register a new user account
+      description: Register a new user account with email/password. Returns JWT access
+        and refresh tokens along with the user profile. A customer role is assigned
+        by default. All fields are validated and an optional Accept-Language header
+        (en|ar) can be provided to set the user's preferred language.
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Registration details
         in: body
         name: request
@@ -700,7 +866,7 @@ paths:
       - application/json
       responses:
         "201":
-          description: Created
+          description: User successfully registered
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -709,29 +875,52 @@ paths:
                   $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
-          description: Bad Request
+          description: Invalid request body
           schema:
             $ref: '#/definitions/responses.Response'
         "409":
-          description: Conflict
+          description: Email already exists
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       summary: Register a new user
       tags:
       - auth
+  /api/v1/health:
+    get:
+      description: Check the health status of the API and database connection
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Service is healthy
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "503":
+          description: Service unavailable - database connection failed
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Health check
+      tags:
+      - system
   /api/v1/translations:
     get:
-      description: Returns all translation entries. Supports ?category= filter and
-        ?page=/?limit= pagination.
+      description: Returns all translation entries with optional filtering by category
+        and pagination. Supports ?category= filter (auth|validation|error|notification|general)
+        and ?page=/?limit= pagination parameters. Default page is 1, default limit
+        is 20 (max 100).
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Filter by category (auth|validation|error|notification|general)
         in: query
         name: category
@@ -748,7 +937,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Translations retrieved successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -759,11 +948,11 @@ paths:
                   type: array
               type: object
         "403":
-          description: Forbidden
+          description: Forbidden - admin only
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -774,8 +963,14 @@ paths:
     post:
       consumes:
       - application/json
-      description: Adds a new translation entry with English and Arabic values.
+      description: Adds a new translation entry with English and Arabic values. The
+        key should be in dot-notation format (e.g., auth.invalid_credentials). Category
+        is optional and helps organize translations by type.
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Translation data
         in: body
         name: request
@@ -786,7 +981,7 @@ paths:
       - application/json
       responses:
         "201":
-          description: Created
+          description: Translation created successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -795,19 +990,19 @@ paths:
                   $ref: '#/definitions/dto.TranslationResponse'
               type: object
         "403":
-          description: Forbidden
+          description: Forbidden - admin only
           schema:
             $ref: '#/definitions/responses.Response'
         "409":
-          description: Conflict
+          description: Translation key already exists
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -817,8 +1012,13 @@ paths:
       - translations
   /api/v1/translations/{key}:
     delete:
-      description: Soft-deletes a translation entry by its dot-notation key.
+      description: Soft-deletes a translation entry by its dot-notation key. The translation
+        is marked as deleted but remains in the database for audit purposes.
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Translation key (e.g. auth.invalid_credentials)
         in: path
         name: key
@@ -830,15 +1030,15 @@ paths:
         "204":
           description: No Content
         "403":
-          description: Forbidden
+          description: Forbidden - admin only
           schema:
             $ref: '#/definitions/responses.Response'
         "404":
-          description: Not Found
+          description: Translation key not found
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -850,8 +1050,13 @@ paths:
       consumes:
       - application/json
       description: Updates an existing translation entry identified by its dot-notation
-        key.
+        key. At least one of the English, Arabic, or category fields must be provided.
+        Only provided fields are updated.
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Translation key (e.g. auth.invalid_credentials)
         in: path
         name: key
@@ -867,7 +1072,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Translation updated successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -876,19 +1081,19 @@ paths:
                   $ref: '#/definitions/dto.TranslationResponse'
               type: object
         "403":
-          description: Forbidden
+          description: Forbidden - admin only
           schema:
             $ref: '#/definitions/responses.Response'
         "404":
-          description: Not Found
+          description: Translation key not found
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -896,10 +1101,24 @@ paths:
       summary: Update a translation key
       tags:
       - translations
-  /api/v1/users/preferences:
-    get:
-      description: Retrieve the authenticated user's language/timezone/currency preferences.
-        Returns defaults if none are saved yet.
+  /api/v1/users/{id}/role:
+    patch:
+      consumes:
+      - application/json
+      description: Upgrades a customer to driver or store_owner. Returns fresh tokens
+        for the upgraded user.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New role
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpgradeRoleRequest'
       produces:
       - application/json
       responses:
@@ -910,14 +1129,417 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.UserPreferenceResponse'
+                  $ref: '#/definitions/dto.RoleUpgradeResponse'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
             $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Upgrade a user's role (admin only)
+      tags:
+      - admin
+  /api/v1/users/addresses:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all delivery addresses saved by the authenticated user.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Addresses retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.AddressResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get all user addresses
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Create a new delivery address for the authenticated user. Can optionally
+        set this address as the default for future deliveries.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Address details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateAddressRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Address created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AddressResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a new address
+      tags:
+      - users
+  /api/v1/users/addresses/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Remove a delivery address. The address is soft-deleted and cannot
+        be used for future deliveries.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Address ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Address deleted successfully
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "400":
+          description: Invalid address ID
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Address not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a delivery address
+      tags:
+      - users
+    get:
+      consumes:
+      - application/json
+      description: Retrieve details of a specific delivery address by ID.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Address ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Address retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AddressResponse'
+              type: object
+        "400":
+          description: Invalid address ID
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Address not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get a specific address
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      description: Update an existing delivery address. All fields are optional and
+        only provided fields will be updated.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Address ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Address update details (label, address_line1, address_line2,
+          city, state, postal_code, country, latitude, longitude, is_default - all
+          optional)
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Address updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AddressResponse'
+              type: object
+        "400":
+          description: Invalid request body or address ID
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Address not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update a delivery address
+      tags:
+      - users
+  /api/v1/users/addresses/{id}/default:
+    patch:
+      consumes:
+      - application/json
+      description: Mark a specific address as the user's default address for future
+        deliveries.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Address ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Default address set successfully
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "400":
+          description: Invalid address ID
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Address not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Set default delivery address
+      tags:
+      - users
+  /api/v1/users/avatar:
+    delete:
+      consumes:
+      - application/json
+      description: Remove the authenticated user's profile picture. The image is deleted
+        from S3 storage.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Avatar deleted successfully
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete user avatar
+      tags:
+      - users
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload a profile picture for the authenticated user. The image
+        is stored in S3 and the URL is returned. Supports JPEG, PNG, and GIF formats.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Avatar image file
+        in: formData
+        name: avatar
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Avatar uploaded successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Invalid or missing avatar file
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Upload user avatar
+      tags:
+      - users
+  /api/v1/users/preferences:
+    get:
+      description: 'Retrieve the authenticated user''s language, timezone, and currency
+        preferences. Returns defaults (language: en, timezone: UTC, currency: EGP)
+        if no preferences have been saved yet.'
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User preferences retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserPreferenceResponse'
+              type: object
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -928,9 +1550,15 @@ paths:
     put:
       consumes:
       - application/json
-      description: Create or update the authenticated user's language/timezone/currency
-        preferences (upsert). Partial updates are supported.
+      description: Create or update the authenticated user's language, timezone, and
+        currency preferences (upsert). All fields are optional and only provided fields
+        will be updated. Timezone should be an IANA timezone string (e.g., UTC, Africa/Cairo,
+        America/New_York).
       parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
       - description: Preference fields to update
         in: body
         name: request
@@ -941,7 +1569,7 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: User preferences updated successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -950,15 +1578,15 @@ paths:
                   $ref: '#/definitions/dto.UserPreferenceResponse'
               type: object
         "401":
-          description: Unauthorized
+          description: Unauthorized - invalid or missing token
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
-          description: Unprocessable Entity
+          description: Validation error
           schema:
             $ref: '#/definitions/responses.Response'
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             $ref: '#/definitions/responses.Response'
       security:
@@ -966,6 +1594,96 @@ paths:
       summary: Update user language preferences
       tags:
       - preferences
+  /api/v1/users/profile:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the authenticated user's profile information including
+        email, name, phone, and account details.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User profile retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get user profile
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      description: Update the authenticated user's profile information. All fields
+        are optional and only provided fields will be updated.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Profile update details (first_name, last_name, phone, gender,
+          language - all optional)
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User profile updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update user profile
+      tags:
+      - users
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and the JWT token

@@ -23,7 +23,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Change user password",
+                "description": "Change the authenticated user's password. Both the current and new passwords must be provided. The new password must be at least 8 characters long.",
                 "consumes": [
                     "application/json"
                 ],
@@ -36,6 +36,12 @@
                 "summary": "Change password",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
                         "description": "Password change details",
                         "name": "request",
                         "in": "body",
@@ -47,31 +53,31 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Password successfully changed",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request body",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Unauthorized or incorrect current password",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -81,7 +87,7 @@
         },
         "/api/v1/auth/login": {
             "post": {
-                "description": "Login with email/phone and password",
+                "description": "Authenticate user with email and password. Returns JWT access and refresh tokens along with the user profile. An optional Accept-Language header (en|ar) can be provided for response translations.",
                 "consumes": [
                     "application/json"
                 ],
@@ -94,6 +100,12 @@
                 "summary": "Login user",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
                         "description": "Login credentials",
                         "name": "request",
                         "in": "body",
@@ -105,7 +117,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "User successfully authenticated",
                         "schema": {
                             "allOf": [
                                 {
@@ -123,25 +135,25 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request body",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Invalid credentials",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -156,7 +168,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Logout current user (invalidate tokens)",
+                "description": "Invalidates the user's current session tokens. The refresh token is blacklisted and cannot be reused. An optional Accept-Language header can be provided for response translations.",
                 "consumes": [
                     "application/json"
                 ],
@@ -167,21 +179,29 @@
                     "auth"
                 ],
                 "summary": "Logout user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "User successfully logged out",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Unauthorized - invalid or missing token",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -191,7 +211,7 @@
         },
         "/api/v1/auth/oauth/facebook": {
             "get": {
-                "description": "Redirects the client to the Facebook authorization page",
+                "description": "Redirects the client to Facebook's authorization page for OAuth2 login. Returns a 302 redirect with the Facebook consent screen URL.",
                 "produces": [
                     "application/json"
                 ],
@@ -199,12 +219,20 @@
                     "oauth"
                 ],
                 "summary": "Initiate Facebook OAuth2 login",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
                 "responses": {
                     "302": {
-                        "description": "Redirect to Facebook"
+                        "description": "Redirect to Facebook consent screen"
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Failed to initiate OAuth flow",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -214,7 +242,7 @@
         },
         "/api/v1/auth/oauth/facebook/callback": {
             "get": {
-                "description": "Exchanges the authorization code for tokens and returns JWT tokens",
+                "description": "Exchanges the authorization code from Facebook for user information and creates or updates the user account. Returns JWT access and refresh tokens along with the user profile.",
                 "produces": [
                     "application/json"
                 ],
@@ -240,7 +268,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "OAuth login successful",
                         "schema": {
                             "allOf": [
                                 {
@@ -258,13 +286,13 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid or missing code/state parameters",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "OAuth callback processing failed",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -274,7 +302,7 @@
         },
         "/api/v1/auth/oauth/google": {
             "get": {
-                "description": "Redirects the client to the Google authorization page",
+                "description": "Redirects the client to Google's authorization page for OAuth2 login. Returns a 302 redirect with the Google consent screen URL.",
                 "produces": [
                     "application/json"
                 ],
@@ -282,12 +310,20 @@
                     "oauth"
                 ],
                 "summary": "Initiate Google OAuth2 login",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
                 "responses": {
                     "302": {
-                        "description": "Redirect to Google"
+                        "description": "Redirect to Google consent screen"
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Failed to initiate OAuth flow",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -297,7 +333,7 @@
         },
         "/api/v1/auth/oauth/google/callback": {
             "get": {
-                "description": "Exchanges the authorization code for tokens and returns JWT tokens",
+                "description": "Exchanges the authorization code from Google for user information and creates or updates the user account. Returns JWT access and refresh tokens along with the user profile.",
                 "produces": [
                     "application/json"
                 ],
@@ -323,7 +359,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "OAuth login successful",
                         "schema": {
                             "allOf": [
                                 {
@@ -341,13 +377,13 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid or missing code/state parameters",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "OAuth callback processing failed",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -362,7 +398,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Links a Google or Facebook account to an already-authenticated user",
+                "description": "Links a Google or Facebook account to an already-authenticated user. Allows users to add OAuth login methods to their existing email/password account. The authorization code comes from the OAuth provider's login flow.",
                 "consumes": [
                     "application/json"
                 ],
@@ -375,6 +411,12 @@
                 "summary": "Link an OAuth provider to the current account",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
                         "description": "Provider and authorization code",
                         "name": "request",
                         "in": "body",
@@ -386,37 +428,37 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "OAuth provider linked successfully",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request body",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Unauthorized - invalid or missing token",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "409": {
-                        "description": "Conflict",
+                        "description": "Provider already linked",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -431,7 +473,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Get current user profile",
+                "description": "Retrieve the authenticated user's complete profile information including email, name, phone, avatar, and account status.",
                 "consumes": [
                     "application/json"
                 ],
@@ -442,9 +484,17 @@
                     "auth"
                 ],
                 "summary": "Get user profile",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "User profile retrieved successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -462,19 +512,19 @@
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Unauthorized - invalid or missing token",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "User not found",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -487,7 +537,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update current user profile",
+                "description": "Update the authenticated user's profile information. All fields are optional and only provided fields will be updated. Supports updating name, phone, avatar, date of birth, gender, and language preference.",
                 "consumes": [
                     "application/json"
                 ],
@@ -500,18 +550,24 @@
                 "summary": "Update user profile",
                 "parameters": [
                     {
-                        "description": "Profile update details",
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Profile update details (first_name, last_name, phone, avatar, date_of_birth, gender, language - all optional)",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.UpdateProfileRequest"
+                            "type": "object"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "User profile updated successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -529,25 +585,25 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request body",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Unauthorized - invalid or missing token",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -557,7 +613,7 @@
         },
         "/api/v1/auth/refresh": {
             "post": {
-                "description": "Get a new access token using refresh token",
+                "description": "Obtain a new access token using a valid refresh token. Returns a new access token with the same expiration window (15 minutes).",
                 "consumes": [
                     "application/json"
                 ],
@@ -581,7 +637,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Token successfully refreshed",
                         "schema": {
                             "allOf": [
                                 {
@@ -599,25 +655,25 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request body",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Invalid or expired refresh token",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -627,7 +683,7 @@
         },
         "/api/v1/auth/register": {
             "post": {
-                "description": "Register a new user account",
+                "description": "Register a new user account with email/password. Returns JWT access and refresh tokens along with the user profile. A customer role is assigned by default. All fields are validated and an optional Accept-Language header (en|ar) can be provided to set the user's preferred language.",
                 "consumes": [
                     "application/json"
                 ],
@@ -640,6 +696,12 @@
                 "summary": "Register a new user",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
                         "description": "Registration details",
                         "name": "request",
                         "in": "body",
@@ -651,7 +713,7 @@
                 ],
                 "responses": {
                     "201": {
-                        "description": "Created",
+                        "description": "User successfully registered",
                         "schema": {
                             "allOf": [
                                 {
@@ -669,25 +731,51 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request body",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "409": {
-                        "description": "Conflict",
+                        "description": "Email already exists",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/health": {
+            "get": {
+                "description": "Check the health status of the API and database connection",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "system"
+                ],
+                "summary": "Health check",
+                "responses": {
+                    "200": {
+                        "description": "Service is healthy",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Service unavailable - database connection failed",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -702,7 +790,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns all translation entries. Supports ?category= filter and ?page=/?limit= pagination.",
+                "description": "Returns all translation entries with optional filtering by category and pagination. Supports ?category= filter (auth|validation|error|notification|general) and ?page=/?limit= pagination parameters. Default page is 1, default limit is 20 (max 100).",
                 "produces": [
                     "application/json"
                 ],
@@ -711,6 +799,12 @@
                 ],
                 "summary": "List translation keys",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "Filter by category (auth|validation|error|notification|general)",
@@ -732,7 +826,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Translations retrieved successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -753,13 +847,13 @@
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Forbidden - admin only",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -772,7 +866,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Adds a new translation entry with English and Arabic values.",
+                "description": "Adds a new translation entry with English and Arabic values. The key should be in dot-notation format (e.g., auth.invalid_credentials). Category is optional and helps organize translations by type.",
                 "consumes": [
                     "application/json"
                 ],
@@ -785,6 +879,12 @@
                 "summary": "Create a translation key",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
                         "description": "Translation data",
                         "name": "request",
                         "in": "body",
@@ -796,7 +896,7 @@
                 ],
                 "responses": {
                     "201": {
-                        "description": "Created",
+                        "description": "Translation created successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -814,25 +914,25 @@
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Forbidden - admin only",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "409": {
-                        "description": "Conflict",
+                        "description": "Translation key already exists",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -847,7 +947,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Updates an existing translation entry identified by its dot-notation key.",
+                "description": "Updates an existing translation entry identified by its dot-notation key. At least one of the English, Arabic, or category fields must be provided. Only provided fields are updated.",
                 "consumes": [
                     "application/json"
                 ],
@@ -859,6 +959,12 @@
                 ],
                 "summary": "Update a translation key",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "Translation key (e.g. auth.invalid_credentials)",
@@ -878,7 +984,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Translation updated successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -896,25 +1002,25 @@
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Forbidden - admin only",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "Translation key not found",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "422": {
-                        "description": "Unprocessable Entity",
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -927,7 +1033,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Soft-deletes a translation entry by its dot-notation key.",
+                "description": "Soft-deletes a translation entry by its dot-notation key. The translation is marked as deleted but remains in the database for audit purposes.",
                 "produces": [
                     "application/json"
                 ],
@@ -936,6 +1042,12 @@
                 ],
                 "summary": "Delete a translation key",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "Translation key (e.g. auth.invalid_credentials)",
@@ -947,6 +1059,933 @@
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    },
+                    "403": {
+                        "description": "Forbidden - admin only",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Translation key not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/addresses": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve all delivery addresses saved by the authenticated user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get all user addresses",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Addresses retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.AddressResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new delivery address for the authenticated user. Can optionally set this address as the default for future deliveries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Create a new address",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Address details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateAddressRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Address created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AddressResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/addresses/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve details of a specific delivery address by ID.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get a specific address",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Address ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Address retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AddressResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid address ID",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Address not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing delivery address. All fields are optional and only provided fields will be updated.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Update a delivery address",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Address ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Address update details (label, address_line1, address_line2, city, state, postal_code, country, latitude, longitude, is_default - all optional)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Address updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AddressResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or address ID",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Address not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Remove a delivery address. The address is soft-deleted and cannot be used for future deliveries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Delete a delivery address",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Address ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Address deleted successfully",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid address ID",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Address not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/addresses/{id}/default": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mark a specific address as the user's default address for future deliveries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Set default delivery address",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Address ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default address set successfully",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid address ID",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Address not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/avatar": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Upload a profile picture for the authenticated user. The image is stored in S3 and the URL is returned. Supports JPEG, PNG, and GIF formats.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Upload user avatar",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Avatar image file",
+                        "name": "avatar",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Avatar uploaded successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or missing avatar file",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Remove the authenticated user's profile picture. The image is deleted from S3 storage.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Delete user avatar",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Avatar deleted successfully",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/preferences": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve the authenticated user's language, timezone, and currency preferences. Returns defaults (language: en, timezone: UTC, currency: EGP) if no preferences have been saved yet.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "preferences"
+                ],
+                "summary": "Get user language preferences",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User preferences retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserPreferenceResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create or update the authenticated user's language, timezone, and currency preferences (upsert). All fields are optional and only provided fields will be updated. Timezone should be an IANA timezone string (e.g., UTC, Africa/Cairo, America/New_York).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "preferences"
+                ],
+                "summary": "Update user language preferences",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Preference fields to update",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdatePreferenceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User preferences updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserPreferenceResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/profile": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve the authenticated user's profile information including email, name, phone, and account details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get user profile",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User profile retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update the authenticated user's profile information. All fields are optional and only provided fields will be updated.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Update user profile",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Profile update details (first_name, last_name, phone, gender, language - all optional)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User profile updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/{id}/role": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Upgrades a customer to driver or store_owner. Returns fresh tokens for the upgraded user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Upgrade a user's role (admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New role",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpgradeRoleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.RoleUpgradeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
                     },
                     "403": {
                         "description": "Forbidden",
@@ -968,125 +2007,50 @@
                     }
                 }
             }
-        },
-        "/api/v1/users/preferences": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve the authenticated user's language/timezone/currency preferences. Returns defaults if none are saved yet.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "preferences"
-                ],
-                "summary": "Get user language preferences",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.UserPreferenceResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Create or update the authenticated user's language/timezone/currency preferences (upsert). Partial updates are supported.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "preferences"
-                ],
-                "summary": "Update user language preferences",
-                "parameters": [
-                    {
-                        "description": "Preference fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdatePreferenceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.UserPreferenceResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "422": {
-                        "description": "Unprocessable Entity",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    }
-                }
-            }
         }
     },
     "definitions": {
+        "dto.AddressResponse": {
+            "type": "object",
+            "properties": {
+                "address_line1": {
+                    "type": "string"
+                },
+                "address_line2": {
+                    "type": "string"
+                },
+                "city": {
+                    "type": "string"
+                },
+                "country": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_default": {
+                    "type": "boolean"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.AuthResponse": {
             "type": "object",
             "properties": {
@@ -1115,11 +2079,68 @@
             ],
             "properties": {
                 "current_password": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "OldPassword123"
                 },
                 "new_password": {
                     "type": "string",
-                    "minLength": 8
+                    "minLength": 8,
+                    "example": "NewSecurePassword456"
+                }
+            }
+        },
+        "dto.CreateAddressRequest": {
+            "type": "object",
+            "required": [
+                "address_line1",
+                "city",
+                "country"
+            ],
+            "properties": {
+                "address_line1": {
+                    "type": "string",
+                    "example": "123 Tahrir Street"
+                },
+                "address_line2": {
+                    "type": "string",
+                    "example": "Apartment 5B"
+                },
+                "city": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
+                "country": {
+                    "type": "string",
+                    "example": "Egypt"
+                },
+                "is_default": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "label": {
+                    "type": "string",
+                    "enum": [
+                        "home",
+                        "work",
+                        "other"
+                    ],
+                    "example": "home"
+                },
+                "latitude": {
+                    "type": "number",
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "example": 31.2357
+                },
+                "postal_code": {
+                    "type": "string",
+                    "example": "11511"
+                },
+                "state": {
+                    "type": "string",
+                    "example": "Cairo Governorate"
                 }
             }
         },
@@ -1132,7 +2153,8 @@
             ],
             "properties": {
                 "ar": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "بيانات اعتماد غير صحيحة"
                 },
                 "category": {
                     "type": "string",
@@ -1142,14 +2164,17 @@
                         "error",
                         "notification",
                         "general"
-                    ]
+                    ],
+                    "example": "auth"
                 },
                 "en": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "Invalid credentials"
                 },
                 "key": {
                     "type": "string",
-                    "maxLength": 255
+                    "maxLength": 255,
+                    "example": "auth.invalid_credentials"
                 }
             }
         },
@@ -1161,10 +2186,12 @@
             ],
             "properties": {
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "ahmed.hassan@example.com"
                 },
                 "password": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "SecurePassword123"
                 }
             }
         },
@@ -1176,14 +2203,16 @@
             ],
             "properties": {
                 "code": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "4/0AX4XfWj..."
                 },
                 "provider": {
                     "type": "string",
                     "enum": [
                         "google",
                         "facebook"
-                    ]
+                    ],
+                    "example": "google"
                 }
             }
         },
@@ -1194,7 +2223,8 @@
             ],
             "properties": {
                 "refresh_token": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                 }
             }
         },
@@ -1204,48 +2234,61 @@
                 "email",
                 "first_name",
                 "last_name",
-                "password",
-                "role"
+                "password"
             ],
             "properties": {
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "ahmed.hassan@example.com"
                 },
                 "first_name": {
                     "type": "string",
                     "maxLength": 100,
-                    "minLength": 2
+                    "minLength": 2,
+                    "example": "Ahmed"
                 },
                 "language": {
                     "type": "string",
                     "enum": [
                         "en",
                         "ar"
-                    ]
+                    ],
+                    "example": "ar"
                 },
                 "last_name": {
                     "type": "string",
                     "maxLength": 100,
-                    "minLength": 2
+                    "minLength": 2,
+                    "example": "Hassan"
                 },
                 "password": {
                     "type": "string",
-                    "minLength": 8
+                    "minLength": 8,
+                    "example": "SecurePassword123"
                 },
                 "phone": {
+                    "type": "string",
+                    "example": "+201001234567"
+                }
+            }
+        },
+        "dto.RoleUpgradeResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
                     "type": "string"
                 },
-                "role": {
-                    "enum": [
-                        "customer",
-                        "store_owner",
-                        "driver"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/usermodels.UserRole"
-                        }
-                    ]
+                "expires_in": {
+                    "type": "integer"
+                },
+                "refresh_token": {
+                    "type": "string"
+                },
+                "token_type": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/usermodels.PublicUser"
                 }
             }
         },
@@ -1297,57 +2340,21 @@
             "properties": {
                 "currency": {
                     "type": "string",
-                    "maxLength": 10
+                    "maxLength": 10,
+                    "example": "EGP"
                 },
                 "language": {
                     "type": "string",
                     "enum": [
                         "en",
                         "ar"
-                    ]
+                    ],
+                    "example": "ar"
                 },
                 "timezone": {
                     "type": "string",
-                    "maxLength": 50
-                }
-            }
-        },
-        "dto.UpdateProfileRequest": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "date_of_birth": {
-                    "type": "string"
-                },
-                "first_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2
-                },
-                "gender": {
-                    "type": "string",
-                    "enum": [
-                        "male",
-                        "female",
-                        "other"
-                    ]
-                },
-                "language": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ]
-                },
-                "last_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2
-                },
-                "phone": {
-                    "type": "string"
+                    "maxLength": 50,
+                    "example": "Africa/Cairo"
                 }
             }
         },
@@ -1355,7 +2362,8 @@
             "type": "object",
             "properties": {
                 "ar": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "بيانات اعتماد غير صحيحة"
                 },
                 "category": {
                     "type": "string",
@@ -1365,10 +2373,32 @@
                         "error",
                         "notification",
                         "general"
-                    ]
+                    ],
+                    "example": "auth"
                 },
                 "en": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "Invalid credentials"
+                }
+            }
+        },
+        "dto.UpgradeRoleRequest": {
+            "type": "object",
+            "required": [
+                "role"
+            ],
+            "properties": {
+                "role": {
+                    "enum": [
+                        "driver",
+                        "store_owner"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/usermodels.UserRole"
+                        }
+                    ],
+                    "example": "driver"
                 }
             }
         },
@@ -1394,6 +2424,44 @@
                     "type": "string"
                 },
                 "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.UserResponse": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "email_verified": {
+                    "type": "boolean"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "language": {
+                    "type": "string"
+                },
+                "last_name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
