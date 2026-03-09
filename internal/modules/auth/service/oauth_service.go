@@ -279,7 +279,7 @@ func (s *OAuthService) upsertOAuthProvider(userID uuid.UUID, provider, providerU
 }
 
 func (s *OAuthService) issueTokens(user *usermodels.User) (*dto.AuthResponse, error) {
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}

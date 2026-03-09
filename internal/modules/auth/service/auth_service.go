@@ -83,7 +83,7 @@ func (s *AuthService) Register(req *dto.RegisterRequest) (*dto.AuthResponse, err
 	}
 
 	// Generate tokens
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}
@@ -130,7 +130,7 @@ func (s *AuthService) Login(req *dto.LoginRequest) (*dto.AuthResponse, error) {
 	}
 
 	// Generate tokens
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}
@@ -180,7 +180,7 @@ func (s *AuthService) RefreshToken(req *dto.RefreshTokenRequest) (*dto.TokenResp
 	}
 
 	// Generate new tokens
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}
