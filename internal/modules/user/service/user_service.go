@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
@@ -398,15 +399,20 @@ func (s *UserService) UpgradeUserRole(targetUserID uuid.UUID, req *dto.UpgradeRo
 	}
 
 	if err := s.userRepo.UpdateFields(targetUserID, map[string]interface{}{
-		"role":       req.Role,
-		"updated_at": time.Now(),
+		"role":          req.Role,
+		"token_version": gorm.Expr("token_version + 1"),
+		"updated_at":    time.Now(),
 	}); err != nil {
 		return nil, errors.InternalServerError("Failed to upgrade user role", err)
 	}
 
-	user.Role = req.Role
+	// Refetch user to get new token_version after increment
+	user, err = s.userRepo.FindByID(targetUserID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to fetch updated user", err)
+	}
 
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role)
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}
