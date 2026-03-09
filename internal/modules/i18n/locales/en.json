@@ -25,5 +25,15 @@
   "general.success": "Success",
   "general.created": "Created successfully",
   "general.updated": "Updated successfully",
-  "general.deleted": "Deleted successfully"
+  "general.deleted": "Deleted successfully",
+  "category.created": "Category created successfully",
+  "category.updated": "Category updated successfully",
+  "category.deleted": "Category deactivated successfully",
+  "category.fetched": "Categories fetched successfully",
+  "category.not_found": "Category not found",
+  "category.name_conflict": "A category with this name already exists",
+  "category.invalid_parent": "Parent category not found or invalid",
+  "category.circular_parent": "A category cannot be its own ancestor",
+  "category.missing_translations": "Translations for all supported languages are required",
+  "category.unsupported_language": "Unsupported language code"
 }

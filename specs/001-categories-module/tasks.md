@@ -19,8 +19,8 @@
 
 **Purpose**: Create the module directory skeleton and database migration.
 
-- [ ] T001 Create module directory structure: `internal/modules/categories/` with subdirs `dto/`, `models/`, `repository/`, `service/`, `handlers/`
-- [ ] T002 Create goose migration file `migrations/20260309000001_create_categories_tables.sql` with `categories` and `category_translations` tables, indexes, and `update_updated_at_column` triggers per quickstart.md Step 1
+- [x] T001 Create module directory structure: `internal/modules/categories/` with subdirs `dto/`, `models/`, `repository/`, `service/`, `handlers/`
+- [x] T002 Create goose migration file `migrations/20260309000001_create_categories_tables.sql` with `categories` and `category_translations` tables, indexes, and `update_updated_at_column` triggers per quickstart.md Step 1
 
 ---
 
@@ -30,12 +30,12 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T003 [P] Create `Category` GORM model (self-referential with `Parent`, `Children`, `Translations` associations) in `internal/modules/categories/models/category.go`
-- [ ] T004 [P] Create `CategoryTranslation` GORM model (EAV: `CategoryID`, `Field`, `Lang`, `Value`) in `internal/modules/categories/models/category_translation.go`
-- [ ] T005 [P] Create DTOs (`TranslationInput`, `CreateCategoryRequest`, `UpdateCategoryRequest`, `CategoryResponse`) in `internal/modules/categories/dto/category_dto.go`
-- [ ] T006 [P] Add 10 `category.*` i18n keys (created, updated, deleted, fetched, not_found, name_conflict, invalid_parent, circular_parent, missing_translations, unsupported_language) to `internal/modules/i18n/locales/en.json`
-- [ ] T007 [P] Add 10 `category.*` i18n keys (Arabic translations) to `internal/modules/i18n/locales/ar.json`
-- [ ] T008 Implement `CategoryRepository` interface and GORM struct with all methods (`Create`, `GetByID`, `List`, `ListTree`, `Update`, `UpsertTranslations`, `Delete`, `GetTranslations`, `NameExists`, `IsAncestor`) in `internal/modules/categories/repository/category_repository.go`
+- [x] T003 [P] Create `Category` GORM model (self-referential with `Parent`, `Children`, `Translations` associations) in `internal/modules/categories/models/category.go`
+- [x] T004 [P] Create `CategoryTranslation` GORM model (EAV: `CategoryID`, `Field`, `Lang`, `Value`) in `internal/modules/categories/models/category_translation.go`
+- [x] T005 [P] Create DTOs (`TranslationInput`, `CreateCategoryRequest`, `UpdateCategoryRequest`, `CategoryResponse`) in `internal/modules/categories/dto/category_dto.go`
+- [x] T006 [P] Add 10 `category.*` i18n keys (created, updated, deleted, fetched, not_found, name_conflict, invalid_parent, circular_parent, missing_translations, unsupported_language) to `internal/modules/i18n/locales/en.json`
+- [x] T007 [P] Add 10 `category.*` i18n keys (Arabic translations) to `internal/modules/i18n/locales/ar.json`
+- [x] T008 Implement `CategoryRepository` interface and GORM struct with all methods (`Create`, `GetByID`, `List`, `ListTree`, `Update`, `UpsertTranslations`, `Delete`, `GetTranslations`, `NameExists`, `IsAncestor`) in `internal/modules/categories/repository/category_repository.go`
 
 **Checkpoint**: Models, DTOs, i18n keys, and repository all ready — user story implementation can begin.
 
@@ -47,9 +47,9 @@
 
 **Independent Test**: Authenticate as admin → POST `/api/v1/categories` with `translations:[{lang:"en",...},{lang:"ar",...}]` → verify 201 response with `id` and translated `name`; attempt duplicate name → verify 409; attempt missing language → verify 400 with `category.missing_translations`.
 
-- [ ] T009 [US1] Implement `CategoryService` interface and `Create` method (validate all supported languages present, check name uniqueness per lang via `NameExists`, validate `parent_id` exists if provided, TX insert category + translation EAV rows, return `CategoryResponse`) in `internal/modules/categories/service/category_service.go`
-- [ ] T010 [US1] Implement `CategoryHandler.Create` (parse `CreateCategoryRequest`, call `validators.ValidateRequestI18n`, invoke `CategoryService.Create`, return `responses.Created`) in `internal/modules/categories/handlers/category_handler.go`
-- [ ] T011 [US1] Wire `CategoryRepository`, `CategoryService`, `CategoryHandler` and register `POST /api/v1/categories` route (with `AuthMiddleware` + `prefLang` + `RequireAdmin`) in `cmd/api/main.go`; note: `I18nMiddleware(nil)` is already applied globally — do NOT add it again to category groups
+- [x] T009 [US1] Implement `CategoryService` interface and `Create` method (validate all supported languages present, check name uniqueness per lang via `NameExists`, validate `parent_id` exists if provided, TX insert category + translation EAV rows, return `CategoryResponse`) in `internal/modules/categories/service/category_service.go`
+- [x] T010 [US1] Implement `CategoryHandler.Create` (parse `CreateCategoryRequest`, call `validators.ValidateRequestI18n`, invoke `CategoryService.Create`, return `responses.Created`) in `internal/modules/categories/handlers/category_handler.go`
+- [x] T011 [US1] Wire `CategoryRepository`, `CategoryService`, `CategoryHandler` and register `POST /api/v1/categories` route (with `AuthMiddleware` + `prefLang` + `RequireAdmin`) in `cmd/api/main.go`; note: `I18nMiddleware(nil)` is already applied globally — do NOT add it again to category groups
 
 **Checkpoint**: `POST /api/v1/categories` fully functional — admin can create categories independently.
 
@@ -61,15 +61,15 @@
 
 **Independent Test**: Authenticate as admin → GET `/api/v1/categories?published=all` → verify all categories (including unpublished) returned; PUT `/api/v1/categories/:id` with updated Arabic translation → verify change persisted; DELETE `/api/v1/categories/:id` → verify 200 and category absent from published list; attempt same operations as shop user → verify 403.
 
-- [ ] T012 [P] [US2] Implement `CategoryService.List` (filter `is_published=true` by default; allow `?published=all` for admin; pagination via `page`/`limit`; `?parent_id` filter; assemble `CategoryResponse` from EAV rows for resolved lang) in `internal/modules/categories/service/category_service.go`
-- [ ] T013 [P] [US2] Implement `CategoryService.GetByID` (fetch category + translations by ID, return `CategoryResponse` for resolved lang, return `AppError` `category.not_found` if missing/deleted) in `internal/modules/categories/service/category_service.go`
-- [ ] T014 [US2] Implement `CategoryService.Update` (check name uniqueness excluding self, validate new `parent_id`, run cycle detection via `IsAncestor`, TX update category fields + upsert provided translation EAV rows, return updated `CategoryResponse`) in `internal/modules/categories/service/category_service.go`
-- [ ] T015 [US2] Implement `CategoryService.Delete` (soft-delete by setting `deleted_at` via GORM; return `AppError` `category.not_found` if already deleted) in `internal/modules/categories/service/category_service.go`
-- [ ] T016 [P] [US2] Implement `CategoryHandler.List` (resolve lang via `contextutil.GetLang`, parse `page`/`limit`/`parent_id`/`published` query params, call `CategoryService.List`, return `responses.OK` with pagination meta) in `internal/modules/categories/handlers/category_handler.go`
-- [ ] T017 [P] [US2] Implement `CategoryHandler.GetByID` (parse `:id` UUID param, call `CategoryService.GetByID`, return `responses.OK` or `responses.I18nError`) in `internal/modules/categories/handlers/category_handler.go`
-- [ ] T018 [US2] Implement `CategoryHandler.Update` (parse `:id`, parse `UpdateCategoryRequest`, call `validators.ValidateRequestI18n`, invoke `CategoryService.Update`, return `responses.OK`) in `internal/modules/categories/handlers/category_handler.go`
-- [ ] T019 [US2] Implement `CategoryHandler.Delete` (parse `:id`, invoke `CategoryService.Delete`, return `responses.OK` with `category.deleted` message) in `internal/modules/categories/handlers/category_handler.go`
-- [ ] T020 [US2] Register public GET routes and admin CRUD routes in `cmd/api/main.go`: public group (`GET /categories`, `GET /categories/:id`) with NO extra middleware — `I18nMiddleware(nil)` already applied globally covers `?lang=` → `Accept-Language` → default "en"; admin group (`PUT /categories/:id`, `DELETE /categories/:id`) with `AuthMiddleware` + `prefLang` + `RequireAdmin` — `prefLang` (`PreferenceLanguageMiddleware`) upgrades lang to user's saved preference when no explicit `?lang=` or `Accept-Language` was sent
+- [x] T012 [P] [US2] Implement `CategoryService.List` (filter `is_published=true` by default; allow `?published=all` for admin; pagination via `page`/`limit`; `?parent_id` filter; assemble `CategoryResponse` from EAV rows for resolved lang) in `internal/modules/categories/service/category_service.go`
+- [x] T013 [P] [US2] Implement `CategoryService.GetByID` (fetch category + translations by ID, return `CategoryResponse` for resolved lang, return `AppError` `category.not_found` if missing/deleted) in `internal/modules/categories/service/category_service.go`
+- [x] T014 [US2] Implement `CategoryService.Update` (check name uniqueness excluding self, validate new `parent_id`, run cycle detection via `IsAncestor`, TX update category fields + upsert provided translation EAV rows, return updated `CategoryResponse`) in `internal/modules/categories/service/category_service.go`
+- [x] T015 [US2] Implement `CategoryService.Delete` (soft-delete by setting `deleted_at` via GORM; return `AppError` `category.not_found` if already deleted) in `internal/modules/categories/service/category_service.go`
+- [x] T016 [P] [US2] Implement `CategoryHandler.List` (resolve lang via `contextutil.GetLang`, parse `page`/`limit`/`parent_id`/`published` query params, call `CategoryService.List`, return `responses.OK` with pagination meta) in `internal/modules/categories/handlers/category_handler.go`
+- [x] T017 [P] [US2] Implement `CategoryHandler.GetByID` (parse `:id` UUID param, call `CategoryService.GetByID`, return `responses.OK` or `responses.I18nError`) in `internal/modules/categories/handlers/category_handler.go`
+- [x] T018 [US2] Implement `CategoryHandler.Update` (parse `:id`, parse `UpdateCategoryRequest`, call `validators.ValidateRequestI18n`, invoke `CategoryService.Update`, return `responses.OK`) in `internal/modules/categories/handlers/category_handler.go`
+- [x] T019 [US2] Implement `CategoryHandler.Delete` (parse `:id`, invoke `CategoryService.Delete`, return `responses.OK` with `category.deleted` message) in `internal/modules/categories/handlers/category_handler.go`
+- [x] T020 [US2] Register public GET routes and admin CRUD routes in `cmd/api/main.go`: public group (`GET /categories`, `GET /categories/:id`) with NO extra middleware — `I18nMiddleware(nil)` already applied globally covers `?lang=` → `Accept-Language` → default "en"; admin group (`PUT /categories/:id`, `DELETE /categories/:id`) with `AuthMiddleware` + `prefLang` + `RequireAdmin` — `prefLang` (`PreferenceLanguageMiddleware`) upgrades lang to user's saved preference when no explicit `?lang=` or `Accept-Language` was sent
 
 **Checkpoint**: Full admin CRUD functional — list, update, and deactivate all independently testable.
 
@@ -81,8 +81,8 @@
 
 **Independent Test**: No auth → GET `/api/v1/categories?lang=ar` → verify only `is_published=true` categories returned with Arabic names; GET `/api/v1/categories?tree=true&lang=en` → verify nested `children` structure; deactivate a category → verify it no longer appears in public list.
 
-- [ ] T021 [US3] Implement `CategoryService.ListTree` (fetch root categories with `is_published=true`, recursively preload `Children` filtered by `is_published`, assemble nested `CategoryResponse` tree for resolved lang) in `internal/modules/categories/service/category_service.go`
-- [ ] T022 [US3] Update `CategoryHandler.List` to handle `?tree=true` query param: call `CategoryService.ListTree` and return nested response without pagination meta in `internal/modules/categories/handlers/category_handler.go`
+- [x] T021 [US3] Implement `CategoryService.ListTree` (fetch root categories with `is_published=true`, recursively preload `Children` filtered by `is_published`, assemble nested `CategoryResponse` tree for resolved lang) in `internal/modules/categories/service/category_service.go`
+- [x] T022 [US3] Update `CategoryHandler.List` to handle `?tree=true` query param: call `CategoryService.ListTree` and return nested response without pagination meta in `internal/modules/categories/handlers/category_handler.go`
 
 **Checkpoint**: Public browsing fully functional — shop users can list, filter, and browse the category tree without authentication.
 
@@ -92,9 +92,9 @@
 
 **Purpose**: Final wiring, compilation verification, and integration validation.
 
-- [ ] T023 Add `Category` and `CategoryTranslation` models to the GORM `AutoMigrate` call (or confirm migration-only approach is used) in `cmd/api/main.go` or the DB initialization file
-- [ ] T024 [P] Run `go build ./...` from repository root and fix any compilation errors
-- [ ] T025 Validate end-to-end flow against quickstart.md Quick Test Flow (create root category, list in Arabic, tree view) and confirm all 5 endpoints respond correctly
+- [x] T023 Add `Category` and `CategoryTranslation` models to the GORM `AutoMigrate` call (or confirm migration-only approach is used) in `cmd/api/main.go` or the DB initialization file
+- [x] T024 [P] Run `go build ./...` from repository root and fix any compilation errors
+- [x] T025 Validate end-to-end flow against quickstart.md Quick Test Flow (create root category, list in Arabic, tree view) and confirm all 5 endpoints respond correctly
 
 ---
 

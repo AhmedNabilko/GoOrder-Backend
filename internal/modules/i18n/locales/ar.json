@@ -25,5 +25,15 @@
   "general.success": "تم بنجاح",
   "general.created": "تم الإنشاء بنجاح",
   "general.updated": "تم التحديث بنجاح",
-  "general.deleted": "تم الحذف بنجاح"
+  "general.deleted": "تم الحذف بنجاح",
+  "category.created": "تم إنشاء الفئة بنجاح",
+  "category.updated": "تم تحديث الفئة بنجاح",
+  "category.deleted": "تم إلغاء تفعيل الفئة بنجاح",
+  "category.fetched": "تم جلب الفئات بنجاح",
+  "category.not_found": "الفئة غير موجودة",
+  "category.name_conflict": "توجد فئة بهذا الاسم بالفعل",
+  "category.invalid_parent": "الفئة الأم غير موجودة أو غير صالحة",
+  "category.circular_parent": "لا يمكن أن تكون الفئة سلفًا لنفسها",
+  "category.missing_translations": "مطلوب ترجمات لجميع اللغات المدعومة",
+  "category.unsupported_language": "كود اللغة غير مدعوم"
 }
