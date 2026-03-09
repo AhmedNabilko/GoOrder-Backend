@@ -21,10 +21,11 @@ const (
 
 // Claims represents the JWT claims structure
 type Claims struct {
-	UserID uuid.UUID           `json:"user_id"`
-	Email  string              `json:"email"`
-	Role   usermodels.UserRole `json:"role"`
-	Type   TokenType           `json:"type"`
+	UserID       uuid.UUID           `json:"user_id"`
+	Email        string              `json:"email"`
+	Role         usermodels.UserRole `json:"role"`
+	TokenVersion int                 `json:"token_version"`
+	Type         TokenType           `json:"type"`
 	jwt.RegisteredClaims
 }
 
@@ -49,12 +50,13 @@ func NewJWTManager(cfg *config.JWTConfig) (*JWTManager, error) {
 }
 
 // GenerateAccessToken generates a new access token
-func (m *JWTManager) GenerateAccessToken(userID uuid.UUID, email string, role usermodels.UserRole) (string, error) {
+func (m *JWTManager) GenerateAccessToken(userID uuid.UUID, email string, role usermodels.UserRole, tokenVersion int) (string, error) {
 	claims := Claims{
-		UserID: userID,
-		Email:  email,
-		Role:   role,
-		Type:   AccessToken,
+		UserID:       userID,
+		Email:        email,
+		Role:         role,
+		TokenVersion: tokenVersion,
+		Type:         AccessToken,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(m.accessExpiry)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -67,12 +69,13 @@ func (m *JWTManager) GenerateAccessToken(userID uuid.UUID, email string, role us
 }
 
 // GenerateRefreshToken generates a new refresh token
-func (m *JWTManager) GenerateRefreshToken(userID uuid.UUID, email string, role usermodels.UserRole) (string, error) {
+func (m *JWTManager) GenerateRefreshToken(userID uuid.UUID, email string, role usermodels.UserRole, tokenVersion int) (string, error) {
 	claims := Claims{
-		UserID: userID,
-		Email:  email,
-		Role:   role,
-		Type:   RefreshToken,
+		UserID:       userID,
+		Email:        email,
+		Role:         role,
+		TokenVersion: tokenVersion,
+		Type:         RefreshToken,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(m.refreshExpiry)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -85,13 +88,13 @@ func (m *JWTManager) GenerateRefreshToken(userID uuid.UUID, email string, role u
 }
 
 // GenerateTokenPair generates both access and refresh tokens
-func (m *JWTManager) GenerateTokenPair(userID uuid.UUID, email string, role usermodels.UserRole) (accessToken, refreshToken string, err error) {
-	accessToken, err = m.GenerateAccessToken(userID, email, role)
+func (m *JWTManager) GenerateTokenPair(userID uuid.UUID, email string, role usermodels.UserRole, tokenVersion int) (accessToken, refreshToken string, err error) {
+	accessToken, err = m.GenerateAccessToken(userID, email, role, tokenVersion)
 	if err != nil {
 		return "", "", err
 	}
 
-	refreshToken, err = m.GenerateRefreshToken(userID, email, role)
+	refreshToken, err = m.GenerateRefreshToken(userID, email, role, tokenVersion)
 	if err != nil {
 		return "", "", err
 	}
