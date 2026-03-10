@@ -38,27 +38,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # pgAdmin GUI
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: goorder_pgadmin
-    restart: unless-stopped
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@admin.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin123}
-      PGADMIN_CONFIG_SERVER_MODE: "False"
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
-    ports:
-      - "${PGADMIN_PORT:-5050}:80"
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin
-      - ./pgadmin-servers.json:/pgadmin4/servers.json:ro
-    networks:
-      - goorder_network
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   # Database Migrations
   migrate:
     image: gomicro/goose:latest
@@ -124,8 +103,6 @@ services:
       - S3_BUCKET_NAME=${S3_BUCKET_NAME:-goorder-files}
       - R2_ACCOUNT_ID=${R2_ACCOUNT_ID:-}
       - R2_PUBLIC_DOMAIN=${R2_PUBLIC_DOMAIN:-}
-      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

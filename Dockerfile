@@ -34,6 +34,9 @@ WORKDIR /app
 # Copy binary from builder
 COPY --from=builder /app/main .
 
+# Copy locale files for i18n seeding on startup
+COPY --from=builder /app/internal/modules/i18n/locales ./internal/modules/i18n/locales
+
 # Change ownership
 RUN chown -R appuser:appgroup /app
 

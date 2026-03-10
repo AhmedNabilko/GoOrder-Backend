@@ -1,0 +1,342 @@
+package service
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/google/uuid"
+	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	"github.com/robaa12/goorder-backend/internal/modules/categories/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/categories/models"
+	"github.com/robaa12/goorder-backend/internal/modules/categories/repository"
+)
+
+// supportedLanguages defines the languages every category must be translated into.
+var supportedLanguages = []string{"en", "ar"}
+
+// ListParams carries query parameters for the List endpoint.
+type ListParams struct {
+	ParentID     *uuid.UUID
+	PublishedAll bool // admin flag: include unpublished
+	Page         int
+	Limit        int
+}
+
+// CategoryService defines the business logic interface for categories.
+type CategoryService interface {
+	Create(ctx context.Context, req *dto.CreateCategoryRequest, lang string) (*dto.CategoryResponse, error)
+	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.CategoryResponse, error)
+	List(ctx context.Context, params ListParams, lang string) ([]dto.CategoryResponse, int64, error)
+	ListTree(ctx context.Context, publishedOnly bool, lang string) ([]dto.CategoryResponse, error)
+	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error)
+	Delete(ctx context.Context, id uuid.UUID) error
+}
+
+// categoryService is the concrete implementation.
+type categoryService struct {
+	repo repository.CategoryRepository
+}
+
+// NewCategoryService creates a new categoryService.
+func NewCategoryService(repo repository.CategoryRepository) CategoryService {
+	return &categoryService{repo: repo}
+}
+
+// ─── Create ─────────────────────────────────────────────────────────────────
+
+// Create validates and persists a new category with its translations.
+func (s *categoryService) Create(ctx context.Context, req *dto.CreateCategoryRequest, lang string) (*dto.CategoryResponse, error) {
+	// Validate all supported languages are present
+	if err := s.validateTranslationCoverage(req.Translations); err != nil {
+		return nil, err
+	}
+
+	// Validate parent_id exists (if provided)
+	var parentUUID *uuid.UUID
+	if req.ParentID != nil {
+		pid, err := uuid.Parse(*req.ParentID)
+		if err != nil {
+			return nil, apperrors.NewAppError("category.invalid_parent", "Parent category not found or invalid", http.StatusBadRequest, err)
+		}
+		_, err = s.repo.GetByID(ctx, pid)
+		if err != nil {
+			return nil, apperrors.NewAppError("category.invalid_parent", "Parent category not found or invalid", http.StatusBadRequest, err)
+		}
+		parentUUID = &pid
+	}
+
+	// Check name uniqueness per language
+	for _, t := range req.Translations {
+		exists, err := s.repo.NameExists(ctx, t.Lang, t.Name, nil)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Failed to check name uniqueness", err)
+		}
+		if exists {
+			return nil, apperrors.NewAppError("category.name_conflict", "A category with this name already exists", http.StatusConflict, nil)
+		}
+	}
+
+	// Build model
+	cat := &models.Category{
+		ParentID:     parentUUID,
+		ImageURL:     req.ImageURL,
+		Href:         req.Href,
+		Color:        req.Color,
+		IsNew:        req.IsNew,
+		IsComingSoon: req.IsComingSoon,
+		IsPublished:  req.IsPublished,
+		SortOrder:    req.SortOrder,
+	}
+
+	// Build EAV rows
+	rows := inputToRows(uuid.Nil, req.Translations) // category ID set inside repo.Create
+
+	if err := s.repo.Create(ctx, cat, rows); err != nil {
+		return nil, apperrors.InternalServerError("Failed to create category", err)
+	}
+
+	// Fetch fresh with translations to build response
+	created, err := s.repo.GetByID(ctx, cat.ID)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch created category", err)
+	}
+
+	return buildResponse(created, lang), nil
+}
+
+// ─── GetByID ────────────────────────────────────────────────────────────────
+
+// GetByID fetches a single category by UUID and returns a translated response.
+func (s *categoryService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.CategoryResponse, error) {
+	cat, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
+	}
+	return buildResponse(cat, lang), nil
+}
+
+// ─── List ───────────────────────────────────────────────────────────────────
+
+// List returns a paginated flat list of categories with translated fields.
+func (s *categoryService) List(ctx context.Context, params ListParams, lang string) ([]dto.CategoryResponse, int64, error) {
+	filter := repository.ListFilter{
+		ParentID:      params.ParentID,
+		PublishedOnly: !params.PublishedAll,
+		Page:          params.Page,
+		Limit:         params.Limit,
+	}
+
+	cats, total, err := s.repo.List(ctx, filter)
+	if err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to list categories", err)
+	}
+
+	resp := make([]dto.CategoryResponse, 0, len(cats))
+	for i := range cats {
+		resp = append(resp, *buildResponse(&cats[i], lang))
+	}
+	return resp, total, nil
+}
+
+// ─── ListTree ───────────────────────────────────────────────────────────────
+
+// ListTree returns root categories with recursively preloaded children,
+// all translated for the given lang.
+func (s *categoryService) ListTree(ctx context.Context, publishedOnly bool, lang string) ([]dto.CategoryResponse, error) {
+	cats, err := s.repo.ListTree(ctx, publishedOnly)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch category tree", err)
+	}
+
+	resp := make([]dto.CategoryResponse, 0, len(cats))
+	for i := range cats {
+		resp = append(resp, *buildResponse(&cats[i], lang))
+	}
+	return resp, nil
+}
+
+// ─── Update ─────────────────────────────────────────────────────────────────
+
+// Update applies changes to an existing category.
+func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error) {
+	cat, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
+	}
+
+	// Validate and resolve new parent_id (if provided)
+	if req.ParentID != nil {
+		pid, err := uuid.Parse(*req.ParentID)
+		if err != nil {
+			return nil, apperrors.NewAppError("category.invalid_parent", "Parent category not found or invalid", http.StatusBadRequest, err)
+		}
+		// Ensure parent exists
+		if _, err := s.repo.GetByID(ctx, pid); err != nil {
+			return nil, apperrors.NewAppError("category.invalid_parent", "Parent category not found or invalid", http.StatusBadRequest, err)
+		}
+		// Cycle detection: new parent must not be a descendant of the current category
+		isDesc, err := s.repo.IsAncestor(ctx, id, pid)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Cycle detection failed", err)
+		}
+		if isDesc || pid == id {
+			return nil, apperrors.NewAppError("category.circular_parent", "A category cannot be its own ancestor", http.StatusBadRequest, nil)
+		}
+		cat.ParentID = &pid
+	}
+
+	// Check name uniqueness for provided translations (exclude self)
+	for _, t := range req.Translations {
+		exists, err := s.repo.NameExists(ctx, t.Lang, t.Name, &id)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Failed to check name uniqueness", err)
+		}
+		if exists {
+			return nil, apperrors.NewAppError("category.name_conflict", "A category with this name already exists", http.StatusConflict, nil)
+		}
+	}
+
+	// Apply scalar field updates
+	if req.ImageURL != nil {
+		cat.ImageURL = req.ImageURL
+	}
+	if req.Href != nil {
+		cat.Href = req.Href
+	}
+	if req.Color != nil {
+		cat.Color = req.Color
+	}
+	if req.IsNew != nil {
+		cat.IsNew = *req.IsNew
+	}
+	if req.IsComingSoon != nil {
+		cat.IsComingSoon = *req.IsComingSoon
+	}
+	if req.IsPublished != nil {
+		cat.IsPublished = *req.IsPublished
+	}
+	if req.SortOrder != nil {
+		cat.SortOrder = *req.SortOrder
+	}
+
+	if err := s.repo.Update(ctx, cat); err != nil {
+		return nil, apperrors.InternalServerError("Failed to update category", err)
+	}
+
+	// Upsert provided translation rows
+	if len(req.Translations) > 0 {
+		rows := inputToRows(id, req.Translations)
+		if err := s.repo.UpsertTranslations(ctx, rows); err != nil {
+			return nil, apperrors.InternalServerError("Failed to update translations", err)
+		}
+	}
+
+	// Fetch fresh record
+	updated, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch updated category", err)
+	}
+	return buildResponse(updated, lang), nil
+}
+
+// ─── Delete ─────────────────────────────────────────────────────────────────
+
+// Delete soft-deletes a category by ID.
+func (s *categoryService) Delete(ctx context.Context, id uuid.UUID) error {
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
+	}
+	return nil
+}
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+// validateTranslationCoverage ensures every supported language has a translation entry.
+func (s *categoryService) validateTranslationCoverage(inputs []dto.TranslationInput) error {
+	covered := map[string]bool{}
+	for _, t := range inputs {
+		covered[t.Lang] = true
+	}
+	for _, lang := range supportedLanguages {
+		if !covered[lang] {
+			return apperrors.NewAppError(
+				"category.missing_translations",
+				"Translations for all supported languages are required",
+				http.StatusBadRequest,
+				nil,
+			)
+		}
+	}
+	return nil
+}
+
+// inputToRows converts TranslationInput slice to EAV CategoryTranslation rows.
+// categoryID can be uuid.Nil when called before insertion; repo.Create sets the real ID.
+func inputToRows(categoryID uuid.UUID, inputs []dto.TranslationInput) []models.CategoryTranslation {
+	var rows []models.CategoryTranslation
+	for _, t := range inputs {
+		rows = append(rows, models.CategoryTranslation{
+			CategoryID: categoryID,
+			Field:      "name",
+			Lang:       t.Lang,
+			Value:      t.Name,
+		})
+		if t.Description != nil {
+			rows = append(rows, models.CategoryTranslation{
+				CategoryID: categoryID,
+				Field:      "description",
+				Lang:       t.Lang,
+				Value:      *t.Description,
+			})
+		}
+	}
+	return rows
+}
+
+// resolveTranslation picks name and description from EAV rows for a given lang.
+func resolveTranslation(rows []models.CategoryTranslation, lang string) (name string, description *string) {
+	for _, r := range rows {
+		if r.Lang != lang {
+			continue
+		}
+		switch r.Field {
+		case "name":
+			name = r.Value
+		case "description":
+			v := r.Value
+			description = &v
+		}
+	}
+	return
+}
+
+// buildResponse assembles a CategoryResponse from a Category model for the given lang.
+func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
+	name, description := resolveTranslation(cat.Translations, lang)
+
+	resp := &dto.CategoryResponse{
+		ID:           cat.ID.String(),
+		ImageURL:     cat.ImageURL,
+		Href:         cat.Href,
+		Color:        cat.Color,
+		IsNew:        cat.IsNew,
+		IsComingSoon: cat.IsComingSoon,
+		IsPublished:  cat.IsPublished,
+		SortOrder:    cat.SortOrder,
+		Name:         name,
+		Description:  description,
+		CreatedAt:    cat.CreatedAt,
+		UpdatedAt:    cat.UpdatedAt,
+	}
+
+	if cat.ParentID != nil {
+		s := cat.ParentID.String()
+		resp.ParentID = &s
+	}
+
+	for _, child := range cat.Children {
+		resp.Children = append(resp.Children, *buildResponse(&child, lang))
+	}
+
+	return resp
+}

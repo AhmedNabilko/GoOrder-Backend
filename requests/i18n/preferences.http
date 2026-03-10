@@ -1,0 +1,45 @@
+### GoOrder Backend API — Language Preferences
+@baseUrl = http://localhost:8080/api/v1
+@contentType = application/json
+
+# ─────────────────────────────────────────────
+# After a successful login/register, copy the
+# access_token value here to use in protected routes
+# ─────────────────────────────────────────────
+@accessToken = YOUR_ACCESS_TOKEN_HERE
+
+
+### ─────────────────────────────────────────────
+### PREFERENCES  (requires Bearer token)
+### ─────────────────────────────────────────────
+
+### 1. Get language preference
+GET {{baseUrl}}/users/preferences
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 2. Update language preference — English
+PUT {{baseUrl}}/users/preferences
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "language": "en"
+}
+
+###
+
+### 3. Update language preference — Arabic
+PUT {{baseUrl}}/users/preferences
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "language": "ar"
+}
+
+###
+
+### 4. Get preferences — no token (expect 401)
+GET {{baseUrl}}/users/preferences

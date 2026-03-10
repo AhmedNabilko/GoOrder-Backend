@@ -24,7 +24,7 @@ func NewPreferenceRepository(db *gorm.DB) *PreferenceRepository {
 // (nil, nil) if no record exists yet.
 func (r *PreferenceRepository) GetByUserID(userID uuid.UUID) (*i18nmodels.UserPreference, error) {
 	var pref i18nmodels.UserPreference
-	err := r.db.Where("user_id = ?", userID).First(&pref).Error
+	err := r.db.Where("user_id = ?", userID).Take(&pref).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil

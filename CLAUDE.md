@@ -1,0 +1,30 @@
+﻿# GoOrder-Backend Development Guidelines
+
+Auto-generated from all feature plans. Last updated: 2026-03-09
+
+## Active Technologies
+
+- Go 1.21+ + Fiber v2, GORM, `go-playground/validator`, `google/uuid` (001-categories-module)
+
+## Project Structure
+
+```text
+backend/
+frontend/
+tests/
+```
+
+## Commands
+
+# Add commands for Go 1.21+
+
+## Code Style
+
+Go 1.21+: Follow standard conventions
+
+## Recent Changes
+
+- 001-categories-module: Added Go 1.21+ + Fiber v2, GORM, `go-playground/validator`, `google/uuid`
+
+<!-- MANUAL ADDITIONS START -->
+<!-- MANUAL ADDITIONS END -->

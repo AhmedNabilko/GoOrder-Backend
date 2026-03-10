@@ -1,0 +1,74 @@
+### GoOrder Backend API — OAuth
+@baseUrl = http://localhost:8080/api/v1
+@contentType = application/json
+
+# ─────────────────────────────────────────────
+# After a successful login/register, copy the
+# access_token value here to use in protected routes
+# ─────────────────────────────────────────────
+@accessToken = YOUR_ACCESS_TOKEN_HERE
+
+
+### ─────────────────────────────────────────────
+### OAUTH — server-side flow
+### (browser-driven; these show the initiation URLs)
+### ─────────────────────────────────────────────
+
+### 24. Initiate Google OAuth (expect 307 redirect to Google)
+GET {{baseUrl}}/auth/oauth/google
+
+###
+
+### 25. Initiate Facebook OAuth (expect 307 redirect to Facebook)
+GET {{baseUrl}}/auth/oauth/facebook
+
+
+### ─────────────────────────────────────────────
+### OAUTH LINK  (requires Bearer token)
+### ─────────────────────────────────────────────
+
+### 26. Link Google account to current user
+###     (requires a real auth code from Google — replace CODE below)
+POST {{baseUrl}}/auth/oauth/link
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "provider": "google",
+  "code": "REPLACE_WITH_REAL_GOOGLE_AUTH_CODE"
+}
+
+###
+
+### 27. Link Facebook account to current user
+###     (requires a real auth code from Facebook — replace CODE below)
+POST {{baseUrl}}/auth/oauth/link
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "provider": "facebook",
+  "code": "REPLACE_WITH_REAL_FACEBOOK_AUTH_CODE"
+}
+
+###
+
+### 28. Link — missing provider field (expect 422)
+POST {{baseUrl}}/auth/oauth/link
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "code": "someAuthCode"
+}
+
+###
+
+### 29. Link — no token (expect 401)
+POST {{baseUrl}}/auth/oauth/link
+Content-Type: {{contentType}}
+
+{
+  "provider": "google",
+  "code": "someAuthCode"
+}
