@@ -124,6 +124,8 @@ services:
       - S3_BUCKET_NAME=${S3_BUCKET_NAME:-goorder-files}
       - R2_ACCOUNT_ID=${R2_ACCOUNT_ID:-}
       - R2_PUBLIC_DOMAIN=${R2_PUBLIC_DOMAIN:-}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

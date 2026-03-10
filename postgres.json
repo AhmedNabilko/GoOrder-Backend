@@ -1,0 +1,14 @@
+{
+    "Servers": {
+        "1": {
+            "Name": "GoOrder PostgreSQL",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "goorder_db",
+            "Username": "goorder",
+            "SSLMode": "prefer",
+            "PassFile": "/pgpass"
+        }
+    }
+}

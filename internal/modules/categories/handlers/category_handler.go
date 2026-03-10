@@ -5,8 +5,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
-	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
+	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/dto"
@@ -24,8 +24,20 @@ func NewCategoryHandler(svc service.CategoryService) *CategoryHandler {
 	return &CategoryHandler{svc: svc}
 }
 
-// List handles GET /api/v1/categories
-// Query params: tree (bool), page, limit, parent_id, published (admin: "all")
+// List godoc
+// @Summary List categories
+// @Description Returns a list of categories. Pass `tree=true` to get a nested tree structure (no pagination). Otherwise returns a flat paginated list. Pass `published=all` to include unpublished categories (admin intent; no server-side role enforcement on this query param).
+// @Tags categories
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param tree query bool false "Return nested tree structure instead of a flat paginated list"
+// @Param published query string false "Set to 'all' to include unpublished categories. Default: published only"
+// @Param parent_id query string false "Filter by parent category UUID (flat list mode only)"
+// @Param page query int false "Page number (default: 1)"
+// @Param limit query int false "Items per page, 1–100 (default: 20)"
+// @Success 200 {object} responses.Response{data=[]dto.CategoryResponse} "Categories fetched successfully"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/categories [get]
 func (h *CategoryHandler) List(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -77,7 +89,17 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "category.fetched"), cats, meta)
 }
 
-// GetByID handles GET /api/v1/categories/:id
+// GetByID godoc
+// @Summary Get category by ID
+// @Description Fetch a single category by its UUID. The name and description fields are resolved from the category's translations for the requested language (falls back to English if the requested language is not available).
+// @Tags categories
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param id path string true "Category UUID"
+// @Success 200 {object} responses.Response{data=dto.CategoryResponse} "Category fetched successfully"
+// @Failure 404 {object} responses.Response "Category not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/categories/{id} [get]
 func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -97,7 +119,24 @@ func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "category.fetched"), cat)
 }
 
-// Update handles PUT /api/v1/categories/:id
+// Update godoc
+// @Summary Update a category
+// @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the `translations` array with the desired language entries; existing translations not present in the request are left unchanged.
+// @Tags categories
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param id path string true "Category UUID"
+// @Param request body dto.UpdateCategoryRequest true "Fields to update"
+// @Success 200 {object} responses.Response{data=dto.CategoryResponse} "Category updated successfully"
+// @Failure 400 {object} responses.Response "Invalid request body or malformed UUID"
+// @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
+// @Failure 403 {object} responses.Response "Forbidden - admin role required"
+// @Failure 404 {object} responses.Response "Category not found"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/categories/{id} [put]
 func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -122,7 +161,20 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "category.updated"), result)
 }
 
-// Delete handles DELETE /api/v1/categories/:id
+// Delete godoc
+// @Summary Delete a category
+// @Description Soft-delete a category by its UUID. Child categories and associated products are NOT automatically deleted; the caller is responsible for re-parenting or removing them beforehand.
+// @Tags categories
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param id path string true "Category UUID"
+// @Success 200 {object} responses.Response "Category deleted successfully"
+// @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
+// @Failure 403 {object} responses.Response "Forbidden - admin role required"
+// @Failure 404 {object} responses.Response "Category not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/categories/{id} [delete]
 func (h *CategoryHandler) Delete(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -141,7 +193,22 @@ func (h *CategoryHandler) Delete(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "category.deleted"), nil)
 }
 
-// Create handles POST /api/v1/categories
+// Create godoc
+// @Summary Create a category
+// @Description Create a new category. At least one translation entry is required. Optionally nest the category under an existing parent by supplying `parent_id`.
+// @Tags categories
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.CreateCategoryRequest true "Category data"
+// @Success 201 {object} responses.Response{data=dto.CategoryResponse} "Category created successfully"
+// @Failure 400 {object} responses.Response "Invalid request body"
+// @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
+// @Failure 403 {object} responses.Response "Forbidden - admin role required"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/categories [post]
 func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
