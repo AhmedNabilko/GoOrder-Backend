@@ -1,0 +1,66 @@
+### GoOrder Backend API — Translations (Admin only)
+@baseUrl = http://localhost:8080/api/v1
+@contentType = application/json
+
+# ─────────────────────────────────────────────
+# Requires an admin Bearer token
+# ─────────────────────────────────────────────
+@accessToken = YOUR_ADMIN_ACCESS_TOKEN_HERE
+
+
+### ─────────────────────────────────────────────
+### TRANSLATIONS  (requires admin Bearer token)
+### ─────────────────────────────────────────────
+
+### 1. List all translations
+GET {{baseUrl}}/translations
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 2. Create a translation
+POST {{baseUrl}}/translations
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "key": "welcome_message",
+  "language": "en",
+  "value": "Welcome to GoOrder!"
+}
+
+###
+
+### 3. Create a translation — Arabic
+POST {{baseUrl}}/translations
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "key": "welcome_message",
+  "language": "ar",
+  "value": "مرحباً بك في GoOrder!"
+}
+
+###
+
+### 4. Update a translation
+PUT {{baseUrl}}/translations/welcome_message
+Content-Type: {{contentType}}
+Authorization: Bearer {{accessToken}}
+
+{
+  "language": "en",
+  "value": "Welcome back to GoOrder!"
+}
+
+###
+
+### 5. Delete a translation
+DELETE {{baseUrl}}/translations/welcome_message
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 6. List translations — no token (expect 401)
+GET {{baseUrl}}/translations
