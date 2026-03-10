@@ -40,6 +40,52 @@ definitions:
       user:
         $ref: '#/definitions/usermodels.PublicUser'
     type: object
+  dto.CategoryResponse:
+    properties:
+      children:
+        items:
+          $ref: '#/definitions/dto.CategoryResponse'
+        type: array
+      color:
+        example: '#FF5733'
+        type: string
+      created_at:
+        example: "2026-03-01T12:00:00Z"
+        type: string
+      description:
+        example: All electronic devices and accessories
+        type: string
+      href:
+        example: /categories/electronics
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      image_url:
+        example: https://cdn.goorder.com/categories/electronics.webp
+        type: string
+      is_coming_soon:
+        example: false
+        type: boolean
+      is_new:
+        example: false
+        type: boolean
+      is_published:
+        example: true
+        type: boolean
+      name:
+        example: Electronics
+        type: string
+      parent_id:
+        example: 7f3d9c2e-8b4a-4f1e-9d6c-123456789abc
+        type: string
+      sort_order:
+        example: 1
+        type: integer
+      updated_at:
+        example: "2026-03-10T08:30:00Z"
+        type: string
+    type: object
   dto.ChangePasswordRequest:
     properties:
       current_password:
@@ -93,6 +139,43 @@ definitions:
     - address_line1
     - city
     - country
+    type: object
+  dto.CreateCategoryRequest:
+    properties:
+      color:
+        example: '#FF5733'
+        maxLength: 50
+        type: string
+      href:
+        example: /categories/electronics
+        maxLength: 500
+        type: string
+      image_url:
+        example: https://cdn.goorder.com/categories/electronics.webp
+        type: string
+      is_coming_soon:
+        example: false
+        type: boolean
+      is_new:
+        example: false
+        type: boolean
+      is_published:
+        example: true
+        type: boolean
+      parent_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      sort_order:
+        example: 1
+        minimum: 0
+        type: integer
+      translations:
+        items:
+          $ref: '#/definitions/dto.TranslationInput'
+        minItems: 1
+        type: array
+    required:
+    - translations
     type: object
   dto.CreateTranslationRequest:
     properties:
@@ -213,6 +296,27 @@ definitions:
       token_type:
         type: string
     type: object
+  dto.TranslationInput:
+    properties:
+      description:
+        example: All electronic devices and accessories
+        maxLength: 1000
+        type: string
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
+      name:
+        example: Electronics
+        maxLength: 200
+        minLength: 1
+        type: string
+    required:
+    - lang
+    - name
+    type: object
   dto.TranslationResponse:
     properties:
       ar:
@@ -229,6 +333,40 @@ definitions:
         type: string
       updated_at:
         type: string
+    type: object
+  dto.UpdateCategoryRequest:
+    properties:
+      color:
+        example: '#FF5733'
+        maxLength: 50
+        type: string
+      href:
+        example: /categories/electronics
+        maxLength: 500
+        type: string
+      image_url:
+        example: https://cdn.goorder.com/categories/electronics.webp
+        type: string
+      is_coming_soon:
+        example: false
+        type: boolean
+      is_new:
+        example: false
+        type: boolean
+      is_published:
+        example: true
+        type: boolean
+      parent_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      sort_order:
+        example: 1
+        minimum: 0
+        type: integer
+      translations:
+        items:
+          $ref: '#/definitions/dto.TranslationInput'
+        type: array
     type: object
   dto.UpdatePreferenceRequest:
     properties:
@@ -893,6 +1031,256 @@ paths:
       summary: Register a new user
       tags:
       - auth
+  /api/v1/categories:
+    get:
+      description: Returns a list of categories. Pass `tree=true` to get a nested
+        tree structure (no pagination). Otherwise returns a flat paginated list. Pass
+        `published=all` to include unpublished categories (admin intent; no server-side
+        role enforcement on this query param).
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Return nested tree structure instead of a flat paginated list
+        in: query
+        name: tree
+        type: boolean
+      - description: 'Set to ''all'' to include unpublished categories. Default: published
+          only'
+        in: query
+        name: published
+        type: string
+      - description: Filter by parent category UUID (flat list mode only)
+        in: query
+        name: parent_id
+        type: string
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page, 1–100 (default: 20)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Categories fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CategoryResponse'
+                  type: array
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: List categories
+      tags:
+      - categories
+    post:
+      consumes:
+      - application/json
+      description: Create a new category. At least one translation entry is required.
+        Optionally nest the category under an existing parent by supplying `parent_id`.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Category data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Category created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CategoryResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - missing or invalid JWT token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a category
+      tags:
+      - categories
+  /api/v1/categories/{id}:
+    delete:
+      description: Soft-delete a category by its UUID. Child categories and associated
+        products are NOT automatically deleted; the caller is responsible for re-parenting
+        or removing them beforehand.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category deleted successfully
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - missing or invalid JWT token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Category not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a category
+      tags:
+      - categories
+    get:
+      description: Fetch a single category by its UUID. The name and description fields
+        are resolved from the category's translations for the requested language (falls
+        back to English if the requested language is not available).
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CategoryResponse'
+              type: object
+        "404":
+          description: Category not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Get category by ID
+      tags:
+      - categories
+    put:
+      consumes:
+      - application/json
+      description: Update an existing category by its UUID. All fields are optional
+        — only supplied fields are changed. To update translations, provide the `translations`
+        array with the desired language entries; existing translations not present
+        in the request are left unchanged.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Category UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CategoryResponse'
+              type: object
+        "400":
+          description: Invalid request body or malformed UUID
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized - missing or invalid JWT token
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Category not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update a category
+      tags:
+      - categories
   /api/v1/health:
     get:
       description: Check the health status of the API and database connection
