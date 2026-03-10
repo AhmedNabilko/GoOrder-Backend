@@ -320,8 +320,8 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 
 	user.SetupUserRoutes(users, userHandler)
 	// Categories
-	categoryRepo    := categoryRepository.NewCategoryRepository(db)
-	categorySvc     := categoryService.NewCategoryService(categoryRepo)
+	categoryRepo := categoryRepository.NewCategoryRepository(db)
+	categorySvc := categoryService.NewCategoryService(categoryRepo)
 	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc)
 
 	// Public category routes — I18nMiddleware already applied globally
@@ -331,7 +331,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 
 	// Admin-only category routes
 	categoriesAdmin := v1.Group("/categories",
-		middleware.AuthMiddleware(jwtManager),
+		middleware.AuthMiddleware(jwtManager, userRepository),
 		prefLang,
 		middleware.RequireAdmin(),
 	)
