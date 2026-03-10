@@ -3,6 +3,8 @@
 Auto-generated from all feature plans. Last updated: 2026-03-09
 
 ## Active Technologies
+- Go 1.21+ + Fiber v2, GORM, go-playground/validator v10, google/uuid, swaggo/swag (001-city-module)
+- PostgreSQL 15+ (`cities` + `city_translations` tables, JSONB for `boundary_polygon`) (001-city-module)
 
 - Go 1.21+ + Fiber v2, GORM, `go-playground/validator`, `google/uuid` (001-categories-module)
 
@@ -23,6 +25,7 @@ tests/
 Go 1.21+: Follow standard conventions
 
 ## Recent Changes
+- 001-city-module: Added Go 1.21+ + Fiber v2, GORM, go-playground/validator v10, google/uuid, swaggo/swag
 
 - 001-categories-module: Added Go 1.21+ + Fiber v2, GORM, `go-playground/validator`, `google/uuid`
 

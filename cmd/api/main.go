@@ -45,6 +45,9 @@ import (
 	categoryHandlers "github.com/robaa12/goorder-backend/internal/modules/categories/handlers"
 	categoryRepository "github.com/robaa12/goorder-backend/internal/modules/categories/repository"
 	categoryService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
+	cityHandlers "github.com/robaa12/goorder-backend/internal/modules/cities/handlers"
+	cityRepository "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
+	cityService "github.com/robaa12/goorder-backend/internal/modules/cities/service"
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
@@ -338,6 +341,27 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	categoriesAdmin.Post("", categoryHandler.Create)
 	categoriesAdmin.Put("/:id", categoryHandler.Update)
 	categoriesAdmin.Delete("/:id", categoryHandler.Delete)
+
+	// Cities
+	cityRepo := cityRepository.NewCityRepository(db)
+	citySvc := cityService.NewCityService(cityRepo)
+	cityHandler := cityHandlers.NewCityHandler(citySvc)
+
+	// Public city routes — delivery-check MUST be registered before /:id
+	cityRoutes := v1.Group("/cities")
+	cityRoutes.Get("/delivery-check", cityHandler.DeliveryCheck)
+	cityRoutes.Get("", cityHandler.List)
+	cityRoutes.Get("/:id", cityHandler.GetByID)
+
+	// Admin city routes
+	adminCity := v1.Group("/cities",
+		middleware.AuthMiddleware(jwtManager, userRepository),
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminCity.Post("", cityHandler.Create)
+	adminCity.Put("/:id", cityHandler.Update)
+	adminCity.Delete("/:id", cityHandler.Delete)
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",
