@@ -79,8 +79,15 @@ docker-down: ## Stop Docker containers
 docker-logs: ## View Docker logs
 	@docker-compose logs -f app
 
-# Rebuild and restart Docker containers
-docker-restart: docker-down docker-build docker-up ## Rebuild and restart Docker containers
+# Rebuild and restart Docker containers (force fresh image, no cache)
+docker-restart: ## Rebuild and restart Docker containers
+	@echo "Stopping containers and removing old image..."
+	@docker-compose down --rmi local
+	@echo "Building fresh image (no cache)..."
+	@docker-compose build --no-cache
+	@echo "Starting containers..."
+	@docker-compose up -d
+	@echo "Done. Run 'make docker-logs' to follow logs."
 
 # Create a new migration
 migrate-create: ## Create a new migration (usage: make migrate-create name=migration_name)

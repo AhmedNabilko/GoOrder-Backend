@@ -145,7 +145,7 @@ func (s *UserService) UploadAvatar(userID uuid.UUID, file multipart.File, header
 		}
 	}
 
-	key := fmt.Sprintf("users/%s/avatar%s", userID.String(), ext)
+	key := fmt.Sprintf("profiles/%s%s", uuid.New().String(), ext)
 	logger.Info(fmt.Sprintf("[Avatar] uploading — userID=%s key=%s contentType=%s size=%d", userID, key, contentType, header.Size))
 	avatarURL, err := s.s3.UploadFile(context.Background(), key, file, contentType)
 	if err != nil {
