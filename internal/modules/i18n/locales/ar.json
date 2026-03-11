@@ -35,5 +35,13 @@
   "category.invalid_parent": "الفئة الأم غير موجودة أو غير صالحة",
   "category.circular_parent": "لا يمكن أن تكون الفئة سلفًا لنفسها",
   "category.missing_translations": "مطلوب ترجمات لجميع اللغات المدعومة",
-  "category.unsupported_language": "كود اللغة غير مدعوم"
+  "category.unsupported_language": "كود اللغة غير مدعوم",
+  "city.fetched": "تم جلب المدينة بنجاح",
+  "city.created": "تم إنشاء المدينة بنجاح",
+  "city.updated": "تم تحديث المدينة بنجاح",
+  "city.deleted": "تم حذف المدينة بنجاح",
+  "city.not_found": "المدينة غير موجودة",
+  "city.name_exists": "توجد مدينة بهذا الاسم بالفعل",
+  "city.translation_required": "مطلوب إدخال ترجمة واحدة على الأقل",
+  "city.delivery_checked": "تم التحقق من التوصيل"
 }

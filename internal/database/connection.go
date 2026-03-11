@@ -5,6 +5,11 @@ import (
 	"time"
 
 	"github.com/robaa12/goorder-backend/internal/config"
+	authModels "github.com/robaa12/goorder-backend/internal/modules/auth/models"
+	categoryModels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
+	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
+	i18nModels "github.com/robaa12/goorder-backend/internal/modules/i18n/models"
+	userModels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -63,6 +68,21 @@ func Connect(cfg *config.DatabaseConfig) error {
 
 	DB = db
 	return nil
+}
+
+// Migrate runs AutoMigrate for all registered models.
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(
+		&userModels.User{},
+		&userModels.Address{},
+		&authModels.OAuthProvider{},
+		&i18nModels.Translation{},
+		&i18nModels.UserPreference{},
+		&categoryModels.Category{},
+		&categoryModels.CategoryTranslation{},
+		&cityModels.City{},
+		&cityModels.CityTranslation{},
+	)
 }
 
 // Close closes the database connection

@@ -99,6 +99,61 @@ definitions:
     - current_password
     - new_password
     type: object
+  dto.CityResponse:
+    properties:
+      base_delivery_fee:
+        example: 15
+        type: number
+      boundary_polygon:
+        items:
+          $ref: '#/definitions/dto.GeoPointInput'
+        type: array
+      country_code:
+        example: EG
+        type: string
+      country_name:
+        example: Egypt
+        type: string
+      created_at:
+        example: "2026-03-01T12:00:00Z"
+        type: string
+      currency_code:
+        example: EGP
+        type: string
+      description:
+        example: The capital city of Egypt
+        type: string
+      id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      image_url:
+        example: https://cdn.goorder.com/cities/cairo.webp
+        type: string
+      is_delivery_enabled:
+        example: true
+        type: boolean
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      name:
+        example: Cairo
+        type: string
+      service_fee_rate:
+        example: 0.05
+        type: number
+      status:
+        example: true
+        type: boolean
+      support_phone:
+        example: "+201001234567"
+        type: string
+      updated_at:
+        example: "2026-03-10T08:30:00Z"
+        type: string
+    type: object
   dto.CreateAddressRequest:
     properties:
       address_line1:
@@ -171,10 +226,70 @@ definitions:
         type: integer
       translations:
         items:
-          $ref: '#/definitions/dto.TranslationInput'
+          $ref: '#/definitions/modules_categories_dto.TranslationInput'
         minItems: 1
         type: array
     required:
+    - translations
+    type: object
+  dto.CreateCityRequest:
+    properties:
+      base_delivery_fee:
+        example: 15
+        minimum: 0
+        type: number
+      boundary_polygon:
+        items:
+          $ref: '#/definitions/dto.GeoPointInput'
+        minItems: 3
+        type: array
+      country_code:
+        example: EG
+        maxLength: 10
+        type: string
+      country_name:
+        example: Egypt
+        maxLength: 100
+        type: string
+      currency_code:
+        example: EGP
+        maxLength: 10
+        type: string
+      image_url:
+        example: https://cdn.goorder.com/cities/cairo.webp
+        type: string
+      is_delivery_enabled:
+        example: true
+        type: boolean
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      service_fee_rate:
+        example: 0.05
+        maximum: 1
+        minimum: 0
+        type: number
+      status:
+        example: true
+        type: boolean
+      support_phone:
+        example: "+201001234567"
+        maxLength: 20
+        type: string
+      translations:
+        items:
+          $ref: '#/definitions/modules_cities_dto.TranslationInput'
+        minItems: 1
+        type: array
+    required:
+    - country_code
+    - country_name
+    - currency_code
+    - latitude
+    - longitude
     - translations
     type: object
   dto.CreateTranslationRequest:
@@ -202,6 +317,48 @@ definitions:
     - ar
     - en
     - key
+    type: object
+  dto.DeliveryCheckResponse:
+    properties:
+      city:
+        $ref: '#/definitions/dto.DeliveryInfoResponse'
+      is_available:
+        example: true
+        type: boolean
+    type: object
+  dto.DeliveryInfoResponse:
+    properties:
+      base_delivery_fee:
+        example: 15
+        type: number
+      currency_code:
+        example: EGP
+        type: string
+      name:
+        example: Cairo
+        type: string
+      service_fee_rate:
+        example: 0.05
+        type: number
+      support_phone:
+        example: "+201001234567"
+        type: string
+    type: object
+  dto.GeoPointInput:
+    properties:
+      lat:
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      lng:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+    required:
+    - lat
+    - lng
     type: object
   dto.LoginRequest:
     properties:
@@ -296,27 +453,6 @@ definitions:
       token_type:
         type: string
     type: object
-  dto.TranslationInput:
-    properties:
-      description:
-        example: All electronic devices and accessories
-        maxLength: 1000
-        type: string
-      lang:
-        enum:
-        - en
-        - ar
-        example: en
-        type: string
-      name:
-        example: Electronics
-        maxLength: 200
-        minLength: 1
-        type: string
-    required:
-    - lang
-    - name
-    type: object
   dto.TranslationResponse:
     properties:
       ar:
@@ -365,7 +501,59 @@ definitions:
         type: integer
       translations:
         items:
-          $ref: '#/definitions/dto.TranslationInput'
+          $ref: '#/definitions/modules_categories_dto.TranslationInput'
+        type: array
+    type: object
+  dto.UpdateCityRequest:
+    properties:
+      base_delivery_fee:
+        example: 15
+        minimum: 0
+        type: number
+      boundary_polygon:
+        items:
+          $ref: '#/definitions/dto.GeoPointInput'
+        minItems: 3
+        type: array
+      country_code:
+        example: EG
+        maxLength: 10
+        type: string
+      country_name:
+        example: Egypt
+        maxLength: 100
+        type: string
+      currency_code:
+        example: EGP
+        maxLength: 10
+        type: string
+      image_url:
+        example: https://cdn.goorder.com/cities/cairo.webp
+        type: string
+      is_delivery_enabled:
+        example: true
+        type: boolean
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      service_fee_rate:
+        example: 0.05
+        maximum: 1
+        minimum: 0
+        type: number
+      status:
+        example: true
+        type: boolean
+      support_phone:
+        example: "+201001234567"
+        maxLength: 20
+        type: string
+      translations:
+        items:
+          $ref: '#/definitions/modules_cities_dto.TranslationInput'
         type: array
     type: object
   dto.UpdatePreferenceRequest:
@@ -456,6 +644,48 @@ definitions:
         type: string
       status:
         type: string
+    type: object
+  modules_categories_dto.TranslationInput:
+    properties:
+      description:
+        example: All electronic devices and accessories
+        maxLength: 1000
+        type: string
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
+      name:
+        example: Electronics
+        maxLength: 200
+        minLength: 1
+        type: string
+    required:
+    - lang
+    - name
+    type: object
+  modules_cities_dto.TranslationInput:
+    properties:
+      description:
+        example: The capital city of Egypt
+        maxLength: 1000
+        type: string
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
+      name:
+        example: Cairo
+        maxLength: 200
+        minLength: 1
+        type: string
+    required:
+    - lang
+    - name
     type: object
   responses.ErrorInfo:
     properties:
@@ -1281,6 +1511,291 @@ paths:
       summary: Update a category
       tags:
       - categories
+  /api/v1/cities:
+    get:
+      description: Returns a paginated list of active cities. Pass `q` to search across
+        all language translations. Results are translated into the requested language.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Search term matched against name/description in all languages
+        in: query
+        name: q
+        type: string
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page, 1–100 (default: 20)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Cities fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CityResponse'
+                  type: array
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: List cities
+      tags:
+      - cities
+    post:
+      consumes:
+      - application/json
+      description: Create a new city with multi-language translations. English name
+        must be unique. Admin only.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: City data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateCityRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: City created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CityResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "409":
+          description: City name already exists
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a city
+      tags:
+      - cities
+  /api/v1/cities/{id}:
+    delete:
+      description: Soft-delete a city by UUID. City is immediately hidden from all
+        public endpoints.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: City UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: City deleted successfully
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: City not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a city
+      tags:
+      - cities
+    get:
+      description: Fetch a single city by UUID. Name and description resolved for
+        requested language (falls back to English).
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: City UUID
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: City fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CityResponse'
+              type: object
+        "404":
+          description: City not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Get city by ID
+      tags:
+      - cities
+    put:
+      consumes:
+      - application/json
+      description: Update an existing city. All fields optional; only supplied fields
+        are changed. Provide translations array to upsert specific language entries.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: City UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateCityRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: City updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CityResponse'
+              type: object
+        "400":
+          description: Invalid request body or malformed UUID
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: City not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "409":
+          description: City name already exists
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update a city
+      tags:
+      - cities
+  /api/v1/cities/delivery-check:
+    get:
+      description: Checks if delivery is available at the given GPS coordinates. Returns
+        is_available=true with city fee info if inside an active delivery zone. Invalid
+        or out-of-range coordinates return is_available=false without an error.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: User latitude (-90 to 90)
+        example: 30.052
+        in: query
+        name: lat
+        required: true
+        type: number
+      - description: User longitude (-180 to 180)
+        example: 31.248
+        in: query
+        name: lng
+        required: true
+        type: number
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Delivery check completed
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.DeliveryCheckResponse'
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Check delivery availability by GPS coordinates
+      tags:
+      - cities
   /api/v1/health:
     get:
       description: Check the health status of the API and database connection

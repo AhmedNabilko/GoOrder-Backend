@@ -35,5 +35,13 @@
   "category.invalid_parent": "Parent category not found or invalid",
   "category.circular_parent": "A category cannot be its own ancestor",
   "category.missing_translations": "Translations for all supported languages are required",
-  "category.unsupported_language": "Unsupported language code"
+  "category.unsupported_language": "Unsupported language code",
+  "city.fetched": "City fetched successfully",
+  "city.created": "City created successfully",
+  "city.updated": "City updated successfully",
+  "city.deleted": "City deleted successfully",
+  "city.not_found": "City not found",
+  "city.name_exists": "A city with this name already exists",
+  "city.translation_required": "At least one translation entry is required",
+  "city.delivery_checked": "Delivery check completed"
 }
