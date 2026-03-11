@@ -93,6 +93,15 @@ func (s *cityService) Create(ctx context.Context, req *dto.CreateCityRequest, la
 		return nil, apperrors.NewAppError("city.name_exists", "A city with this name already exists", http.StatusConflict, nil)
 	}
 
+	var polygon json.RawMessage
+	if len(req.BoundaryPolygon) > 0 {
+		raw, err := json.Marshal(req.BoundaryPolygon)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Failed to encode boundary polygon", err)
+		}
+		polygon = raw
+	}
+
 	city := &models.City{
 		ImageURL:          req.ImageURL,
 		CountryCode:       req.CountryCode,
@@ -100,7 +109,7 @@ func (s *cityService) Create(ctx context.Context, req *dto.CreateCityRequest, la
 		CurrencyCode:      req.CurrencyCode,
 		Latitude:          req.Latitude,
 		Longitude:         req.Longitude,
-		BoundaryPolygon:   req.BoundaryPolygon,
+		BoundaryPolygon:   polygon,
 		Status:            req.Status,
 		IsDeliveryEnabled: req.IsDeliveryEnabled,
 		BaseDeliveryFee:   req.BaseDeliveryFee,
@@ -164,7 +173,11 @@ func (s *cityService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateC
 		city.Longitude = *req.Longitude
 	}
 	if len(req.BoundaryPolygon) > 0 {
-		city.BoundaryPolygon = req.BoundaryPolygon
+		raw, err := json.Marshal(req.BoundaryPolygon)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Failed to encode boundary polygon", err)
+		}
+		city.BoundaryPolygon = raw
 	}
 	if req.Status != nil {
 		city.Status = *req.Status
@@ -339,6 +352,12 @@ func resolveTranslation(rows []models.CityTranslation, lang string) (name string
 // buildResponse assembles a CityResponse from a City model for the given lang.
 func buildResponse(city *models.City, lang string) *dto.CityResponse {
 	name, description := resolveTranslation(city.Translations, lang)
+
+	var polygon []dto.GeoPointInput
+	if len(city.BoundaryPolygon) > 0 {
+		_ = json.Unmarshal(city.BoundaryPolygon, &polygon)
+	}
+
 	return &dto.CityResponse{
 		ID:                city.ID.String(),
 		ImageURL:          city.ImageURL,
@@ -347,7 +366,7 @@ func buildResponse(city *models.City, lang string) *dto.CityResponse {
 		CurrencyCode:      city.CurrencyCode,
 		Latitude:          city.Latitude,
 		Longitude:         city.Longitude,
-		BoundaryPolygon:   city.BoundaryPolygon,
+		BoundaryPolygon:   polygon,
 		Status:            city.Status,
 		IsDeliveryEnabled: city.IsDeliveryEnabled,
 		BaseDeliveryFee:   city.BaseDeliveryFee,

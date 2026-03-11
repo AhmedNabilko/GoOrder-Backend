@@ -1,9 +1,12 @@
 package dto
 
-import (
-	"encoding/json"
-	"time"
-)
+import "time"
+
+// GeoPointInput represents a single lat/lng coordinate in a boundary polygon.
+type GeoPointInput struct {
+	Lat float64 `json:"lat" validate:"required,min=-90,max=90"   example:"30.0444"`
+	Lng float64 `json:"lng" validate:"required,min=-180,max=180" example:"31.2357"`
+}
 
 // TranslationInput represents one language entry for a city field.
 type TranslationInput struct {
@@ -14,36 +17,36 @@ type TranslationInput struct {
 
 // CreateCityRequest is the request body for creating a city.
 type CreateCityRequest struct {
-	ImageURL          *string            `json:"image_url"           validate:"omitempty,url"       example:"https://cdn.goorder.com/cities/cairo.webp"`
-	CountryCode       string             `json:"country_code"        validate:"required,max=10"     example:"EG"`
-	CountryName       string             `json:"country_name"        validate:"required,max=100"    example:"Egypt"`
-	CurrencyCode      string             `json:"currency_code"       validate:"required,max=10"     example:"EGP"`
-	Latitude          float64            `json:"latitude"            validate:"required"             example:"30.0444"`
-	Longitude         float64            `json:"longitude"           validate:"required"             example:"31.2357"`
-	BoundaryPolygon   json.RawMessage    `json:"boundary_polygon"    validate:"omitempty"            swaggertype:"string" example:"[{\"lat\":30.1,\"lng\":31.2}]"`
-	Status            bool               `json:"status"                                              example:"true"`
-	IsDeliveryEnabled bool               `json:"is_delivery_enabled"                                 example:"true"`
-	BaseDeliveryFee   float64            `json:"base_delivery_fee"   validate:"min=0"                example:"15.00"`
-	ServiceFeeRate    float64            `json:"service_fee_rate"    validate:"min=0,max=1"          example:"0.05"`
-	SupportPhone      *string            `json:"support_phone"       validate:"omitempty,max=20"     example:"+201001234567"`
-	Translations      []TranslationInput `json:"translations"        validate:"required,min=1,dive"`
+	ImageURL          *string          `json:"image_url"           validate:"omitempty,url"       example:"https://cdn.goorder.com/cities/cairo.webp"`
+	CountryCode       string           `json:"country_code"        validate:"required,max=10"     example:"EG"`
+	CountryName       string           `json:"country_name"        validate:"required,max=100"    example:"Egypt"`
+	CurrencyCode      string           `json:"currency_code"       validate:"required,max=10"     example:"EGP"`
+	Latitude          float64          `json:"latitude"            validate:"required"             example:"30.0444"`
+	Longitude         float64          `json:"longitude"           validate:"required"             example:"31.2357"`
+	BoundaryPolygon   []GeoPointInput  `json:"boundary_polygon"    validate:"omitempty,min=3,dive"`
+	Status            bool             `json:"status"                                              example:"true"`
+	IsDeliveryEnabled bool             `json:"is_delivery_enabled"                                 example:"true"`
+	BaseDeliveryFee   float64          `json:"base_delivery_fee"   validate:"min=0"                example:"15.00"`
+	ServiceFeeRate    float64          `json:"service_fee_rate"    validate:"min=0,max=1"          example:"0.05"`
+	SupportPhone      *string          `json:"support_phone"       validate:"omitempty,max=20"     example:"+201001234567"`
+	Translations      []TranslationInput `json:"translations"      validate:"required,min=1,dive"`
 }
 
 // UpdateCityRequest is the request body for updating a city (all fields optional).
 type UpdateCityRequest struct {
-	ImageURL          *string            `json:"image_url"           validate:"omitempty,url"       example:"https://cdn.goorder.com/cities/cairo.webp"`
-	CountryCode       *string            `json:"country_code"        validate:"omitempty,max=10"    example:"EG"`
-	CountryName       *string            `json:"country_name"        validate:"omitempty,max=100"   example:"Egypt"`
-	CurrencyCode      *string            `json:"currency_code"       validate:"omitempty,max=10"    example:"EGP"`
-	Latitude          *float64           `json:"latitude"            validate:"omitempty"            example:"30.0444"`
-	Longitude         *float64           `json:"longitude"           validate:"omitempty"            example:"31.2357"`
-	BoundaryPolygon   json.RawMessage    `json:"boundary_polygon"    validate:"omitempty"            swaggertype:"string" example:"[{\"lat\":30.1,\"lng\":31.2}]"`
-	Status            *bool              `json:"status"                                              example:"true"`
-	IsDeliveryEnabled *bool              `json:"is_delivery_enabled"                                 example:"true"`
-	BaseDeliveryFee   *float64           `json:"base_delivery_fee"   validate:"omitempty,min=0"      example:"15.00"`
-	ServiceFeeRate    *float64           `json:"service_fee_rate"    validate:"omitempty,min=0,max=1" example:"0.05"`
-	SupportPhone      *string            `json:"support_phone"       validate:"omitempty,max=20"     example:"+201001234567"`
-	Translations      []TranslationInput `json:"translations"        validate:"omitempty,dive"`
+	ImageURL          *string          `json:"image_url"           validate:"omitempty,url"       example:"https://cdn.goorder.com/cities/cairo.webp"`
+	CountryCode       *string          `json:"country_code"        validate:"omitempty,max=10"    example:"EG"`
+	CountryName       *string          `json:"country_name"        validate:"omitempty,max=100"   example:"Egypt"`
+	CurrencyCode      *string          `json:"currency_code"       validate:"omitempty,max=10"    example:"EGP"`
+	Latitude          *float64         `json:"latitude"            validate:"omitempty"            example:"30.0444"`
+	Longitude         *float64         `json:"longitude"           validate:"omitempty"            example:"31.2357"`
+	BoundaryPolygon   []GeoPointInput  `json:"boundary_polygon"    validate:"omitempty,min=3,dive"`
+	Status            *bool            `json:"status"                                              example:"true"`
+	IsDeliveryEnabled *bool            `json:"is_delivery_enabled"                                 example:"true"`
+	BaseDeliveryFee   *float64         `json:"base_delivery_fee"   validate:"omitempty,min=0"      example:"15.00"`
+	ServiceFeeRate    *float64         `json:"service_fee_rate"    validate:"omitempty,min=0,max=1" example:"0.05"`
+	SupportPhone      *string          `json:"support_phone"       validate:"omitempty,max=20"     example:"+201001234567"`
+	Translations      []TranslationInput `json:"translations"      validate:"omitempty,dive"`
 }
 
 // CityResponse is the public-facing city representation with resolved translations.
@@ -55,7 +58,7 @@ type CityResponse struct {
 	CurrencyCode      string          `json:"currency_code"           example:"EGP"`
 	Latitude          float64         `json:"latitude"                example:"30.0444"`
 	Longitude         float64         `json:"longitude"               example:"31.2357"`
-	BoundaryPolygon   json.RawMessage `json:"boundary_polygon,omitempty" swaggertype:"string"`
+	BoundaryPolygon   []GeoPointInput `json:"boundary_polygon,omitempty"`
 	Status            bool            `json:"status"                  example:"true"`
 	IsDeliveryEnabled bool            `json:"is_delivery_enabled"     example:"true"`
 	BaseDeliveryFee   float64         `json:"base_delivery_fee"       example:"15.00"`

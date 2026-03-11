@@ -7,7 +7,12 @@
       "Bash(cat:*)",
       "Bash(go build:*)",
       "Bash(go:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(cd \"C:\\\\Users\\\\PC\\\\Desktop\\\\go-backend\\\\GoOrder-Backend\" && swag init 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\PC\\\\Desktop\\\\go-backend\\\\GoOrder-Backend\" && ~/go/bin/swag init 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\PC\\\\Desktop\\\\go-backend\\\\GoOrder-Backend\" && /c/Users/PC/AppData/Local/go-build/8d/8d87079a1f1f6692d2b660b3c121042ad6b8346e91de2bf1598851497641cf56-d/swag.exe init 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\PC\\\\Desktop\\\\go-backend\\\\GoOrder-Backend\" && /c/Users/PC/AppData/Local/go-build/8d/8d87079a1f1f6692d2b660b3c121042ad6b8346e91de2bf1598851497641cf56-d/swag.exe init --dir ./cmd/api --generalInfo main.go --output ./docs 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\PC\\\\Desktop\\\\go-backend\\\\GoOrder-Backend\" && /c/Users/PC/AppData/Local/go-build/8d/8d87079a1f1f6692d2b660b3c121042ad6b8346e91de2bf1598851497641cf56-d/swag.exe init --dir ./cmd/api,./internal --generalInfo main.go --output ./docs 2>&1)"
     ]
   }
 }

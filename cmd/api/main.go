@@ -130,6 +130,12 @@ func main() {
 
 	db := database.GetDB()
 
+	// Run database migrations
+	if err := database.Migrate(db); err != nil {
+		logger.Fatal(err, "Failed to run database migrations")
+	}
+	logger.Info("Database migrations completed")
+
 	// Seed translations from locale JSON files (upsert — safe to re-run)
 	localesDir := localesPath()
 	if err := i18n.SeedTranslations(db, localesDir); err != nil {

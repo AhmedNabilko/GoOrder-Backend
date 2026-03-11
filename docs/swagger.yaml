@@ -105,7 +105,9 @@ definitions:
         example: 15
         type: number
       boundary_polygon:
-        type: string
+        items:
+          $ref: '#/definitions/dto.GeoPointInput'
+        type: array
       country_code:
         example: EG
         type: string
@@ -224,7 +226,7 @@ definitions:
         type: integer
       translations:
         items:
-          $ref: '#/definitions/internal_modules_categories_dto.TranslationInput'
+          $ref: '#/definitions/modules_categories_dto.TranslationInput'
         minItems: 1
         type: array
     required:
@@ -237,8 +239,10 @@ definitions:
         minimum: 0
         type: number
       boundary_polygon:
-        example: '[{"lat":30.1,"lng":31.2}]'
-        type: string
+        items:
+          $ref: '#/definitions/dto.GeoPointInput'
+        minItems: 3
+        type: array
       country_code:
         example: EG
         maxLength: 10
@@ -277,7 +281,7 @@ definitions:
         type: string
       translations:
         items:
-          $ref: '#/definitions/internal_modules_cities_dto.TranslationInput'
+          $ref: '#/definitions/modules_cities_dto.TranslationInput'
         minItems: 1
         type: array
     required:
@@ -339,6 +343,22 @@ definitions:
       support_phone:
         example: "+201001234567"
         type: string
+    type: object
+  dto.GeoPointInput:
+    properties:
+      lat:
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      lng:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+    required:
+    - lat
+    - lng
     type: object
   dto.LoginRequest:
     properties:
@@ -481,7 +501,7 @@ definitions:
         type: integer
       translations:
         items:
-          $ref: '#/definitions/internal_modules_categories_dto.TranslationInput'
+          $ref: '#/definitions/modules_categories_dto.TranslationInput'
         type: array
     type: object
   dto.UpdateCityRequest:
@@ -491,8 +511,10 @@ definitions:
         minimum: 0
         type: number
       boundary_polygon:
-        example: '[{"lat":30.1,"lng":31.2}]'
-        type: string
+        items:
+          $ref: '#/definitions/dto.GeoPointInput'
+        minItems: 3
+        type: array
       country_code:
         example: EG
         maxLength: 10
@@ -531,7 +553,7 @@ definitions:
         type: string
       translations:
         items:
-          $ref: '#/definitions/internal_modules_cities_dto.TranslationInput'
+          $ref: '#/definitions/modules_cities_dto.TranslationInput'
         type: array
     type: object
   dto.UpdatePreferenceRequest:
@@ -623,7 +645,7 @@ definitions:
       status:
         type: string
     type: object
-  internal_modules_categories_dto.TranslationInput:
+  modules_categories_dto.TranslationInput:
     properties:
       description:
         example: All electronic devices and accessories
@@ -644,7 +666,7 @@ definitions:
     - lang
     - name
     type: object
-  internal_modules_cities_dto.TranslationInput:
+  modules_cities_dto.TranslationInput:
     properties:
       description:
         example: The capital city of Egypt

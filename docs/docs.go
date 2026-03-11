@@ -2995,7 +2995,10 @@ const docTemplate = `{
                     "example": 15
                 },
                 "boundary_polygon": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.GeoPointInput"
+                    }
                 },
                 "country_code": {
                     "type": "string",
@@ -3159,7 +3162,7 @@ const docTemplate = `{
                     "type": "array",
                     "minItems": 1,
                     "items": {
-                        "$ref": "#/definitions/internal_modules_categories_dto.TranslationInput"
+                        "$ref": "#/definitions/modules_categories_dto.TranslationInput"
                     }
                 }
             }
@@ -3181,8 +3184,11 @@ const docTemplate = `{
                     "example": 15
                 },
                 "boundary_polygon": {
-                    "type": "string",
-                    "example": "[{\"lat\":30.1,\"lng\":31.2}]"
+                    "type": "array",
+                    "minItems": 3,
+                    "items": {
+                        "$ref": "#/definitions/dto.GeoPointInput"
+                    }
                 },
                 "country_code": {
                     "type": "string",
@@ -3234,7 +3240,7 @@ const docTemplate = `{
                     "type": "array",
                     "minItems": 1,
                     "items": {
-                        "$ref": "#/definitions/internal_modules_cities_dto.TranslationInput"
+                        "$ref": "#/definitions/modules_cities_dto.TranslationInput"
                     }
                 }
             }
@@ -3307,6 +3313,27 @@ const docTemplate = `{
                 "support_phone": {
                     "type": "string",
                     "example": "+201001234567"
+                }
+            }
+        },
+        "dto.GeoPointInput": {
+            "type": "object",
+            "required": [
+                "lat",
+                "lng"
+            ],
+            "properties": {
+                "lat": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "example": 30.0444
+                },
+                "lng": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180,
+                    "example": 31.2357
                 }
             }
         },
@@ -3508,7 +3535,7 @@ const docTemplate = `{
                 "translations": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_modules_categories_dto.TranslationInput"
+                        "$ref": "#/definitions/modules_categories_dto.TranslationInput"
                     }
                 }
             }
@@ -3522,8 +3549,11 @@ const docTemplate = `{
                     "example": 15
                 },
                 "boundary_polygon": {
-                    "type": "string",
-                    "example": "[{\"lat\":30.1,\"lng\":31.2}]"
+                    "type": "array",
+                    "minItems": 3,
+                    "items": {
+                        "$ref": "#/definitions/dto.GeoPointInput"
+                    }
                 },
                 "country_code": {
                     "type": "string",
@@ -3574,7 +3604,7 @@ const docTemplate = `{
                 "translations": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_modules_cities_dto.TranslationInput"
+                        "$ref": "#/definitions/modules_cities_dto.TranslationInput"
                     }
                 }
             }
@@ -3710,7 +3740,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_modules_categories_dto.TranslationInput": {
+        "modules_categories_dto.TranslationInput": {
             "type": "object",
             "required": [
                 "lang",
@@ -3738,7 +3768,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_modules_cities_dto.TranslationInput": {
+        "modules_cities_dto.TranslationInput": {
             "type": "object",
             "required": [
                 "lang",
