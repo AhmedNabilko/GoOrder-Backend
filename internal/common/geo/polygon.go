@@ -1,11 +1,5 @@
 package geo
 
-// GeoPoint represents a latitude/longitude coordinate.
-type GeoPoint struct {
-	Lat float64 `json:"lat"`
-	Lng float64 `json:"lng"`
-}
-
 // IsPointInPolygon returns true if (lat, lng) is inside the polygon
 // using the ray-casting (even-odd rule) algorithm.
 // Returns false for polygons with fewer than 3 points.
