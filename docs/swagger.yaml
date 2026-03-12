@@ -195,103 +195,6 @@ definitions:
     - city
     - country
     type: object
-  dto.CreateCategoryRequest:
-    properties:
-      color:
-        example: '#FF5733'
-        maxLength: 50
-        type: string
-      href:
-        example: /categories/electronics
-        maxLength: 500
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/categories/electronics.webp
-        type: string
-      is_coming_soon:
-        example: false
-        type: boolean
-      is_new:
-        example: false
-        type: boolean
-      is_published:
-        example: true
-        type: boolean
-      parent_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      sort_order:
-        example: 1
-        minimum: 0
-        type: integer
-      translations:
-        items:
-          $ref: '#/definitions/modules_categories_dto.TranslationInput'
-        minItems: 1
-        type: array
-    required:
-    - translations
-    type: object
-  dto.CreateCityRequest:
-    properties:
-      base_delivery_fee:
-        example: 15
-        minimum: 0
-        type: number
-      boundary_polygon:
-        items:
-          $ref: '#/definitions/dto.GeoPointInput'
-        minItems: 3
-        type: array
-      country_code:
-        example: EG
-        maxLength: 10
-        type: string
-      country_name:
-        example: Egypt
-        maxLength: 100
-        type: string
-      currency_code:
-        example: EGP
-        maxLength: 10
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/cities/cairo.webp
-        type: string
-      is_delivery_enabled:
-        example: true
-        type: boolean
-      latitude:
-        example: 30.0444
-        type: number
-      longitude:
-        example: 31.2357
-        type: number
-      service_fee_rate:
-        example: 0.05
-        maximum: 1
-        minimum: 0
-        type: number
-      status:
-        example: true
-        type: boolean
-      support_phone:
-        example: "+201001234567"
-        maxLength: 20
-        type: string
-      translations:
-        items:
-          $ref: '#/definitions/modules_cities_dto.TranslationInput'
-        minItems: 1
-        type: array
-    required:
-    - country_code
-    - country_name
-    - currency_code
-    - latitude
-    - longitude
-    - translations
-    type: object
   dto.CreateTranslationRequest:
     properties:
       ar:
@@ -470,92 +373,6 @@ definitions:
       updated_at:
         type: string
     type: object
-  dto.UpdateCategoryRequest:
-    properties:
-      color:
-        example: '#FF5733'
-        maxLength: 50
-        type: string
-      href:
-        example: /categories/electronics
-        maxLength: 500
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/categories/electronics.webp
-        type: string
-      is_coming_soon:
-        example: false
-        type: boolean
-      is_new:
-        example: false
-        type: boolean
-      is_published:
-        example: true
-        type: boolean
-      parent_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      sort_order:
-        example: 1
-        minimum: 0
-        type: integer
-      translations:
-        items:
-          $ref: '#/definitions/modules_categories_dto.TranslationInput'
-        type: array
-    type: object
-  dto.UpdateCityRequest:
-    properties:
-      base_delivery_fee:
-        example: 15
-        minimum: 0
-        type: number
-      boundary_polygon:
-        items:
-          $ref: '#/definitions/dto.GeoPointInput'
-        minItems: 3
-        type: array
-      country_code:
-        example: EG
-        maxLength: 10
-        type: string
-      country_name:
-        example: Egypt
-        maxLength: 100
-        type: string
-      currency_code:
-        example: EGP
-        maxLength: 10
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/cities/cairo.webp
-        type: string
-      is_delivery_enabled:
-        example: true
-        type: boolean
-      latitude:
-        example: 30.0444
-        type: number
-      longitude:
-        example: 31.2357
-        type: number
-      service_fee_rate:
-        example: 0.05
-        maximum: 1
-        minimum: 0
-        type: number
-      status:
-        example: true
-        type: boolean
-      support_phone:
-        example: "+201001234567"
-        maxLength: 20
-        type: string
-      translations:
-        items:
-          $ref: '#/definitions/modules_cities_dto.TranslationInput'
-        type: array
-    type: object
   dto.UpdatePreferenceRequest:
     properties:
       currency:
@@ -644,48 +461,6 @@ definitions:
         type: string
       status:
         type: string
-    type: object
-  modules_categories_dto.TranslationInput:
-    properties:
-      description:
-        example: All electronic devices and accessories
-        maxLength: 1000
-        type: string
-      lang:
-        enum:
-        - en
-        - ar
-        example: en
-        type: string
-      name:
-        example: Electronics
-        maxLength: 200
-        minLength: 1
-        type: string
-    required:
-    - lang
-    - name
-    type: object
-  modules_cities_dto.TranslationInput:
-    properties:
-      description:
-        example: The capital city of Egypt
-        maxLength: 1000
-        type: string
-      lang:
-        enum:
-        - en
-        - ar
-        example: en
-        type: string
-      name:
-        example: Cairo
-        maxLength: 200
-        minLength: 1
-        type: string
-    required:
-    - lang
-    - name
     type: object
   responses.ErrorInfo:
     properties:
@@ -1316,20 +1091,51 @@ paths:
       - categories
     post:
       consumes:
-      - application/json
-      description: Create a new category. At least one translation entry is required.
-        Optionally nest the category under an existing parent by supplying `parent_id`.
+      - multipart/form-data
+      description: Create a new category. Both "en" and "ar" translations are required.
+        Optionally nest under an existing parent by supplying `parent_id`.
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
-      - description: Category data
-        in: body
-        name: request
+      - description: Category image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Parent category UUID
+        in: formData
+        name: parent_id
+        type: string
+      - description: Category URL path (e.g. /categories/electronics)
+        in: formData
+        name: href
+        type: string
+      - description: 'Hex color code (e.g. #FF5733)'
+        in: formData
+        name: color
+        type: string
+      - description: Mark as new
+        in: formData
+        name: is_new
+        type: boolean
+      - description: Mark as coming soon
+        in: formData
+        name: is_coming_soon
+        type: boolean
+      - description: Publish the category
+        in: formData
+        name: is_published
+        type: boolean
+      - description: 'Sort order (default: 0)'
+        in: formData
+        name: sort_order
+        type: integer
+      - description: JSON array e.g. [{\
+        in: formData
+        name: translations
         required: true
-        schema:
-          $ref: '#/definitions/dto.CreateCategoryRequest'
+        type: string
       produces:
       - application/json
       responses:
@@ -1352,6 +1158,10 @@ paths:
             $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "409":
+          description: Category name already exists
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
@@ -1449,11 +1259,10 @@ paths:
       - categories
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Update an existing category by its UUID. All fields are optional
         — only supplied fields are changed. To update translations, provide the `translations`
-        array with the desired language entries; existing translations not present
-        in the request are left unchanged.
+        JSON array; existing translations not in the request are left unchanged.
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -1464,12 +1273,42 @@ paths:
         name: id
         required: true
         type: string
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateCategoryRequest'
+      - description: New category image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Parent category UUID
+        in: formData
+        name: parent_id
+        type: string
+      - description: Category URL path
+        in: formData
+        name: href
+        type: string
+      - description: Hex color code
+        in: formData
+        name: color
+        type: string
+      - description: Mark as new
+        in: formData
+        name: is_new
+        type: boolean
+      - description: Mark as coming soon
+        in: formData
+        name: is_coming_soon
+        type: boolean
+      - description: Publish the category
+        in: formData
+        name: is_published
+        type: boolean
+      - description: Sort order
+        in: formData
+        name: sort_order
+        type: integer
+      - description: JSON array of translation objects
+        in: formData
+        name: translations
+        type: string
       produces:
       - application/json
       responses:
@@ -1496,6 +1335,10 @@ paths:
             $ref: '#/definitions/responses.Response'
         "404":
           description: Category not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "409":
+          description: Category name already exists
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
@@ -1555,7 +1398,7 @@ paths:
       - cities
     post:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Create a new city with multi-language translations. English name
         must be unique. Admin only.
       parameters:
@@ -1563,12 +1406,64 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: City data
-        in: body
-        name: request
+      - description: City image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Country code (e.g. EG)
+        in: formData
+        name: country_code
         required: true
-        schema:
-          $ref: '#/definitions/dto.CreateCityRequest'
+        type: string
+      - description: Country name (e.g. Egypt)
+        in: formData
+        name: country_name
+        required: true
+        type: string
+      - description: Currency code (e.g. EGP)
+        in: formData
+        name: currency_code
+        required: true
+        type: string
+      - description: Latitude
+        in: formData
+        name: latitude
+        required: true
+        type: number
+      - description: Longitude
+        in: formData
+        name: longitude
+        required: true
+        type: number
+      - description: 'Active status (default: true)'
+        in: formData
+        name: status
+        type: boolean
+      - description: 'Delivery enabled (default: true)'
+        in: formData
+        name: is_delivery_enabled
+        type: boolean
+      - description: Base delivery fee
+        in: formData
+        name: base_delivery_fee
+        type: number
+      - description: Service fee rate (0–1)
+        in: formData
+        name: service_fee_rate
+        type: number
+      - description: Support phone number
+        in: formData
+        name: support_phone
+        type: string
+      - description: JSON array of translation objects e.g. [{\
+        in: formData
+        name: translations
+        required: true
+        type: string
+      - description: JSON array of GeoPoint objects e.g. [{\
+        in: formData
+        name: boundary_polygon
+        type: string
       produces:
       - application/json
       responses:
@@ -1691,7 +1586,7 @@ paths:
       - cities
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Update an existing city. All fields optional; only supplied fields
         are changed. Provide translations array to upsert specific language entries.
       parameters:
@@ -1702,14 +1597,59 @@ paths:
       - description: City UUID
         in: path
         name: id
-        required: true
         type: string
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateCityRequest'
+      - description: New city image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Country code
+        in: formData
+        name: country_code
+        type: string
+      - description: Country name
+        in: formData
+        name: country_name
+        type: string
+      - description: Currency code
+        in: formData
+        name: currency_code
+        type: string
+      - description: Latitude
+        in: formData
+        name: latitude
+        type: number
+      - description: Longitude
+        in: formData
+        name: longitude
+        type: number
+      - description: Active status
+        in: formData
+        name: status
+        type: boolean
+      - description: Delivery enabled
+        in: formData
+        name: is_delivery_enabled
+        type: boolean
+      - description: Base delivery fee
+        in: formData
+        name: base_delivery_fee
+        type: number
+      - description: Service fee rate (0–1)
+        in: formData
+        name: service_fee_rate
+        type: number
+      - description: Support phone number
+        in: formData
+        name: support_phone
+        type: string
+      - description: JSON array of translation objects
+        in: formData
+        name: translations
+        type: string
+      - description: JSON array of GeoPoint objects
+        in: formData
+        name: boundary_polygon
+        type: string
       produces:
       - application/json
       responses:

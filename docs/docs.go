@@ -847,9 +847,9 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create a new category. At least one translation entry is required. Optionally nest the category under an existing parent by supplying ` + "`" + `parent_id` + "`" + `.",
+                "description": "Create a new category. Both \"en\" and \"ar\" translations are required. Optionally nest under an existing parent by supplying ` + "`" + `parent_id` + "`" + `.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -866,13 +866,59 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "Category data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateCategoryRequest"
-                        }
+                        "type": "file",
+                        "description": "Category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Parent category UUID",
+                        "name": "parent_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Category URL path (e.g. /categories/electronics)",
+                        "name": "href",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hex color code (e.g. #FF5733)",
+                        "name": "color",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as new",
+                        "name": "is_new",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as coming soon",
+                        "name": "is_coming_soon",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Publish the category",
+                        "name": "is_published",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Sort order (default: 0)",
+                        "name": "sort_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array e.g. [{\\",
+                        "name": "translations",
+                        "in": "formData",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -908,6 +954,12 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Category name already exists",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -991,9 +1043,9 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the ` + "`" + `translations` + "`" + ` array with the desired language entries; existing translations not present in the request are left unchanged.",
+                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the ` + "`" + `translations` + "`" + ` JSON array; existing translations not in the request are left unchanged.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -1017,13 +1069,58 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateCategoryRequest"
-                        }
+                        "type": "file",
+                        "description": "New category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Parent category UUID",
+                        "name": "parent_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Category URL path",
+                        "name": "href",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hex color code",
+                        "name": "color",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as new",
+                        "name": "is_new",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as coming soon",
+                        "name": "is_coming_soon",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Publish the category",
+                        "name": "is_published",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Sort order",
+                        "name": "sort_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translation objects",
+                        "name": "translations",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -1065,6 +1162,12 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Category not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Category name already exists",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -1220,7 +1323,7 @@ const docTemplate = `{
                 ],
                 "description": "Create a new city with multi-language translations. English name must be unique. Admin only.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -1237,13 +1340,88 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "City data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateCityRequest"
-                        }
+                        "type": "file",
+                        "description": "City image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country code (e.g. EG)",
+                        "name": "country_code",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country name (e.g. Egypt)",
+                        "name": "country_name",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Currency code (e.g. EGP)",
+                        "name": "currency_code",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Latitude",
+                        "name": "latitude",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude",
+                        "name": "longitude",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Active status (default: true)",
+                        "name": "status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Delivery enabled (default: true)",
+                        "name": "is_delivery_enabled",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Base delivery fee",
+                        "name": "base_delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Service fee rate (0–1)",
+                        "name": "service_fee_rate",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Support phone number",
+                        "name": "support_phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translation objects e.g. [{\\",
+                        "name": "translations",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of GeoPoint objects e.g. [{\\",
+                        "name": "boundary_polygon",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -1433,7 +1611,7 @@ const docTemplate = `{
                 ],
                 "description": "Update an existing city. All fields optional; only supplied fields are changed. Provide translations array to upsert specific language entries.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -1453,17 +1631,85 @@ const docTemplate = `{
                         "type": "string",
                         "description": "City UUID",
                         "name": "id",
-                        "in": "path",
-                        "required": true
+                        "in": "path"
                     },
                     {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateCityRequest"
-                        }
+                        "type": "file",
+                        "description": "New city image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country code",
+                        "name": "country_code",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country name",
+                        "name": "country_name",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Currency code",
+                        "name": "currency_code",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Latitude",
+                        "name": "latitude",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude",
+                        "name": "longitude",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Active status",
+                        "name": "status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Delivery enabled",
+                        "name": "is_delivery_enabled",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Base delivery fee",
+                        "name": "base_delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Service fee rate (0–1)",
+                        "name": "service_fee_rate",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Support phone number",
+                        "name": "support_phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translation objects",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of GeoPoint objects",
+                        "name": "boundary_polygon",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -3117,134 +3363,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CreateCategoryRequest": {
-            "type": "object",
-            "required": [
-                "translations"
-            ],
-            "properties": {
-                "color": {
-                    "type": "string",
-                    "maxLength": 50,
-                    "example": "#FF5733"
-                },
-                "href": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "example": "/categories/electronics"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/categories/electronics.webp"
-                },
-                "is_coming_soon": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_new": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_published": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "parent_id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
-                },
-                "sort_order": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 1
-                },
-                "translations": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/modules_categories_dto.TranslationInput"
-                    }
-                }
-            }
-        },
-        "dto.CreateCityRequest": {
-            "type": "object",
-            "required": [
-                "country_code",
-                "country_name",
-                "currency_code",
-                "latitude",
-                "longitude",
-                "translations"
-            ],
-            "properties": {
-                "base_delivery_fee": {
-                    "type": "number",
-                    "minimum": 0,
-                    "example": 15
-                },
-                "boundary_polygon": {
-                    "type": "array",
-                    "minItems": 3,
-                    "items": {
-                        "$ref": "#/definitions/dto.GeoPointInput"
-                    }
-                },
-                "country_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EG"
-                },
-                "country_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "example": "Egypt"
-                },
-                "currency_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EGP"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/cities/cairo.webp"
-                },
-                "is_delivery_enabled": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "latitude": {
-                    "type": "number",
-                    "example": 30.0444
-                },
-                "longitude": {
-                    "type": "number",
-                    "example": 31.2357
-                },
-                "service_fee_rate": {
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0,
-                    "example": 0.05
-                },
-                "status": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "support_phone": {
-                    "type": "string",
-                    "maxLength": 20,
-                    "example": "+201001234567"
-                },
-                "translations": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/modules_cities_dto.TranslationInput"
-                    }
-                }
-            }
-        },
         "dto.CreateTranslationRequest": {
             "type": "object",
             "required": [
@@ -3494,121 +3612,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.UpdateCategoryRequest": {
-            "type": "object",
-            "properties": {
-                "color": {
-                    "type": "string",
-                    "maxLength": 50,
-                    "example": "#FF5733"
-                },
-                "href": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "example": "/categories/electronics"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/categories/electronics.webp"
-                },
-                "is_coming_soon": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_new": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_published": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "parent_id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
-                },
-                "sort_order": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 1
-                },
-                "translations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/modules_categories_dto.TranslationInput"
-                    }
-                }
-            }
-        },
-        "dto.UpdateCityRequest": {
-            "type": "object",
-            "properties": {
-                "base_delivery_fee": {
-                    "type": "number",
-                    "minimum": 0,
-                    "example": 15
-                },
-                "boundary_polygon": {
-                    "type": "array",
-                    "minItems": 3,
-                    "items": {
-                        "$ref": "#/definitions/dto.GeoPointInput"
-                    }
-                },
-                "country_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EG"
-                },
-                "country_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "example": "Egypt"
-                },
-                "currency_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EGP"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/cities/cairo.webp"
-                },
-                "is_delivery_enabled": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "latitude": {
-                    "type": "number",
-                    "example": 30.0444
-                },
-                "longitude": {
-                    "type": "number",
-                    "example": 31.2357
-                },
-                "service_fee_rate": {
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0,
-                    "example": 0.05
-                },
-                "status": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "support_phone": {
-                    "type": "string",
-                    "maxLength": 20,
-                    "example": "+201001234567"
-                },
-                "translations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/modules_cities_dto.TranslationInput"
-                    }
-                }
-            }
-        },
         "dto.UpdatePreferenceRequest": {
             "type": "object",
             "properties": {
@@ -3737,62 +3740,6 @@ const docTemplate = `{
                 },
                 "status": {
                     "type": "string"
-                }
-            }
-        },
-        "modules_categories_dto.TranslationInput": {
-            "type": "object",
-            "required": [
-                "lang",
-                "name"
-            ],
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "example": "All electronic devices and accessories"
-                },
-                "lang": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ],
-                    "example": "en"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 200,
-                    "minLength": 1,
-                    "example": "Electronics"
-                }
-            }
-        },
-        "modules_cities_dto.TranslationInput": {
-            "type": "object",
-            "required": [
-                "lang",
-                "name"
-            ],
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "example": "The capital city of Egypt"
-                },
-                "lang": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ],
-                    "example": "en"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 200,
-                    "minLength": 1,
-                    "example": "Cairo"
                 }
             }
         },

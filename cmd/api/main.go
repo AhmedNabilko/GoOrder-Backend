@@ -331,7 +331,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	// Categories
 	categoryRepo := categoryRepository.NewCategoryRepository(db)
 	categorySvc := categoryService.NewCategoryService(categoryRepo)
-	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc)
+	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc, s3Svc)
 
 	// Public category routes — I18nMiddleware already applied globally
 	categories := v1.Group("/categories")
@@ -351,7 +351,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	// Cities
 	cityRepo := cityRepository.NewCityRepository(db)
 	citySvc := cityService.NewCityService(cityRepo)
-	cityHandler := cityHandlers.NewCityHandler(citySvc)
+	cityHandler := cityHandlers.NewCityHandler(citySvc, s3Svc)
 
 	// Public city routes — delivery-check MUST be registered before /:id
 	cityRoutes := v1.Group("/cities")
