@@ -69,5 +69,12 @@
   "city.not_found": "City not found",
   "city.name_exists": "A city with this name already exists",
   "city.translation_required": "At least one translation entry is required",
-  "city.delivery_checked": "Delivery check completed"
+  "city.delivery_checked": "Delivery check completed",
+  "driver.profile_updated": "Driver profile updated successfully",
+  "driver.profile_fetched": "Driver profile fetched successfully",
+  "driver.status_updated": "Driver status updated successfully",
+  "driver.not_found": "Driver not found",
+  "driver.invalid_status": "Invalid driver status. Must be online or offline",
+  "driver.profile_not_found": "Driver profile not found",
+  "driver.user_not_driver": "User does not have the driver role"
 }

@@ -249,6 +249,33 @@ func (r *UserRepository) UnsetDefaultAddresses(userID uuid.UUID) error {
 	return nil
 }
 
+// FindDriverProfileByUserID queries the driver_profiles table for a user's
+// driver profile. Returns nil, nil when no profile exists.
+func (r *UserRepository) FindDriverProfileByUserID(userID uuid.UUID) (*DriverProfileRow, error) {
+	var dp DriverProfileRow
+	err := r.db.Table("driver_profiles").
+		Select("assigned_city_id, max_concurrent_orders, availability_status, platform_commission, vehicle_type, license_plate").
+		Where("user_id = ? AND deleted_at IS NULL", userID).
+		First(&dp).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, apperrors.InternalServerError("Failed to fetch driver profile", err)
+	}
+	return &dp, nil
+}
+
+// DriverProfileRow is a lightweight scan target for cross-module driver profile queries.
+type DriverProfileRow struct {
+	AssignedCityID      *uuid.UUID `gorm:"column:assigned_city_id"`
+	MaxConcurrentOrders int        `gorm:"column:max_concurrent_orders"`
+	AvailabilityStatus  string     `gorm:"column:availability_status"`
+	PlatformCommission  *float64   `gorm:"column:platform_commission"`
+	VehicleType         *string    `gorm:"column:vehicle_type"`
+	LicensePlate        *string    `gorm:"column:license_plate"`
+}
+
 func (r *UserRepository) UpdateAvatar(userID uuid.UUID, avatarURL string) error {
 	if err := r.db.Model(&usermodels.User{}).Where("id = ?", userID).Update("avatar", avatarURL).Error; err != nil {
 		return apperrors.InternalServerError("Failed to update avatar", err)

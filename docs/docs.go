@@ -22,6 +22,110 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/admin/drivers/{driverId}/profile": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an admin to create or update a driver's operational profile. The admin can assign the driver\nto a specific city, set the maximum number of concurrent orders the driver can handle, configure the\nplatform commission percentage taken per order, and optionally record vehicle information.\nAll request fields are optional — only provided fields are updated; omitted fields retain their current values.\nIf the target user does not have the \"driver\" role, a 404 error is returned.\nA new driver profile is automatically created if one does not yet exist for the given user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-drivers"
+                ],
+                "summary": "Configure a driver's profile",
+                "operationId": "admin-update-driver-profile",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+                        "description": "Driver's User ID (UUID format)",
+                        "name": "driverId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Driver profile fields to update (all optional)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_admin_dto.UpdateDriverProfileRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Driver profile configured successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_admin_dto.DriverProfileResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid driver ID format",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid authentication token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated user does not have admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found or user does not have the driver role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Request body validation failed (e.g. commission \u003e 100)",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/auth/change-password": {
             "post": {
                 "security": [
@@ -53,7 +157,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.ChangePasswordRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.ChangePasswordRequest"
                         }
                     }
                 ],
@@ -61,31 +165,31 @@ const docTemplate = `{
                     "200": {
                         "description": "Password successfully changed",
                         "schema": {
-                            "$ref": "#/definitions/responses.EmptyResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse"
                         }
                     },
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized or incorrect current password",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -123,7 +227,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.LoginRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.LoginRequest"
                         }
                     }
                 ],
@@ -133,13 +237,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.AuthResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse"
                                         }
                                     }
                                 }
@@ -149,25 +253,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Invalid credentials",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -209,19 +313,19 @@ const docTemplate = `{
                     "200": {
                         "description": "User successfully logged out",
                         "schema": {
-                            "$ref": "#/definitions/responses.EmptyResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -252,7 +356,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Failed to initiate OAuth flow",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -290,13 +394,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.AuthResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse"
                                         }
                                     }
                                 }
@@ -306,13 +410,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid or missing code/state parameters",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "OAuth callback processing failed",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -343,7 +447,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Failed to initiate OAuth flow",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -381,13 +485,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.AuthResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse"
                                         }
                                     }
                                 }
@@ -397,13 +501,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid or missing code/state parameters",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "OAuth callback processing failed",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -440,7 +544,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.OAuthLinkRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.OAuthLinkRequest"
                         }
                     }
                 ],
@@ -448,182 +552,37 @@ const docTemplate = `{
                     "200": {
                         "description": "OAuth provider linked successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.EmptyResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse"
                         }
                     },
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Provider already linked",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/auth/profile": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve the authenticated user's complete profile information including email, name, phone, avatar, and account status.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "Get user profile",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Preferred language (en or ar). Default: en",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "User profile retrieved successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.ProfileResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - invalid or missing token",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "User not found",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Update the authenticated user's profile information. All fields are optional and only provided fields will be updated. Supports updating name, phone, avatar, date of birth, gender, and language preference.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "Update user profile",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Preferred language (en or ar). Default: en",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "description": "Profile update details (first_name, last_name, phone, avatar, date_of_birth, gender, language - all optional)",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "type": "object"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "User profile updated successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.ProfileResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request body",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - invalid or missing token",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "422": {
-                        "description": "Validation error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -654,7 +613,7 @@ const docTemplate = `{
                         "name": "request",
                         "in": "body",
                         "schema": {
-                            "$ref": "#/definitions/dto.RefreshTokenRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.RefreshTokenRequest"
                         }
                     }
                 ],
@@ -664,13 +623,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.TokenResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.TokenResponse"
                                         }
                                     }
                                 }
@@ -680,25 +639,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Invalid or expired refresh token",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -736,7 +695,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.RegisterRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.RegisterRequest"
                         }
                     }
                 ],
@@ -746,13 +705,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.AuthResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse"
                                         }
                                     }
                                 }
@@ -762,25 +721,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Email already exists",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -815,13 +774,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.SessionListResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionListResponse"
                                         }
                                     }
                                 }
@@ -831,13 +790,13 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -877,25 +836,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Session revoked successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.EmptyResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Session not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -955,7 +914,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
@@ -963,7 +922,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.CategoryResponse"
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
                                             }
                                         }
                                     }
@@ -974,7 +933,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1065,13 +1024,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.CategoryResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
                                         }
                                     }
                                 }
@@ -1081,37 +1040,37 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - missing or invalid JWT token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "409": {
                         "description": "Category name already exists",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1148,13 +1107,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.CategoryResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
                                         }
                                     }
                                 }
@@ -1164,13 +1123,13 @@ const docTemplate = `{
                     "404": {
                         "description": "Category not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1267,13 +1226,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.CategoryResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
                                         }
                                     }
                                 }
@@ -1283,43 +1242,43 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body or malformed UUID",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - missing or invalid JWT token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Category not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "409": {
                         "description": "Category name already exists",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1357,31 +1316,31 @@ const docTemplate = `{
                     "200": {
                         "description": "Category deleted successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - missing or invalid JWT token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Category not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1429,7 +1388,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
@@ -1437,7 +1396,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.CityResponse"
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse"
                                             }
                                         }
                                     }
@@ -1448,7 +1407,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1568,13 +1527,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.CityResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse"
                                         }
                                     }
                                 }
@@ -1584,37 +1543,37 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "409": {
                         "description": "City name already exists",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1660,13 +1619,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.DeliveryCheckResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryCheckResponse"
                                         }
                                     }
                                 }
@@ -1676,7 +1635,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1714,13 +1673,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.CityResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse"
                                         }
                                     }
                                 }
@@ -1730,13 +1689,13 @@ const docTemplate = `{
                     "404": {
                         "description": "City not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1856,13 +1815,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.CityResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse"
                                         }
                                     }
                                 }
@@ -1872,43 +1831,43 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body or malformed UUID",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "City not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "409": {
                         "description": "City name already exists",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -1946,31 +1905,120 @@ const docTemplate = `{
                     "200": {
                         "description": "City deleted successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "City not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/driver/status": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an authenticated driver to toggle their availability status between \"online\" and \"offline\".\nWhen a driver goes online, they become eligible to receive new delivery orders.\nWhen a driver goes offline, they will not receive any new orders.\nThe driver must already have a profile configured by an admin before toggling status.\nIf no driver profile exists, a 404 error is returned.\nThe status field must be exactly \"online\" or \"offline\" — any other value returns a 422 validation error.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "driver"
+                ],
+                "summary": "Toggle driver availability status",
+                "operationId": "driver-update-status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "New availability status",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_driver_dto.UpdateStatusRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Driver status updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_driver_dto.StatusResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid authentication token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated user does not have the driver role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Driver profile not found — admin must configure the profile first",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed — status must be 'online' or 'offline'",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -1990,13 +2038,13 @@ const docTemplate = `{
                     "200": {
                         "description": "Service is healthy",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "503": {
                         "description": "Service unavailable - database connection failed",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2049,7 +2097,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
@@ -2057,7 +2105,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.TranslationResponse"
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse"
                                             }
                                         }
                                     }
@@ -2068,13 +2116,13 @@ const docTemplate = `{
                     "403": {
                         "description": "Forbidden - admin only",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2109,7 +2157,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.CreateTranslationRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.CreateTranslationRequest"
                         }
                     }
                 ],
@@ -2119,13 +2167,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.TranslationResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse"
                                         }
                                     }
                                 }
@@ -2135,25 +2183,25 @@ const docTemplate = `{
                     "403": {
                         "description": "Forbidden - admin only",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "409": {
                         "description": "Translation key already exists",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2197,7 +2245,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.UpdateTranslationRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdateTranslationRequest"
                         }
                     }
                 ],
@@ -2207,13 +2255,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.TranslationResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse"
                                         }
                                     }
                                 }
@@ -2223,25 +2271,25 @@ const docTemplate = `{
                     "403": {
                         "description": "Forbidden - admin only",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Translation key not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2282,19 +2330,19 @@ const docTemplate = `{
                     "403": {
                         "description": "Forbidden - admin only",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Translation key not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2332,7 +2380,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
@@ -2340,7 +2388,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.AddressResponse"
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse"
                                             }
                                         }
                                     }
@@ -2351,13 +2399,13 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2392,7 +2440,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.CreateAddressRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.CreateAddressRequest"
                         }
                     }
                 ],
@@ -2402,13 +2450,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.AddressResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse"
                                         }
                                     }
                                 }
@@ -2418,25 +2466,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2481,13 +2529,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.AddressResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse"
                                         }
                                     }
                                 }
@@ -2497,25 +2545,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid address ID",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Address not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2567,13 +2615,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.AddressResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse"
                                         }
                                     }
                                 }
@@ -2583,31 +2631,31 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body or address ID",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Address not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2648,31 +2696,31 @@ const docTemplate = `{
                     "200": {
                         "description": "Address deleted successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "400": {
                         "description": "Invalid address ID",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Address not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2715,31 +2763,31 @@ const docTemplate = `{
                     "200": {
                         "description": "Default address set successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "400": {
                         "description": "Invalid address ID",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Address not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2784,7 +2832,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
@@ -2800,19 +2848,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid or missing avatar file",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2846,19 +2894,19 @@ const docTemplate = `{
                     "200": {
                         "description": "Avatar deleted successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2893,13 +2941,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserPreferenceResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UserPreferenceResponse"
                                         }
                                     }
                                 }
@@ -2909,13 +2957,13 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2950,7 +2998,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.UpdatePreferenceRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdatePreferenceRequest"
                         }
                     }
                 ],
@@ -2960,13 +3008,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserPreferenceResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UserPreferenceResponse"
                                         }
                                     }
                                 }
@@ -2976,19 +3024,19 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -3001,7 +3049,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieve the authenticated user's profile information including email, name, phone, and account details.",
+                "description": "Retrieve the authenticated user's complete profile information including email, name, phone, role,\naccount status, and language preference.\n**Driver profile extension**: When the authenticated user has the \"driver\" role and a driver profile\nhas been configured by an admin, the response includes an additional ` + "`" + `driver_profile` + "`" + ` object containing\nthe driver's assigned city, max concurrent orders, platform commission, availability status, and\nvehicle details. For non-driver users, the ` + "`" + `driver_profile` + "`" + ` field is omitted entirely.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3012,27 +3060,29 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Get user profile",
+                "operationId": "get-user-profile",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Preferred language (en or ar). Default: en",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
                         "name": "Accept-Language",
                         "in": "header"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "User profile retrieved successfully",
+                        "description": "User profile retrieved successfully — includes driver_profile block for driver users",
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.ProfileResponse"
                                         }
                                     }
                                 }
@@ -3040,21 +3090,21 @@ const docTemplate = `{
                         }
                     },
                     "401": {
-                        "description": "Unauthorized - invalid or missing token",
+                        "description": "Missing or invalid authentication token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "User not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -3065,7 +3115,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update the authenticated user's profile information. All fields are optional and only provided fields will be updated.",
+                "description": "Update the authenticated user's profile information. All fields are optional — only provided fields\nare updated; omitted fields retain their current values. Supports updating name, phone, avatar URL,\ndate of birth, gender, and language preference.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3076,20 +3126,22 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Update user profile",
+                "operationId": "update-user-profile",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Preferred language (en or ar). Default: en",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
                         "name": "Accept-Language",
                         "in": "header"
                     },
                     {
-                        "description": "Profile update details (first_name, last_name, phone, gender, language - all optional)",
+                        "description": "Profile fields to update (all optional)",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "type": "object"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.UpdateProfileRequest"
                         }
                     }
                 ],
@@ -3099,13 +3151,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.UserResponse"
                                         }
                                     }
                                 }
@@ -3115,25 +3167,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized - invalid or missing token",
+                        "description": "Missing or invalid authentication token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "422": {
-                        "description": "Validation error",
+                        "description": "Validation error (e.g. invalid phone format, gender value)",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
@@ -3171,7 +3223,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.UpgradeRoleRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.UpgradeRoleRequest"
                         }
                     }
                 ],
@@ -3181,13 +3233,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/responses.Response"
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.RoleUpgradeResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.RoleUpgradeResponse"
                                         }
                                     }
                                 }
@@ -3197,31 +3249,31 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -3229,48 +3281,159 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "dto.AddressResponse": {
+        "github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse": {
             "type": "object",
             "properties": {
-                "address_line1": {
+                "message": {
+                    "type": "string",
+                    "example": "Operation successful"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfo": {
+            "type": "object",
+            "properties": {
+                "code": {
                     "type": "string"
                 },
-                "address_line2": {
-                    "type": "string"
-                },
-                "city": {
-                    "type": "string"
-                },
-                "country": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_default": {
-                    "type": "boolean"
-                },
-                "label": {
-                    "type": "string"
-                },
-                "latitude": {
-                    "type": "number"
-                },
-                "longitude": {
-                    "type": "number"
-                },
-                "postal_code": {
-                    "type": "string"
-                },
-                "state": {
+                "details": {},
+                "message": {
                     "type": "string"
                 }
             }
         },
-        "dto.AuthResponse": {
+        "github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfoFixed": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "auth.invalid_credentials"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Invalid credentials"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfoFixed"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_common_responses.Meta": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer"
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_common_responses.Response": {
+            "type": "object",
+            "properties": {
+                "data": {},
+                "error": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfo"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Meta"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_admin_dto.DriverProfileResponse": {
+            "type": "object",
+            "properties": {
+                "assigned_city_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "availability_status": {
+                    "type": "string",
+                    "example": "offline"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "license_plate": {
+                    "type": "string",
+                    "example": "ABC-1234"
+                },
+                "max_concurrent_orders": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "platform_commission": {
+                    "type": "number",
+                    "example": 15.5
+                },
+                "user_id": {
+                    "type": "string",
+                    "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+                },
+                "vehicle_type": {
+                    "type": "string",
+                    "example": "motorcycle"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_admin_dto.UpdateDriverProfileRequest": {
+            "type": "object",
+            "properties": {
+                "assigned_city_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "license_plate": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "example": "ABC-1234"
+                },
+                "max_concurrent_orders": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 5
+                },
+                "platform_commission": {
+                    "type": "number",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "example": 15.5
+                },
+                "vehicle_type": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "example": "motorcycle"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse": {
             "type": "object",
             "properties": {
                 "access_token": {
@@ -3286,17 +3449,188 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/usermodels.PublicUser"
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser"
                 }
             }
         },
-        "dto.CategoryResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.ChangePasswordRequest": {
+            "type": "object",
+            "required": [
+                "current_password",
+                "new_password"
+            ],
+            "properties": {
+                "current_password": {
+                    "type": "string",
+                    "example": "OldPassword123"
+                },
+                "new_password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "example": "NewSecurePassword456"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.LoginRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "ahmed.hassan@example.com"
+                },
+                "password": {
+                    "type": "string",
+                    "example": "SecurePassword123"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.OAuthLinkRequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "provider"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "4/0AX4XfWj..."
+                },
+                "provider": {
+                    "type": "string",
+                    "enum": [
+                        "google",
+                        "facebook"
+                    ],
+                    "example": "google"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.RefreshTokenRequest": {
+            "type": "object",
+            "required": [
+                "refresh_token"
+            ],
+            "properties": {
+                "refresh_token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.RegisterRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "first_name",
+                "last_name",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "ahmed.hassan@example.com"
+                },
+                "first_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2,
+                    "example": "Ahmed"
+                },
+                "language": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ],
+                    "example": "ar"
+                },
+                "last_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2,
+                    "example": "Hassan"
+                },
+                "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "example": "SecurePassword123"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "+201001234567"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionListResponse": {
+            "type": "object",
+            "properties": {
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionResponse"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionResponse": {
+            "type": "object",
+            "properties": {
+                "client_type": {
+                    "type": "string",
+                    "example": "web"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "ip_address": {
+                    "type": "string",
+                    "example": "192.168.1.1"
+                },
+                "is_current": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "last_used_at": {
+                    "type": "string"
+                },
+                "user_agent": {
+                    "type": "string",
+                    "example": "Mozilla/5.0"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_auth_dto.TokenResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "refresh_token": {
+                    "type": "string"
+                },
+                "token_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse": {
             "type": "object",
             "properties": {
                 "children": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/dto.CategoryResponse"
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
                     }
                 },
                 "color": {
@@ -3353,25 +3687,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ChangePasswordRequest": {
-            "type": "object",
-            "required": [
-                "current_password",
-                "new_password"
-            ],
-            "properties": {
-                "current_password": {
-                    "type": "string",
-                    "example": "OldPassword123"
-                },
-                "new_password": {
-                    "type": "string",
-                    "minLength": 8,
-                    "example": "NewSecurePassword456"
-                }
-            }
-        },
-        "dto.CityResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse": {
             "type": "object",
             "properties": {
                 "base_delivery_fee": {
@@ -3381,7 +3697,7 @@ const docTemplate = `{
                 "boundary_polygon": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/dto.GeoPointInput"
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.GeoPointInput"
                     }
                 },
                 "country_code": {
@@ -3446,7 +3762,264 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CreateAddressRequest": {
+        "github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryCheckResponse": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryInfoResponse"
+                },
+                "is_available": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryInfoResponse": {
+            "type": "object",
+            "properties": {
+                "base_delivery_fee": {
+                    "type": "number",
+                    "example": 15
+                },
+                "currency_code": {
+                    "type": "string",
+                    "example": "EGP"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
+                "service_fee_rate": {
+                    "type": "number",
+                    "example": 0.05
+                },
+                "support_phone": {
+                    "type": "string",
+                    "example": "+201001234567"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_cities_dto.GeoPointInput": {
+            "type": "object",
+            "required": [
+                "lat",
+                "lng"
+            ],
+            "properties": {
+                "lat": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "example": 30.0444
+                },
+                "lng": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180,
+                    "example": 31.2357
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_driver_dto.StatusResponse": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "example": "online"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_driver_dto.UpdateStatusRequest": {
+            "type": "object",
+            "required": [
+                "status"
+            ],
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "online",
+                        "offline"
+                    ],
+                    "example": "online"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_i18n_dto.CreateTranslationRequest": {
+            "type": "object",
+            "required": [
+                "ar",
+                "en",
+                "key"
+            ],
+            "properties": {
+                "ar": {
+                    "type": "string",
+                    "example": "بيانات اعتماد غير صحيحة"
+                },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "auth",
+                        "validation",
+                        "error",
+                        "notification",
+                        "general"
+                    ],
+                    "example": "auth"
+                },
+                "en": {
+                    "type": "string",
+                    "example": "Invalid credentials"
+                },
+                "key": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "auth.invalid_credentials"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse": {
+            "type": "object",
+            "properties": {
+                "ar": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "en": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdatePreferenceRequest": {
+            "type": "object",
+            "properties": {
+                "currency": {
+                    "type": "string",
+                    "maxLength": 10,
+                    "example": "EGP"
+                },
+                "language": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ],
+                    "example": "ar"
+                },
+                "timezone": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "example": "Africa/Cairo"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdateTranslationRequest": {
+            "type": "object",
+            "properties": {
+                "ar": {
+                    "type": "string",
+                    "example": "بيانات اعتماد غير صحيحة"
+                },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "auth",
+                        "validation",
+                        "error",
+                        "notification",
+                        "general"
+                    ],
+                    "example": "auth"
+                },
+                "en": {
+                    "type": "string",
+                    "example": "Invalid credentials"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UserPreferenceResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "language": {
+                    "type": "string"
+                },
+                "timezone": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse": {
+            "type": "object",
+            "properties": {
+                "address_line1": {
+                    "type": "string"
+                },
+                "address_line2": {
+                    "type": "string"
+                },
+                "city": {
+                    "type": "string"
+                },
+                "country": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_default": {
+                    "type": "boolean"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.CreateAddressRequest": {
             "type": "object",
             "required": [
                 "address_line1",
@@ -3501,231 +4074,96 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CreateTranslationRequest": {
-            "type": "object",
-            "required": [
-                "ar",
-                "en",
-                "key"
-            ],
-            "properties": {
-                "ar": {
-                    "type": "string",
-                    "example": "بيانات اعتماد غير صحيحة"
-                },
-                "category": {
-                    "type": "string",
-                    "enum": [
-                        "auth",
-                        "validation",
-                        "error",
-                        "notification",
-                        "general"
-                    ],
-                    "example": "auth"
-                },
-                "en": {
-                    "type": "string",
-                    "example": "Invalid credentials"
-                },
-                "key": {
-                    "type": "string",
-                    "maxLength": 255,
-                    "example": "auth.invalid_credentials"
-                }
-            }
-        },
-        "dto.DeliveryCheckResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.DriverProfileInfo": {
             "type": "object",
             "properties": {
-                "city": {
-                    "$ref": "#/definitions/dto.DeliveryInfoResponse"
+                "assigned_city_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
                 },
-                "is_available": {
-                    "type": "boolean",
-                    "example": true
-                }
-            }
-        },
-        "dto.DeliveryInfoResponse": {
-            "type": "object",
-            "properties": {
-                "base_delivery_fee": {
+                "availability_status": {
+                    "type": "string",
+                    "example": "online"
+                },
+                "license_plate": {
+                    "type": "string",
+                    "example": "ABC-1234"
+                },
+                "max_concurrent_orders": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "platform_commission": {
                     "type": "number",
-                    "example": 15
+                    "example": 15.5
                 },
-                "currency_code": {
+                "vehicle_type": {
                     "type": "string",
-                    "example": "EGP"
-                },
-                "name": {
-                    "type": "string",
-                    "example": "Cairo"
-                },
-                "service_fee_rate": {
-                    "type": "number",
-                    "example": 0.05
-                },
-                "support_phone": {
-                    "type": "string",
-                    "example": "+201001234567"
+                    "example": "motorcycle"
                 }
             }
         },
-        "dto.GeoPointInput": {
-            "type": "object",
-            "required": [
-                "lat",
-                "lng"
-            ],
-            "properties": {
-                "lat": {
-                    "type": "number",
-                    "maximum": 90,
-                    "minimum": -90,
-                    "example": 30.0444
-                },
-                "lng": {
-                    "type": "number",
-                    "maximum": 180,
-                    "minimum": -180,
-                    "example": 31.2357
-                }
-            }
-        },
-        "dto.LoginRequest": {
-            "type": "object",
-            "required": [
-                "email",
-                "password"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string",
-                    "example": "ahmed.hassan@example.com"
-                },
-                "password": {
-                    "type": "string",
-                    "example": "SecurePassword123"
-                }
-            }
-        },
-        "dto.OAuthLinkRequest": {
-            "type": "object",
-            "required": [
-                "code",
-                "provider"
-            ],
-            "properties": {
-                "code": {
-                    "type": "string",
-                    "example": "4/0AX4XfWj..."
-                },
-                "provider": {
-                    "type": "string",
-                    "enum": [
-                        "google",
-                        "facebook"
-                    ],
-                    "example": "google"
-                }
-            }
-        },
-        "dto.ProfileResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.ProfileResponse": {
             "type": "object",
             "properties": {
                 "avatar": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "https://cdn.example.com/profiles/avatar.jpg"
                 },
                 "created_at": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "2026-03-15T10:30:00Z"
+                },
+                "driver_profile": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.DriverProfileInfo"
                 },
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "driver@example.com"
                 },
                 "email_verified": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                 },
                 "first_name": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "John"
                 },
                 "id": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
                 },
                 "language": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "en"
                 },
                 "last_name": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "Doe"
                 },
                 "phone": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "+1234567890"
                 },
                 "role": {
-                    "$ref": "#/definitions/usermodels.UserRole"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole"
+                        }
+                    ],
+                    "example": "driver"
                 },
                 "status": {
-                    "$ref": "#/definitions/usermodels.UserStatus"
-                }
-            }
-        },
-        "dto.RefreshTokenRequest": {
-            "type": "object",
-            "required": [
-                "refresh_token"
-            ],
-            "properties": {
-                "refresh_token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                }
-            }
-        },
-        "dto.RegisterRequest": {
-            "type": "object",
-            "required": [
-                "email",
-                "first_name",
-                "last_name",
-                "password"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string",
-                    "example": "ahmed.hassan@example.com"
-                },
-                "first_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Ahmed"
-                },
-                "language": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserStatus"
+                        }
                     ],
-                    "example": "ar"
-                },
-                "last_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Hassan"
-                },
-                "password": {
-                    "type": "string",
-                    "minLength": 8,
-                    "example": "SecurePassword123"
-                },
-                "phone": {
-                    "type": "string",
-                    "example": "+201001234567"
+                    "example": "active"
                 }
             }
         },
-        "dto.RoleUpgradeResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.RoleUpgradeResponse": {
             "type": "object",
             "properties": {
                 "access_token": {
@@ -3741,102 +4179,35 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/usermodels.PublicUser"
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser"
                 }
             }
         },
-        "dto.SessionListResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.UpdateProfileRequest": {
             "type": "object",
             "properties": {
-                "sessions": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.SessionResponse"
-                    }
-                }
-            }
-        },
-        "dto.SessionResponse": {
-            "type": "object",
-            "properties": {
-                "client_type": {
+                "avatar": {
                     "type": "string",
-                    "example": "web"
+                    "example": "https://s3.amazonaws.com/avatars/user123.jpg"
                 },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
+                "date_of_birth": {
                     "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                    "example": "1990-05-15"
                 },
-                "ip_address": {
+                "first_name": {
                     "type": "string",
-                    "example": "192.168.1.1"
+                    "maxLength": 100,
+                    "minLength": 2,
+                    "example": "Ahmed"
                 },
-                "is_current": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "last_used_at": {
-                    "type": "string"
-                },
-                "user_agent": {
+                "gender": {
                     "type": "string",
-                    "example": "Mozilla/5.0"
-                }
-            }
-        },
-        "dto.TokenResponse": {
-            "type": "object",
-            "properties": {
-                "access_token": {
-                    "type": "string"
-                },
-                "expires_in": {
-                    "type": "integer"
-                },
-                "refresh_token": {
-                    "type": "string"
-                },
-                "token_type": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.TranslationResponse": {
-            "type": "object",
-            "properties": {
-                "ar": {
-                    "type": "string"
-                },
-                "category": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "en": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "key": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.UpdatePreferenceRequest": {
-            "type": "object",
-            "properties": {
-                "currency": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EGP"
+                    "enum": [
+                        "male",
+                        "female",
+                        "other"
+                    ],
+                    "example": "male"
                 },
                 "language": {
                     "type": "string",
@@ -3846,38 +4217,19 @@ const docTemplate = `{
                     ],
                     "example": "ar"
                 },
-                "timezone": {
+                "last_name": {
                     "type": "string",
-                    "maxLength": 50,
-                    "example": "Africa/Cairo"
+                    "maxLength": 100,
+                    "minLength": 2,
+                    "example": "Hassan"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "+201001234567"
                 }
             }
         },
-        "dto.UpdateTranslationRequest": {
-            "type": "object",
-            "properties": {
-                "ar": {
-                    "type": "string",
-                    "example": "بيانات اعتماد غير صحيحة"
-                },
-                "category": {
-                    "type": "string",
-                    "enum": [
-                        "auth",
-                        "validation",
-                        "error",
-                        "notification",
-                        "general"
-                    ],
-                    "example": "auth"
-                },
-                "en": {
-                    "type": "string",
-                    "example": "Invalid credentials"
-                }
-            }
-        },
-        "dto.UpgradeRoleRequest": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.UpgradeRoleRequest": {
             "type": "object",
             "required": [
                 "role"
@@ -3890,40 +4242,14 @@ const docTemplate = `{
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/usermodels.UserRole"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole"
                         }
                     ],
                     "example": "driver"
                 }
             }
         },
-        "dto.UserPreferenceResponse": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "currency": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "language": {
-                    "type": "string"
-                },
-                "timezone": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.UserResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_dto.UserResponse": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -3961,130 +4287,64 @@ const docTemplate = `{
                 }
             }
         },
-        "responses.EmptyResponse": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser": {
             "type": "object",
             "properties": {
-                "message": {
+                "avatar": {
                     "type": "string",
-                    "example": "Operation successful"
+                    "example": "https://cdn.example.com/profiles/avatar.jpg"
                 },
-                "success": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-03-15T10:30:00Z"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "driver@example.com"
+                },
+                "email_verified": {
                     "type": "boolean",
                     "example": true
-                }
-            }
-        },
-        "responses.ErrorInfo": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "string"
-                },
-                "details": {},
-                "message": {
-                    "type": "string"
-                }
-            }
-        },
-        "responses.ErrorInfoFixed": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "string",
-                    "example": "auth.invalid_credentials"
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Invalid credentials"
-                }
-            }
-        },
-        "responses.ErrorResponse": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "$ref": "#/definitions/responses.ErrorInfoFixed"
-                },
-                "success": {
-                    "type": "boolean",
-                    "example": false
-                }
-            }
-        },
-        "responses.Meta": {
-            "type": "object",
-            "properties": {
-                "limit": {
-                    "type": "integer"
-                },
-                "page": {
-                    "type": "integer"
-                },
-                "total": {
-                    "type": "integer"
-                },
-                "total_pages": {
-                    "type": "integer"
-                }
-            }
-        },
-        "responses.Response": {
-            "type": "object",
-            "properties": {
-                "data": {},
-                "error": {
-                    "$ref": "#/definitions/responses.ErrorInfo"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "meta": {
-                    "$ref": "#/definitions/responses.Meta"
-                },
-                "success": {
-                    "type": "boolean"
-                }
-            }
-        },
-        "usermodels.PublicUser": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "email_verified": {
-                    "type": "boolean"
                 },
                 "first_name": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "John"
                 },
                 "id": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
                 },
                 "language": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "en"
                 },
                 "last_name": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "Doe"
                 },
                 "phone": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "+1234567890"
                 },
                 "role": {
-                    "$ref": "#/definitions/usermodels.UserRole"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole"
+                        }
+                    ],
+                    "example": "driver"
                 },
                 "status": {
-                    "$ref": "#/definitions/usermodels.UserStatus"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserStatus"
+                        }
+                    ],
+                    "example": "active"
                 }
             }
         },
-        "usermodels.UserRole": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole": {
             "type": "string",
             "enum": [
                 "customer",
@@ -4099,7 +4359,7 @@ const docTemplate = `{
                 "RoleAdmin"
             ]
         },
-        "usermodels.UserStatus": {
+        "github_com_robaa12_goorder-backend_internal_modules_user_models.UserStatus": {
             "type": "string",
             "enum": [
                 "active",

@@ -8,6 +8,7 @@ import (
 	authModels "github.com/robaa12/goorder-backend/internal/modules/auth/models"
 	categoryModels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
+	driverModels "github.com/robaa12/goorder-backend/internal/modules/driver/models"
 	i18nModels "github.com/robaa12/goorder-backend/internal/modules/i18n/models"
 	userModels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/driver/postgres"
@@ -83,6 +84,7 @@ func Migrate(db *gorm.DB) error {
 		&categoryModels.CategoryTranslation{},
 		&cityModels.City{},
 		&cityModels.CityTranslation{},
+		&driverModels.DriverProfile{},
 	); err != nil {
 		return err
 	}

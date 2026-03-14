@@ -10,6 +10,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/user/service"
+	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
 
 type UserHandler struct {
@@ -21,18 +22,24 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 }
 
 // GetProfile godoc
-// @Summary Get user profile
-// @Description Retrieve the authenticated user's profile information including email, name, phone, and account details.
-// @Tags users
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Success 200 {object} responses.Response{data=dto.UserResponse} "User profile retrieved successfully"
-// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
-// @Failure 404 {object} responses.Response "User not found"
-// @Failure 500 {object} responses.Response "Internal server error"
-// @Router /api/v1/users/profile [get]
+// @Summary      Get user profile
+// @Description  Retrieve the authenticated user's complete profile information including email, name, phone, role,
+// @Description  account status, and language preference.
+// @Description  **Driver profile extension**: When the authenticated user has the "driver" role and a driver profile
+// @Description  has been configured by an admin, the response includes an additional `driver_profile` object containing
+// @Description  the driver's assigned city, max concurrent orders, platform commission, availability status, and
+// @Description  vehicle details. For non-driver users, the `driver_profile` field is omitted entirely.
+// @ID           get-user-profile
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success      200 {object} responses.Response{data=dto.ProfileResponse} "User profile retrieved successfully — includes driver_profile block for driver users"
+// @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
+// @Failure      404 {object} responses.ErrorResponse "User not found"
+// @Failure      500 {object} responses.ErrorResponse "Internal server error"
+// @Router       /api/v1/users/profile [get]
 func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
@@ -48,24 +55,27 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 		return responses.I18nError(c, errors.InternalServerError("Failed to get profile", err), lang)
 	}
 
-	return responses.OK(c, "Profile retrieved successfully", result)
+	return responses.OK(c, i18n.T(lang, "auth.profile_fetched"), result)
 }
 
 // UpdateProfile godoc
-// @Summary Update user profile
-// @Description Update the authenticated user's profile information. All fields are optional and only provided fields will be updated.
-// @Tags users
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param request body object true "Profile update details (first_name, last_name, phone, gender, language - all optional)"
-// @Success 200 {object} responses.Response{data=dto.UserResponse} "User profile updated successfully"
-// @Failure 400 {object} responses.Response "Invalid request body"
-// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
-// @Failure 422 {object} responses.Response "Validation error"
-// @Failure 500 {object} responses.Response "Internal server error"
-// @Router /api/v1/users/profile [put]
+// @Summary      Update user profile
+// @Description  Update the authenticated user's profile information. All fields are optional — only provided fields
+// @Description  are updated; omitted fields retain their current values. Supports updating name, phone, avatar URL,
+// @Description  date of birth, gender, and language preference.
+// @ID           update-user-profile
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param        request body dto.UpdateProfileRequest true "Profile fields to update (all optional)"
+// @Success      200 {object} responses.Response{data=dto.UserResponse} "User profile updated successfully"
+// @Failure      400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
+// @Failure      422 {object} responses.ErrorResponse "Validation error (e.g. invalid phone format, gender value)"
+// @Failure      500 {object} responses.ErrorResponse "Internal server error"
+// @Router       /api/v1/users/profile [put]
 func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
