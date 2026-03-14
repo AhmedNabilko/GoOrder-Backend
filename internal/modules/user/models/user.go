@@ -77,7 +77,6 @@ type User struct {
 
 	// Security
 	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`
-	RefreshToken *string    `gorm:"size:500" json:"-"`
 	TokenVersion int        `gorm:"not null;default:1" json:"-"` // Incremented on role change to invalidate old tokens
 
 	// Timestamps are inherited from BaseModel (CreatedAt, UpdatedAt, DeletedAt)

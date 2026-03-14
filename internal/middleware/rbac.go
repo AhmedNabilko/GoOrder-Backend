@@ -6,16 +6,17 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
-	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
 
 // RequireRole creates a middleware that checks if the user has one of the required roles
 func RequireRole(allowedRoles ...usermodels.UserRole) fiber.Handler {
 	return func(c *fiber.Ctx) error {
+		lang := contextutil.GetLang(c)
+
 		// Get role from context (set by AuthMiddleware)
 		roleValue := c.Locals("role")
 		if roleValue == nil {
-			return responses.Error(c, errors.Unauthorized("Role not found in context", nil))
+			return responses.I18nError(c, errors.ErrTokenInvalid, lang)
 		}
 
 		// Try to get role as UserRole type first
@@ -25,7 +26,7 @@ func RequireRole(allowedRoles ...usermodels.UserRole) fiber.Handler {
 		} else if roleStr, ok := roleValue.(string); ok {
 			userRole = usermodels.UserRole(roleStr)
 		} else {
-			return responses.Error(c, errors.Unauthorized("Invalid role type in context", nil))
+			return responses.I18nError(c, errors.ErrTokenInvalid, lang)
 		}
 
 		// Check if user's role is in the allowed roles
@@ -35,9 +36,7 @@ func RequireRole(allowedRoles ...usermodels.UserRole) fiber.Handler {
 			}
 		}
 
-		lang := contextutil.GetLang(c)
-
-		return responses.Error(c, errors.Forbidden(i18n.T(lang, "auth.insufficient_permissions"), nil))
+		return responses.I18nError(c, errors.ErrInsufficientPermissions, lang)
 	}
 }
 

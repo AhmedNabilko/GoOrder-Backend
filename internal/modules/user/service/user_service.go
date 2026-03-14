@@ -15,6 +15,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	"github.com/robaa12/goorder-backend/internal/pkg/hash"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
@@ -30,16 +31,18 @@ var (
 )
 
 type UserService struct {
-	userRepo   *repository.UserRepository
-	s3         *s3pkg.S3Service
-	jwtManager *jwt.JWTManager
+	userRepo    *repository.UserRepository
+	sessionRepo *repository.SessionRepository
+	s3          *s3pkg.S3Service
+	jwtManager  *jwt.JWTManager
 }
 
-func NewUserService(userRepo *repository.UserRepository, s3 *s3pkg.S3Service, jwtManager *jwt.JWTManager) *UserService {
+func NewUserService(userRepo *repository.UserRepository, sessionRepo *repository.SessionRepository, s3 *s3pkg.S3Service, jwtManager *jwt.JWTManager) *UserService {
 	return &UserService{
-		userRepo:   userRepo,
-		s3:         s3,
-		jwtManager: jwtManager,
+		userRepo:    userRepo,
+		sessionRepo: sessionRepo,
+		s3:          s3,
+		jwtManager:  jwtManager,
 	}
 }
 
@@ -406,19 +409,38 @@ func (s *UserService) UpgradeUserRole(targetUserID uuid.UUID, req *dto.UpgradeRo
 		return nil, errors.InternalServerError("Failed to upgrade user role", err)
 	}
 
+	// Delete all existing sessions for the target user (token_version was
+	// incremented so they are invalid anyway).
+	if err := s.sessionRepo.DeleteAllByUserID(targetUserID); err != nil {
+		return nil, errors.InternalServerError("Failed to invalidate existing sessions", err)
+	}
+
 	// Refetch user to get new token_version after increment
 	user, err = s.userRepo.FindByID(targetUserID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to fetch updated user", err)
 	}
 
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
-	if err != nil {
-		return nil, errors.InternalServerError("Failed to generate tokens", err)
+	// Create a new session for the upgraded user
+	sessionID := uuid.New()
+	refreshToken := uuid.New().String()
+	refreshHash := hash.HashToken(refreshToken)
+
+	session := &usermodels.UserSession{
+		ID:               sessionID,
+		UserID:           user.ID,
+		RefreshTokenHash: refreshHash,
+		ClientType:       "unknown",
+		ExpiresAt:        time.Now().Add(s.jwtManager.GetRefreshExpiry()),
+		LastUsedAt:       time.Now(),
+	}
+	if err := s.sessionRepo.Create(session); err != nil {
+		return nil, errors.InternalServerError("Failed to create session", err)
 	}
 
-	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
-		return nil, errors.InternalServerError("Failed to save refresh token", err)
+	accessToken, _, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion, sessionID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}
 
 	return &dto.RoleUpgradeResponse{

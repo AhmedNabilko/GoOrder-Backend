@@ -8,6 +8,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/auth/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/auth/service"
+	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
 
 // OAuthHandler handles HTTP requests for OAuth2 flows
@@ -27,7 +28,7 @@ func NewOAuthHandler(oauthService *service.OAuthService) *OAuthHandler {
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Success 302 "Redirect to Google consent screen"
-// @Failure 500 {object} responses.Response "Failed to initiate OAuth flow"
+// @Failure 500 {object} responses.ErrorResponse "Failed to initiate OAuth flow"
 // @Router /api/v1/auth/oauth/google [get]
 func (h *OAuthHandler) GoogleAuth(c *fiber.Ctx) error {
 	return h.initiateOAuth(c, "google")
@@ -41,8 +42,8 @@ func (h *OAuthHandler) GoogleAuth(c *fiber.Ctx) error {
 // @Param code query string true "Authorization code from Google"
 // @Param state query string true "State token for CSRF protection"
 // @Success 200 {object} responses.Response{data=dto.AuthResponse} "OAuth login successful"
-// @Failure 400 {object} responses.Response "Invalid or missing code/state parameters"
-// @Failure 500 {object} responses.Response "OAuth callback processing failed"
+// @Failure 400 {object} responses.ErrorResponse "Invalid or missing code/state parameters"
+// @Failure 500 {object} responses.ErrorResponse "OAuth callback processing failed"
 // @Router /api/v1/auth/oauth/google/callback [get]
 func (h *OAuthHandler) GoogleCallback(c *fiber.Ctx) error {
 	return h.handleCallback(c, "google")
@@ -55,7 +56,7 @@ func (h *OAuthHandler) GoogleCallback(c *fiber.Ctx) error {
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Success 302 "Redirect to Facebook consent screen"
-// @Failure 500 {object} responses.Response "Failed to initiate OAuth flow"
+// @Failure 500 {object} responses.ErrorResponse "Failed to initiate OAuth flow"
 // @Router /api/v1/auth/oauth/facebook [get]
 func (h *OAuthHandler) FacebookAuth(c *fiber.Ctx) error {
 	return h.initiateOAuth(c, "facebook")
@@ -69,8 +70,8 @@ func (h *OAuthHandler) FacebookAuth(c *fiber.Ctx) error {
 // @Param code query string true "Authorization code from Facebook"
 // @Param state query string true "State token for CSRF protection"
 // @Success 200 {object} responses.Response{data=dto.AuthResponse} "OAuth login successful"
-// @Failure 400 {object} responses.Response "Invalid or missing code/state parameters"
-// @Failure 500 {object} responses.Response "OAuth callback processing failed"
+// @Failure 400 {object} responses.ErrorResponse "Invalid or missing code/state parameters"
+// @Failure 500 {object} responses.ErrorResponse "OAuth callback processing failed"
 // @Router /api/v1/auth/oauth/facebook/callback [get]
 func (h *OAuthHandler) FacebookCallback(c *fiber.Ctx) error {
 	return h.handleCallback(c, "facebook")
@@ -85,18 +86,18 @@ func (h *OAuthHandler) FacebookCallback(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
 // @Param request body dto.OAuthLinkRequest true "Provider and authorization code"
-// @Success 200 {object} responses.Response "OAuth provider linked successfully"
-// @Failure 400 {object} responses.Response "Invalid request body"
-// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
-// @Failure 409 {object} responses.Response "Provider already linked"
-// @Failure 422 {object} responses.Response "Validation error"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Success 200 {object} responses.EmptyResponse "OAuth provider linked successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - invalid or missing token"
+// @Failure 409 {object} responses.ErrorResponse "Provider already linked"
+// @Failure 422 {object} responses.ErrorResponse "Validation error"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/auth/oauth/link [post]
 func (h *OAuthHandler) LinkProvider(c *fiber.Ctx) error {
 	lang := getLang(c)
 	userID, err := getUserIDFromContext(c)
 	if err != nil {
-		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+		return responses.I18nError(c, errors.ErrTokenInvalid, lang)
 	}
 
 	var req dto.OAuthLinkRequest
@@ -111,7 +112,7 @@ func (h *OAuthHandler) LinkProvider(c *fiber.Ctx) error {
 		return responses.I18nError(c, errors.InternalServerError("Failed to link OAuth provider", err), lang)
 	}
 
-	return responses.OK(c, "OAuth provider linked successfully", nil)
+	return responses.OK(c, i18n.T(lang, "auth.oauth_provider_linked"), nil)
 }
 
 // --- shared helpers ---
@@ -147,7 +148,8 @@ func (h *OAuthHandler) handleCallback(c *fiber.Ctx, provider string) error {
 		return responses.I18nError(c, errors.BadRequest("Missing code or state parameter", nil), lang)
 	}
 
-	result, err := h.oauthService.HandleCallback(provider, req.Code, req.State)
+	meta := extractSessionMetadata(c)
+	result, err := h.oauthService.HandleCallback(provider, req.Code, req.State, meta)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -155,5 +157,5 @@ func (h *OAuthHandler) handleCallback(c *fiber.Ctx, provider string) error {
 		return responses.I18nError(c, errors.InternalServerError("OAuth callback failed", err), lang)
 	}
 
-	return responses.OK(c, "OAuth login successful", result)
+	return responses.OK(c, i18n.T(lang, "auth.oauth_login_success"), result)
 }

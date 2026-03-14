@@ -15,6 +15,24 @@ type Response struct {
 	Meta    *Meta       `json:"meta,omitempty"`
 }
 
+// EmptyResponse is used in swagger docs for endpoints that return no data payload.
+type EmptyResponse struct {
+	Success bool   `json:"success" example:"true"`
+	Message string `json:"message" example:"Operation successful"`
+}
+
+// ErrorResponse is used in swagger docs for error responses.
+type ErrorResponse struct {
+	Success bool            `json:"success" example:"false"`
+	Error   *ErrorInfoFixed `json:"error"`
+}
+
+// ErrorInfoFixed is used in swagger docs for error detail with example values.
+type ErrorInfoFixed struct {
+	Code    string `json:"code" example:"auth.invalid_credentials"`
+	Message string `json:"message" example:"Invalid credentials"`
+}
+
 // ErrorInfo represents error details in the response
 type ErrorInfo struct {
 	Code    string      `json:"code"`

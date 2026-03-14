@@ -15,20 +15,22 @@ import (
 
 // AuthService handles authentication business logic
 type AuthService struct {
-	userRepo   *repository.UserRepository
-	jwtManager *jwt.JWTManager
+	userRepo    *repository.UserRepository
+	sessionRepo *repository.SessionRepository
+	jwtManager  *jwt.JWTManager
 }
 
 // NewAuthService creates a new auth service
-func NewAuthService(userRepo *repository.UserRepository, jwtManager *jwt.JWTManager) *AuthService {
+func NewAuthService(userRepo *repository.UserRepository, sessionRepo *repository.SessionRepository, jwtManager *jwt.JWTManager) *AuthService {
 	return &AuthService{
-		userRepo:   userRepo,
-		jwtManager: jwtManager,
+		userRepo:    userRepo,
+		sessionRepo: sessionRepo,
+		jwtManager:  jwtManager,
 	}
 }
 
 // Register registers a new user
-func (s *AuthService) Register(req *dto.RegisterRequest) (*dto.AuthResponse, error) {
+func (s *AuthService) Register(req *dto.RegisterRequest, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
 	// Check if email already exists
 	exists, err := s.userRepo.ExistsByEmail(req.Email)
 	if err != nil {
@@ -82,28 +84,12 @@ func (s *AuthService) Register(req *dto.RegisterRequest) (*dto.AuthResponse, err
 		return nil, errors.InternalServerError("Failed to create user", err)
 	}
 
-	// Generate tokens
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
-	if err != nil {
-		return nil, errors.InternalServerError("Failed to generate tokens", err)
-	}
-
-	// Save refresh token to database
-	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
-		return nil, errors.InternalServerError("Failed to save refresh token", err)
-	}
-
-	return &dto.AuthResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		TokenType:    "Bearer",
-		ExpiresIn:    int64(s.jwtManager.GetAccessExpiry().Seconds()),
-		User:         user.ToPublic(),
-	}, nil
+	// Create session and generate tokens
+	return s.createSessionAndTokens(user, meta)
 }
 
 // Login authenticates a user and returns tokens
-func (s *AuthService) Login(req *dto.LoginRequest) (*dto.AuthResponse, error) {
+func (s *AuthService) Login(req *dto.LoginRequest, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
 	// Find user by email
 	user, err := s.userRepo.FindByEmail(req.Email)
 	if err != nil {
@@ -116,7 +102,7 @@ func (s *AuthService) Login(req *dto.LoginRequest) (*dto.AuthResponse, error) {
 	// OAuth-only users have no password hash — give a clear error instead of
 	// leaking "invalid credentials" with a misleading bcrypt comparison.
 	if user.PasswordHash == "" && user.Provider != usermodels.ProviderLocal {
-		return nil, errors.BadRequest("This account uses "+string(user.Provider)+" sign-in. Please use OAuth to log in.", nil)
+		return nil, errors.ErrOAuthLoginRequired
 	}
 
 	// Check if password is correct
@@ -126,30 +112,15 @@ func (s *AuthService) Login(req *dto.LoginRequest) (*dto.AuthResponse, error) {
 
 	// Check if user is active
 	if !user.IsActive() {
-		return nil, errors.Forbidden("Account is not active", nil)
+		return nil, errors.ErrAccountNotActive
 	}
 
-	// Generate tokens
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
-	if err != nil {
-		return nil, errors.InternalServerError("Failed to generate tokens", err)
-	}
-
-	// Update refresh token and last login
-	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
-		return nil, errors.InternalServerError("Failed to save refresh token", err)
-	}
 	if err := s.userRepo.UpdateLastLogin(user.ID); err != nil {
 		logger.Error(err, "Failed to update last login")
 	}
 
-	return &dto.AuthResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		TokenType:    "Bearer",
-		ExpiresIn:    int64(s.jwtManager.GetAccessExpiry().Seconds()),
-		User:         user.ToPublic(),
-	}, nil
+	// Create session and generate tokens
+	return s.createSessionAndTokens(user, meta)
 }
 
 // RefreshToken refreshes access token using refresh token
@@ -171,23 +142,33 @@ func (s *AuthService) RefreshToken(req *dto.RefreshTokenRequest) (*dto.TokenResp
 
 	// Check if user is active
 	if !user.IsActive() {
-		return nil, errors.Forbidden("Account is not active", nil)
+		return nil, errors.ErrAccountNotActive
 	}
 
-	// Verify refresh token matches
-	if user.RefreshToken == nil || *user.RefreshToken != req.RefreshToken {
+	// Find the session and verify the refresh token hash
+	tokenHash := hash.HashToken(req.RefreshToken)
+	session, err := s.sessionRepo.FindByID(claims.SessionID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to find session", err)
+	}
+	if session == nil || session.RefreshTokenHash != tokenHash {
 		return nil, errors.ErrTokenInvalid
 	}
+	if session.ExpiresAt.Before(time.Now()) {
+		return nil, errors.ErrSessionExpired
+	}
 
-	// Generate new tokens
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
+	// Generate new tokens (rotate refresh token)
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion, session.ID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}
 
-	// Update refresh token
-	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
-		return nil, errors.InternalServerError("Failed to save refresh token", err)
+	// Update session with new refresh token hash
+	newTokenHash := hash.HashToken(refreshToken)
+	newExpiresAt := time.Now().Add(s.jwtManager.GetRefreshExpiry())
+	if err := s.sessionRepo.UpdateLastUsed(session.ID, newTokenHash, newExpiresAt); err != nil {
+		return nil, errors.InternalServerError("Failed to update session", err)
 	}
 
 	return &dto.TokenResponse{
@@ -198,13 +179,13 @@ func (s *AuthService) RefreshToken(req *dto.RefreshTokenRequest) (*dto.TokenResp
 	}, nil
 }
 
-// Logout logs out a user by invalidating refresh token
-func (s *AuthService) Logout(userID uuid.UUID) error {
-	return s.userRepo.UpdateRefreshToken(userID, "")
+// Logout logs out the current session
+func (s *AuthService) Logout(sessionID uuid.UUID) error {
+	return s.sessionRepo.Delete(sessionID)
 }
 
-// ChangePassword changes user password
-func (s *AuthService) ChangePassword(userID uuid.UUID, req *dto.ChangePasswordRequest) error {
+// ChangePassword changes user password and invalidates all other sessions
+func (s *AuthService) ChangePassword(userID uuid.UUID, sessionID uuid.UUID, req *dto.ChangePasswordRequest) error {
 	// Find user
 	user, err := s.userRepo.FindByID(userID)
 	if err != nil {
@@ -216,7 +197,7 @@ func (s *AuthService) ChangePassword(userID uuid.UUID, req *dto.ChangePasswordRe
 
 	// Verify current password
 	if !hash.CheckPasswordHash(req.CurrentPassword, user.PasswordHash) {
-		return errors.BadRequest("Current password is incorrect", nil)
+		return errors.ErrIncorrectPassword
 	}
 
 	// Hash new password
@@ -225,11 +206,26 @@ func (s *AuthService) ChangePassword(userID uuid.UUID, req *dto.ChangePasswordRe
 		return errors.InternalServerError("Failed to hash password", err)
 	}
 
-	// Update password
-	return s.userRepo.UpdateFields(userID, map[string]interface{}{
+	// Update password and increment token version to invalidate all existing tokens
+	if err := s.userRepo.UpdateFields(userID, map[string]interface{}{
 		"password_hash": hashedPassword,
+		"token_version": user.TokenVersion + 1,
 		"updated_at":    time.Now(),
-	})
+	}); err != nil {
+		return errors.InternalServerError("Failed to update password", err)
+	}
+
+	// Delete all sessions except the current one
+	if err := s.sessionRepo.DeleteAllByUserIDExcept(userID, sessionID); err != nil {
+		logger.Error(err, "Failed to delete other sessions after password change")
+	}
+
+	return nil
+}
+
+// GetRefreshExpiry returns the refresh token expiry duration
+func (s *AuthService) GetRefreshExpiry() time.Duration {
+	return s.jwtManager.GetRefreshExpiry()
 }
 
 // GetProfile gets user profile by ID
@@ -305,4 +301,92 @@ func (s *AuthService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequ
 	}
 
 	return user.ToPublic(), nil
+}
+
+// GetActiveSessions returns all active sessions for a user
+func (s *AuthService) GetActiveSessions(userID uuid.UUID, currentSessionID uuid.UUID) (*dto.SessionListResponse, error) {
+	sessions, err := s.sessionRepo.FindActiveByUserID(userID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to get sessions", err)
+	}
+
+	result := make([]dto.SessionResponse, len(sessions))
+	for i, session := range sessions {
+		result[i] = dto.SessionResponse{
+			ID:         session.ID,
+			IPAddress:  session.IPAddress,
+			UserAgent:  session.UserAgent,
+			ClientType: session.ClientType,
+			LastUsedAt: session.LastUsedAt,
+			CreatedAt:  session.CreatedAt,
+			IsCurrent:  session.ID == currentSessionID,
+		}
+	}
+
+	return &dto.SessionListResponse{Sessions: result}, nil
+}
+
+// RevokeSession deletes a specific session belonging to the user
+func (s *AuthService) RevokeSession(userID uuid.UUID, sessionID uuid.UUID) error {
+	session, err := s.sessionRepo.FindByID(sessionID)
+	if err != nil {
+		return errors.InternalServerError("Failed to find session", err)
+	}
+	if session == nil || session.UserID != userID {
+		return errors.ErrSessionNotFound
+	}
+
+	return s.sessionRepo.Delete(sessionID)
+}
+
+// CreateSessionAndTokens creates a new session record and generates a JWT token pair.
+// Exported so OAuthService can reuse it.
+func (s *AuthService) CreateSessionAndTokens(user *usermodels.User, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
+	return s.createSessionAndTokens(user, meta)
+}
+
+func (s *AuthService) createSessionAndTokens(user *usermodels.User, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
+	// Create session first to get its ID
+	sessionID := uuid.New()
+
+	// Generate tokens with the session ID embedded
+	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion, sessionID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to generate tokens", err)
+	}
+
+	// Hash the refresh token for secure storage
+	tokenHash := hash.HashToken(refreshToken)
+
+	clientType := "unknown"
+	ipAddress := ""
+	userAgent := ""
+	if meta != nil {
+		clientType = meta.ClientType
+		ipAddress = meta.IPAddress
+		userAgent = meta.UserAgent
+	}
+
+	session := &usermodels.UserSession{
+		ID:               sessionID,
+		UserID:           user.ID,
+		RefreshTokenHash: tokenHash,
+		IPAddress:        ipAddress,
+		UserAgent:        userAgent,
+		ClientType:       clientType,
+		ExpiresAt:        time.Now().Add(s.jwtManager.GetRefreshExpiry()),
+		LastUsedAt:       time.Now(),
+	}
+
+	if err := s.sessionRepo.Create(session); err != nil {
+		return nil, errors.InternalServerError("Failed to create session", err)
+	}
+
+	return &dto.AuthResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(s.jwtManager.GetAccessExpiry().Seconds()),
+		User:         user.ToPublic(),
+	}, nil
 }

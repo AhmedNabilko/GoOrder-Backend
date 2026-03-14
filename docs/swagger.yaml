@@ -290,6 +290,31 @@ definitions:
     - code
     - provider
     type: object
+  dto.ProfileResponse:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      email_verified:
+        type: boolean
+      first_name:
+        type: string
+      id:
+        type: string
+      language:
+        type: string
+      last_name:
+        type: string
+      phone:
+        type: string
+      role:
+        $ref: '#/definitions/usermodels.UserRole'
+      status:
+        $ref: '#/definitions/usermodels.UserStatus'
+    type: object
   dto.RefreshTokenRequest:
     properties:
       refresh_token:
@@ -344,6 +369,35 @@ definitions:
         type: string
       user:
         $ref: '#/definitions/usermodels.PublicUser'
+    type: object
+  dto.SessionListResponse:
+    properties:
+      sessions:
+        items:
+          $ref: '#/definitions/dto.SessionResponse'
+        type: array
+    type: object
+  dto.SessionResponse:
+    properties:
+      client_type:
+        example: web
+        type: string
+      created_at:
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      ip_address:
+        example: 192.168.1.1
+        type: string
+      is_current:
+        example: true
+        type: boolean
+      last_used_at:
+        type: string
+      user_agent:
+        example: Mozilla/5.0
+        type: string
     type: object
   dto.TokenResponse:
     properties:
@@ -462,6 +516,15 @@ definitions:
       status:
         type: string
     type: object
+  responses.EmptyResponse:
+    properties:
+      message:
+        example: Operation successful
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
   responses.ErrorInfo:
     properties:
       code:
@@ -469,6 +532,23 @@ definitions:
       details: {}
       message:
         type: string
+    type: object
+  responses.ErrorInfoFixed:
+    properties:
+      code:
+        example: auth.invalid_credentials
+        type: string
+      message:
+        example: Invalid credentials
+        type: string
+    type: object
+  responses.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/responses.ErrorInfoFixed'
+      success:
+        example: false
+        type: boolean
     type: object
   responses.Meta:
     properties:
@@ -560,7 +640,7 @@ paths:
       - application/json
       description: Change the authenticated user's password. Both the current and
         new passwords must be provided. The new password must be at least 8 characters
-        long.
+        long. All other sessions are invalidated after a password change.
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -578,23 +658,23 @@ paths:
         "200":
           description: Password successfully changed
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.EmptyResponse'
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized or incorrect current password
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Change password
@@ -604,13 +684,20 @@ paths:
     post:
       consumes:
       - application/json
-      description: Authenticate user with email and password. Returns JWT access and
-        refresh tokens along with the user profile. An optional Accept-Language header
-        (en|ar) can be provided for response translations.
+      description: 'Authenticate user with email and password. Returns JWT access
+        and refresh tokens along with the user profile. Each login creates a new session,
+        allowing simultaneous logins from multiple devices. An optional Accept-Language
+        header (en|ar) can be provided for response translations. For web clients
+        (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
+        of being returned in the response body.'
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
+        type: string
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
         type: string
       - description: Login credentials
         in: body
@@ -633,19 +720,19 @@ paths:
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Invalid credentials
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Login user
       tags:
       - auth
@@ -653,13 +740,17 @@ paths:
     post:
       consumes:
       - application/json
-      description: Invalidates the user's current session tokens. The refresh token
-        is blacklisted and cannot be reused. An optional Accept-Language header can
-        be provided for response translations.
+      description: 'Invalidates the user''s current session only. Other sessions on
+        different devices remain active. For web clients (X-Client-Type: web), the
+        refresh token cookie is also cleared.'
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
+        type: string
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
         type: string
       produces:
       - application/json
@@ -667,15 +758,15 @@ paths:
         "200":
           description: User successfully logged out
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.EmptyResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Logout user
@@ -698,7 +789,7 @@ paths:
         "500":
           description: Failed to initiate OAuth flow
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Initiate Facebook OAuth2 login
       tags:
       - oauth
@@ -733,11 +824,11 @@ paths:
         "400":
           description: Invalid or missing code/state parameters
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: OAuth callback processing failed
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Handle Facebook OAuth2 callback
       tags:
       - oauth
@@ -758,7 +849,7 @@ paths:
         "500":
           description: Failed to initiate OAuth flow
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Initiate Google OAuth2 login
       tags:
       - oauth
@@ -793,11 +884,11 @@ paths:
         "400":
           description: Invalid or missing code/state parameters
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: OAuth callback processing failed
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Handle Google OAuth2 callback
       tags:
       - oauth
@@ -825,27 +916,27 @@ paths:
         "200":
           description: OAuth provider linked successfully
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.EmptyResponse'
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "409":
           description: Provider already linked
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Link an OAuth provider to the current account
@@ -872,20 +963,20 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/usermodels.PublicUser'
+                  $ref: '#/definitions/dto.ProfileResponse'
               type: object
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "404":
           description: User not found
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get user profile
@@ -919,24 +1010,24 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/usermodels.PublicUser'
+                  $ref: '#/definitions/dto.ProfileResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Update user profile
@@ -946,13 +1037,18 @@ paths:
     post:
       consumes:
       - application/json
-      description: Obtain a new access token using a valid refresh token. Returns
-        a new access token with the same expiration window (15 minutes).
+      description: 'Obtain a new access token using a valid refresh token. The refresh
+        token is rotated on each use. For web clients (X-Client-Type: web), the refresh
+        token is read from the HttpOnly cookie and a new one is set automatically.
+        For mobile clients, send the refresh token in the request body.'
       parameters:
-      - description: Refresh token
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
+        type: string
+      - description: Refresh token (mobile only)
         in: body
         name: request
-        required: true
         schema:
           $ref: '#/definitions/dto.RefreshTokenRequest'
       produces:
@@ -970,19 +1066,19 @@ paths:
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Invalid or expired refresh token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Refresh access token
       tags:
       - auth
@@ -990,14 +1086,20 @@ paths:
     post:
       consumes:
       - application/json
-      description: Register a new user account with email/password. Returns JWT access
+      description: 'Register a new user account with email/password. Returns JWT access
         and refresh tokens along with the user profile. A customer role is assigned
         by default. All fields are validated and an optional Accept-Language header
-        (en|ar) can be provided to set the user's preferred language.
+        (en|ar) can be provided to set the user''s preferred language. For web clients
+        (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
+        of being returned in the response body.'
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
+        type: string
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
         type: string
       - description: Registration details
         in: body
@@ -1020,20 +1122,92 @@ paths:
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "409":
           description: Email already exists
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Register a new user
+      tags:
+      - auth
+  /api/v1/auth/sessions:
+    get:
+      description: Retrieve all active sessions for the authenticated user. Each session
+        includes device info, IP address, and whether it is the current session.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Sessions retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.SessionListResponse'
+              type: object
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get active sessions
+      tags:
+      - auth
+  /api/v1/auth/sessions/{id}:
+    delete:
+      description: Revoke (delete) a specific session by its ID. Only sessions belonging
+        to the authenticated user can be revoked.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Session ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Session revoked successfully
+          schema:
+            $ref: '#/definitions/responses.EmptyResponse'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Session not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Revoke a specific session
       tags:
       - auth
   /api/v1/categories:

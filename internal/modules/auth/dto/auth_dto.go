@@ -1,6 +1,9 @@
 package dto
 
 import (
+	"time"
+
+	"github.com/google/uuid"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
@@ -83,7 +86,7 @@ type UpdateFCMTokenRequest struct {
 // AuthResponse represents the authentication response
 type AuthResponse struct {
 	AccessToken  string                 `json:"access_token"`
-	RefreshToken string                 `json:"refresh_token"`
+	RefreshToken string                 `json:"refresh_token,omitempty"`
 	TokenType    string                 `json:"token_type"`
 	ExpiresIn    int64                  `json:"expires_in"`
 	User         *usermodels.PublicUser `json:"user"`
@@ -92,10 +95,13 @@ type AuthResponse struct {
 // TokenResponse represents token refresh response
 type TokenResponse struct {
 	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
+	RefreshToken string `json:"refresh_token,omitempty"`
 	TokenType    string `json:"token_type"`
 	ExpiresIn    int64  `json:"expires_in"`
 }
+
+// ProfileResponse is a type alias for PublicUser, used by swagger annotations.
+type ProfileResponse = usermodels.PublicUser
 
 // MessageResponse represents a simple message response
 type MessageResponse struct {
@@ -112,4 +118,27 @@ type OAuthCallbackRequest struct {
 type OAuthLinkRequest struct {
 	Provider string `json:"provider" validate:"required,oneof=google facebook" example:"google"`
 	Code     string `json:"code" validate:"required" example:"4/0AX4XfWj..."`
+}
+
+// SessionMetadata holds device/client info extracted from the HTTP request
+type SessionMetadata struct {
+	IPAddress  string
+	UserAgent  string
+	ClientType string // "web", "mobile", "unknown"
+}
+
+// SessionResponse represents a single session in API responses
+type SessionResponse struct {
+	ID         uuid.UUID `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	IPAddress  string    `json:"ip_address" example:"192.168.1.1"`
+	UserAgent  string    `json:"user_agent" example:"Mozilla/5.0"`
+	ClientType string    `json:"client_type" example:"web"`
+	LastUsedAt time.Time `json:"last_used_at"`
+	CreatedAt  time.Time `json:"created_at"`
+	IsCurrent  bool      `json:"is_current" example:"true"`
+}
+
+// SessionListResponse wraps a list of sessions
+type SessionListResponse struct {
+	Sessions []SessionResponse `json:"sessions"`
 }

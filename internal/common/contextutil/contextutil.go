@@ -34,3 +34,15 @@ func GetUserID(c *fiber.Ctx) (uuid.UUID, error) {
 	}
 	return uuid.Nil, apperrors.Unauthorized("Invalid user ID type in context", nil)
 }
+
+// GetSessionID extracts the session UUID stored by AuthMiddleware.
+func GetSessionID(c *fiber.Ctx) (uuid.UUID, error) {
+	sessionIDValue := c.Locals("session_id")
+	if sessionIDValue == nil {
+		return uuid.Nil, apperrors.Unauthorized("Session ID not found in context", nil)
+	}
+	if sessionID, ok := sessionIDValue.(uuid.UUID); ok {
+		return sessionID, nil
+	}
+	return uuid.Nil, apperrors.Unauthorized("Invalid session ID type in context", nil)
+}
