@@ -70,22 +70,36 @@ func ServiceUnavailable(message string, internal error) *AppError {
 }
 
 // Predefined common errors
+// Codes match i18n translation keys so I18nError can translate them automatically.
 var (
-	ErrInvalidCredentials      = Unauthorized("Invalid credentials", nil)
-	ErrTokenExpired            = Unauthorized("Token expired", nil)
-	ErrTokenInvalid            = Unauthorized("Invalid token", nil)
-	ErrInsufficientPermissions = Forbidden("Insufficient permissions", nil)
-	ErrResourceNotFound        = NotFound("Resource not found", nil)
-	ErrUserNotFound            = NotFound("User not found", nil)
-	ErrStoreNotFound           = NotFound("Store not found", nil)
-	ErrProductNotFound         = NotFound("Product not found", nil)
-	ErrOrderNotFound           = NotFound("Order not found", nil)
-	ErrEmailAlreadyExists      = Conflict("Email already exists", nil)
-	ErrPhoneAlreadyExists      = Conflict("Phone number already exists", nil)
-	ErrValidationFailed        = UnprocessableEntity("Validation failed", nil)
-	ErrInvalidInput            = BadRequest("Invalid input", nil)
-	ErrInternalServer          = InternalServerError("Internal server error", nil)
-	ErrDatabaseError           = InternalServerError("Database error", nil)
-	ErrTranslationNotFound     = NotFound("Translation not found", nil)
-	ErrTranslationKeyExists    = Conflict("Translation key already exists", nil)
+	ErrInvalidCredentials      = NewAppError("auth.invalid_credentials", "Invalid credentials", http.StatusUnauthorized, nil)
+	ErrTokenExpired            = NewAppError("auth.token_expired", "Token expired", http.StatusUnauthorized, nil)
+	ErrTokenInvalid            = NewAppError("auth.token_invalid", "Invalid token", http.StatusUnauthorized, nil)
+	ErrInsufficientPermissions = NewAppError("auth.insufficient_permissions", "Insufficient permissions", http.StatusForbidden, nil)
+	ErrResourceNotFound        = NewAppError("error.not_found", "Resource not found", http.StatusNotFound, nil)
+	ErrUserNotFound            = NewAppError("auth.user_not_found", "User not found", http.StatusNotFound, nil)
+	ErrStoreNotFound           = NewAppError("error.not_found", "Store not found", http.StatusNotFound, nil)
+	ErrProductNotFound         = NewAppError("error.not_found", "Product not found", http.StatusNotFound, nil)
+	ErrOrderNotFound           = NewAppError("error.not_found", "Order not found", http.StatusNotFound, nil)
+	ErrEmailAlreadyExists      = NewAppError("auth.email_already_exists", "Email already exists", http.StatusConflict, nil)
+	ErrPhoneAlreadyExists      = NewAppError("auth.phone_already_exists", "Phone number already exists", http.StatusConflict, nil)
+	ErrValidationFailed        = NewAppError("error.validation_failed", "Validation failed", http.StatusUnprocessableEntity, nil)
+	ErrInvalidInput            = NewAppError("error.bad_request", "Invalid input", http.StatusBadRequest, nil)
+	ErrInternalServer          = NewAppError("error.internal", "Internal server error", http.StatusInternalServerError, nil)
+	ErrDatabaseError           = NewAppError("error.internal", "Database error", http.StatusInternalServerError, nil)
+	ErrTranslationNotFound     = NewAppError("error.not_found", "Translation not found", http.StatusNotFound, nil)
+	ErrTranslationKeyExists    = NewAppError("error.conflict", "Translation key already exists", http.StatusConflict, nil)
+
+	// Auth-specific errors
+	ErrAccountNotActive    = NewAppError("auth.account_not_active", "Account is not active", http.StatusForbidden, nil)
+	ErrOAuthLoginRequired  = NewAppError("auth.oauth_login_required", "This account uses OAuth sign-in. Please log in with your OAuth provider.", http.StatusBadRequest, nil)
+	ErrIncorrectPassword   = NewAppError("auth.incorrect_password", "Current password is incorrect", http.StatusBadRequest, nil)
+	ErrMissingRefreshToken = NewAppError("auth.missing_refresh_token", "Missing refresh token", http.StatusUnauthorized, nil)
+	ErrMissingAuthHeader   = NewAppError("auth.missing_auth_header", "Missing authorization header", http.StatusUnauthorized, nil)
+	ErrInvalidAuthFormat   = NewAppError("auth.invalid_auth_format", "Invalid authorization header format", http.StatusUnauthorized, nil)
+	ErrTokenRevoked        = NewAppError("auth.token_revoked", "Token has been revoked", http.StatusUnauthorized, nil)
+
+	// Session-specific errors
+	ErrSessionNotFound = NewAppError("auth.session_not_found", "Session not found", http.StatusNotFound, nil)
+	ErrSessionExpired  = NewAppError("auth.session_expired", "Session expired", http.StatusUnauthorized, nil)
 )

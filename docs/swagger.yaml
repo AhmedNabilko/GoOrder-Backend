@@ -195,103 +195,6 @@ definitions:
     - city
     - country
     type: object
-  dto.CreateCategoryRequest:
-    properties:
-      color:
-        example: '#FF5733'
-        maxLength: 50
-        type: string
-      href:
-        example: /categories/electronics
-        maxLength: 500
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/categories/electronics.webp
-        type: string
-      is_coming_soon:
-        example: false
-        type: boolean
-      is_new:
-        example: false
-        type: boolean
-      is_published:
-        example: true
-        type: boolean
-      parent_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      sort_order:
-        example: 1
-        minimum: 0
-        type: integer
-      translations:
-        items:
-          $ref: '#/definitions/modules_categories_dto.TranslationInput'
-        minItems: 1
-        type: array
-    required:
-    - translations
-    type: object
-  dto.CreateCityRequest:
-    properties:
-      base_delivery_fee:
-        example: 15
-        minimum: 0
-        type: number
-      boundary_polygon:
-        items:
-          $ref: '#/definitions/dto.GeoPointInput'
-        minItems: 3
-        type: array
-      country_code:
-        example: EG
-        maxLength: 10
-        type: string
-      country_name:
-        example: Egypt
-        maxLength: 100
-        type: string
-      currency_code:
-        example: EGP
-        maxLength: 10
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/cities/cairo.webp
-        type: string
-      is_delivery_enabled:
-        example: true
-        type: boolean
-      latitude:
-        example: 30.0444
-        type: number
-      longitude:
-        example: 31.2357
-        type: number
-      service_fee_rate:
-        example: 0.05
-        maximum: 1
-        minimum: 0
-        type: number
-      status:
-        example: true
-        type: boolean
-      support_phone:
-        example: "+201001234567"
-        maxLength: 20
-        type: string
-      translations:
-        items:
-          $ref: '#/definitions/modules_cities_dto.TranslationInput'
-        minItems: 1
-        type: array
-    required:
-    - country_code
-    - country_name
-    - currency_code
-    - latitude
-    - longitude
-    - translations
-    type: object
   dto.CreateTranslationRequest:
     properties:
       ar:
@@ -387,6 +290,31 @@ definitions:
     - code
     - provider
     type: object
+  dto.ProfileResponse:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      email_verified:
+        type: boolean
+      first_name:
+        type: string
+      id:
+        type: string
+      language:
+        type: string
+      last_name:
+        type: string
+      phone:
+        type: string
+      role:
+        $ref: '#/definitions/usermodels.UserRole'
+      status:
+        $ref: '#/definitions/usermodels.UserStatus'
+    type: object
   dto.RefreshTokenRequest:
     properties:
       refresh_token:
@@ -442,6 +370,35 @@ definitions:
       user:
         $ref: '#/definitions/usermodels.PublicUser'
     type: object
+  dto.SessionListResponse:
+    properties:
+      sessions:
+        items:
+          $ref: '#/definitions/dto.SessionResponse'
+        type: array
+    type: object
+  dto.SessionResponse:
+    properties:
+      client_type:
+        example: web
+        type: string
+      created_at:
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      ip_address:
+        example: 192.168.1.1
+        type: string
+      is_current:
+        example: true
+        type: boolean
+      last_used_at:
+        type: string
+      user_agent:
+        example: Mozilla/5.0
+        type: string
+    type: object
   dto.TokenResponse:
     properties:
       access_token:
@@ -469,92 +426,6 @@ definitions:
         type: string
       updated_at:
         type: string
-    type: object
-  dto.UpdateCategoryRequest:
-    properties:
-      color:
-        example: '#FF5733'
-        maxLength: 50
-        type: string
-      href:
-        example: /categories/electronics
-        maxLength: 500
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/categories/electronics.webp
-        type: string
-      is_coming_soon:
-        example: false
-        type: boolean
-      is_new:
-        example: false
-        type: boolean
-      is_published:
-        example: true
-        type: boolean
-      parent_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      sort_order:
-        example: 1
-        minimum: 0
-        type: integer
-      translations:
-        items:
-          $ref: '#/definitions/modules_categories_dto.TranslationInput'
-        type: array
-    type: object
-  dto.UpdateCityRequest:
-    properties:
-      base_delivery_fee:
-        example: 15
-        minimum: 0
-        type: number
-      boundary_polygon:
-        items:
-          $ref: '#/definitions/dto.GeoPointInput'
-        minItems: 3
-        type: array
-      country_code:
-        example: EG
-        maxLength: 10
-        type: string
-      country_name:
-        example: Egypt
-        maxLength: 100
-        type: string
-      currency_code:
-        example: EGP
-        maxLength: 10
-        type: string
-      image_url:
-        example: https://cdn.goorder.com/cities/cairo.webp
-        type: string
-      is_delivery_enabled:
-        example: true
-        type: boolean
-      latitude:
-        example: 30.0444
-        type: number
-      longitude:
-        example: 31.2357
-        type: number
-      service_fee_rate:
-        example: 0.05
-        maximum: 1
-        minimum: 0
-        type: number
-      status:
-        example: true
-        type: boolean
-      support_phone:
-        example: "+201001234567"
-        maxLength: 20
-        type: string
-      translations:
-        items:
-          $ref: '#/definitions/modules_cities_dto.TranslationInput'
-        type: array
     type: object
   dto.UpdatePreferenceRequest:
     properties:
@@ -645,47 +516,14 @@ definitions:
       status:
         type: string
     type: object
-  modules_categories_dto.TranslationInput:
+  responses.EmptyResponse:
     properties:
-      description:
-        example: All electronic devices and accessories
-        maxLength: 1000
+      message:
+        example: Operation successful
         type: string
-      lang:
-        enum:
-        - en
-        - ar
-        example: en
-        type: string
-      name:
-        example: Electronics
-        maxLength: 200
-        minLength: 1
-        type: string
-    required:
-    - lang
-    - name
-    type: object
-  modules_cities_dto.TranslationInput:
-    properties:
-      description:
-        example: The capital city of Egypt
-        maxLength: 1000
-        type: string
-      lang:
-        enum:
-        - en
-        - ar
-        example: en
-        type: string
-      name:
-        example: Cairo
-        maxLength: 200
-        minLength: 1
-        type: string
-    required:
-    - lang
-    - name
+      success:
+        example: true
+        type: boolean
     type: object
   responses.ErrorInfo:
     properties:
@@ -694,6 +532,23 @@ definitions:
       details: {}
       message:
         type: string
+    type: object
+  responses.ErrorInfoFixed:
+    properties:
+      code:
+        example: auth.invalid_credentials
+        type: string
+      message:
+        example: Invalid credentials
+        type: string
+    type: object
+  responses.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/responses.ErrorInfoFixed'
+      success:
+        example: false
+        type: boolean
     type: object
   responses.Meta:
     properties:
@@ -785,7 +640,7 @@ paths:
       - application/json
       description: Change the authenticated user's password. Both the current and
         new passwords must be provided. The new password must be at least 8 characters
-        long.
+        long. All other sessions are invalidated after a password change.
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -803,23 +658,23 @@ paths:
         "200":
           description: Password successfully changed
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.EmptyResponse'
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized or incorrect current password
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Change password
@@ -829,13 +684,20 @@ paths:
     post:
       consumes:
       - application/json
-      description: Authenticate user with email and password. Returns JWT access and
-        refresh tokens along with the user profile. An optional Accept-Language header
-        (en|ar) can be provided for response translations.
+      description: 'Authenticate user with email and password. Returns JWT access
+        and refresh tokens along with the user profile. Each login creates a new session,
+        allowing simultaneous logins from multiple devices. An optional Accept-Language
+        header (en|ar) can be provided for response translations. For web clients
+        (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
+        of being returned in the response body.'
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
+        type: string
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
         type: string
       - description: Login credentials
         in: body
@@ -858,19 +720,19 @@ paths:
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Invalid credentials
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Login user
       tags:
       - auth
@@ -878,13 +740,17 @@ paths:
     post:
       consumes:
       - application/json
-      description: Invalidates the user's current session tokens. The refresh token
-        is blacklisted and cannot be reused. An optional Accept-Language header can
-        be provided for response translations.
+      description: 'Invalidates the user''s current session only. Other sessions on
+        different devices remain active. For web clients (X-Client-Type: web), the
+        refresh token cookie is also cleared.'
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
+        type: string
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
         type: string
       produces:
       - application/json
@@ -892,15 +758,15 @@ paths:
         "200":
           description: User successfully logged out
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.EmptyResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Logout user
@@ -923,7 +789,7 @@ paths:
         "500":
           description: Failed to initiate OAuth flow
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Initiate Facebook OAuth2 login
       tags:
       - oauth
@@ -958,11 +824,11 @@ paths:
         "400":
           description: Invalid or missing code/state parameters
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: OAuth callback processing failed
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Handle Facebook OAuth2 callback
       tags:
       - oauth
@@ -983,7 +849,7 @@ paths:
         "500":
           description: Failed to initiate OAuth flow
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Initiate Google OAuth2 login
       tags:
       - oauth
@@ -1018,11 +884,11 @@ paths:
         "400":
           description: Invalid or missing code/state parameters
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: OAuth callback processing failed
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Handle Google OAuth2 callback
       tags:
       - oauth
@@ -1050,27 +916,27 @@ paths:
         "200":
           description: OAuth provider linked successfully
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.EmptyResponse'
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "409":
           description: Provider already linked
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Link an OAuth provider to the current account
@@ -1097,20 +963,20 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/usermodels.PublicUser'
+                  $ref: '#/definitions/dto.ProfileResponse'
               type: object
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "404":
           description: User not found
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get user profile
@@ -1144,24 +1010,24 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/usermodels.PublicUser'
+                  $ref: '#/definitions/dto.ProfileResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Update user profile
@@ -1171,13 +1037,18 @@ paths:
     post:
       consumes:
       - application/json
-      description: Obtain a new access token using a valid refresh token. Returns
-        a new access token with the same expiration window (15 minutes).
+      description: 'Obtain a new access token using a valid refresh token. The refresh
+        token is rotated on each use. For web clients (X-Client-Type: web), the refresh
+        token is read from the HttpOnly cookie and a new one is set automatically.
+        For mobile clients, send the refresh token in the request body.'
       parameters:
-      - description: Refresh token
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
+        type: string
+      - description: Refresh token (mobile only)
         in: body
         name: request
-        required: true
         schema:
           $ref: '#/definitions/dto.RefreshTokenRequest'
       produces:
@@ -1195,19 +1066,19 @@ paths:
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Invalid or expired refresh token
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Refresh access token
       tags:
       - auth
@@ -1215,14 +1086,20 @@ paths:
     post:
       consumes:
       - application/json
-      description: Register a new user account with email/password. Returns JWT access
+      description: 'Register a new user account with email/password. Returns JWT access
         and refresh tokens along with the user profile. A customer role is assigned
         by default. All fields are validated and an optional Accept-Language header
-        (en|ar) can be provided to set the user's preferred language.
+        (en|ar) can be provided to set the user''s preferred language. For web clients
+        (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
+        of being returned in the response body.'
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
+        type: string
+      - description: 'Client type: web or mobile (default: mobile)'
+        in: header
+        name: X-Client-Type
         type: string
       - description: Registration details
         in: body
@@ -1245,20 +1122,92 @@ paths:
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "409":
           description: Email already exists
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Register a new user
+      tags:
+      - auth
+  /api/v1/auth/sessions:
+    get:
+      description: Retrieve all active sessions for the authenticated user. Each session
+        includes device info, IP address, and whether it is the current session.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Sessions retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.SessionListResponse'
+              type: object
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get active sessions
+      tags:
+      - auth
+  /api/v1/auth/sessions/{id}:
+    delete:
+      description: Revoke (delete) a specific session by its ID. Only sessions belonging
+        to the authenticated user can be revoked.
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Session ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Session revoked successfully
+          schema:
+            $ref: '#/definitions/responses.EmptyResponse'
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Session not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Revoke a specific session
       tags:
       - auth
   /api/v1/categories:
@@ -1316,20 +1265,51 @@ paths:
       - categories
     post:
       consumes:
-      - application/json
-      description: Create a new category. At least one translation entry is required.
-        Optionally nest the category under an existing parent by supplying `parent_id`.
+      - multipart/form-data
+      description: Create a new category. Both "en" and "ar" translations are required.
+        Optionally nest under an existing parent by supplying `parent_id`.
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
-      - description: Category data
-        in: body
-        name: request
+      - description: Category image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Parent category UUID
+        in: formData
+        name: parent_id
+        type: string
+      - description: Category URL path (e.g. /categories/electronics)
+        in: formData
+        name: href
+        type: string
+      - description: 'Hex color code (e.g. #FF5733)'
+        in: formData
+        name: color
+        type: string
+      - description: Mark as new
+        in: formData
+        name: is_new
+        type: boolean
+      - description: Mark as coming soon
+        in: formData
+        name: is_coming_soon
+        type: boolean
+      - description: Publish the category
+        in: formData
+        name: is_published
+        type: boolean
+      - description: 'Sort order (default: 0)'
+        in: formData
+        name: sort_order
+        type: integer
+      - description: JSON array e.g. [{\
+        in: formData
+        name: translations
         required: true
-        schema:
-          $ref: '#/definitions/dto.CreateCategoryRequest'
+        type: string
       produces:
       - application/json
       responses:
@@ -1352,6 +1332,10 @@ paths:
             $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "409":
+          description: Category name already exists
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
@@ -1449,11 +1433,10 @@ paths:
       - categories
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Update an existing category by its UUID. All fields are optional
         — only supplied fields are changed. To update translations, provide the `translations`
-        array with the desired language entries; existing translations not present
-        in the request are left unchanged.
+        JSON array; existing translations not in the request are left unchanged.
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -1464,12 +1447,42 @@ paths:
         name: id
         required: true
         type: string
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateCategoryRequest'
+      - description: New category image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Parent category UUID
+        in: formData
+        name: parent_id
+        type: string
+      - description: Category URL path
+        in: formData
+        name: href
+        type: string
+      - description: Hex color code
+        in: formData
+        name: color
+        type: string
+      - description: Mark as new
+        in: formData
+        name: is_new
+        type: boolean
+      - description: Mark as coming soon
+        in: formData
+        name: is_coming_soon
+        type: boolean
+      - description: Publish the category
+        in: formData
+        name: is_published
+        type: boolean
+      - description: Sort order
+        in: formData
+        name: sort_order
+        type: integer
+      - description: JSON array of translation objects
+        in: formData
+        name: translations
+        type: string
       produces:
       - application/json
       responses:
@@ -1496,6 +1509,10 @@ paths:
             $ref: '#/definitions/responses.Response'
         "404":
           description: Category not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "409":
+          description: Category name already exists
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
@@ -1555,7 +1572,7 @@ paths:
       - cities
     post:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Create a new city with multi-language translations. English name
         must be unique. Admin only.
       parameters:
@@ -1563,12 +1580,64 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: City data
-        in: body
-        name: request
+      - description: City image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Country code (e.g. EG)
+        in: formData
+        name: country_code
         required: true
-        schema:
-          $ref: '#/definitions/dto.CreateCityRequest'
+        type: string
+      - description: Country name (e.g. Egypt)
+        in: formData
+        name: country_name
+        required: true
+        type: string
+      - description: Currency code (e.g. EGP)
+        in: formData
+        name: currency_code
+        required: true
+        type: string
+      - description: Latitude
+        in: formData
+        name: latitude
+        required: true
+        type: number
+      - description: Longitude
+        in: formData
+        name: longitude
+        required: true
+        type: number
+      - description: 'Active status (default: true)'
+        in: formData
+        name: status
+        type: boolean
+      - description: 'Delivery enabled (default: true)'
+        in: formData
+        name: is_delivery_enabled
+        type: boolean
+      - description: Base delivery fee
+        in: formData
+        name: base_delivery_fee
+        type: number
+      - description: Service fee rate (0–1)
+        in: formData
+        name: service_fee_rate
+        type: number
+      - description: Support phone number
+        in: formData
+        name: support_phone
+        type: string
+      - description: JSON array of translation objects e.g. [{\
+        in: formData
+        name: translations
+        required: true
+        type: string
+      - description: JSON array of GeoPoint objects e.g. [{\
+        in: formData
+        name: boundary_polygon
+        type: string
       produces:
       - application/json
       responses:
@@ -1691,7 +1760,7 @@ paths:
       - cities
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Update an existing city. All fields optional; only supplied fields
         are changed. Provide translations array to upsert specific language entries.
       parameters:
@@ -1702,14 +1771,59 @@ paths:
       - description: City UUID
         in: path
         name: id
-        required: true
         type: string
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateCityRequest'
+      - description: New city image (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Country code
+        in: formData
+        name: country_code
+        type: string
+      - description: Country name
+        in: formData
+        name: country_name
+        type: string
+      - description: Currency code
+        in: formData
+        name: currency_code
+        type: string
+      - description: Latitude
+        in: formData
+        name: latitude
+        type: number
+      - description: Longitude
+        in: formData
+        name: longitude
+        type: number
+      - description: Active status
+        in: formData
+        name: status
+        type: boolean
+      - description: Delivery enabled
+        in: formData
+        name: is_delivery_enabled
+        type: boolean
+      - description: Base delivery fee
+        in: formData
+        name: base_delivery_fee
+        type: number
+      - description: Service fee rate (0–1)
+        in: formData
+        name: service_fee_rate
+        type: number
+      - description: Support phone number
+        in: formData
+        name: support_phone
+        type: string
+      - description: JSON array of translation objects
+        in: formData
+        name: translations
+        type: string
+      - description: JSON array of GeoPoint objects
+        in: formData
+        name: boundary_polygon
+        type: string
       produces:
       - application/json
       responses:

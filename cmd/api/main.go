@@ -174,13 +174,13 @@ func main() {
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     cfg.App.FrontendURL,
 		AllowMethods:     "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-		AllowHeaders:     "Origin,Content-Type,Accept,Authorization",
+		AllowHeaders:     "Origin,Content-Type,Accept,Authorization,X-Client-Type",
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
 
 	// Routes
-	setupRoutes(app, cfg, redisClient)
+	setupRoutes(ctx, app, cfg, redisClient)
 
 	// Start server in a goroutine
 	go func() {
@@ -221,7 +221,7 @@ func runtimeCallerZero() (uintptr, string, int, bool) {
 }
 
 // setupRoutes configures all application routes
-func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisClient) {
+func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisClient *cache.RedisClient) {
 	// Get database instance
 	db := database.GetDB()
 
@@ -233,6 +233,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 
 	// Initialize repositories
 	userRepository := userRepo.NewUserRepository(db)
+	sessionRepository := userRepo.NewSessionRepository(db)
 	oauthRepository := userRepo.NewOAuthRepository(db)
 	preferenceRepository := i18nRepo.NewPreferenceRepository(db)
 	translationRepository := i18nRepo.NewTranslationRepository(db)
@@ -254,18 +255,18 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	)
 
 	// Initialize services
-	authSvc := authService.NewAuthService(userRepository, jwtManager)
+	authSvc := authService.NewAuthService(userRepository, sessionRepository, jwtManager)
 	oauthSvc := authService.NewOAuthService(
 		userRepository,
 		oauthRepository,
-		jwtManager,
+		authSvc,
 		redisClient,
 		googleProvider,
 		facebookProvider,
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
 	translationSvc := i18nService.NewTranslationService(translationRepository)
-	userSvc := userservice.NewUserService(userRepository, s3Svc, jwtManager)
+	userSvc := userservice.NewUserService(userRepository, sessionRepository, s3Svc, jwtManager)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authSvc)
@@ -273,6 +274,9 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	preferenceHandler := i18nHandlers.NewPreferenceHandler(preferenceSvc)
 	translationHandler := i18nHandlers.NewTranslationHandler(translationSvc)
 	userHandler := userhandlers.NewUserHandler(userSvc)
+
+	// Convenience alias for auth middleware (used in multiple route groups)
+	authMW := middleware.AuthMiddleware(jwtManager, userRepository, sessionRepository)
 
 	// Rate limiters
 	authRateLimit := middleware.RateLimiter(20, time.Minute)  // 20 req/min for auth endpoints
@@ -312,18 +316,20 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	oauthGroup.Get("/facebook/callback", oauthHandler.FacebookCallback)
 
 	// OAuth link (protected)
-	oauthProtected := auth.Group("/oauth", middleware.AuthMiddleware(jwtManager, userRepository), prefLang)
+	oauthProtected := auth.Group("/oauth", authMW, prefLang)
 	oauthProtected.Post("/link", oauthHandler.LinkProvider)
 
 	// Auth routes (protected)
-	authProtected := v1.Group("/auth", middleware.AuthMiddleware(jwtManager, userRepository), prefLang)
+	authProtected := v1.Group("/auth", authMW, prefLang)
 	authProtected.Post("/logout", authHandler.Logout)
 	authProtected.Post("/change-password", authHandler.ChangePassword)
 	authProtected.Get("/profile", authHandler.GetProfile)
 	authProtected.Put("/profile", authHandler.UpdateProfile)
+	authProtected.Get("/sessions", authHandler.GetSessions)
+	authProtected.Delete("/sessions/:id", authHandler.RevokeSession)
 
 	// User routes (authenticated)
-	users := v1.Group("/users", middleware.AuthMiddleware(jwtManager, userRepository), prefLang)
+	users := v1.Group("/users", authMW, prefLang)
 	users.Get("/preferences", preferenceHandler.GetPreference)
 	users.Put("/preferences", preferenceHandler.UpdatePreference)
 
@@ -331,7 +337,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	// Categories
 	categoryRepo := categoryRepository.NewCategoryRepository(db)
 	categorySvc := categoryService.NewCategoryService(categoryRepo)
-	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc)
+	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc, s3Svc)
 
 	// Public category routes — I18nMiddleware already applied globally
 	categories := v1.Group("/categories")
@@ -340,7 +346,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 
 	// Admin-only category routes
 	categoriesAdmin := v1.Group("/categories",
-		middleware.AuthMiddleware(jwtManager, userRepository),
+		authMW,
 		prefLang,
 		middleware.RequireAdmin(),
 	)
@@ -351,7 +357,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	// Cities
 	cityRepo := cityRepository.NewCityRepository(db)
 	citySvc := cityService.NewCityService(cityRepo)
-	cityHandler := cityHandlers.NewCityHandler(citySvc)
+	cityHandler := cityHandlers.NewCityHandler(citySvc, s3Svc)
 
 	// Public city routes — delivery-check MUST be registered before /:id
 	cityRoutes := v1.Group("/cities")
@@ -361,7 +367,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 
 	// Admin city routes
 	adminCity := v1.Group("/cities",
-		middleware.AuthMiddleware(jwtManager, userRepository),
+		authMW,
 		prefLang,
 		middleware.RequireAdmin(),
 	)
@@ -371,7 +377,7 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",
-		middleware.AuthMiddleware(jwtManager, userRepository),
+		authMW,
 		prefLang,
 		middleware.RequireAdmin(),
 	)
@@ -379,6 +385,25 @@ func setupRoutes(app *fiber.App, cfg *config.Config, redisClient *cache.RedisCli
 	translations.Post("", translationHandler.CreateTranslation)
 	translations.Put("/:key", translationHandler.UpdateTranslation)
 	translations.Delete("/:key", translationHandler.DeleteTranslation)
+
+	// Background: clean up expired sessions every hour
+	go func() {
+		ticker := time.NewTicker(1 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				count, err := sessionRepository.DeleteExpired()
+				if err != nil {
+					logger.Error(err, "Failed to clean up expired sessions")
+				} else if count > 0 {
+					logger.Info(fmt.Sprintf("Cleaned up %d expired sessions", count))
+				}
+			}
+		}
+	}()
 }
 
 // healthCheckHandler handles health check requests

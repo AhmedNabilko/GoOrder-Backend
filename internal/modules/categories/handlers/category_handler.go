@@ -1,7 +1,13 @@
 package handlers
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"mime/multipart"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -12,16 +18,20 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/categories/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
+	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
 )
+
+const maxCategoryImageSize = 5 * 1024 * 1024 // 5 MB
 
 // CategoryHandler handles HTTP requests for the categories module.
 type CategoryHandler struct {
 	svc service.CategoryService
+	s3  *s3pkg.S3Service
 }
 
 // NewCategoryHandler creates a new CategoryHandler.
-func NewCategoryHandler(svc service.CategoryService) *CategoryHandler {
-	return &CategoryHandler{svc: svc}
+func NewCategoryHandler(svc service.CategoryService, s3 *s3pkg.S3Service) *CategoryHandler {
+	return &CategoryHandler{svc: svc, s3: s3}
 }
 
 // List godoc
@@ -49,7 +59,7 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 			if appErr, ok := err.(*apperrors.AppError); ok {
 				return responses.I18nError(c, appErr, lang)
 			}
-			return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch category tree", err), lang)
+			return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
 		}
 		return responses.OK(c, i18n.T(lang, "category.fetched"), tree)
 	}
@@ -82,7 +92,7 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.I18nError(c, apperrors.InternalServerError("Failed to list categories", err), lang)
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
 	}
 
 	meta := responses.NewMeta(page, limit, total)
@@ -113,27 +123,93 @@ func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch category", err), lang)
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
 	}
 
 	return responses.OK(c, i18n.T(lang, "category.fetched"), cat)
 }
 
-// Update godoc
-// @Summary Update a category
-// @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the `translations` array with the desired language entries; existing translations not present in the request are left unchanged.
+// Create godoc
+// @Summary Create a category
+// @Description Create a new category. Both "en" and "ar" translations are required. Optionally nest under an existing parent by supplying `parent_id`.
 // @Tags categories
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param id path string true "Category UUID"
-// @Param request body dto.UpdateCategoryRequest true "Fields to update"
+// @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en"
+// @Param image             formData file   false "Category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param parent_id         formData string false "Parent category UUID"
+// @Param href              formData string false "Category URL path (e.g. /categories/electronics)"
+// @Param color             formData string false "Hex color code (e.g. #FF5733)"
+// @Param is_new            formData bool   false "Mark as new"
+// @Param is_coming_soon    formData bool   false "Mark as coming soon"
+// @Param is_published      formData bool   false "Publish the category"
+// @Param sort_order        formData int    false "Sort order (default: 0)"
+// @Param translations      formData string true  "JSON array e.g. [{\"lang\":\"en\",\"name\":\"Electronics\"},{\"lang\":\"ar\",\"name\":\"إلكترونيات\"}]"
+// @Success 201 {object} responses.Response{data=dto.CategoryResponse} "Category created successfully"
+// @Failure 400 {object} responses.Response "Invalid request body"
+// @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
+// @Failure 403 {object} responses.Response "Forbidden - admin role required"
+// @Failure 409 {object} responses.Response "Category name already exists"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/categories [post]
+func (h *CategoryHandler) Create(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	req, parseErr := parseCategoryCreateForm(c)
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	// Upload image if provided
+	if fileHeader, err := c.FormFile("image"); err == nil {
+		imageURL, uploadErr := h.uploadCategoryImage(c.Context(), fileHeader)
+		if uploadErr != nil {
+			return responses.I18nError(c, uploadErr, lang)
+		}
+		req.ImageURL = &imageURL
+	}
+
+	if err := validators.ValidateStructI18n(c, req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.svc.Create(c.Context(), req, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
+	}
+
+	return responses.Created(c, i18n.T(lang, "category.created"), result)
+}
+
+// Update godoc
+// @Summary Update a category
+// @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the `translations` JSON array; existing translations not in the request are left unchanged.
+// @Tags categories
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en"
+// @Param id                path     string true  "Category UUID"
+// @Param image             formData file   false "New category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param parent_id         formData string false "Parent category UUID"
+// @Param href              formData string false "Category URL path"
+// @Param color             formData string false "Hex color code"
+// @Param is_new            formData bool   false "Mark as new"
+// @Param is_coming_soon    formData bool   false "Mark as coming soon"
+// @Param is_published      formData bool   false "Publish the category"
+// @Param sort_order        formData int    false "Sort order"
+// @Param translations      formData string false "JSON array of translation objects"
 // @Success 200 {object} responses.Response{data=dto.CategoryResponse} "Category updated successfully"
 // @Failure 400 {object} responses.Response "Invalid request body or malformed UUID"
 // @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
 // @Failure 403 {object} responses.Response "Forbidden - admin role required"
 // @Failure 404 {object} responses.Response "Category not found"
+// @Failure 409 {object} responses.Response "Category name already exists"
 // @Failure 422 {object} responses.Response "Validation error"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/categories/{id} [put]
@@ -145,17 +221,30 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 		return responses.I18nError(c, apperrors.NewAppError("category.not_found", "Category not found", fiber.StatusNotFound, err), lang)
 	}
 
-	var req dto.UpdateCategoryRequest
-	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+	req, parseErr := parseCategoryUpdateForm(c)
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	// Upload new image if provided
+	if fileHeader, err := c.FormFile("image"); err == nil {
+		imageURL, uploadErr := h.uploadCategoryImage(c.Context(), fileHeader)
+		if uploadErr != nil {
+			return responses.I18nError(c, uploadErr, lang)
+		}
+		req.ImageURL = &imageURL
+	}
+
+	if err := validators.ValidateStructI18n(c, req, lang); err != nil {
 		return err
 	}
 
-	result, err := h.svc.Update(c.Context(), id, &req, lang)
+	result, err := h.svc.Update(c.Context(), id, req, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.I18nError(c, apperrors.InternalServerError("Failed to update category", err), lang)
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
 	}
 
 	return responses.OK(c, i18n.T(lang, "category.updated"), result)
@@ -187,43 +276,134 @@ func (h *CategoryHandler) Delete(c *fiber.Ctx) error {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.I18nError(c, apperrors.InternalServerError("Failed to delete category", err), lang)
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
 	}
 
 	return responses.OK(c, i18n.T(lang, "category.deleted"), nil)
 }
 
-// Create godoc
-// @Summary Create a category
-// @Description Create a new category. At least one translation entry is required. Optionally nest the category under an existing parent by supplying `parent_id`.
-// @Tags categories
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param request body dto.CreateCategoryRequest true "Category data"
-// @Success 201 {object} responses.Response{data=dto.CategoryResponse} "Category created successfully"
-// @Failure 400 {object} responses.Response "Invalid request body"
-// @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
-// @Failure 403 {object} responses.Response "Forbidden - admin role required"
-// @Failure 422 {object} responses.Response "Validation error"
-// @Failure 500 {object} responses.Response "Internal server error"
-// @Router /api/v1/categories [post]
-func (h *CategoryHandler) Create(c *fiber.Ctx) error {
-	lang := contextutil.GetLang(c)
+// ─── Helpers ────────────────────────────────────────────────────────────────
 
-	var req dto.CreateCategoryRequest
-	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
-		return err
+// uploadCategoryImage validates and uploads a category image to S3, returning the public URL.
+func (h *CategoryHandler) uploadCategoryImage(ctx context.Context, fileHeader *multipart.FileHeader) (string, *apperrors.AppError) {
+	if fileHeader.Size > maxCategoryImageSize {
+		return "", apperrors.NewAppError("category.image_too_large", "Image file too large (max 5 MB)", fiber.StatusBadRequest, nil)
 	}
 
-	result, err := h.svc.Create(c.Context(), &req, lang)
+	contentType := strings.TrimSpace(fileHeader.Header.Get("Content-Type"))
+	if contentType != "image/jpeg" && contentType != "image/png" && contentType != "image/webp" {
+		return "", apperrors.NewAppError("category.unsupported_image_format", "Unsupported image format. Use JPEG, PNG, or WebP", fiber.StatusBadRequest, nil)
+	}
+
+	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
+	switch {
+	case contentType == "image/jpeg" && (ext == "" || ext == ".jpeg"):
+		ext = ".jpg"
+	case contentType == "image/png" && ext == "":
+		ext = ".png"
+	case contentType == "image/webp" && ext == "":
+		ext = ".webp"
+	}
+
+	file, err := fileHeader.Open()
 	if err != nil {
-		if appErr, ok := err.(*apperrors.AppError); ok {
-			return responses.I18nError(c, appErr, lang)
-		}
-		return responses.I18nError(c, apperrors.InternalServerError("Failed to create category", err), lang)
+		return "", apperrors.NewAppError("error.internal", "Failed to open image file", fiber.StatusInternalServerError, err)
+	}
+	defer file.Close()
+
+	key := fmt.Sprintf("categories/%s%s", uuid.New().String(), ext)
+	url, err := h.s3.UploadFile(ctx, key, file, contentType)
+	if err != nil {
+		return "", apperrors.NewAppError("error.internal", "Failed to upload category image", fiber.StatusInternalServerError, err)
 	}
 
-	return responses.Created(c, i18n.T(lang, "category.created"), result)
+	return url, nil
+}
+
+// parseCategoryCreateForm reads all fields of CreateCategoryRequest from a multipart form.
+// The translations field is expected as a JSON string.
+func parseCategoryCreateForm(c *fiber.Ctx) (*dto.CreateCategoryRequest, *apperrors.AppError) {
+	req := &dto.CreateCategoryRequest{}
+
+	if v := c.FormValue("parent_id"); v != "" {
+		req.ParentID = &v
+	}
+	if v := c.FormValue("href"); v != "" {
+		req.Href = &v
+	}
+	if v := c.FormValue("color"); v != "" {
+		req.Color = &v
+	}
+	if v := c.FormValue("is_new"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			req.IsNew = b
+		}
+	}
+	if v := c.FormValue("is_coming_soon"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			req.IsComingSoon = b
+		}
+	}
+	if v := c.FormValue("is_published"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			req.IsPublished = b
+		}
+	}
+	if v := c.FormValue("sort_order"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			req.SortOrder = n
+		}
+	}
+
+	if v := c.FormValue("translations"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.Translations); err != nil {
+			return nil, apperrors.NewAppError("category.invalid_json", "Invalid translations JSON", fiber.StatusBadRequest, err)
+		}
+	}
+
+	return req, nil
+}
+
+// parseCategoryUpdateForm reads all fields of UpdateCategoryRequest from a multipart form.
+// Only fields present in the form are set (partial update semantics).
+func parseCategoryUpdateForm(c *fiber.Ctx) (*dto.UpdateCategoryRequest, *apperrors.AppError) {
+	req := &dto.UpdateCategoryRequest{}
+
+	if v := c.FormValue("parent_id"); v != "" {
+		req.ParentID = &v
+	}
+	if v := c.FormValue("href"); v != "" {
+		req.Href = &v
+	}
+	if v := c.FormValue("color"); v != "" {
+		req.Color = &v
+	}
+	if v := c.FormValue("is_new"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			req.IsNew = &b
+		}
+	}
+	if v := c.FormValue("is_coming_soon"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			req.IsComingSoon = &b
+		}
+	}
+	if v := c.FormValue("is_published"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			req.IsPublished = &b
+		}
+	}
+	if v := c.FormValue("sort_order"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			req.SortOrder = &n
+		}
+	}
+
+	if v := c.FormValue("translations"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.Translations); err != nil {
+			return nil, apperrors.NewAppError("category.invalid_json", "Invalid translations JSON", fiber.StatusBadRequest, err)
+		}
+	}
+
+	return req, nil
 }

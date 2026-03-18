@@ -72,9 +72,10 @@ func Connect(cfg *config.DatabaseConfig) error {
 
 // Migrate runs AutoMigrate for all registered models.
 func Migrate(db *gorm.DB) error {
-	return db.AutoMigrate(
+	if err := db.AutoMigrate(
 		&userModels.User{},
 		&userModels.Address{},
+		&userModels.UserSession{},
 		&authModels.OAuthProvider{},
 		&i18nModels.Translation{},
 		&i18nModels.UserPreference{},
@@ -82,7 +83,16 @@ func Migrate(db *gorm.DB) error {
 		&categoryModels.CategoryTranslation{},
 		&cityModels.City{},
 		&cityModels.CityTranslation{},
-	)
+	); err != nil {
+		return err
+	}
+
+	// Drop the legacy refresh_token column from users table (now managed via user_sessions)
+	if db.Migrator().HasColumn(&userModels.User{}, "refresh_token") {
+		_ = db.Migrator().DropColumn(&userModels.User{}, "refresh_token")
+	}
+
+	return nil
 }
 
 // Close closes the database connection

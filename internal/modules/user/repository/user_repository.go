@@ -157,21 +157,6 @@ func (r *UserRepository) UpdateLastLogin(id uuid.UUID) error {
 	return nil
 }
 
-// UpdateRefreshToken updates the refresh token for a user.
-// Pass an empty string to clear the token (sets it to NULL in the database).
-func (r *UserRepository) UpdateRefreshToken(id uuid.UUID, token string) error {
-	var value interface{}
-	if token == "" {
-		value = gorm.Expr("NULL")
-	} else {
-		value = token
-	}
-	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("refresh_token", value).Error; err != nil {
-		return apperrors.InternalServerError("Failed to update refresh token", err)
-	}
-	return nil
-}
-
 // VerifyEmail marks the user's email as verified
 func (r *UserRepository) VerifyEmail(id uuid.UUID) error {
 	if err := r.db.Model(&usermodels.User{}).Where("id = ?", id).Update("email_verified", true).Error; err != nil {

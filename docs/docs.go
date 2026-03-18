@@ -29,7 +29,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Change the authenticated user's password. Both the current and new passwords must be provided. The new password must be at least 8 characters long.",
+                "description": "Change the authenticated user's password. Both the current and new passwords must be provided. The new password must be at least 8 characters long. All other sessions are invalidated after a password change.",
                 "consumes": [
                     "application/json"
                 ],
@@ -61,31 +61,31 @@ const docTemplate = `{
                     "200": {
                         "description": "Password successfully changed",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.EmptyResponse"
                         }
                     },
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized or incorrect current password",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -93,7 +93,7 @@ const docTemplate = `{
         },
         "/api/v1/auth/login": {
             "post": {
-                "description": "Authenticate user with email and password. Returns JWT access and refresh tokens along with the user profile. An optional Accept-Language header (en|ar) can be provided for response translations.",
+                "description": "Authenticate user with email and password. Returns JWT access and refresh tokens along with the user profile. Each login creates a new session, allowing simultaneous logins from multiple devices. An optional Accept-Language header (en|ar) can be provided for response translations. For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead of being returned in the response body.",
                 "consumes": [
                     "application/json"
                 ],
@@ -109,6 +109,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Client type: web or mobile (default: mobile)",
+                        "name": "X-Client-Type",
                         "in": "header"
                     },
                     {
@@ -143,25 +149,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Invalid credentials",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -174,7 +180,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Invalidates the user's current session tokens. The refresh token is blacklisted and cannot be reused. An optional Accept-Language header can be provided for response translations.",
+                "description": "Invalidates the user's current session only. Other sessions on different devices remain active. For web clients (X-Client-Type: web), the refresh token cookie is also cleared.",
                 "consumes": [
                     "application/json"
                 ],
@@ -191,25 +197,31 @@ const docTemplate = `{
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Client type: web or mobile (default: mobile)",
+                        "name": "X-Client-Type",
+                        "in": "header"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "User successfully logged out",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.EmptyResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -240,7 +252,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Failed to initiate OAuth flow",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -294,13 +306,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid or missing code/state parameters",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "OAuth callback processing failed",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -331,7 +343,7 @@ const docTemplate = `{
                     "500": {
                         "description": "Failed to initiate OAuth flow",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -385,13 +397,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid or missing code/state parameters",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "OAuth callback processing failed",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -436,37 +448,37 @@ const docTemplate = `{
                     "200": {
                         "description": "OAuth provider linked successfully",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.EmptyResponse"
                         }
                     },
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Provider already linked",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -510,7 +522,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/usermodels.PublicUser"
+                                            "$ref": "#/definitions/dto.ProfileResponse"
                                         }
                                     }
                                 }
@@ -520,19 +532,19 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "User not found",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -583,7 +595,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/usermodels.PublicUser"
+                                            "$ref": "#/definitions/dto.ProfileResponse"
                                         }
                                     }
                                 }
@@ -593,25 +605,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid or missing token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -619,7 +631,7 @@ const docTemplate = `{
         },
         "/api/v1/auth/refresh": {
             "post": {
-                "description": "Obtain a new access token using a valid refresh token. Returns a new access token with the same expiration window (15 minutes).",
+                "description": "Obtain a new access token using a valid refresh token. The refresh token is rotated on each use. For web clients (X-Client-Type: web), the refresh token is read from the HttpOnly cookie and a new one is set automatically. For mobile clients, send the refresh token in the request body.",
                 "consumes": [
                     "application/json"
                 ],
@@ -632,10 +644,15 @@ const docTemplate = `{
                 "summary": "Refresh access token",
                 "parameters": [
                     {
-                        "description": "Refresh token",
+                        "type": "string",
+                        "description": "Client type: web or mobile (default: mobile)",
+                        "name": "X-Client-Type",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Refresh token (mobile only)",
                         "name": "request",
                         "in": "body",
-                        "required": true,
                         "schema": {
                             "$ref": "#/definitions/dto.RefreshTokenRequest"
                         }
@@ -663,25 +680,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Invalid or expired refresh token",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -689,7 +706,7 @@ const docTemplate = `{
         },
         "/api/v1/auth/register": {
             "post": {
-                "description": "Register a new user account with email/password. Returns JWT access and refresh tokens along with the user profile. A customer role is assigned by default. All fields are validated and an optional Accept-Language header (en|ar) can be provided to set the user's preferred language.",
+                "description": "Register a new user account with email/password. Returns JWT access and refresh tokens along with the user profile. A customer role is assigned by default. All fields are validated and an optional Accept-Language header (en|ar) can be provided to set the user's preferred language. For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead of being returned in the response body.",
                 "consumes": [
                     "application/json"
                 ],
@@ -705,6 +722,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Client type: web or mobile (default: mobile)",
+                        "name": "X-Client-Type",
                         "in": "header"
                     },
                     {
@@ -739,25 +762,140 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid request body",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Email already exists",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Validation error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/responses.Response"
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/sessions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve all active sessions for the authenticated user. Each session includes device info, IP address, and whether it is the current session.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Get active sessions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sessions retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.SessionListResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/sessions/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Revoke (delete) a specific session by its ID. Only sessions belonging to the authenticated user can be revoked.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Revoke a specific session",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Session ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Session revoked successfully",
+                        "schema": {
+                            "$ref": "#/definitions/responses.EmptyResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Session not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     }
                 }
@@ -847,9 +985,9 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create a new category. At least one translation entry is required. Optionally nest the category under an existing parent by supplying ` + "`" + `parent_id` + "`" + `.",
+                "description": "Create a new category. Both \"en\" and \"ar\" translations are required. Optionally nest under an existing parent by supplying ` + "`" + `parent_id` + "`" + `.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -866,13 +1004,59 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "Category data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateCategoryRequest"
-                        }
+                        "type": "file",
+                        "description": "Category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Parent category UUID",
+                        "name": "parent_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Category URL path (e.g. /categories/electronics)",
+                        "name": "href",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hex color code (e.g. #FF5733)",
+                        "name": "color",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as new",
+                        "name": "is_new",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as coming soon",
+                        "name": "is_coming_soon",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Publish the category",
+                        "name": "is_published",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Sort order (default: 0)",
+                        "name": "sort_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array e.g. [{\\",
+                        "name": "translations",
+                        "in": "formData",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -908,6 +1092,12 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Category name already exists",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -991,9 +1181,9 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the ` + "`" + `translations` + "`" + ` array with the desired language entries; existing translations not present in the request are left unchanged.",
+                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the ` + "`" + `translations` + "`" + ` JSON array; existing translations not in the request are left unchanged.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -1017,13 +1207,58 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateCategoryRequest"
-                        }
+                        "type": "file",
+                        "description": "New category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Parent category UUID",
+                        "name": "parent_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Category URL path",
+                        "name": "href",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Hex color code",
+                        "name": "color",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as new",
+                        "name": "is_new",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Mark as coming soon",
+                        "name": "is_coming_soon",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Publish the category",
+                        "name": "is_published",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Sort order",
+                        "name": "sort_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translation objects",
+                        "name": "translations",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -1065,6 +1300,12 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Category not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Category name already exists",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -1220,7 +1461,7 @@ const docTemplate = `{
                 ],
                 "description": "Create a new city with multi-language translations. English name must be unique. Admin only.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -1237,13 +1478,88 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "City data",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateCityRequest"
-                        }
+                        "type": "file",
+                        "description": "City image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country code (e.g. EG)",
+                        "name": "country_code",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country name (e.g. Egypt)",
+                        "name": "country_name",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Currency code (e.g. EGP)",
+                        "name": "currency_code",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Latitude",
+                        "name": "latitude",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude",
+                        "name": "longitude",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Active status (default: true)",
+                        "name": "status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Delivery enabled (default: true)",
+                        "name": "is_delivery_enabled",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Base delivery fee",
+                        "name": "base_delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Service fee rate (0–1)",
+                        "name": "service_fee_rate",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Support phone number",
+                        "name": "support_phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translation objects e.g. [{\\",
+                        "name": "translations",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of GeoPoint objects e.g. [{\\",
+                        "name": "boundary_polygon",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -1433,7 +1749,7 @@ const docTemplate = `{
                 ],
                 "description": "Update an existing city. All fields optional; only supplied fields are changed. Provide translations array to upsert specific language entries.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -1453,17 +1769,85 @@ const docTemplate = `{
                         "type": "string",
                         "description": "City UUID",
                         "name": "id",
-                        "in": "path",
-                        "required": true
+                        "in": "path"
                     },
                     {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateCityRequest"
-                        }
+                        "type": "file",
+                        "description": "New city image (JPEG, PNG, or WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country code",
+                        "name": "country_code",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country name",
+                        "name": "country_name",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Currency code",
+                        "name": "currency_code",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Latitude",
+                        "name": "latitude",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude",
+                        "name": "longitude",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Active status",
+                        "name": "status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Delivery enabled",
+                        "name": "is_delivery_enabled",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Base delivery fee",
+                        "name": "base_delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Service fee rate (0–1)",
+                        "name": "service_fee_rate",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Support phone number",
+                        "name": "support_phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translation objects",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of GeoPoint objects",
+                        "name": "boundary_polygon",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -3117,134 +3501,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CreateCategoryRequest": {
-            "type": "object",
-            "required": [
-                "translations"
-            ],
-            "properties": {
-                "color": {
-                    "type": "string",
-                    "maxLength": 50,
-                    "example": "#FF5733"
-                },
-                "href": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "example": "/categories/electronics"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/categories/electronics.webp"
-                },
-                "is_coming_soon": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_new": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_published": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "parent_id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
-                },
-                "sort_order": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 1
-                },
-                "translations": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/modules_categories_dto.TranslationInput"
-                    }
-                }
-            }
-        },
-        "dto.CreateCityRequest": {
-            "type": "object",
-            "required": [
-                "country_code",
-                "country_name",
-                "currency_code",
-                "latitude",
-                "longitude",
-                "translations"
-            ],
-            "properties": {
-                "base_delivery_fee": {
-                    "type": "number",
-                    "minimum": 0,
-                    "example": 15
-                },
-                "boundary_polygon": {
-                    "type": "array",
-                    "minItems": 3,
-                    "items": {
-                        "$ref": "#/definitions/dto.GeoPointInput"
-                    }
-                },
-                "country_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EG"
-                },
-                "country_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "example": "Egypt"
-                },
-                "currency_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EGP"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/cities/cairo.webp"
-                },
-                "is_delivery_enabled": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "latitude": {
-                    "type": "number",
-                    "example": 30.0444
-                },
-                "longitude": {
-                    "type": "number",
-                    "example": 31.2357
-                },
-                "service_fee_rate": {
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0,
-                    "example": 0.05
-                },
-                "status": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "support_phone": {
-                    "type": "string",
-                    "maxLength": 20,
-                    "example": "+201001234567"
-                },
-                "translations": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/modules_cities_dto.TranslationInput"
-                    }
-                }
-            }
-        },
         "dto.CreateTranslationRequest": {
             "type": "object",
             "required": [
@@ -3375,6 +3631,44 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ProfileResponse": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "email_verified": {
+                    "type": "boolean"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "language": {
+                    "type": "string"
+                },
+                "last_name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/usermodels.UserRole"
+                },
+                "status": {
+                    "$ref": "#/definitions/usermodels.UserStatus"
+                }
+            }
+        },
         "dto.RefreshTokenRequest": {
             "type": "object",
             "required": [
@@ -3451,6 +3745,48 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.SessionListResponse": {
+            "type": "object",
+            "properties": {
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SessionResponse"
+                    }
+                }
+            }
+        },
+        "dto.SessionResponse": {
+            "type": "object",
+            "properties": {
+                "client_type": {
+                    "type": "string",
+                    "example": "web"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "ip_address": {
+                    "type": "string",
+                    "example": "192.168.1.1"
+                },
+                "is_current": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "last_used_at": {
+                    "type": "string"
+                },
+                "user_agent": {
+                    "type": "string",
+                    "example": "Mozilla/5.0"
+                }
+            }
+        },
         "dto.TokenResponse": {
             "type": "object",
             "properties": {
@@ -3491,121 +3827,6 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
-                }
-            }
-        },
-        "dto.UpdateCategoryRequest": {
-            "type": "object",
-            "properties": {
-                "color": {
-                    "type": "string",
-                    "maxLength": 50,
-                    "example": "#FF5733"
-                },
-                "href": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "example": "/categories/electronics"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/categories/electronics.webp"
-                },
-                "is_coming_soon": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_new": {
-                    "type": "boolean",
-                    "example": false
-                },
-                "is_published": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "parent_id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
-                },
-                "sort_order": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 1
-                },
-                "translations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/modules_categories_dto.TranslationInput"
-                    }
-                }
-            }
-        },
-        "dto.UpdateCityRequest": {
-            "type": "object",
-            "properties": {
-                "base_delivery_fee": {
-                    "type": "number",
-                    "minimum": 0,
-                    "example": 15
-                },
-                "boundary_polygon": {
-                    "type": "array",
-                    "minItems": 3,
-                    "items": {
-                        "$ref": "#/definitions/dto.GeoPointInput"
-                    }
-                },
-                "country_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EG"
-                },
-                "country_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "example": "Egypt"
-                },
-                "currency_code": {
-                    "type": "string",
-                    "maxLength": 10,
-                    "example": "EGP"
-                },
-                "image_url": {
-                    "type": "string",
-                    "example": "https://cdn.goorder.com/cities/cairo.webp"
-                },
-                "is_delivery_enabled": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "latitude": {
-                    "type": "number",
-                    "example": 30.0444
-                },
-                "longitude": {
-                    "type": "number",
-                    "example": 31.2357
-                },
-                "service_fee_rate": {
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0,
-                    "example": 0.05
-                },
-                "status": {
-                    "type": "boolean",
-                    "example": true
-                },
-                "support_phone": {
-                    "type": "string",
-                    "maxLength": 20,
-                    "example": "+201001234567"
-                },
-                "translations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/modules_cities_dto.TranslationInput"
-                    }
                 }
             }
         },
@@ -3740,59 +3961,16 @@ const docTemplate = `{
                 }
             }
         },
-        "modules_categories_dto.TranslationInput": {
+        "responses.EmptyResponse": {
             "type": "object",
-            "required": [
-                "lang",
-                "name"
-            ],
             "properties": {
-                "description": {
+                "message": {
                     "type": "string",
-                    "maxLength": 1000,
-                    "example": "All electronic devices and accessories"
+                    "example": "Operation successful"
                 },
-                "lang": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ],
-                    "example": "en"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 200,
-                    "minLength": 1,
-                    "example": "Electronics"
-                }
-            }
-        },
-        "modules_cities_dto.TranslationInput": {
-            "type": "object",
-            "required": [
-                "lang",
-                "name"
-            ],
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "maxLength": 1000,
-                    "example": "The capital city of Egypt"
-                },
-                "lang": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ],
-                    "example": "en"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 200,
-                    "minLength": 1,
-                    "example": "Cairo"
+                "success": {
+                    "type": "boolean",
+                    "example": true
                 }
             }
         },
@@ -3805,6 +3983,31 @@ const docTemplate = `{
                 "details": {},
                 "message": {
                     "type": "string"
+                }
+            }
+        },
+        "responses.ErrorInfoFixed": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "auth.invalid_credentials"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Invalid credentials"
+                }
+            }
+        },
+        "responses.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/responses.ErrorInfoFixed"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": false
                 }
             }
         },

@@ -14,7 +14,6 @@ import (
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
-	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
 )
 
@@ -27,7 +26,7 @@ const (
 type OAuthService struct {
 	userRepo      *repository.UserRepository
 	oauthRepo     *repository.OAuthRepository
-	jwtManager    *jwt.JWTManager
+	authService   *AuthService
 	redisClient   *cache.RedisClient
 	googleOAuth   oauth.Provider
 	facebookOAuth oauth.Provider
@@ -37,7 +36,7 @@ type OAuthService struct {
 func NewOAuthService(
 	userRepo *repository.UserRepository,
 	oauthRepo *repository.OAuthRepository,
-	jwtManager *jwt.JWTManager,
+	authService *AuthService,
 	redisClient *cache.RedisClient,
 	googleOAuth oauth.Provider,
 	facebookOAuth oauth.Provider,
@@ -45,7 +44,7 @@ func NewOAuthService(
 	return &OAuthService{
 		userRepo:      userRepo,
 		oauthRepo:     oauthRepo,
-		jwtManager:    jwtManager,
+		authService:   authService,
 		redisClient:   redisClient,
 		googleOAuth:   googleOAuth,
 		facebookOAuth: facebookOAuth,
@@ -80,7 +79,7 @@ func (s *OAuthService) GetAuthorizationURL(provider string) (authURL string, sta
 
 // HandleCallback validates the state, exchanges the code, and either signs in or
 // registers the user. Returns an AuthResponse with JWT tokens on success.
-func (s *OAuthService) HandleCallback(provider, code, state string) (*dto.AuthResponse, error) {
+func (s *OAuthService) HandleCallback(provider, code, state string, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
 	// Validate and consume the state token
 	if err := s.validateAndConsumeState(state, provider); err != nil {
 		return nil, err
@@ -118,8 +117,8 @@ func (s *OAuthService) HandleCallback(provider, code, state string) (*dto.AuthRe
 		return nil, err
 	}
 
-	// Generate JWT token pair
-	return s.issueTokens(user)
+	// Create session and generate JWT token pair
+	return s.authService.CreateSessionAndTokens(user, meta)
 }
 
 // LinkProvider links an OAuth provider to an already-authenticated user's account.
@@ -276,25 +275,6 @@ func (s *OAuthService) upsertOAuthProvider(userID uuid.UUID, provider, providerU
 		return errors.InternalServerError("Failed to save OAuth provider link", err)
 	}
 	return nil
-}
-
-func (s *OAuthService) issueTokens(user *usermodels.User) (*dto.AuthResponse, error) {
-	accessToken, refreshToken, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion)
-	if err != nil {
-		return nil, errors.InternalServerError("Failed to generate tokens", err)
-	}
-
-	if err := s.userRepo.UpdateRefreshToken(user.ID, refreshToken); err != nil {
-		return nil, errors.InternalServerError("Failed to save refresh token", err)
-	}
-
-	return &dto.AuthResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		TokenType:    "Bearer",
-		ExpiresIn:    int64(s.jwtManager.GetAccessExpiry().Seconds()),
-		User:         user.ToPublic(),
-	}, nil
 }
 
 // generateState creates a cryptographically random 32-byte hex string

@@ -134,6 +134,28 @@ func getErrorMessage(fe validator.FieldError) string {
 	}
 }
 
+// ValidateStructI18n validates an already-populated struct and writes a
+// translated field-level error response if validation fails.
+// Use this instead of ValidateRequestI18n when the struct is populated
+// manually (e.g. from multipart/form-data) rather than via BodyParser.
+func ValidateStructI18n(c *fiber.Ctx, data interface{}, lang string) error {
+	if err := ValidateStruct(data); err != nil {
+		if validationErrors, ok := err.(validator.ValidationErrors); ok {
+			errs := make(map[string]string)
+			for _, fe := range validationErrors {
+				errs[fe.Field()] = getErrorMessageI18n(fe, lang)
+			}
+			responses.I18nValidationError(c, errs, lang) //nolint:errcheck
+			return ErrValidationHandled
+		}
+		responses.I18nValidationError(c, map[string]string{ //nolint:errcheck
+			"validation": err.Error(),
+		}, lang)
+		return ErrValidationHandled
+	}
+	return nil
+}
+
 // getErrorMessageKey returns the i18n translation key for a validation tag.
 func getErrorMessageKey(fe validator.FieldError) string {
 	switch fe.Tag() {
