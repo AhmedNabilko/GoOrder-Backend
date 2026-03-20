@@ -22,7 +22,9 @@
       "Bash(cd \"C:\\\\Users\\\\PC\\\\Desktop\\\\go-backend\\\\GoOrder-Backend\" && /c/Users/PC/AppData/Local/go-build/8d/8d87079a1f1f6692d2b660b3c121042ad6b8346e91de2bf1598851497641cf56-d/swag.exe init -g cmd/api/main.go --output docs 2>&1)",
       "Bash(cd \"C:\\\\Users\\\\PC\\\\Desktop\\\\go-backend\\\\GoOrder-Backend\" && /c/Users/PC/AppData/Local/go-build/8d/8d87079a1f1f6692d2b660b3c121042ad6b8346e91de2bf1598851497641cf56-d/swag.exe init -g cmd/api/main.go --output docs 2>&1 | tail -5)",
       "Bash(swag init -g cmd/api/main.go -o docs --parseDependency --parseInternal)",
-      "Bash(swag init -g cmd/api/main.go -o docs)"
+      "Bash(swag init -g cmd/api/main.go -o docs)",
+      "Bash(gofmt -l ./internal/modules/driver/ ./internal/modules/admin/ ./internal/modules/user/)",
+      "Bash(golangci-lint run ./internal/modules/driver/... ./internal/modules/admin/... ./internal/modules/user/...)"
     ]
   }
 }

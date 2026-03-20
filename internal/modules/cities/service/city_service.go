@@ -393,4 +393,3 @@ func buildDeliveryResponse(city *models.City, lang string) *dto.DeliveryCheckRes
 		},
 	}
 }
-

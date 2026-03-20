@@ -70,6 +70,13 @@
   "city.name_exists": "توجد مدينة بهذا الاسم بالفعل",
   "city.translation_required": "مطلوب إدخال ترجمة واحدة على الأقل",
   "city.delivery_checked": "تم التحقق من التوصيل",
+  "driver.profile_updated": "تم تحديث ملف السائق بنجاح",
+  "driver.profile_fetched": "تم جلب ملف السائق بنجاح",
+  "driver.status_updated": "تم تحديث حالة السائق بنجاح",
+  "driver.not_found": "السائق غير موجود",
+  "driver.invalid_status": "حالة السائق غير صالحة. يجب أن تكون متصل أو غير متصل",
+  "driver.profile_not_found": "ملف السائق غير موجود",
+  "driver.user_not_driver": "المستخدم ليس لديه دور السائق"
   "store.created": "تم تسجيل المتجر بنجاح",
   "store.updated": "تم تحديث المتجر بنجاح",
   "store.fetched": "تم جلب المتجر بنجاح",

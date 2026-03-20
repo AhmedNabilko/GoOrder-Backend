@@ -40,6 +40,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/config"
 	"github.com/robaa12/goorder-backend/internal/database"
 	"github.com/robaa12/goorder-backend/internal/middleware"
+	adminDriverHandlers "github.com/robaa12/goorder-backend/internal/modules/admin/handlers"
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
 	categoryHandlers "github.com/robaa12/goorder-backend/internal/modules/categories/handlers"
@@ -48,6 +49,9 @@ import (
 	cityHandlers "github.com/robaa12/goorder-backend/internal/modules/cities/handlers"
 	cityRepository "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	cityService "github.com/robaa12/goorder-backend/internal/modules/cities/service"
+	driverHandlers "github.com/robaa12/goorder-backend/internal/modules/driver/handlers"
+	driverRepository "github.com/robaa12/goorder-backend/internal/modules/driver/repository"
+	driverService "github.com/robaa12/goorder-backend/internal/modules/driver/service"
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
@@ -326,8 +330,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	authProtected := v1.Group("/auth", authMW, prefLang)
 	authProtected.Post("/logout", authHandler.Logout)
 	authProtected.Post("/change-password", authHandler.ChangePassword)
-	authProtected.Get("/profile", authHandler.GetProfile)
-	authProtected.Put("/profile", authHandler.UpdateProfile)
 	authProtected.Get("/sessions", authHandler.GetSessions)
 	authProtected.Delete("/sessions/:id", authHandler.RevokeSession)
 
@@ -378,6 +380,27 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminCity.Put("/:id", cityHandler.Update)
 	adminCity.Delete("/:id", cityHandler.Delete)
 
+	// Driver profile (admin-managed)
+	driverRepo := driverRepository.NewDriverRepository(db)
+	driverSvc := driverService.NewDriverService(driverRepo, userRepository)
+	adminDriverHandler := adminDriverHandlers.NewAdminDriverHandler(driverSvc)
+
+	adminDrivers := v1.Group("/admin/drivers",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminDrivers.Put("/:driverId/profile", adminDriverHandler.UpdateDriverProfile)
+
+	// Driver self-service routes
+	driverStatusHandler := driverHandlers.NewDriverStatusHandler(driverSvc)
+
+	driverRoutes := v1.Group("/driver",
+		authMW,
+		prefLang,
+		middleware.RequireDriver(),
+	)
+	driverRoutes.Patch("/status", driverStatusHandler.UpdateStatus)
 	// Stores
 	storeRepo := storeRepository.NewStoreRepository(db)
 	categoryStoreRepo := storeRepository.NewCategoryRepository(db)

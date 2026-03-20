@@ -129,17 +129,17 @@ func (u *User) IsAdmin() bool {
 
 // PublicUser represents a sanitized user object for public responses
 type PublicUser struct {
-	ID            uuid.UUID  `json:"id"`
-	Email         string     `json:"email"`
-	Phone         *string    `json:"phone,omitempty"`
-	FirstName     string     `json:"first_name"`
-	LastName      string     `json:"last_name"`
-	Role          UserRole   `json:"role"`
-	Status        UserStatus `json:"status"`
-	Avatar        *string    `json:"avatar,omitempty"`
-	EmailVerified bool       `json:"email_verified"`
-	Language      string     `json:"language"`
-	CreatedAt     time.Time  `json:"created_at"`
+	ID            uuid.UUID  `json:"id" example:"f47ac10b-58cc-4372-a567-0e02b2c3d479"`
+	Email         string     `json:"email" example:"driver@example.com"`
+	Phone         *string    `json:"phone,omitempty" example:"+1234567890"`
+	FirstName     string     `json:"first_name" example:"John"`
+	LastName      string     `json:"last_name" example:"Doe"`
+	Role          UserRole   `json:"role" example:"driver"`
+	Status        UserStatus `json:"status" example:"active"`
+	Avatar        *string    `json:"avatar,omitempty" example:"https://cdn.example.com/profiles/avatar.jpg"`
+	EmailVerified bool       `json:"email_verified" example:"true"`
+	Language      string     `json:"language" example:"en"`
+	CreatedAt     time.Time  `json:"created_at" example:"2026-03-15T10:30:00Z"`
 }
 
 // ToPublic converts a User to a PublicUser (removes sensitive data)
