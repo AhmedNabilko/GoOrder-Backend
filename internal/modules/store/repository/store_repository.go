@@ -1,0 +1,368 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/store/models"
+	"gorm.io/gorm"
+)
+
+// StoreRepository defines the database operations for stores
+type StoreRepository interface {
+	// Create operations
+	Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation) error
+
+	// Read operations
+	GetByID(ctx context.Context, id uuid.UUID) (*models.Store, error)
+	GetByOwnerID(ctx context.Context, ownerID uuid.UUID) (*models.Store, error)
+	List(ctx context.Context, filter StoreFilter) ([]models.Store, int64, error)
+	SearchByLocation(ctx context.Context, lat, lng, radiusKM float64, filter StoreFilter) ([]models.Store, int64, error)
+
+	// Update operations
+	Update(ctx context.Context, store *models.Store) error
+	UpdateStatus(ctx context.Context, id uuid.UUID, status models.StoreStatus, reason *string) error
+	ToggleOpen(ctx context.Context, id uuid.UUID, isOpen bool) error
+	UpdateImage(ctx context.Context, id uuid.UUID, imageType string, imageURL string) error
+	UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error
+
+	// Delete operations
+	Delete(ctx context.Context, id uuid.UUID) error
+
+	// Query operations
+	GetTranslations(ctx context.Context, storeID uuid.UUID) ([]models.StoreTranslation, error)
+	OwnerHasStore(ctx context.Context, ownerID uuid.UUID) (bool, error)
+}
+
+// StoreFilter defines query parameters for listing stores
+type StoreFilter struct {
+	CategoryID *uuid.UUID
+	City       *string
+	Status     *models.StoreStatus
+	IsFeatured *bool
+	IsOpen     *bool
+	Query      *string // Search in translations
+	Lang       string  // Language for translation search
+	Page       int
+	Limit      int
+}
+
+// GORMStoreRepository is the GORM implementation of StoreRepository
+type GORMStoreRepository struct {
+	db *gorm.DB
+}
+
+// NewStoreRepository creates a new GORMStoreRepository
+func NewStoreRepository(db *gorm.DB) StoreRepository {
+	return &GORMStoreRepository{db: db}
+}
+
+// Create inserts a new store and its translations within a transaction
+func (r *GORMStoreRepository) Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(store).Error; err != nil {
+			return err
+		}
+		for i := range translations {
+			translations[i].StoreID = store.ID
+		}
+		if len(translations) > 0 {
+			if err := tx.Create(&translations).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// GetByID fetches a store with its translations by ID
+func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Store, error) {
+	var store models.Store
+	err := r.db.WithContext(ctx).
+		Preload("Translations").
+		Preload("Category").
+		First(&store, "id = ?", id).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, gorm.ErrRecordNotFound
+		}
+		return nil, err
+	}
+	return &store, nil
+}
+
+// GetByOwnerID fetches a store by owner ID
+func (r *GORMStoreRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UUID) (*models.Store, error) {
+	var store models.Store
+	err := r.db.WithContext(ctx).
+		Preload("Translations").
+		Preload("Category").
+		First(&store, "owner_id = ?", ownerID).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, gorm.ErrRecordNotFound
+		}
+		return nil, err
+	}
+	return &store, nil
+}
+
+// List returns a paginated list of stores with their translations
+func (r *GORMStoreRepository) List(ctx context.Context, filter StoreFilter) ([]models.Store, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.Store{})
+
+	// Apply filters
+	q = r.applyFilters(q, filter)
+
+	// Count total
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// Apply pagination
+	if filter.Limit > 0 {
+		offset := (filter.Page - 1) * filter.Limit
+		q = q.Offset(offset).Limit(filter.Limit)
+	}
+
+	// Fetch stores with preloads
+	var stores []models.Store
+	err := q.
+		Preload("Translations").
+		Preload("Category").
+		Order("created_at DESC").
+		Find(&stores).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return stores, total, nil
+}
+
+// SearchByLocation performs a proximity search using bounding box + Haversine formula
+func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, radiusKM float64, filter StoreFilter) ([]models.Store, int64, error) {
+	// Calculate bounding box (approximate, 1 degree ≈ 111km at equator)
+	latDelta := radiusKM / 111.0
+	lngDelta := radiusKM / (111.0 * cosApprox(lat))
+
+	q := r.db.WithContext(ctx).Model(&models.Store{})
+
+	// Apply bounding box filter
+	q = q.Where("latitude BETWEEN ? AND ?", lat-latDelta, lat+latDelta)
+	q = q.Where("longitude BETWEEN ? AND ?", lng-lngDelta, lng+lngDelta)
+
+	// Apply other filters
+	q = r.applyFilters(q, filter)
+
+	// Count total (before Haversine filter)
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// Fetch stores with preloads
+	var stores []models.Store
+	err := q.
+		Preload("Translations").
+		Preload("Category").
+		Order("created_at DESC").
+		Find(&stores).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Filter by exact Haversine distance in application layer
+	filteredStores := make([]models.Store, 0)
+	for _, store := range stores {
+		distance := haversineDistance(lat, lng, store.Latitude, store.Longitude)
+		if distance <= radiusKM {
+			filteredStores = append(filteredStores, store)
+		}
+	}
+
+	return filteredStores, int64(len(filteredStores)), nil
+}
+
+// Update updates a store
+func (r *GORMStoreRepository) Update(ctx context.Context, store *models.Store) error {
+	return r.db.WithContext(ctx).Save(store).Error
+}
+
+// UpdateStatus updates the status of a store
+func (r *GORMStoreRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status models.StoreStatus, reason *string) error {
+	updates := map[string]interface{}{
+		"status": status,
+	}
+	if reason != nil {
+		updates["rejection_reason"] = *reason
+	} else {
+		updates["rejection_reason"] = nil
+	}
+
+	return r.db.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("id = ?", id).
+		Updates(updates).Error
+}
+
+// ToggleOpen toggles the is_open status of a store
+func (r *GORMStoreRepository) ToggleOpen(ctx context.Context, id uuid.UUID, isOpen bool) error {
+	return r.db.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("id = ?", id).
+		Update("is_open", isOpen).Error
+}
+
+// UpdateImage updates the logo or cover image URL
+func (r *GORMStoreRepository) UpdateImage(ctx context.Context, id uuid.UUID, imageType string, imageURL string) error {
+	field := "logo_url"
+	if imageType == "cover" {
+		field = "cover_url"
+	}
+
+	return r.db.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("id = ?", id).
+		Update(field, imageURL).Error
+}
+
+// UpsertTranslations inserts or updates store translations
+func (r *GORMStoreRepository) UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error {
+	if len(translations) == 0 {
+		return nil
+	}
+
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, trans := range translations {
+			result := tx.Where("store_id = ? AND field = ? AND lang = ?", trans.StoreID, trans.Field, trans.Lang).
+				Assign(map[string]interface{}{
+					"value": trans.Value,
+				}).
+				FirstOrCreate(&trans)
+			if result.Error != nil {
+				return result.Error
+			}
+		}
+		return nil
+	})
+}
+
+// Delete soft-deletes a store
+func (r *GORMStoreRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Delete(&models.Store{}, "id = ?", id).Error
+}
+
+// GetTranslations fetches all translations for a store
+func (r *GORMStoreRepository) GetTranslations(ctx context.Context, storeID uuid.UUID) ([]models.StoreTranslation, error) {
+	var translations []models.StoreTranslation
+	err := r.db.WithContext(ctx).
+		Where("store_id = ?", storeID).
+		Find(&translations).Error
+	return translations, err
+}
+
+// OwnerHasStore checks if an owner already has a store
+func (r *GORMStoreRepository) OwnerHasStore(ctx context.Context, ownerID uuid.UUID) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("owner_id = ?", ownerID).
+		Count(&count).Error
+	return count > 0, err
+}
+
+// applyFilters is a helper to apply common filters to a query
+func (r *GORMStoreRepository) applyFilters(q *gorm.DB, filter StoreFilter) *gorm.DB {
+	if filter.CategoryID != nil {
+		q = q.Where("category_id = ?", *filter.CategoryID)
+	}
+	if filter.City != nil {
+		q = q.Where("city = ?", *filter.City)
+	}
+	if filter.Status != nil {
+		q = q.Where("status = ?", *filter.Status)
+	}
+	if filter.IsFeatured != nil {
+		q = q.Where("is_featured = ?", *filter.IsFeatured)
+	}
+	if filter.IsOpen != nil {
+		q = q.Where("is_open = ?", *filter.IsOpen)
+	}
+	if filter.Query != nil && *filter.Query != "" {
+		// Search in translations - join with store_translations table
+		q = q.Joins("JOIN store_translations ON store_translations.store_id = stores.id").
+			Where("store_translations.lang = ?", filter.Lang).
+			Where("store_translations.value ILIKE ?", fmt.Sprintf("%%%s%%", *filter.Query)).
+			Distinct()
+	}
+	return q
+}
+
+// haversineDistance calculates the distance between two points in kilometers
+func haversineDistance(lat1, lng1, lat2, lng2 float64) float64 {
+	const earthRadiusKM = 6371.0
+
+	// Convert to radians
+	lat1Rad := lat1 * 3.14159265359 / 180.0
+	lng1Rad := lng1 * 3.14159265359 / 180.0
+	lat2Rad := lat2 * 3.14159265359 / 180.0
+	lng2Rad := lng2 * 3.14159265359 / 180.0
+
+	// Haversine formula
+	dLat := lat2Rad - lat1Rad
+	dLng := lng2Rad - lng1Rad
+
+	a := sinApprox(dLat/2)*sinApprox(dLat/2) +
+		cosApprox(lat1Rad)*cosApprox(lat2Rad)*
+			sinApprox(dLng/2)*sinApprox(dLng/2)
+
+	c := 2 * atanApprox(sqrtApprox(a), sqrtApprox(1-a))
+
+	return earthRadiusKM * c
+}
+
+// Simple approximations for trigonometric functions (for performance)
+func sinApprox(x float64) float64 {
+	// Taylor series approximation: sin(x) ≈ x - x³/6 + x⁵/120
+	x2 := x * x
+	return x * (1.0 - x2*(1.0/6.0-x2/120.0))
+}
+
+func cosApprox(x float64) float64 {
+	// Taylor series approximation: cos(x) ≈ 1 - x²/2 + x⁴/24
+	x2 := x * x
+	return 1.0 - x2*(0.5-x2/24.0)
+}
+
+func sqrtApprox(x float64) float64 {
+	// Use built-in for now (can be optimized later)
+	if x < 0 {
+		return 0
+	}
+	// Newton's method
+	z := x
+	for i := 0; i < 10; i++ {
+		z = (z + x/z) / 2
+	}
+	return z
+}
+
+func atanApprox(y, x float64) float64 {
+	// Simple atan2 approximation
+	if x == 0 {
+		if y > 0 {
+			return 3.14159265359 / 2
+		}
+		return -3.14159265359 / 2
+	}
+	z := y / x
+	// Basic atan approximation: atan(z) ≈ z for small z
+	if z > -1 && z < 1 {
+		return z
+	}
+	// For larger values, use series or lookup
+	return z / (1 + 0.28*z*z)
+}

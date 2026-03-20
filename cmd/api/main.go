@@ -55,6 +55,9 @@ import (
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
+	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
+	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
+	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
 	"github.com/robaa12/goorder-backend/internal/modules/user"
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
@@ -398,6 +401,48 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		middleware.RequireDriver(),
 	)
 	driverRoutes.Patch("/status", driverStatusHandler.UpdateStatus)
+	// Stores
+	storeRepo := storeRepository.NewStoreRepository(db)
+	categoryStoreRepo := storeRepository.NewCategoryRepository(db)
+	storeSvc := storeService.NewStoreService(storeRepo, categoryStoreRepo)
+	categoryStoreSvc := storeService.NewCategoryService(categoryStoreRepo)
+	imageStoreSvc := storeService.NewImageService(s3Svc)
+
+	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc, categoryStoreSvc)
+	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(storeSvc, imageStoreSvc, s3Svc)
+	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc)
+
+	// Public store routes — I18nMiddleware already applied globally
+	stores := v1.Group("/stores")
+	stores.Get("", publicStoreHandler.ListStores)
+	stores.Get("/:id", publicStoreHandler.GetStoreByID)
+
+	storeCategories := v1.Group("/store-categories")
+	storeCategories.Get("", publicStoreHandler.ListCategories)
+
+	// Store owner routes (authenticated + store_owner role)
+	storeOwner := v1.Group("/stores",
+		authMW,
+		prefLang,
+		middleware.RequireStoreOwner(),
+	)
+	storeOwner.Post("", storeOwnerHandler.CreateStore)
+	storeOwner.Get("/my-store", storeOwnerHandler.GetMyStore)
+	storeOwner.Put("/:id", storeOwnerHandler.UpdateStore)
+	storeOwner.Patch("/:id/toggle-open", storeOwnerHandler.ToggleOpen)
+	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
+	storeOwner.Delete("/:id", storeOwnerHandler.DeleteStore)
+
+	// Admin store routes (authenticated + admin role)
+	adminStore := v1.Group("/admin/stores",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminStore.Put("/:id/approve", adminStoreHandler.ApproveStore)
+	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)
+	adminStore.Put("/:id/suspend", adminStoreHandler.SuspendStore)
+	adminStore.Put("/:id/restore", adminStoreHandler.RestoreStore)
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",
