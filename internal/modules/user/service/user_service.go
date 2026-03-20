@@ -46,7 +46,7 @@ func NewUserService(userRepo *repository.UserRepository, sessionRepo *repository
 	}
 }
 
-func (s *UserService) GetProfile(userID uuid.UUID) (*usermodels.PublicUser, error) {
+func (s *UserService) GetProfile(userID uuid.UUID) (*dto.ProfileResponse, error) {
 	user, err := s.userRepo.FindByID(userID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to find user", err)
@@ -55,7 +55,27 @@ func (s *UserService) GetProfile(userID uuid.UUID) (*usermodels.PublicUser, erro
 		return nil, errors.ErrUserNotFound
 	}
 
-	return user.ToPublic(), nil
+	resp := &dto.ProfileResponse{PublicUser: user.ToPublic()}
+
+	// Eagerly load driver profile when user has the driver role.
+	if user.Role == usermodels.RoleDriver {
+		row, err := s.userRepo.FindDriverProfileByUserID(userID)
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to fetch driver profile", err)
+		}
+		if row != nil {
+			resp.DriverProfile = &dto.DriverProfileInfo{
+				AssignedCityID:      row.AssignedCityID,
+				MaxConcurrentOrders: row.MaxConcurrentOrders,
+				AvailabilityStatus:  row.AvailabilityStatus,
+				PlatformCommission:  row.PlatformCommission,
+				VehicleType:         row.VehicleType,
+				LicensePlate:        row.LicensePlate,
+			}
+		}
+	}
+
+	return resp, nil
 }
 
 func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequest) (*usermodels.PublicUser, error) {
@@ -92,6 +112,20 @@ func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequ
 			updates["phone"] = *req.Phone
 		} else {
 			updates["phone"] = nil
+		}
+	}
+	if req.Avatar != nil {
+		if *req.Avatar == "" {
+			updates["avatar"] = nil
+		} else {
+			updates["avatar"] = *req.Avatar
+		}
+	}
+	if req.DateOfBirth != nil {
+		if *req.DateOfBirth == "" {
+			updates["date_of_birth"] = nil
+		} else {
+			updates["date_of_birth"] = *req.DateOfBirth
 		}
 	}
 	if req.Gender != nil {
