@@ -43,19 +43,21 @@ func NewStoreOwnerHandler(
 
 // CreateStore godoc
 // @Summary Register a new store
-// @Description Allows a store owner to register their business. Store status is set to 'pending' and requires admin approval.
+// @Description Allows a store owner to register their business. Store status is automatically set to 'pending' and requires admin approval before becoming visible to customers. The authenticated user becomes the store owner. A store owner can only register one store.
+// @ID create-store
 // @Tags stores (owner)
 // @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param request body dto.CreateStoreRequest true "Store registration details"
-// @Success 201 {object} responses.Response{data=dto.StoreResponse} "Store registered successfully"
-// @Failure 400 {object} responses.Response "Invalid request data"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - store owner role required"
-// @Failure 409 {object} responses.Response "Owner already has a store"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param request body dto.CreateStoreRequest true "Store registration details with bilingual names and descriptions"
+// @Success 201 {object} responses.Response{data=dto.StoreResponse} "Store registered successfully - awaiting admin approval"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - store owner role required"
+// @Failure 409 {object} responses.ErrorResponse "Conflict - owner already has a registered store"
+// @Failure 422 {object} responses.ErrorResponse "Validation error - check field requirements"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores [post]
 func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -86,20 +88,22 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 
 // UpdateStore godoc
 // @Summary Update store information
-// @Description Allows store owner to update their store details. Cannot update rejected stores.
+// @Description Allows store owner to update their store details. All fields are optional - only provide fields to be updated. Cannot update rejected stores. Store must be owned by the authenticated user.
+// @ID update-store
 // @Tags stores (owner)
 // @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param id path string true "Store UUID"
-// @Param request body dto.UpdateStoreRequest true "Store update details"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID to update"
+// @Param request body dto.UpdateStoreRequest true "Store update details - all fields optional"
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store updated successfully"
-// @Failure 400 {object} responses.Response "Invalid request data"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - not store owner or wrong store"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not store owner or attempting to update rejected store"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 422 {object} responses.ErrorResponse "Validation error - check field requirements"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{id} [put]
 func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -136,15 +140,17 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 
 // GetMyStore godoc
 // @Summary Get my store details
-// @Description Fetches the authenticated store owner's store information
+// @Description Fetches the authenticated store owner's complete store information including status, settings, branding, and statistics. Returns store data in the requested language.
+// @ID get-my-store
 // @Tags stores (owner)
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store fetched successfully"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store details retrieved successfully"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - store owner role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found - owner has not registered a store yet"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/my-store [get]
 func (h *StoreOwnerHandler) GetMyStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -169,20 +175,21 @@ func (h *StoreOwnerHandler) GetMyStore(c *fiber.Ctx) error {
 
 // ToggleOpen godoc
 // @Summary Toggle store open/closed status
-// @Description Opens or closes the store for accepting orders. Only approved stores can toggle.
+// @Description Opens or closes the store for accepting new orders. Only approved stores can toggle their status. When closed, the store becomes invisible to customers searching for available stores. When opened, the store appears in search results and can accept orders.
+// @ID toggle-store-status
 // @Tags stores (owner)
 // @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID"
-// @Param is_open query boolean true "Open status (true=open, false=closed)"
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store status updated"
-// @Failure 400 {object} responses.Response "Invalid request"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - store not approved or wrong owner"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param is_open query boolean true "Open status: true=open for orders, false=closed" Enums(true, false)
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store status updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request - missing or invalid is_open parameter"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - store not approved or not owned by authenticated user"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{id}/toggle-open [patch]
 func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -224,21 +231,22 @@ func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 
 // UploadImage godoc
 // @Summary Upload store logo or cover image
-// @Description Uploads and replaces store logo or cover image. Old image is automatically deleted.
+// @Description Uploads and replaces store logo or cover image to AWS S3. Old image is automatically deleted. Supported formats: JPEG, PNG, WebP. Maximum file size: 5MB. The authenticated user must be the store owner.
+// @ID upload-store-image
 // @Tags stores (owner)
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID"
-// @Param image_type formData string true "Image type (logo or cover)"
-// @Param image formData file true "Image file (JPG, PNG, WEBP, max 5MB)"
-// @Success 200 {object} responses.Response{data=object{url=string}} "Image uploaded successfully"
-// @Failure 400 {object} responses.Response "Invalid image or parameters"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - wrong owner"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param image_type formData string true "Image type" Enums(logo, cover)
+// @Param image formData file true "Image file (JPEG, PNG, WebP, max 5MB)"
+// @Success 200 {object} responses.Response{data=object{url=string}} "Image uploaded successfully - returns S3 URL"
+// @Failure 400 {object} responses.ErrorResponse "Invalid image format, size exceeds 5MB, or invalid image_type"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error or S3 upload failure"
 // @Router /api/v1/stores/{id}/upload-image [post]
 func (h *StoreOwnerHandler) UploadImage(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -312,17 +320,18 @@ func (h *StoreOwnerHandler) UploadImage(c *fiber.Ctx) error {
 
 // DeleteStore godoc
 // @Summary Delete store
-// @Description Soft-deletes the store owner's store
+// @Description Soft-deletes the store owner's store. The store is marked as deleted but data is retained in the database. The authenticated user must be the store owner. This operation cannot be undone by the store owner.
+// @ID delete-store
 // @Tags stores (owner)
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param id path string true "Store UUID"
-// @Success 200 {object} responses.Response "Store deleted successfully"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - wrong owner"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID to delete"
+// @Success 200 {object} responses.EmptyResponse "Store deleted successfully"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store not found or already deleted"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{id} [delete]
 func (h *StoreOwnerHandler) DeleteStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)

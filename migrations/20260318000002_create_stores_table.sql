@@ -1,15 +1,12 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Create ENUM type for store status
-CREATE TYPE store_status AS ENUM ('pending', 'approved', 'rejected', 'suspended');
-
 -- Create stores table
 CREATE TABLE IF NOT EXISTS stores (
     id                              UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     owner_id                        UUID         NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     category_id                     UUID         NOT NULL REFERENCES store_categories(id) ON DELETE RESTRICT,
-    status                          store_status NOT NULL DEFAULT 'pending',
+    status                          VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'suspended')),
     rejection_reason                TEXT,
     is_open                         BOOLEAN      NOT NULL DEFAULT false,
     
@@ -76,5 +73,4 @@ CREATE OR REPLACE TRIGGER update_stores_updated_at
 -- +goose Down
 -- +goose StatementBegin
 DROP TABLE IF EXISTS stores;
-DROP TYPE IF EXISTS store_status;
 -- +goose StatementEnd

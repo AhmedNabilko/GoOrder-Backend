@@ -32,22 +32,23 @@ func NewPublicHandler(
 
 // ListStores godoc
 // @Summary List and search stores
-// @Description Returns a paginated list of approved stores. Supports filtering by category, city, proximity search, and text search across store names/descriptions.
+// @Description Returns a paginated list of approved, active stores. Supports advanced filtering by category, city, full-text search, proximity-based geospatial search, and featured status. All filters can be combined. Only stores with 'approved' status and 'is_open=true' are returned.
+// @ID list-stores
 // @Tags stores
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param query query string false "Search term matched against store name/description"
+// @Param Accept-Language header string false "Response language (en or ar) - affects translated fields" default(en)
+// @Param query query string false "Full-text search across store name and description"
 // @Param category_id query string false "Filter by category UUID"
-// @Param city query string false "Filter by city name"
-// @Param latitude query number false "User latitude for proximity search (-90 to 90)"
-// @Param longitude query number false "User longitude for proximity search (-180 to 180)"
-// @Param radius_km query number false "Search radius in kilometers (0.1 to 100)"
+// @Param city query string false "Filter by city name (exact match)"
+// @Param latitude query number false "User latitude for proximity search (requires longitude and radius_km)" minimum(-90) maximum(90)
+// @Param longitude query number false "User longitude for proximity search (requires latitude and radius_km)" minimum(-180) maximum(180)
+// @Param radius_km query number false "Search radius in kilometers (requires latitude and longitude)" minimum(0.1) maximum(100)
 // @Param is_featured query boolean false "Filter by featured status"
-// @Param page query int false "Page number (default: 1)"
-// @Param page_size query int false "Items per page, 1-100 (default: 20)"
-// @Success 200 {object} responses.Response{data=dto.StoreListResponse} "Stores fetched successfully"
-// @Failure 400 {object} responses.Response "Invalid request parameters"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param page query int false "Page number for pagination" default(1) minimum(1)
+// @Param page_size query int false "Items per page" default(20) minimum(1) maximum(100)
+// @Success 200 {object} responses.Response{data=dto.StoreListResponse} "Stores retrieved successfully with pagination metadata"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request parameters or validation errors"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores [get]
 func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -126,17 +127,18 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 }
 
 // GetStoreByID godoc
-// @Summary Get store details
-// @Description Fetches detailed information about a specific store by ID. Only returns approved stores.
+// @Summary Get store details by ID
+// @Description Fetches detailed information about a specific store by its UUID. Only returns approved stores. Optionally calculates distance from user location if latitude and longitude are provided. Returns localized store name and description based on Accept-Language header.
+// @ID get-store-by-id
 // @Tags stores
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Response language (en or ar) - affects translated fields" default(en)
 // @Param id path string true "Store UUID"
-// @Param latitude query number false "User latitude for distance calculation (-90 to 90)"
-// @Param longitude query number false "User longitude for distance calculation (-180 to 180)"
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store fetched successfully"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param latitude query number false "User latitude for distance calculation" minimum(-90) maximum(90)
+// @Param longitude query number false "User longitude for distance calculation" minimum(-180) maximum(180)
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store details retrieved successfully - includes distance if coordinates provided"
+// @Failure 404 {object} responses.ErrorResponse "Store not found or not approved"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{id} [get]
 func (h *PublicHandler) GetStoreByID(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -174,12 +176,13 @@ func (h *PublicHandler) GetStoreByID(c *fiber.Ctx) error {
 
 // ListCategories godoc
 // @Summary List store categories
-// @Description Returns all active store categories with localized names
+// @Description Returns all active store categories with localized names based on Accept-Language header. Categories are sorted by sort_order. This endpoint is public and does not require authentication.
+// @ID list-store-categories
 // @Tags stores
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Success 200 {object} responses.Response{data=[]dto.StoreCategoryResponse} "Categories fetched successfully"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar) - affects category names" default(en)
+// @Success 200 {object} responses.Response{data=[]dto.StoreCategoryResponse} "Categories retrieved successfully - sorted by sort_order"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/store-categories [get]
 func (h *PublicHandler) ListCategories(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)

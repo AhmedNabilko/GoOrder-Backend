@@ -26,20 +26,21 @@ func NewAdminHandler(storeService services.StoreService) *AdminHandler {
 
 // ApproveStore godoc
 // @Summary Approve a pending store
-// @Description Approves a store registration, allowing it to be visible to customers
+// @Description Approves a store registration, changing its status from 'pending' to 'approved'. This makes the store visible to customers and allows the owner to open it for orders. Only admins can approve stores. Optionally include approval notes.
+// @ID approve-store
 // @Tags stores (admin)
 // @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param id path string true "Store UUID"
-// @Param request body dto.AdminApproveRequest false "Approval notes (optional)"
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store approved successfully"
-// @Failure 400 {object} responses.Response "Invalid status transition"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - admin role required"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID to approve"
+// @Param request body dto.AdminApproveRequest false "Optional approval notes"
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store approved successfully - status changed to 'approved'"
+// @Failure 400 {object} responses.ErrorResponse "Invalid status transition - store is not in 'pending' status"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/admin/stores/{id}/approve [put]
 func (h *AdminHandler) ApproveStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -70,20 +71,22 @@ func (h *AdminHandler) ApproveStore(c *fiber.Ctx) error {
 
 // RejectStore godoc
 // @Summary Reject a pending store
-// @Description Rejects a store registration with a reason. Store owner must register a new store.
+// @Description Rejects a store registration with a required reason, changing status from 'pending' to 'rejected'. The store owner must register a new store to try again. Only admins can reject stores. The rejection reason will be visible to the store owner.
+// @ID reject-store
 // @Tags stores (admin)
 // @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param id path string true "Store UUID"
-// @Param request body dto.AdminRejectRequest true "Rejection reason (required)"
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store rejected successfully"
-// @Failure 400 {object} responses.Response "Invalid status transition or missing reason"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - admin role required"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID to reject"
+// @Param request body dto.AdminRejectRequest true "Rejection reason (required, min 10 characters)"
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store rejected successfully - status changed to 'rejected'"
+// @Failure 400 {object} responses.ErrorResponse "Invalid status transition or missing/invalid rejection reason"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 422 {object} responses.ErrorResponse "Validation error - reason must be at least 10 characters"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/admin/stores/{id}/reject [put]
 func (h *AdminHandler) RejectStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -114,20 +117,22 @@ func (h *AdminHandler) RejectStore(c *fiber.Ctx) error {
 
 // SuspendStore godoc
 // @Summary Suspend an approved store
-// @Description Suspends an active store, preventing it from accepting orders
+// @Description Suspends an active store with a required reason, changing status from 'approved' to 'suspended'. This prevents the store from accepting new orders and makes it invisible to customers. Only admins can suspend stores. The suspension reason will be logged and visible to the store owner.
+// @ID suspend-store
 // @Tags stores (admin)
 // @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param id path string true "Store UUID"
-// @Param request body dto.AdminSuspendRequest true "Suspension reason (required)"
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store suspended successfully"
-// @Failure 400 {object} responses.Response "Invalid status transition or missing reason"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - admin role required"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID to suspend"
+// @Param request body dto.AdminSuspendRequest true "Suspension reason (required, min 10 characters)"
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store suspended successfully - status changed to 'suspended'"
+// @Failure 400 {object} responses.ErrorResponse "Invalid status transition or missing/invalid suspension reason"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 422 {object} responses.ErrorResponse "Validation error - reason must be at least 10 characters"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/admin/stores/{id}/suspend [put]
 func (h *AdminHandler) SuspendStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -158,18 +163,19 @@ func (h *AdminHandler) SuspendStore(c *fiber.Ctx) error {
 
 // RestoreStore godoc
 // @Summary Restore a suspended store
-// @Description Restores a suspended store back to approved status
+// @Description Restores a suspended store back to 'approved' status, allowing it to accept orders again. Only previously suspended stores can be restored. The store owner can then reopen the store. Only admins can restore stores.
+// @ID restore-store
 // @Tags stores (admin)
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param id path string true "Store UUID"
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store restored successfully"
-// @Failure 400 {object} responses.Response "Invalid status transition"
-// @Failure 401 {object} responses.Response "Unauthorized"
-// @Failure 403 {object} responses.Response "Forbidden - admin role required"
-// @Failure 404 {object} responses.Response "Store not found"
-// @Failure 500 {object} responses.Response "Internal server error"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID to restore"
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store restored successfully - status changed back to 'approved'"
+// @Failure 400 {object} responses.ErrorResponse "Invalid status transition - store is not suspended"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/admin/stores/{id}/restore [put]
 func (h *AdminHandler) RestoreStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)

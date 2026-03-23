@@ -38,8 +38,8 @@ func NewAdminDriverHandler(driverService *service.DriverService) *AdminDriverHan
 // @Security     BearerAuth
 // @Param        Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param        driverId path string true "Driver's User ID (UUID format)" format(uuid) example(f47ac10b-58cc-4372-a567-0e02b2c3d479)
-// @Param        request body adminDto.UpdateDriverProfileRequest true "Driver profile fields to update (all optional)"
-// @Success      200 {object} responses.Response{data=adminDto.DriverProfileResponse} "Driver profile configured successfully"
+// @Param        request body dto.UpdateDriverProfileRequest true "Driver profile fields to update (all optional)"
+// @Success      200 {object} responses.Response{data=dto.DriverProfileResponse} "Driver profile configured successfully"
 // @Failure      400 {object} responses.ErrorResponse "Invalid driver ID format"
 // @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
 // @Failure      403 {object} responses.ErrorResponse "Authenticated user does not have admin role"

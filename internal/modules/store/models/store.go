@@ -22,7 +22,7 @@ type Store struct {
 	// Ownership & Status
 	OwnerID         uuid.UUID   `gorm:"type:uuid;not null;uniqueIndex" json:"owner_id"`
 	CategoryID      uuid.UUID   `gorm:"type:uuid;not null;index" json:"category_id"`
-	Status          StoreStatus `gorm:"type:store_status;not null;default:'pending';index" json:"status"`
+	Status          StoreStatus `gorm:"type:varchar(20);not null;default:'pending';index" json:"status"`
 	RejectionReason *string     `gorm:"type:text" json:"rejection_reason,omitempty"`
 	IsOpen          bool        `gorm:"not null;default:false;index" json:"is_open"`
 

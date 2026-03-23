@@ -1,113 +1,60 @@
 basePath: /
 definitions:
-  github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse:
+  dto.AddressResponse:
     properties:
-      message:
-        example: Operation successful
+      address_line1:
         type: string
-      success:
-        example: true
-        type: boolean
-    type: object
-  github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfo:
-    properties:
-      code:
+      address_line2:
         type: string
-      details: {}
-      message:
+      city:
         type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfoFixed:
-    properties:
-      code:
-        example: auth.invalid_credentials
+      country:
         type: string
-      message:
-        example: Invalid credentials
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse:
-    properties:
-      error:
-        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfoFixed'
-      success:
-        example: false
-        type: boolean
-    type: object
-  github_com_robaa12_goorder-backend_internal_common_responses.Meta:
-    properties:
-      limit:
-        type: integer
-      page:
-        type: integer
-      total:
-        type: integer
-      total_pages:
-        type: integer
-    type: object
-  github_com_robaa12_goorder-backend_internal_common_responses.Response:
-    properties:
-      data: {}
-      error:
-        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorInfo'
-      message:
-        type: string
-      meta:
-        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Meta'
-      success:
-        type: boolean
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_admin_dto.DriverProfileResponse:
-    properties:
-      assigned_city_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      availability_status:
-        example: offline
+      created_at:
         type: string
       id:
-        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
         type: string
-      license_plate:
-        example: ABC-1234
+      is_default:
+        type: boolean
+      label:
         type: string
-      max_concurrent_orders:
-        example: 5
-        type: integer
-      platform_commission:
-        example: 15.5
+      latitude:
         type: number
-      user_id:
-        example: f47ac10b-58cc-4372-a567-0e02b2c3d479
+      longitude:
+        type: number
+      postal_code:
         type: string
-      vehicle_type:
-        example: motorcycle
+      state:
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_admin_dto.UpdateDriverProfileRequest:
+  dto.AdminApproveRequest:
     properties:
-      assigned_city_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      license_plate:
-        example: ABC-1234
-        maxLength: 50
-        type: string
-      max_concurrent_orders:
-        example: 5
-        minimum: 0
-        type: integer
-      platform_commission:
-        example: 15.5
-        maximum: 100
-        minimum: 0
-        type: number
-      vehicle_type:
-        example: motorcycle
-        maxLength: 50
+      notes:
+        example: All documents verified and approved
+        maxLength: 500
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse:
+  dto.AdminRejectRequest:
+    properties:
+      reason:
+        example: Missing valid business license documentation
+        maxLength: 500
+        minLength: 10
+        type: string
+    required:
+    - reason
+    type: object
+  dto.AdminSuspendRequest:
+    properties:
+      reason:
+        example: Multiple customer complaints about food quality and late deliveries
+        maxLength: 500
+        minLength: 10
+        type: string
+    required:
+    - reason
+    type: object
+  dto.AuthResponse:
     properties:
       access_token:
         type: string
@@ -118,135 +65,22 @@ definitions:
       token_type:
         type: string
       user:
-        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser'
+        $ref: '#/definitions/usermodels.PublicUser'
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.ChangePasswordRequest:
+  dto.BrandingResponse:
     properties:
-      current_password:
-        example: OldPassword123
+      cover_url:
+        example: https://s3.amazonaws.com/goorder/stores/cover-123.jpg
         type: string
-      new_password:
-        example: NewSecurePassword456
-        minLength: 8
-        type: string
-    required:
-    - current_password
-    - new_password
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.LoginRequest:
-    properties:
-      email:
-        example: ahmed.hassan@example.com
-        type: string
-      password:
-        example: SecurePassword123
-        type: string
-    required:
-    - email
-    - password
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.OAuthLinkRequest:
-    properties:
-      code:
-        example: 4/0AX4XfWj...
-        type: string
-      provider:
-        enum:
-        - google
-        - facebook
-        example: google
-        type: string
-    required:
-    - code
-    - provider
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.RefreshTokenRequest:
-    properties:
-      refresh_token:
-        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-        type: string
-    required:
-    - refresh_token
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.RegisterRequest:
-    properties:
-      email:
-        example: ahmed.hassan@example.com
-        type: string
-      first_name:
-        example: Ahmed
-        maxLength: 100
-        minLength: 2
-        type: string
-      language:
-        enum:
-        - en
-        - ar
-        example: ar
-        type: string
-      last_name:
-        example: Hassan
-        maxLength: 100
-        minLength: 2
-        type: string
-      password:
-        example: SecurePassword123
-        minLength: 8
-        type: string
-      phone:
-        example: "+201001234567"
-        type: string
-    required:
-    - email
-    - first_name
-    - last_name
-    - password
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionListResponse:
-    properties:
-      sessions:
-        items:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionResponse'
-        type: array
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionResponse:
-    properties:
-      client_type:
-        example: web
-        type: string
-      created_at:
-        type: string
-      id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      ip_address:
-        example: 192.168.1.1
-        type: string
-      is_current:
-        example: true
-        type: boolean
-      last_used_at:
-        type: string
-      user_agent:
-        example: Mozilla/5.0
+      logo_url:
+        example: https://s3.amazonaws.com/goorder/stores/logo-123.jpg
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_auth_dto.TokenResponse:
-    properties:
-      access_token:
-        type: string
-      expires_in:
-        type: integer
-      refresh_token:
-        type: string
-      token_type:
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse:
+  dto.CategoryResponse:
     properties:
       children:
         items:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse'
+          $ref: '#/definitions/dto.CategoryResponse'
         type: array
       color:
         example: '#FF5733'
@@ -288,14 +122,27 @@ definitions:
         example: "2026-03-10T08:30:00Z"
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse:
+  dto.ChangePasswordRequest:
+    properties:
+      current_password:
+        example: OldPassword123
+        type: string
+      new_password:
+        example: NewSecurePassword456
+        minLength: 8
+        type: string
+    required:
+    - current_password
+    - new_password
+    type: object
+  dto.CityResponse:
     properties:
       base_delivery_fee:
         example: 15
         type: number
       boundary_polygon:
         items:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.GeoPointInput'
+          $ref: '#/definitions/dto.GeoPointInput'
         type: array
       country_code:
         example: EG
@@ -343,188 +190,7 @@ definitions:
         example: "2026-03-10T08:30:00Z"
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryCheckResponse:
-    properties:
-      city:
-        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryInfoResponse'
-      is_available:
-        example: true
-        type: boolean
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryInfoResponse:
-    properties:
-      base_delivery_fee:
-        example: 15
-        type: number
-      currency_code:
-        example: EGP
-        type: string
-      name:
-        example: Cairo
-        type: string
-      service_fee_rate:
-        example: 0.05
-        type: number
-      support_phone:
-        example: "+201001234567"
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_cities_dto.GeoPointInput:
-    properties:
-      lat:
-        example: 30.0444
-        maximum: 90
-        minimum: -90
-        type: number
-      lng:
-        example: 31.2357
-        maximum: 180
-        minimum: -180
-        type: number
-    required:
-    - lat
-    - lng
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_driver_dto.StatusResponse:
-    properties:
-      status:
-        example: online
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_driver_dto.UpdateStatusRequest:
-    properties:
-      status:
-        enum:
-        - online
-        - offline
-        example: online
-        type: string
-    required:
-    - status
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_i18n_dto.CreateTranslationRequest:
-    properties:
-      ar:
-        example: بيانات اعتماد غير صحيحة
-        type: string
-      category:
-        enum:
-        - auth
-        - validation
-        - error
-        - notification
-        - general
-        example: auth
-        type: string
-      en:
-        example: Invalid credentials
-        type: string
-      key:
-        example: auth.invalid_credentials
-        maxLength: 255
-        type: string
-    required:
-    - ar
-    - en
-    - key
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse:
-    properties:
-      ar:
-        type: string
-      category:
-        type: string
-      created_at:
-        type: string
-      en:
-        type: string
-      id:
-        type: string
-      key:
-        type: string
-      updated_at:
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdatePreferenceRequest:
-    properties:
-      currency:
-        example: EGP
-        maxLength: 10
-        type: string
-      language:
-        enum:
-        - en
-        - ar
-        example: ar
-        type: string
-      timezone:
-        example: Africa/Cairo
-        maxLength: 50
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdateTranslationRequest:
-    properties:
-      ar:
-        example: بيانات اعتماد غير صحيحة
-        type: string
-      category:
-        enum:
-        - auth
-        - validation
-        - error
-        - notification
-        - general
-        example: auth
-        type: string
-      en:
-        example: Invalid credentials
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UserPreferenceResponse:
-    properties:
-      created_at:
-        type: string
-      currency:
-        type: string
-      id:
-        type: string
-      language:
-        type: string
-      timezone:
-        type: string
-      updated_at:
-        type: string
-      user_id:
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse:
-    properties:
-      address_line1:
-        type: string
-      address_line2:
-        type: string
-      city:
-        type: string
-      country:
-        type: string
-      created_at:
-        type: string
-      id:
-        type: string
-      is_default:
-        type: boolean
-      label:
-        type: string
-      latitude:
-        type: number
-      longitude:
-        type: number
-      postal_code:
-        type: string
-      state:
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.CreateAddressRequest:
+  dto.CreateAddressRequest:
     properties:
       address_line1:
         example: 123 Tahrir Street
@@ -565,7 +231,158 @@ definitions:
     - city
     - country
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.DriverProfileInfo:
+  dto.CreateStoreRequest:
+    properties:
+      address:
+        description: Physical Address
+        example: 123 Tahrir Square, Downtown
+        maxLength: 500
+        minLength: 5
+        type: string
+      category_id:
+        description: Category
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      city:
+        example: Cairo
+        maxLength: 100
+        minLength: 2
+        type: string
+      country:
+        example: Egypt
+        maxLength: 100
+        minLength: 2
+        type: string
+      delivery_fee:
+        example: 15
+        maximum: 1000
+        minimum: 0
+        type: number
+      delivery_radius_km:
+        description: Delivery Settings
+        example: 5
+        maximum: 50
+        minimum: 1
+        type: number
+      description_ar:
+        example: مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات
+          محلية طازجة.
+        maxLength: 5000
+        minLength: 10
+        type: string
+      description_en:
+        description: Bilingual description
+        example: Traditional Egyptian cuisine with modern flavors. We serve authentic
+          dishes made from fresh local ingredients.
+        maxLength: 5000
+        minLength: 10
+        type: string
+      email:
+        example: contact@ahmeds-restaurant.com
+        type: string
+      estimated_delivery_time_minutes:
+        example: 30
+        maximum: 180
+        minimum: 10
+        type: integer
+      latitude:
+        description: Geolocation
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+      minimum_order:
+        example: 50
+        maximum: 10000
+        minimum: 0
+        type: number
+      name_ar:
+        example: مطعم أحمد
+        maxLength: 100
+        minLength: 2
+        type: string
+      name_en:
+        description: Bilingual name
+        example: Ahmed's Restaurant
+        maxLength: 100
+        minLength: 2
+        type: string
+      operating_hours:
+        description: |-
+          Operating Hours (optional, informational only)
+          Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
+        type: object
+      phone:
+        description: Contact Information
+        example: "+201001234567"
+        type: string
+      postal_code:
+        example: "11511"
+        maxLength: 20
+        minLength: 2
+        type: string
+      state:
+        example: Cairo Governorate
+        maxLength: 100
+        minLength: 2
+        type: string
+    required:
+    - address
+    - category_id
+    - city
+    - country
+    - delivery_fee
+    - delivery_radius_km
+    - description_ar
+    - description_en
+    - estimated_delivery_time_minutes
+    - latitude
+    - longitude
+    - minimum_order
+    - name_ar
+    - name_en
+    - phone
+    type: object
+  dto.CreateTranslationRequest:
+    properties:
+      ar:
+        example: بيانات اعتماد غير صحيحة
+        type: string
+      category:
+        enum:
+        - auth
+        - validation
+        - error
+        - notification
+        - general
+        example: auth
+        type: string
+      en:
+        example: Invalid credentials
+        type: string
+      key:
+        example: auth.invalid_credentials
+        maxLength: 255
+        type: string
+    required:
+    - ar
+    - en
+    - key
+    type: object
+  dto.DeliveryCheckResponse:
+    properties:
+      city:
+        $ref: '#/definitions/internal_modules_cities_dto.DeliveryInfoResponse'
+      is_available:
+        example: true
+        type: boolean
+    type: object
+  dto.DriverProfileInfo:
     properties:
       assigned_city_id:
         example: 550e8400-e29b-41d4-a716-446655440000
@@ -586,7 +403,77 @@ definitions:
         example: motorcycle
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.ProfileResponse:
+  dto.DriverProfileResponse:
+    properties:
+      assigned_city_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      availability_status:
+        example: offline
+        type: string
+      id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      license_plate:
+        example: ABC-1234
+        type: string
+      max_concurrent_orders:
+        example: 5
+        type: integer
+      platform_commission:
+        example: 15.5
+        type: number
+      user_id:
+        example: f47ac10b-58cc-4372-a567-0e02b2c3d479
+        type: string
+      vehicle_type:
+        example: motorcycle
+        type: string
+    type: object
+  dto.GeoPointInput:
+    properties:
+      lat:
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      lng:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+    required:
+    - lat
+    - lng
+    type: object
+  dto.LoginRequest:
+    properties:
+      email:
+        example: ahmed.hassan@example.com
+        type: string
+      password:
+        example: SecurePassword123
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  dto.OAuthLinkRequest:
+    properties:
+      code:
+        example: 4/0AX4XfWj...
+        type: string
+      provider:
+        enum:
+        - google
+        - facebook
+        example: google
+        type: string
+    required:
+    - code
+    - provider
+    type: object
+  dto.ProfileResponse:
     properties:
       avatar:
         example: https://cdn.example.com/profiles/avatar.jpg
@@ -595,7 +482,7 @@ definitions:
         example: "2026-03-15T10:30:00Z"
         type: string
       driver_profile:
-        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.DriverProfileInfo'
+        $ref: '#/definitions/dto.DriverProfileInfo'
       email:
         example: driver@example.com
         type: string
@@ -619,14 +506,56 @@ definitions:
         type: string
       role:
         allOf:
-        - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole'
+        - $ref: '#/definitions/usermodels.UserRole'
         example: driver
       status:
         allOf:
-        - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserStatus'
+        - $ref: '#/definitions/usermodels.UserStatus'
         example: active
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.RoleUpgradeResponse:
+  dto.RefreshTokenRequest:
+    properties:
+      refresh_token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+    required:
+    - refresh_token
+    type: object
+  dto.RegisterRequest:
+    properties:
+      email:
+        example: ahmed.hassan@example.com
+        type: string
+      first_name:
+        example: Ahmed
+        maxLength: 100
+        minLength: 2
+        type: string
+      language:
+        enum:
+        - en
+        - ar
+        example: ar
+        type: string
+      last_name:
+        example: Hassan
+        maxLength: 100
+        minLength: 2
+        type: string
+      password:
+        example: SecurePassword123
+        minLength: 8
+        type: string
+      phone:
+        example: "+201001234567"
+        type: string
+    required:
+    - email
+    - first_name
+    - last_name
+    - password
+    type: object
+  dto.RoleUpgradeResponse:
     properties:
       access_token:
         type: string
@@ -637,9 +566,247 @@ definitions:
       token_type:
         type: string
       user:
-        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser'
+        $ref: '#/definitions/usermodels.PublicUser'
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.UpdateProfileRequest:
+  dto.SessionListResponse:
+    properties:
+      sessions:
+        items:
+          $ref: '#/definitions/dto.SessionResponse'
+        type: array
+    type: object
+  dto.SessionResponse:
+    properties:
+      client_type:
+        example: web
+        type: string
+      created_at:
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      ip_address:
+        example: 192.168.1.1
+        type: string
+      is_current:
+        example: true
+        type: boolean
+      last_used_at:
+        type: string
+      user_agent:
+        example: Mozilla/5.0
+        type: string
+    type: object
+  dto.StatsResponse:
+    properties:
+      is_featured:
+        example: true
+        type: boolean
+      rating:
+        example: 4.5
+        type: number
+      total_orders:
+        example: 543
+        type: integer
+      total_reviews:
+        example: 128
+        type: integer
+    type: object
+  dto.StatusResponse:
+    properties:
+      status:
+        example: online
+        type: string
+    type: object
+  dto.StoreCategoryResponse:
+    properties:
+      icon_url:
+        example: https://s3.amazonaws.com/goorder/icons/restaurant.svg
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      is_active:
+        example: true
+        type: boolean
+      name:
+        example: Restaurants
+        type: string
+      slug:
+        example: restaurants
+        type: string
+      sort_order:
+        example: 1
+        type: integer
+    type: object
+  dto.StoreListResponse:
+    properties:
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      stores:
+        items:
+          $ref: '#/definitions/dto.StoreResponse'
+        type: array
+      total:
+        example: 150
+        type: integer
+      total_pages:
+        example: 8
+        type: integer
+    type: object
+  dto.StoreResponse:
+    properties:
+      address:
+        example: 123 Tahrir Square, Downtown
+        type: string
+      branding:
+        $ref: '#/definitions/dto.BrandingResponse'
+      category_id:
+        example: 770e8400-e29b-41d4-a716-446655440002
+        type: string
+      category_name:
+        example: Restaurants
+        type: string
+      city:
+        example: Cairo
+        type: string
+      country:
+        example: Egypt
+        type: string
+      created_at:
+        example: "2024-01-15T10:30:00Z"
+        type: string
+      delivery_info:
+        $ref: '#/definitions/internal_modules_store_dto.DeliveryInfoResponse'
+      description:
+        example: Traditional Egyptian cuisine with modern flavors
+        type: string
+      distance_km:
+        description: Only included in proximity search
+        example: 2.5
+        type: number
+      email:
+        example: contact@ahmeds-restaurant.com
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      is_open:
+        example: true
+        type: boolean
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      name:
+        example: Ahmed's Restaurant
+        type: string
+      operating_hours:
+        description: |-
+          Operating Hours (optional, informational only)
+          Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
+        type: object
+      owner_id:
+        example: 660e8400-e29b-41d4-a716-446655440001
+        type: string
+      phone:
+        example: "+201001234567"
+        type: string
+      postal_code:
+        example: "11511"
+        type: string
+      state:
+        example: Cairo Governorate
+        type: string
+      stats:
+        $ref: '#/definitions/dto.StatsResponse'
+      status:
+        enum:
+        - pending
+        - approved
+        - rejected
+        - suspended
+        example: approved
+        type: string
+      updated_at:
+        example: "2024-01-20T14:45:00Z"
+        type: string
+    type: object
+  dto.TokenResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      refresh_token:
+        type: string
+      token_type:
+        type: string
+    type: object
+  dto.TranslationResponse:
+    properties:
+      ar:
+        type: string
+      category:
+        type: string
+      created_at:
+        type: string
+      en:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  dto.UpdateDriverProfileRequest:
+    properties:
+      assigned_city_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      license_plate:
+        example: ABC-1234
+        maxLength: 50
+        type: string
+      max_concurrent_orders:
+        example: 5
+        minimum: 0
+        type: integer
+      platform_commission:
+        example: 15.5
+        maximum: 100
+        minimum: 0
+        type: number
+      vehicle_type:
+        example: motorcycle
+        maxLength: 50
+        type: string
+    type: object
+  dto.UpdatePreferenceRequest:
+    properties:
+      currency:
+        example: EGP
+        maxLength: 10
+        type: string
+      language:
+        enum:
+        - en
+        - ar
+        example: ar
+        type: string
+      timezone:
+        example: Africa/Cairo
+        maxLength: 50
+        type: string
+    type: object
+  dto.UpdateProfileRequest:
     properties:
       avatar:
         example: https://s3.amazonaws.com/avatars/user123.jpg
@@ -674,11 +841,137 @@ definitions:
         example: "+201001234567"
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.UpgradeRoleRequest:
+  dto.UpdateStatusRequest:
+    properties:
+      status:
+        enum:
+        - online
+        - offline
+        example: online
+        type: string
+    required:
+    - status
+    type: object
+  dto.UpdateStoreRequest:
+    properties:
+      address:
+        description: Physical Address
+        example: 123 Tahrir Square, Downtown
+        maxLength: 500
+        minLength: 5
+        type: string
+      city:
+        example: Cairo
+        maxLength: 100
+        minLength: 2
+        type: string
+      country:
+        example: Egypt
+        maxLength: 100
+        minLength: 2
+        type: string
+      delivery_fee:
+        example: 15
+        maximum: 1000
+        minimum: 0
+        type: number
+      delivery_radius_km:
+        description: Delivery Settings
+        example: 5
+        maximum: 50
+        minimum: 1
+        type: number
+      description_ar:
+        example: مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات
+          محلية طازجة.
+        maxLength: 5000
+        minLength: 10
+        type: string
+      description_en:
+        description: Bilingual description
+        example: Traditional Egyptian cuisine with modern flavors. We serve authentic
+          dishes made from fresh local ingredients.
+        maxLength: 5000
+        minLength: 10
+        type: string
+      email:
+        example: contact@ahmeds-restaurant.com
+        type: string
+      estimated_delivery_time_minutes:
+        example: 30
+        maximum: 180
+        minimum: 10
+        type: integer
+      latitude:
+        description: Geolocation
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+      minimum_order:
+        example: 50
+        maximum: 10000
+        minimum: 0
+        type: number
+      name_ar:
+        example: مطعم أحمد
+        maxLength: 100
+        minLength: 2
+        type: string
+      name_en:
+        description: Bilingual name
+        example: Ahmed's Restaurant
+        maxLength: 100
+        minLength: 2
+        type: string
+      operating_hours:
+        description: |-
+          Operating Hours (optional, informational only)
+          Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
+        type: object
+      phone:
+        description: Contact Information
+        example: "+201001234567"
+        type: string
+      postal_code:
+        example: "11511"
+        maxLength: 20
+        minLength: 2
+        type: string
+      state:
+        example: Cairo Governorate
+        maxLength: 100
+        minLength: 2
+        type: string
+    type: object
+  dto.UpdateTranslationRequest:
+    properties:
+      ar:
+        example: بيانات اعتماد غير صحيحة
+        type: string
+      category:
+        enum:
+        - auth
+        - validation
+        - error
+        - notification
+        - general
+        example: auth
+        type: string
+      en:
+        example: Invalid credentials
+        type: string
+    type: object
+  dto.UpgradeRoleRequest:
     properties:
       role:
         allOf:
-        - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole'
+        - $ref: '#/definitions/usermodels.UserRole'
         enum:
         - driver
         - store_owner
@@ -686,7 +979,24 @@ definitions:
     required:
     - role
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_dto.UserResponse:
+  dto.UserPreferenceResponse:
+    properties:
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: string
+      language:
+        type: string
+      timezone:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  dto.UserResponse:
     properties:
       avatar:
         type: string
@@ -711,7 +1021,97 @@ definitions:
       status:
         type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser:
+  internal_modules_cities_dto.DeliveryInfoResponse:
+    properties:
+      base_delivery_fee:
+        example: 15
+        type: number
+      currency_code:
+        example: EGP
+        type: string
+      name:
+        example: Cairo
+        type: string
+      service_fee_rate:
+        example: 0.05
+        type: number
+      support_phone:
+        example: "+201001234567"
+        type: string
+    type: object
+  internal_modules_store_dto.DeliveryInfoResponse:
+    properties:
+      estimated_delivery_time_minutes:
+        example: 30
+        type: integer
+      fee:
+        example: 15
+        type: number
+      minimum_order:
+        example: 50
+        type: number
+      radius_km:
+        example: 5
+        type: number
+    type: object
+  responses.EmptyResponse:
+    properties:
+      message:
+        example: Operation successful
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  responses.ErrorInfo:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+    type: object
+  responses.ErrorInfoFixed:
+    properties:
+      code:
+        example: auth.invalid_credentials
+        type: string
+      message:
+        example: Invalid credentials
+        type: string
+    type: object
+  responses.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/responses.ErrorInfoFixed'
+      success:
+        example: false
+        type: boolean
+    type: object
+  responses.Meta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  responses.Response:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/responses.ErrorInfo'
+      message:
+        type: string
+      meta:
+        $ref: '#/definitions/responses.Meta'
+      success:
+        type: boolean
+    type: object
+  usermodels.PublicUser:
     properties:
       avatar:
         example: https://cdn.example.com/profiles/avatar.jpg
@@ -742,14 +1142,14 @@ definitions:
         type: string
       role:
         allOf:
-        - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole'
+        - $ref: '#/definitions/usermodels.UserRole'
         example: driver
       status:
         allOf:
-        - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.UserStatus'
+        - $ref: '#/definitions/usermodels.UserStatus'
         example: active
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_user_models.UserRole:
+  usermodels.UserRole:
     enum:
     - customer
     - store_owner
@@ -761,7 +1161,7 @@ definitions:
     - RoleStoreOwner
     - RoleDriver
     - RoleAdmin
-  github_com_robaa12_goorder-backend_internal_modules_user_models.UserStatus:
+  usermodels.UserStatus:
     enum:
     - active
     - inactive
@@ -815,7 +1215,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_admin_dto.UpdateDriverProfileRequest'
+          $ref: '#/definitions/dto.UpdateDriverProfileRequest'
       produces:
       - application/json
       responses:
@@ -823,40 +1223,290 @@ paths:
           description: Driver profile configured successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_admin_dto.DriverProfileResponse'
+                  $ref: '#/definitions/dto.DriverProfileResponse'
               type: object
         "400":
           description: Invalid driver ID format
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Missing or invalid authentication token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "403":
           description: Authenticated user does not have admin role
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "404":
           description: User not found or user does not have the driver role
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Request body validation failed (e.g. commission > 100)
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Configure a driver's profile
       tags:
       - admin-drivers
+  /api/v1/admin/stores/{id}/approve:
+    put:
+      consumes:
+      - application/json
+      description: Approves a store registration, changing its status from 'pending'
+        to 'approved'. This makes the store visible to customers and allows the owner
+        to open it for orders. Only admins can approve stores. Optionally include
+        approval notes.
+      operationId: approve-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID to approve
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Optional approval notes
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/dto.AdminApproveRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store approved successfully - status changed to 'approved'
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid status transition - store is not in 'pending' status
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Approve a pending store
+      tags:
+      - stores (admin)
+  /api/v1/admin/stores/{id}/reject:
+    put:
+      consumes:
+      - application/json
+      description: Rejects a store registration with a required reason, changing status
+        from 'pending' to 'rejected'. The store owner must register a new store to
+        try again. Only admins can reject stores. The rejection reason will be visible
+        to the store owner.
+      operationId: reject-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID to reject
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Rejection reason (required, min 10 characters)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AdminRejectRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store rejected successfully - status changed to 'rejected'
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid status transition or missing/invalid rejection reason
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "422":
+          description: Validation error - reason must be at least 10 characters
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reject a pending store
+      tags:
+      - stores (admin)
+  /api/v1/admin/stores/{id}/restore:
+    put:
+      description: Restores a suspended store back to 'approved' status, allowing
+        it to accept orders again. Only previously suspended stores can be restored.
+        The store owner can then reopen the store. Only admins can restore stores.
+      operationId: restore-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID to restore
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store restored successfully - status changed back to 'approved'
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid status transition - store is not suspended
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Restore a suspended store
+      tags:
+      - stores (admin)
+  /api/v1/admin/stores/{id}/suspend:
+    put:
+      consumes:
+      - application/json
+      description: Suspends an active store with a required reason, changing status
+        from 'approved' to 'suspended'. This prevents the store from accepting new
+        orders and makes it invisible to customers. Only admins can suspend stores.
+        The suspension reason will be logged and visible to the store owner.
+      operationId: suspend-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID to suspend
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Suspension reason (required, min 10 characters)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AdminSuspendRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store suspended successfully - status changed to 'suspended'
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid status transition or missing/invalid suspension reason
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "422":
+          description: Validation error - reason must be at least 10 characters
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Suspend an approved store
+      tags:
+      - stores (admin)
   /api/v1/auth/change-password:
     post:
       consumes:
@@ -874,30 +1524,30 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.ChangePasswordRequest'
+          $ref: '#/definitions/dto.ChangePasswordRequest'
       produces:
       - application/json
       responses:
         "200":
           description: Password successfully changed
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse'
+            $ref: '#/definitions/responses.EmptyResponse'
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized or incorrect current password
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Change password
@@ -927,7 +1577,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.LoginRequest'
+          $ref: '#/definitions/dto.LoginRequest'
       produces:
       - application/json
       responses:
@@ -935,27 +1585,27 @@ paths:
           description: User successfully authenticated
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+                  $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Invalid credentials
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Login user
       tags:
       - auth
@@ -981,15 +1631,15 @@ paths:
         "200":
           description: User successfully logged out
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse'
+            $ref: '#/definitions/responses.EmptyResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Logout user
@@ -1012,7 +1662,7 @@ paths:
         "500":
           description: Failed to initiate OAuth flow
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Initiate Facebook OAuth2 login
       tags:
       - oauth
@@ -1039,19 +1689,19 @@ paths:
           description: OAuth login successful
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+                  $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
           description: Invalid or missing code/state parameters
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: OAuth callback processing failed
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Handle Facebook OAuth2 callback
       tags:
       - oauth
@@ -1072,7 +1722,7 @@ paths:
         "500":
           description: Failed to initiate OAuth flow
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Initiate Google OAuth2 login
       tags:
       - oauth
@@ -1099,19 +1749,19 @@ paths:
           description: OAuth login successful
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+                  $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
           description: Invalid or missing code/state parameters
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: OAuth callback processing failed
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Handle Google OAuth2 callback
       tags:
       - oauth
@@ -1132,34 +1782,34 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.OAuthLinkRequest'
+          $ref: '#/definitions/dto.OAuthLinkRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OAuth provider linked successfully
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse'
+            $ref: '#/definitions/responses.EmptyResponse'
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "409":
           description: Provider already linked
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Link an OAuth provider to the current account
@@ -1182,7 +1832,7 @@ paths:
         in: body
         name: request
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.RefreshTokenRequest'
+          $ref: '#/definitions/dto.RefreshTokenRequest'
       produces:
       - application/json
       responses:
@@ -1190,27 +1840,27 @@ paths:
           description: Token successfully refreshed
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.TokenResponse'
+                  $ref: '#/definitions/dto.TokenResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Invalid or expired refresh token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Refresh access token
       tags:
       - auth
@@ -1238,7 +1888,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.RegisterRequest'
+          $ref: '#/definitions/dto.RegisterRequest'
       produces:
       - application/json
       responses:
@@ -1246,27 +1896,27 @@ paths:
           description: User successfully registered
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+                  $ref: '#/definitions/dto.AuthResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "409":
           description: Email already exists
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       summary: Register a new user
       tags:
       - auth
@@ -1286,19 +1936,19 @@ paths:
           description: Sessions retrieved successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionListResponse'
+                  $ref: '#/definitions/dto.SessionListResponse'
               type: object
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get active sessions
@@ -1324,19 +1974,19 @@ paths:
         "200":
           description: Session revoked successfully
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.EmptyResponse'
+            $ref: '#/definitions/responses.EmptyResponse'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "404":
           description: Session not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Revoke a specific session
@@ -1381,17 +2031,17 @@ paths:
           description: Categories fetched successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse'
+                    $ref: '#/definitions/dto.CategoryResponse'
                   type: array
               type: object
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       summary: List categories
       tags:
       - categories
@@ -1449,35 +2099,35 @@ paths:
           description: Category created successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse'
+                  $ref: '#/definitions/dto.CategoryResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - missing or invalid JWT token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "409":
           description: Category name already exists
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Create a category
@@ -1504,23 +2154,23 @@ paths:
         "200":
           description: Category deleted successfully
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - missing or invalid JWT token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Category not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Delete a category
@@ -1547,19 +2197,19 @@ paths:
           description: Category fetched successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse'
+                  $ref: '#/definitions/dto.CategoryResponse'
               type: object
         "404":
           description: Category not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       summary: Get category by ID
       tags:
       - categories
@@ -1622,39 +2272,39 @@ paths:
           description: Category updated successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse'
+                  $ref: '#/definitions/dto.CategoryResponse'
               type: object
         "400":
           description: Invalid request body or malformed UUID
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - missing or invalid JWT token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Category not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "409":
           description: Category name already exists
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Update a category
@@ -1688,17 +2338,17 @@ paths:
           description: Cities fetched successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse'
+                    $ref: '#/definitions/dto.CityResponse'
                   type: array
               type: object
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       summary: List cities
       tags:
       - cities
@@ -1777,35 +2427,35 @@ paths:
           description: City created successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse'
+                  $ref: '#/definitions/dto.CityResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "409":
           description: City name already exists
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Create a city
@@ -1831,23 +2481,23 @@ paths:
         "200":
           description: City deleted successfully
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: City not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Delete a city
@@ -1874,19 +2524,19 @@ paths:
           description: City fetched successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse'
+                  $ref: '#/definitions/dto.CityResponse'
               type: object
         "404":
           description: City not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       summary: Get city by ID
       tags:
       - cities
@@ -1963,39 +2613,39 @@ paths:
           description: City updated successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.CityResponse'
+                  $ref: '#/definitions/dto.CityResponse'
               type: object
         "400":
           description: Invalid request body or malformed UUID
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden - admin role required
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: City not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "409":
           description: City name already exists
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Update a city
@@ -2030,15 +2680,15 @@ paths:
           description: Delivery check completed
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cities_dto.DeliveryCheckResponse'
+                  $ref: '#/definitions/dto.DeliveryCheckResponse'
               type: object
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       summary: Check delivery availability by GPS coordinates
       tags:
       - cities
@@ -2065,7 +2715,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_driver_dto.UpdateStatusRequest'
+          $ref: '#/definitions/dto.UpdateStatusRequest'
       produces:
       - application/json
       responses:
@@ -2073,32 +2723,32 @@ paths:
           description: Driver status updated successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_driver_dto.StatusResponse'
+                  $ref: '#/definitions/dto.StatusResponse'
               type: object
         "401":
           description: Missing or invalid authentication token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "403":
           description: Authenticated user does not have the driver role
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "404":
           description: Driver profile not found — admin must configure the profile
             first
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation failed — status must be 'online' or 'offline'
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Toggle driver availability status
@@ -2113,14 +2763,538 @@ paths:
         "200":
           description: Service is healthy
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "503":
           description: Service unavailable - database connection failed
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       summary: Health check
       tags:
       - system
+  /api/v1/store-categories:
+    get:
+      description: Returns all active store categories with localized names based
+        on Accept-Language header. Categories are sorted by sort_order. This endpoint
+        is public and does not require authentication.
+      operationId: list-store-categories
+      parameters:
+      - default: en
+        description: Response language (en or ar) - affects category names
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Categories retrieved successfully - sorted by sort_order
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.StoreCategoryResponse'
+                  type: array
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      summary: List store categories
+      tags:
+      - stores
+  /api/v1/stores:
+    get:
+      description: Returns a paginated list of approved, active stores. Supports advanced
+        filtering by category, city, full-text search, proximity-based geospatial
+        search, and featured status. All filters can be combined. Only stores with
+        'approved' status and 'is_open=true' are returned.
+      operationId: list-stores
+      parameters:
+      - default: en
+        description: Response language (en or ar) - affects translated fields
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Full-text search across store name and description
+        in: query
+        name: query
+        type: string
+      - description: Filter by category UUID
+        in: query
+        name: category_id
+        type: string
+      - description: Filter by city name (exact match)
+        in: query
+        name: city
+        type: string
+      - description: User latitude for proximity search (requires longitude and radius_km)
+        in: query
+        maximum: 90
+        minimum: -90
+        name: latitude
+        type: number
+      - description: User longitude for proximity search (requires latitude and radius_km)
+        in: query
+        maximum: 180
+        minimum: -180
+        name: longitude
+        type: number
+      - description: Search radius in kilometers (requires latitude and longitude)
+        in: query
+        maximum: 100
+        minimum: 0.1
+        name: radius_km
+        type: number
+      - description: Filter by featured status
+        in: query
+        name: is_featured
+        type: boolean
+      - default: 1
+        description: Page number for pagination
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Stores retrieved successfully with pagination metadata
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreListResponse'
+              type: object
+        "400":
+          description: Invalid request parameters or validation errors
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      summary: List and search stores
+      tags:
+      - stores
+    post:
+      consumes:
+      - application/json
+      description: Allows a store owner to register their business. Store status is
+        automatically set to 'pending' and requires admin approval before becoming
+        visible to customers. The authenticated user becomes the store owner. A store
+        owner can only register one store.
+      operationId: create-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store registration details with bilingual names and descriptions
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateStoreRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Store registered successfully - awaiting admin approval
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid request data or validation errors
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - store owner role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "409":
+          description: Conflict - owner already has a registered store
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "422":
+          description: Validation error - check field requirements
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Register a new store
+      tags:
+      - stores (owner)
+  /api/v1/stores/{id}:
+    delete:
+      description: Soft-deletes the store owner's store. The store is marked as deleted
+        but data is retained in the database. The authenticated user must be the store
+        owner. This operation cannot be undone by the store owner.
+      operationId: delete-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID to delete
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store deleted successfully
+          schema:
+            $ref: '#/definitions/responses.EmptyResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - not the store owner
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found or already deleted
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete store
+      tags:
+      - stores (owner)
+    get:
+      description: Fetches detailed information about a specific store by its UUID.
+        Only returns approved stores. Optionally calculates distance from user location
+        if latitude and longitude are provided. Returns localized store name and description
+        based on Accept-Language header.
+      operationId: get-store-by-id
+      parameters:
+      - default: en
+        description: Response language (en or ar) - affects translated fields
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User latitude for distance calculation
+        in: query
+        maximum: 90
+        minimum: -90
+        name: latitude
+        type: number
+      - description: User longitude for distance calculation
+        in: query
+        maximum: 180
+        minimum: -180
+        name: longitude
+        type: number
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store details retrieved successfully - includes distance if
+            coordinates provided
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "404":
+          description: Store not found or not approved
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      summary: Get store details by ID
+      tags:
+      - stores
+    put:
+      consumes:
+      - application/json
+      description: Allows store owner to update their store details. All fields are
+        optional - only provide fields to be updated. Cannot update rejected stores.
+        Store must be owned by the authenticated user.
+      operationId: update-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID to update
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Store update details - all fields optional
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateStoreRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid request data or validation errors
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - not store owner or attempting to update rejected
+            store
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "422":
+          description: Validation error - check field requirements
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update store information
+      tags:
+      - stores (owner)
+  /api/v1/stores/{id}/toggle-open:
+    patch:
+      consumes:
+      - application/json
+      description: Opens or closes the store for accepting new orders. Only approved
+        stores can toggle their status. When closed, the store becomes invisible to
+        customers searching for available stores. When opened, the store appears in
+        search results and can accept orders.
+      operationId: toggle-store-status
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 'Open status: true=open for orders, false=closed'
+        enum:
+        - true
+        - false
+        in: query
+        name: is_open
+        required: true
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store status updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid request - missing or invalid is_open parameter
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - store not approved or not owned by authenticated
+            user
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Toggle store open/closed status
+      tags:
+      - stores (owner)
+  /api/v1/stores/{id}/upload-image:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Uploads and replaces store logo or cover image to AWS S3. Old
+        image is automatically deleted. Supported formats: JPEG, PNG, WebP. Maximum
+        file size: 5MB. The authenticated user must be the store owner.'
+      operationId: upload-store-image
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Image type
+        enum:
+        - logo
+        - cover
+        in: formData
+        name: image_type
+        required: true
+        type: string
+      - description: Image file (JPEG, PNG, WebP, max 5MB)
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Image uploaded successfully - returns S3 URL
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  properties:
+                    url:
+                      type: string
+                  type: object
+              type: object
+        "400":
+          description: Invalid image format, size exceeds 5MB, or invalid image_type
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - not the store owner
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error or S3 upload failure
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload store logo or cover image
+      tags:
+      - stores (owner)
+  /api/v1/stores/my-store:
+    get:
+      description: Fetches the authenticated store owner's complete store information
+        including status, settings, branding, and statistics. Returns store data in
+        the requested language.
+      operationId: get-my-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store details retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - store owner role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found - owner has not registered a store yet
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get my store details
+      tags:
+      - stores (owner)
   /api/v1/translations:
     get:
       description: Returns all translation entries with optional filtering by category
@@ -2151,21 +3325,21 @@ paths:
           description: Translations retrieved successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse'
+                    $ref: '#/definitions/dto.TranslationResponse'
                   type: array
               type: object
         "403":
           description: Forbidden - admin only
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: List translation keys
@@ -2187,7 +3361,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.CreateTranslationRequest'
+          $ref: '#/definitions/dto.CreateTranslationRequest'
       produces:
       - application/json
       responses:
@@ -2195,27 +3369,27 @@ paths:
           description: Translation created successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse'
+                  $ref: '#/definitions/dto.TranslationResponse'
               type: object
         "403":
           description: Forbidden - admin only
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "409":
           description: Translation key already exists
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Create a translation key
@@ -2243,15 +3417,15 @@ paths:
         "403":
           description: Forbidden - admin only
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Translation key not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Delete a translation key
@@ -2278,7 +3452,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdateTranslationRequest'
+          $ref: '#/definitions/dto.UpdateTranslationRequest'
       produces:
       - application/json
       responses:
@@ -2286,27 +3460,27 @@ paths:
           description: Translation updated successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse'
+                  $ref: '#/definitions/dto.TranslationResponse'
               type: object
         "403":
           description: Forbidden - admin only
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Translation key not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Update a translation key
@@ -2329,7 +3503,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.UpgradeRoleRequest'
+          $ref: '#/definitions/dto.UpgradeRoleRequest'
       produces:
       - application/json
       responses:
@@ -2337,31 +3511,31 @@ paths:
           description: OK
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.RoleUpgradeResponse'
+                  $ref: '#/definitions/dto.RoleUpgradeResponse'
               type: object
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Upgrade a user's role (admin only)
@@ -2384,21 +3558,21 @@ paths:
           description: Addresses retrieved successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse'
+                    $ref: '#/definitions/dto.AddressResponse'
                   type: array
               type: object
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Get all user addresses
@@ -2419,7 +3593,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.CreateAddressRequest'
+          $ref: '#/definitions/dto.CreateAddressRequest'
       produces:
       - application/json
       responses:
@@ -2427,27 +3601,27 @@ paths:
           description: Address created successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse'
+                  $ref: '#/definitions/dto.AddressResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Create a new address
@@ -2475,23 +3649,23 @@ paths:
         "200":
           description: Address deleted successfully
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "400":
           description: Invalid address ID
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Address not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Delete a delivery address
@@ -2518,27 +3692,27 @@ paths:
           description: Address retrieved successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse'
+                  $ref: '#/definitions/dto.AddressResponse'
               type: object
         "400":
           description: Invalid address ID
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Address not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Get a specific address
@@ -2574,31 +3748,31 @@ paths:
           description: Address updated successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse'
+                  $ref: '#/definitions/dto.AddressResponse'
               type: object
         "400":
           description: Invalid request body or address ID
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Address not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Update a delivery address
@@ -2626,23 +3800,23 @@ paths:
         "200":
           description: Default address set successfully
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "400":
           description: Invalid address ID
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "404":
           description: Address not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Set default delivery address
@@ -2665,15 +3839,15 @@ paths:
         "200":
           description: Avatar deleted successfully
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Delete user avatar
@@ -2701,7 +3875,7 @@ paths:
           description: Avatar uploaded successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
                   type: object
@@ -2709,15 +3883,15 @@ paths:
         "400":
           description: Invalid or missing avatar file
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Upload user avatar
@@ -2740,19 +3914,19 @@ paths:
           description: User preferences retrieved successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UserPreferenceResponse'
+                  $ref: '#/definitions/dto.UserPreferenceResponse'
               type: object
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Get user language preferences
@@ -2775,7 +3949,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UpdatePreferenceRequest'
+          $ref: '#/definitions/dto.UpdatePreferenceRequest'
       produces:
       - application/json
       responses:
@@ -2783,23 +3957,23 @@ paths:
           description: User preferences updated successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_i18n_dto.UserPreferenceResponse'
+                  $ref: '#/definitions/dto.UserPreferenceResponse'
               type: object
         "401":
           description: Unauthorized - invalid or missing token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            $ref: '#/definitions/responses.Response'
       security:
       - BearerAuth: []
       summary: Update user language preferences
@@ -2831,23 +4005,23 @@ paths:
             block for driver users
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.ProfileResponse'
+                  $ref: '#/definitions/dto.ProfileResponse'
               type: object
         "401":
           description: Missing or invalid authentication token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "404":
           description: User not found
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Get user profile
@@ -2872,7 +4046,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.UpdateProfileRequest'
+          $ref: '#/definitions/dto.UpdateProfileRequest'
       produces:
       - application/json
       responses:
@@ -2880,27 +4054,27 @@ paths:
           description: User profile updated successfully
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.UserResponse'
+                  $ref: '#/definitions/dto.UserResponse'
               type: object
         "400":
           description: Invalid request body
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Missing or invalid authentication token
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "422":
           description: Validation error (e.g. invalid phone format, gender value)
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Update user profile
