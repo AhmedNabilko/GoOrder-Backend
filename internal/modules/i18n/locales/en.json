@@ -76,7 +76,7 @@
   "driver.not_found": "Driver not found",
   "driver.invalid_status": "Invalid driver status. Must be online or offline",
   "driver.profile_not_found": "Driver profile not found",
-  "driver.user_not_driver": "User does not have the driver role"
+  "driver.user_not_driver": "User does not have the driver role",
   "store.created": "Store registered successfully",
   "store.updated": "Store updated successfully",
   "store.fetched": "Store fetched successfully",

@@ -76,7 +76,7 @@
   "driver.not_found": "السائق غير موجود",
   "driver.invalid_status": "حالة السائق غير صالحة. يجب أن تكون متصل أو غير متصل",
   "driver.profile_not_found": "ملف السائق غير موجود",
-  "driver.user_not_driver": "المستخدم ليس لديه دور السائق"
+  "driver.user_not_driver": "المستخدم ليس لديه دور السائق",
   "store.created": "تم تسجيل المتجر بنجاح",
   "store.updated": "تم تحديث المتجر بنجاح",
   "store.fetched": "تم جلب المتجر بنجاح",
