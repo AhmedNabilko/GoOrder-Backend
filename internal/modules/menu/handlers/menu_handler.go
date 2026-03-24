@@ -1,0 +1,438 @@
+package handlers
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/common/errors"
+	"github.com/robaa12/goorder-backend/internal/common/responses"
+	"github.com/robaa12/goorder-backend/internal/common/validators"
+	"github.com/robaa12/goorder-backend/internal/modules/menu/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/menu/service"
+	"github.com/robaa12/goorder-backend/internal/common/contextutil"
+	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
+	"github.com/robaa12/goorder-backend/internal/pkg/s3"
+)
+
+type MenuHandler struct {
+	svc   service.MenuService
+	s3Svc *s3.S3Service
+}
+
+func NewMenuHandler(svc service.MenuService, s3Svc *s3.S3Service) *MenuHandler {
+	return &MenuHandler{
+		svc:   svc,
+		s3Svc: s3Svc,
+	}
+}
+
+// @Summary      Upload a menu item image
+// @Description  Upload a single image (JPEG, PNG, or WebP, max 5 MB) to S3. Returns the public URL to use in create/update requests.
+// @Tags         menu-items
+// @Accept       multipart/form-data
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language  header    string  false  "Preferred response language (en or ar). Default: en"
+// @Param        image            formData  file    true   "Image file (JPEG, PNG, or WebP, max 5 MB)"
+// @Success      200  {object}  responses.Response{data=dto.ImageUploadResponse}  "Image uploaded successfully"
+// @Failure      400  {object}  responses.Response  "Invalid file type or file too large"
+// @Failure      401  {object}  responses.Response  "Unauthorized"
+// @Router       /api/v1/menu-items/upload-image [post]
+func (h *MenuHandler) UploadImage(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	fileHeader, err := c.FormFile("image")
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Image file is required", fiber.StatusBadRequest, err))
+	}
+
+	if fileHeader.Size > 5*1024*1024 {
+		return responses.Error(c, errors.NewAppError("menu_item.image_too_large", "Image file too large (max 5 MB)", fiber.StatusBadRequest, nil))
+	}
+
+	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
+	var contentType string
+	switch ext {
+	case ".jpg", ".jpeg":
+		contentType = "image/jpeg"
+	case ".png":
+		contentType = "image/png"
+	case ".webp":
+		contentType = "image/webp"
+	default:
+		return responses.Error(c, errors.NewAppError("menu_item.unsupported_image_format", "Unsupported image format. Use JPEG, PNG, or WebP", fiber.StatusBadRequest, nil))
+	}
+
+	file, err := fileHeader.Open()
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to open file", fiber.StatusInternalServerError, err))
+	}
+	defer file.Close()
+
+	key := fmt.Sprintf("menu-items/%s%s", uuid.New().String(), ext)
+	url, err := h.s3Svc.UploadFile(c.Context(), key, file, contentType)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to upload image", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "menu_item.image_uploaded"), dto.ImageUploadResponse{URL: url})
+}
+
+// @Summary      Create a menu item
+// @Description  Creates a menu item with all nested data in a single request. Translations in both English (en) and Arabic (ar) are required for the item, each variant group, each option group, and each option value. Images must be pre-uploaded via POST /api/v1/menu-items/upload-image. The entire operation is wrapped in a database transaction.
+// @Tags         menu-items
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language  header  string                       false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string                       true   "Store UUID"  example(550e8400-e29b-41d4-a716-446655440000)
+// @Param        request          body    dto.CreateMenuItemRequest    true   "Menu item creation payload"
+// @Success      201  {object}  responses.Response{data=dto.MenuItemResponse}  "Menu item created successfully"
+// @Failure      400  {object}  responses.Response  "Validation error (missing translations, invalid price, etc.)"
+// @Failure      401  {object}  responses.Response  "Unauthorized"
+// @Failure      403  {object}  responses.Response  "Forbidden — not the store owner"
+// @Failure      404  {object}  responses.Response  "Store or category not found"
+// @Router       /api/v1/stores/{store_id}/menu-items [post]
+func (h *MenuHandler) Create(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	var req dto.CreateMenuItemRequest
+	if err := c.BodyParser(&req); err != nil {
+		return responses.Error(c, errors.NewAppError("menu_item.invalid_json", "Invalid JSON format", fiber.StatusBadRequest, err))
+	}
+
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.svc.Create(c.Context(), storeID, &req, lang)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to create menu item", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.Created(c, i18n.T(lang, "menu_item.created"), result)
+}
+
+// @Summary      Get a menu item with full details
+// @Description  Returns a single menu item including all images, variants (required option groups), and options (optional option groups) with their values. Content is resolved in the requested language with English fallback. Public endpoint.
+// @Tags         menu-items
+// @Produce      json
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string  true   "Store UUID"        example(550e8400-e29b-41d4-a716-446655440000)
+// @Param        id               path    string  true   "Menu item UUID"    example(7f3d9c2e-8b4a-4f1e-9d6c-123456789abc)
+// @Success      200  {object}  responses.Response{data=dto.MenuItemResponse}  "Menu item fetched successfully"
+// @Failure      404  {object}  responses.Response  "Menu item not found"
+// @Router       /api/v1/stores/{store_id}/menu-items/{id} [get]
+func (h *MenuHandler) GetByID(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+	idStr := c.Params("id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
+	}
+
+	result, err := h.svc.GetByID(c.Context(), id, storeID, lang)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to get menu item", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "menu_item.fetched"), result)
+}
+
+// @Summary      List menu items for a store
+// @Description  Returns a paginated list of menu items for a specific store. Customers only see available and active items. Store owners and admins see all items. Response is localized to the requested language.
+// @Tags         menu-items
+// @Produce      json
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string  true   "Store UUID"
+// @Param        category_id      query   string  false  "Filter by category UUID"
+// @Param        is_available     query   bool    false  "Filter by availability"
+// @Param        is_active        query   bool    false  "Filter by active status"
+// @Param        page             query   int     false  "Page number (default: 1)"
+// @Param        limit            query   int     false  "Items per page (default: 20, max: 100)"
+// @Success      200  {object}  responses.Response{data=[]dto.MenuItemListResponse}  "Menu items fetched successfully"
+// @Failure      400  {object}  responses.Response  "Invalid store ID format"
+// @Failure      500  {object}  responses.Response  "Internal Server Error"
+// @Router       /api/v1/stores/{store_id}/menu-items [get]
+func (h *MenuHandler) List(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	var filter dto.ListMenuItemsFilter
+	if err := c.QueryParser(&filter); err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid query parameters", fiber.StatusBadRequest, err))
+	}
+
+	if err := validators.ValidateRequestI18n(c, &filter, lang); err != nil {
+		return err
+	}
+
+	if filter.Page < 1 {
+		filter.Page = 1
+	}
+	if filter.Limit < 1 {
+		filter.Limit = 20
+	} else if filter.Limit > 100 {
+		filter.Limit = 100
+	}
+
+	isOwnerOrAdmin := false
+	role := c.Locals("role")
+	if role != nil {
+		if roleStr, ok := role.(string); ok && (roleStr == "admin" || roleStr == "store_owner") {
+			isOwnerOrAdmin = true
+		}
+	}
+
+	items, total, err := h.svc.List(c.Context(), storeID, filter, isOwnerOrAdmin, lang)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to list menu items", fiber.StatusInternalServerError, err))
+	}
+
+	meta := responses.NewMeta(filter.Page, filter.Limit, total)
+	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "menu_items.fetched"), items, meta)
+}
+
+// @Summary      Delete a menu item
+// @Description  Soft-deletes a menu item by setting deleted_at. The item is hidden from all public and owner-facing views but its data is retained for cart and order history. Items already in customer carts will block checkout until the customer removes them.
+// @Tags         menu-items
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string  true   "Store UUID"       example(550e8400-e29b-41d4-a716-446655440000)
+// @Param        id               path    string  true   "Menu item UUID"   example(7f3d9c2e-8b4a-4f1e-9d6c-123456789abc)
+// @Success      200  {object}  responses.Response  "Menu item deleted successfully"
+// @Failure      401  {object}  responses.Response  "Unauthorized"
+// @Failure      403  {object}  responses.Response  "Forbidden"
+// @Failure      404  {object}  responses.Response  "Menu item not found"
+// @Router       /api/v1/stores/{store_id}/menu-items/{id} [delete]
+func (h *MenuHandler) Delete(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+	idStr := c.Params("id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
+	}
+
+	err = h.svc.Delete(c.Context(), storeID, id, lang)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to delete menu item", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "menu_item.deleted"), nil)
+}
+
+// @Summary      Bulk toggle menu item availability
+// @Description  Updates is_available and/or is_active status for multiple menu items at once.
+// @Tags         menu-items
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language  header  string                 false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string                 true   "Store UUID"
+// @Param        request          body    dto.BulkToggleRequest  true   "Bulk toggle payload"
+// @Success      200  {object}  responses.Response{data=dto.BulkToggleResponse}  "Menu items toggled successfully"
+// @Failure      400  {object}  responses.Response  "Validation error (no fields provided, invalid UUIDs)"
+// @Failure      401  {object}  responses.Response  "Unauthorized"
+// @Failure      403  {object}  responses.Response  "Forbidden — not the store owner"
+// @Router       /api/v1/stores/{store_id}/menu-items/bulk-toggle [patch]
+func (h *MenuHandler) BulkToggle(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	var req dto.BulkToggleRequest
+	if err := c.BodyParser(&req); err != nil {
+		return responses.Error(c, errors.NewAppError("menu_item.invalid_json", "Invalid JSON format", fiber.StatusBadRequest, err))
+	}
+
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.svc.BulkToggle(c.Context(), storeID, &req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to bulk toggle items", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "menu_item.toggled"), result)
+}
+
+// @Summary      Update a menu item
+// @Description  Update any field of an existing menu item. Missing fields are ignored. Nested arrays (translations, images, variants, options) are full-replaced if provided.
+// @Tags         menu-items
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language  header  string                       false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string                       true   "Store UUID"
+// @Param        id               path    string                       true   "Menu item UUID"
+// @Param        request          body    dto.UpdateMenuItemRequest    true   "Update payload"
+// @Success      200  {object}  responses.Response{data=dto.MenuItemResponse}  "Menu item updated successfully"
+// @Failure      400  {object}  responses.Response  "Validation error"
+// @Failure      401  {object}  responses.Response  "Unauthorized"
+// @Failure      403  {object}  responses.Response  "Forbidden"
+// @Failure      404  {object}  responses.Response  "Store or menu item not found"
+// @Router       /api/v1/stores/{store_id}/menu-items/{id} [put]
+func (h *MenuHandler) Update(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+	idStr := c.Params("id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
+	}
+
+	var req dto.UpdateMenuItemRequest
+	if err := c.BodyParser(&req); err != nil {
+		return responses.Error(c, errors.NewAppError("menu_item.invalid_json", "Invalid JSON format", fiber.StatusBadRequest, err))
+	}
+
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.svc.Update(c.Context(), id, storeID, &req, lang)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to update menu item", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "menu_item.updated"), result)
+}
+
+// @Summary      List menu items across stores (Admin)
+// @Description  Admin endpoint to list all menu items for a store, including softly deleted items if requested.
+// @Tags         admin-menu-items
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string  true   "Store UUID"
+// @Param        page             query   int     false  "Page number (default: 1)"
+// @Param        limit            query   int     false  "Items per page (default: 20, max: 100)"
+// @Param        include_deleted  query   bool    false  "Include soft-deleted items"
+// @Success      200  {object}  responses.Response{data=[]dto.MenuItemListResponse}  "Menu items fetched successfully"
+// @Router       /api/v1/admin/stores/{store_id}/menu-items [get]
+func (h *MenuHandler) AdminList(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	var filter dto.AdminListMenuItemsFilter
+	if err := c.QueryParser(&filter); err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid query parameters", fiber.StatusBadRequest, err))
+	}
+
+	if err := validators.ValidateRequestI18n(c, &filter, lang); err != nil {
+		return err
+	}
+
+	if filter.Page < 1 {
+		filter.Page = 1
+	}
+	if filter.Limit < 1 {
+		filter.Limit = 20
+	} else if filter.Limit > 100 {
+		filter.Limit = 100
+	}
+
+	items, total, err := h.svc.ListAdmin(c.Context(), storeID, filter, lang)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to list menu items for admin", fiber.StatusInternalServerError, err))
+	}
+
+	meta := responses.NewMeta(filter.Page, filter.Limit, total)
+	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "menu_items.fetched"), items, meta)
+}
+
+// @Summary      Hard delete a menu item (Admin)
+// @Description  Permanently deletes a menu item and all related records from the database.
+// @Tags         admin-menu-items
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        id               path    string  true   "Menu item UUID"
+// @Success      200  {object}  responses.Response  "Menu item deleted successfully"
+// @Router       /api/v1/admin/menu-items/{id} [delete]
+func (h *MenuHandler) AdminDelete(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	idStr := c.Params("id")
+
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
+	}
+
+	err = h.svc.HardDelete(c.Context(), id)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to hard delete menu item", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "menu_item.deleted"), nil)
+}
+

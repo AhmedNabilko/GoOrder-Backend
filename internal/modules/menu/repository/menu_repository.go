@@ -1,0 +1,381 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/menu/models"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+type ListFilter struct {
+	StoreID     uuid.UUID
+	CategoryID  *uuid.UUID
+	IsAvailable *bool
+	IsActive    *bool
+	Page        int
+	Limit       int
+}
+
+type AdminListFilter struct {
+	StoreID        uuid.UUID
+	Page           int
+	Limit          int
+	IncludeDeleted bool
+}
+
+type MenuRepository interface {
+	Create(ctx context.Context, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error
+	GetByID(ctx context.Context, id, storeID uuid.UUID) (*models.MenuItem, error)
+	UpsertItemTranslations(ctx context.Context, rows []models.MenuItemTranslation) error
+	Delete(ctx context.Context, id, storeID uuid.UUID) error
+	List(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error)
+	BulkToggle(ctx context.Context, storeID uuid.UUID, ids []uuid.UUID, isAvailable *bool, isActive *bool) (int64, error)
+	Update(ctx context.Context, id, storeID uuid.UUID, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error
+	ListAdmin(ctx context.Context, storeID uuid.UUID, filter AdminListFilter) ([]models.MenuItem, int64, error)
+	HardDelete(ctx context.Context, id uuid.UUID) error
+}
+
+type gormMenuRepository struct {
+	db *gorm.DB
+}
+
+func NewGORMMenuRepository(db *gorm.DB) MenuRepository {
+	return &gormMenuRepository{db: db}
+}
+
+func (r *gormMenuRepository) UpsertItemTranslations(ctx context.Context, rows []models.MenuItemTranslation) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "menu_item_id"}, {Name: "field"}, {Name: "lang"}},
+		DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+	}).Create(&rows).Error
+}
+
+func (r *gormMenuRepository) Create(ctx context.Context, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(item).Error; err != nil {
+			return err
+		}
+
+		for i := range translations {
+			translations[i].MenuItemID = item.ID
+		}
+		if len(translations) > 0 {
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "menu_item_id"}, {Name: "field"}, {Name: "lang"}},
+				DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+			}).Create(&translations).Error; err != nil {
+				return err
+			}
+		}
+
+		for i := range images {
+			images[i].MenuItemID = item.ID
+		}
+		if len(images) > 0 {
+			if err := tx.Create(&images).Error; err != nil {
+				return err
+			}
+		}
+
+		for i := range groups {
+			groups[i].MenuItemID = item.ID
+			if err := tx.Create(&groups[i]).Error; err != nil {
+				return err
+			}
+
+			// Insert group translations
+			for j := range groups[i].Translations {
+				groups[i].Translations[j].OptionGroupID = groups[i].ID
+			}
+			if len(groups[i].Translations) > 0 {
+				if err := tx.Clauses(clause.OnConflict{
+					Columns:   []clause.Column{{Name: "option_group_id"}, {Name: "field"}, {Name: "lang"}},
+					DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+				}).Create(&groups[i].Translations).Error; err != nil {
+					return err
+				}
+			}
+
+			// Insert values
+			for j := range groups[i].Values {
+				groups[i].Values[j].OptionGroupID = groups[i].ID
+				if err := tx.Create(&groups[i].Values[j]).Error; err != nil {
+					return err
+				}
+
+				// Insert value translations
+				for k := range groups[i].Values[j].Translations {
+					groups[i].Values[j].Translations[k].OptionValueID = groups[i].Values[j].ID
+				}
+				if len(groups[i].Values[j].Translations) > 0 {
+					if err := tx.Clauses(clause.OnConflict{
+						Columns:   []clause.Column{{Name: "option_value_id"}, {Name: "field"}, {Name: "lang"}},
+						DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+					}).Create(&groups[i].Values[j].Translations).Error; err != nil {
+						return err
+					}
+				}
+			}
+		}
+
+		return nil
+	})
+}
+
+func (r *gormMenuRepository) GetByID(ctx context.Context, id, storeID uuid.UUID) (*models.MenuItem, error) {
+	var item models.MenuItem
+	err := r.db.WithContext(ctx).
+		Where("id = ? AND store_id = ? AND deleted_at IS NULL", id, storeID).
+		Preload("Translations").
+		Preload("Images").
+		Preload("OptionGroups", "deleted_at IS NULL", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order asc")
+		}).
+		Preload("OptionGroups.Translations").
+		Preload("OptionGroups.Values", "deleted_at IS NULL", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order asc")
+		}).
+		Preload("OptionGroups.Values.Translations").
+		First(&item).Error
+
+	if err != nil {
+		return nil, err
+	}
+	return &item, nil
+}
+
+func (r *gormMenuRepository) Delete(ctx context.Context, id, storeID uuid.UUID) error {
+	var item models.MenuItem
+	if err := r.db.WithContext(ctx).Where("id = ? AND store_id = ? AND deleted_at IS NULL", id, storeID).First(&item).Error; err != nil {
+		return err
+	}
+	return r.db.WithContext(ctx).Delete(&item).Error
+}
+
+func (r *gormMenuRepository) List(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error) {
+	var items []models.MenuItem
+	var total int64
+
+	query := r.db.WithContext(ctx).Model(&models.MenuItem{}).
+		Where("store_id = ? AND deleted_at IS NULL", filter.StoreID)
+
+	if filter.CategoryID != nil {
+		query = query.Where("category_id = ?", *filter.CategoryID)
+	}
+	if filter.IsAvailable != nil {
+		query = query.Where("is_available = ?", *filter.IsAvailable)
+	}
+	if filter.IsActive != nil {
+		query = query.Where("is_active = ?", *filter.IsActive)
+	}
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Page < 1 {
+		filter.Page = 1
+	}
+	if filter.Limit < 1 {
+		filter.Limit = 20
+	}
+	offset := (filter.Page - 1) * filter.Limit
+
+	err := query.
+		Preload("Translations").
+		Preload("Images").
+		Order("sort_order ASC").
+		Offset(offset).Limit(filter.Limit).
+		Find(&items).Error
+	
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, total, nil
+}
+
+func (r *gormMenuRepository) BulkToggle(ctx context.Context, storeID uuid.UUID, ids []uuid.UUID, isAvailable *bool, isActive *bool) (int64, error) {
+	result := r.db.WithContext(ctx).Exec(`
+		UPDATE menu_items 
+		SET is_available = COALESCE(?, is_available), 
+		    is_active = COALESCE(?, is_active), 
+		    updated_at = NOW() 
+		WHERE id IN ? AND store_id = ? AND deleted_at IS NULL
+	`, isAvailable, isActive, ids, storeID)
+	return result.RowsAffected, result.Error
+}
+
+func (r *gormMenuRepository) Update(ctx context.Context, id, storeID uuid.UUID, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var existing models.MenuItem
+		if err := tx.Where("id = ? AND store_id = ? AND deleted_at IS NULL", id, storeID).First(&existing).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Save(item).Error; err != nil {
+			return err
+		}
+
+		for i := range translations {
+			translations[i].MenuItemID = id
+		}
+		if len(translations) > 0 {
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "menu_item_id"}, {Name: "field"}, {Name: "lang"}},
+				DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+			}).Create(&translations).Error; err != nil {
+				return err
+			}
+		}
+
+		if images != nil {
+			if err := tx.Exec("UPDATE menu_item_images SET deleted_at = NOW() WHERE menu_item_id = ? AND deleted_at IS NULL", id).Error; err != nil {
+				return err
+			}
+			for i := range images {
+				images[i].MenuItemID = id
+			}
+			if len(images) > 0 {
+				if err := tx.Create(&images).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		if groups != nil {
+			var existingGroups []models.MenuItemOptionGroup
+			if err := tx.Where("menu_item_id = ? AND deleted_at IS NULL", id).Find(&existingGroups).Error; err != nil {
+				return err
+			}
+			
+			submittedGroupIDs := make(map[uuid.UUID]bool)
+			for i := range groups {
+				g := &groups[i]
+				g.MenuItemID = id
+				
+				if g.ID != uuid.Nil {
+					submittedGroupIDs[g.ID] = true
+					if err := tx.Save(g).Error; err != nil {
+						return err
+					}
+				} else {
+					g.ID = uuid.New()
+					if err := tx.Create(g).Error; err != nil {
+						return err
+					}
+				}
+
+				for j := range g.Translations {
+					g.Translations[j].OptionGroupID = g.ID
+				}
+				if len(g.Translations) > 0 {
+					if err := tx.Clauses(clause.OnConflict{
+						Columns:   []clause.Column{{Name: "option_group_id"}, {Name: "field"}, {Name: "lang"}},
+						DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+					}).Create(&g.Translations).Error; err != nil {
+						return err
+					}
+				}
+
+				var existingVals []models.MenuItemOptionValue
+				if err := tx.Where("option_group_id = ? AND deleted_at IS NULL", g.ID).Find(&existingVals).Error; err != nil {
+					return err
+				}
+				
+				submittedValIDs := make(map[uuid.UUID]bool)
+				for k := range g.Values {
+					v := &g.Values[k]
+					v.OptionGroupID = g.ID
+					
+					if v.ID != uuid.Nil {
+						submittedValIDs[v.ID] = true
+						if err := tx.Save(v).Error; err != nil {
+							return err
+						}
+					} else {
+						v.ID = uuid.New()
+						if err := tx.Create(v).Error; err != nil {
+							return err
+						}
+					}
+					
+					for t := range v.Translations {
+						v.Translations[t].OptionValueID = v.ID
+					}
+					if len(v.Translations) > 0 {
+						if err := tx.Clauses(clause.OnConflict{
+							Columns:   []clause.Column{{Name: "option_value_id"}, {Name: "field"}, {Name: "lang"}},
+							DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+						}).Create(&v.Translations).Error; err != nil {
+							return err
+						}
+					}
+				}
+
+				for _, ev := range existingVals {
+					if !submittedValIDs[ev.ID] {
+						if err := tx.Delete(&ev).Error; err != nil {
+							return err
+						}
+					}
+				}
+			}
+
+			for _, eg := range existingGroups {
+				if !submittedGroupIDs[eg.ID] {
+					if err := tx.Delete(&eg).Error; err != nil {
+						return err
+					}
+				}
+			}
+		}
+
+		return nil
+	})
+}
+
+func (r *gormMenuRepository) ListAdmin(ctx context.Context, storeID uuid.UUID, filter AdminListFilter) ([]models.MenuItem, int64, error) {
+	var items []models.MenuItem
+	var total int64
+
+	query := r.db.WithContext(ctx).Model(&models.MenuItem{}).Where("store_id = ?", storeID)
+	
+	if filter.IncludeDeleted {
+		query = query.Unscoped()
+	} else {
+		query = query.Where("deleted_at IS NULL")
+	}
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Page < 1 {
+		filter.Page = 1
+	}
+	if filter.Limit < 1 {
+		filter.Limit = 20
+	}
+	offset := (filter.Page - 1) * filter.Limit
+
+	err := query.
+		Preload("Translations").
+		Preload("Images").
+		Order("sort_order ASC").
+		Offset(offset).Limit(filter.Limit).
+		Find(&items).Error
+	
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, total, nil
+}
+
+func (r *gormMenuRepository) HardDelete(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Unscoped().Delete(&models.MenuItem{}, id).Error
+}

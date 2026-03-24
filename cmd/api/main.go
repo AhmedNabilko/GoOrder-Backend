@@ -55,6 +55,9 @@ import (
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
+	menuHandlers "github.com/robaa12/goorder-backend/internal/modules/menu/handlers"
+	menuRepository "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
+	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
@@ -412,10 +415,16 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(storeSvc, imageStoreSvc, s3Svc)
 	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc)
 
+	menuRepo := menuRepository.NewGORMMenuRepository(db)
+	menuSvc := menuService.NewMenuService(menuRepo, categorySvc, s3Svc)
+	menuHandler := menuHandlers.NewMenuHandler(menuSvc, s3Svc)
+
 	// Public store routes — I18nMiddleware already applied globally
 	stores := v1.Group("/stores")
 	stores.Get("", publicStoreHandler.ListStores)
 	stores.Get("/:id", publicStoreHandler.GetStoreByID)
+	stores.Get("/:store_id/menu-items", menuHandler.List)
+	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)
 
 	storeCategories := v1.Group("/store-categories")
 	storeCategories.Get("", publicStoreHandler.ListCategories)
@@ -433,6 +442,18 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
 	storeOwner.Delete("/:id", storeOwnerHandler.DeleteStore)
 
+	storeOwner.Patch("/:store_id/menu-items/bulk-toggle", menuHandler.BulkToggle)
+	storeOwner.Post("/:store_id/menu-items", menuHandler.Create)
+	storeOwner.Put("/:store_id/menu-items/:id", menuHandler.Update)
+	storeOwner.Delete("/:store_id/menu-items/:id", menuHandler.Delete)
+
+	menuItems := v1.Group("/menu-items",
+		authMW,
+		prefLang,
+		middleware.RequireStoreOwner(),
+	)
+	menuItems.Post("/upload-image", menuHandler.UploadImage)
+
 	// Admin store routes (authenticated + admin role)
 	adminStore := v1.Group("/admin/stores",
 		authMW,
@@ -443,6 +464,15 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)
 	adminStore.Put("/:id/suspend", adminStoreHandler.SuspendStore)
 	adminStore.Put("/:id/restore", adminStoreHandler.RestoreStore)
+	
+	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)
+
+	adminMenu := v1.Group("/admin/menu-items",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminMenu.Delete("/:id", menuHandler.AdminDelete)
 
 	// Translation admin routes (admin only)
 	translations := v1.Group("/translations",

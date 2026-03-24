@@ -76,6 +76,31 @@ definitions:
         example: https://s3.amazonaws.com/goorder/stores/logo-123.jpg
         type: string
     type: object
+  dto.BulkToggleRequest:
+    properties:
+      ids:
+        example:
+        - 123e4567-e89b-12d3-a456-426614174000
+        - 123e4567-e89b-12d3-a456-426614174001
+        items:
+          type: string
+        minItems: 1
+        type: array
+      is_active:
+        example: true
+        type: boolean
+      is_available:
+        example: true
+        type: boolean
+    required:
+    - ids
+    type: object
+  dto.BulkToggleResponse:
+    properties:
+      updated_count:
+        example: 2
+        type: integer
+    type: object
   dto.CategoryResponse:
     properties:
       children:
@@ -230,6 +255,43 @@ definitions:
     - address_line1
     - city
     - country
+    type: object
+  dto.CreateMenuItemRequest:
+    properties:
+      category_id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/dto.ImageInput'
+        type: array
+      is_active:
+        example: true
+        type: boolean
+      is_available:
+        example: true
+        type: boolean
+      options:
+        items:
+          $ref: '#/definitions/dto.OptionGroupInput'
+        type: array
+      price:
+        $ref: '#/definitions/dto.PriceInput'
+      sort_order:
+        example: 1
+        type: integer
+      translations:
+        items:
+          $ref: '#/definitions/internal_modules_menu_dto.TranslationInput'
+        minItems: 1
+        type: array
+      variants:
+        items:
+          $ref: '#/definitions/dto.OptionGroupInput'
+        type: array
+    required:
+    - price
+    - translations
     type: object
   dto.CreateStoreRequest:
     properties:
@@ -446,6 +508,38 @@ definitions:
     - lat
     - lng
     type: object
+  dto.ImageInput:
+    properties:
+      is_primary:
+        example: true
+        type: boolean
+      url:
+        example: https://example.com/image.jpg
+        type: string
+    required:
+    - url
+    type: object
+  dto.ImageResponse:
+    properties:
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      is_primary:
+        example: true
+        type: boolean
+      sort_order:
+        example: 0
+        type: integer
+      url:
+        example: https://example.com/image.jpg
+        type: string
+    type: object
+  dto.ImageUploadResponse:
+    properties:
+      url:
+        example: https://example.com/image.jpg
+        type: string
+    type: object
   dto.LoginRequest:
     properties:
       email:
@@ -457,6 +551,90 @@ definitions:
     required:
     - email
     - password
+    type: object
+  dto.MenuItemListResponse:
+    properties:
+      category_id:
+        example: 123e4567-e89b-12d3-a456-426614174002
+        type: string
+      created_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+      description:
+        example: A delicious classic burger
+        type: string
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      is_active:
+        example: true
+        type: boolean
+      is_available:
+        example: true
+        type: boolean
+      name:
+        example: Classic Burger
+        type: string
+      price:
+        $ref: '#/definitions/dto.PriceResponse'
+      primary_image:
+        $ref: '#/definitions/dto.ImageResponse'
+      sort_order:
+        example: 1
+        type: integer
+      store_id:
+        example: 123e4567-e89b-12d3-a456-426614174001
+        type: string
+      updated_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+    type: object
+  dto.MenuItemResponse:
+    properties:
+      category_id:
+        example: 123e4567-e89b-12d3-a456-426614174002
+        type: string
+      created_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+      description:
+        example: A delicious classic burger
+        type: string
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/dto.ImageResponse'
+        type: array
+      is_active:
+        example: true
+        type: boolean
+      is_available:
+        example: true
+        type: boolean
+      name:
+        example: Classic Burger
+        type: string
+      options:
+        items:
+          $ref: '#/definitions/dto.OptionGroupResponse'
+        type: array
+      price:
+        $ref: '#/definitions/dto.PriceResponse'
+      sort_order:
+        example: 1
+        type: integer
+      store_id:
+        example: 123e4567-e89b-12d3-a456-426614174001
+        type: string
+      updated_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+      variants:
+        items:
+          $ref: '#/definitions/dto.OptionGroupResponse'
+        type: array
     type: object
   dto.OAuthLinkRequest:
     properties:
@@ -472,6 +650,155 @@ definitions:
     required:
     - code
     - provider
+    type: object
+  dto.OptionGroupInput:
+    properties:
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      max_selections:
+        example: 1
+        type: integer
+      min_selections:
+        example: 1
+        type: integer
+      sort_order:
+        example: 1
+        type: integer
+      translations:
+        items:
+          $ref: '#/definitions/dto.OptionGroupTranslationInput'
+        minItems: 1
+        type: array
+      values:
+        items:
+          $ref: '#/definitions/dto.OptionValueInput'
+        minItems: 1
+        type: array
+    required:
+    - translations
+    - values
+    type: object
+  dto.OptionGroupResponse:
+    properties:
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      is_required:
+        example: true
+        type: boolean
+      max_selections:
+        example: 1
+        type: integer
+      min_selections:
+        example: 1
+        type: integer
+      name:
+        example: Size
+        type: string
+      sort_order:
+        example: 1
+        type: integer
+      values:
+        items:
+          $ref: '#/definitions/dto.OptionValueResponse'
+        type: array
+    type: object
+  dto.OptionGroupTranslationInput:
+    properties:
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
+      name:
+        example: Size
+        maxLength: 200
+        minLength: 1
+        type: string
+    required:
+    - lang
+    - name
+    type: object
+  dto.OptionValueInput:
+    properties:
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      is_available:
+        example: true
+        type: boolean
+      price_adjustment:
+        example: 2.5
+        type: number
+      sort_order:
+        example: 1
+        type: integer
+      translations:
+        items:
+          $ref: '#/definitions/dto.OptionValueTranslationInput'
+        minItems: 1
+        type: array
+    required:
+    - translations
+    type: object
+  dto.OptionValueResponse:
+    properties:
+      id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      is_available:
+        example: true
+        type: boolean
+      name:
+        example: Large
+        type: string
+      price_adjustment:
+        example: 2.5
+        type: number
+      sort_order:
+        example: 1
+        type: integer
+    type: object
+  dto.OptionValueTranslationInput:
+    properties:
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
+      name:
+        example: Large
+        maxLength: 200
+        minLength: 1
+        type: string
+    required:
+    - lang
+    - name
+    type: object
+  dto.PriceInput:
+    properties:
+      base:
+        example: 15
+        minimum: 0
+        type: number
+      compare_at:
+        example: 18
+        minimum: 0
+        type: number
+    required:
+    - base
+    type: object
+  dto.PriceResponse:
+    properties:
+      base:
+        example: 15
+        type: number
+      compare_at:
+        example: 18
+        type: number
     type: object
   dto.ProfileResponse:
     properties:
@@ -789,6 +1116,40 @@ definitions:
         maxLength: 50
         type: string
     type: object
+  dto.UpdateMenuItemRequest:
+    properties:
+      category_id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/dto.ImageInput'
+        type: array
+      is_active:
+        example: true
+        type: boolean
+      is_available:
+        example: true
+        type: boolean
+      options:
+        items:
+          $ref: '#/definitions/dto.OptionGroupInput'
+        type: array
+      price:
+        $ref: '#/definitions/dto.PriceInput'
+      sort_order:
+        example: 1
+        minimum: 0
+        type: integer
+      translations:
+        items:
+          $ref: '#/definitions/internal_modules_menu_dto.TranslationInput'
+        type: array
+      variants:
+        items:
+          $ref: '#/definitions/dto.OptionGroupInput'
+        type: array
+    type: object
   dto.UpdatePreferenceRequest:
     properties:
       currency:
@@ -1039,6 +1400,27 @@ definitions:
         example: "+201001234567"
         type: string
     type: object
+  internal_modules_menu_dto.TranslationInput:
+    properties:
+      description:
+        example: A delicious classic burger
+        maxLength: 1000
+        type: string
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
+      name:
+        example: Classic Burger
+        maxLength: 200
+        minLength: 1
+        type: string
+    required:
+    - lang
+    - name
+    type: object
   internal_modules_store_dto.DeliveryInfoResponse:
     properties:
       estimated_delivery_time_minutes:
@@ -1257,6 +1639,32 @@ paths:
       summary: Configure a driver's profile
       tags:
       - admin-drivers
+  /api/v1/admin/menu-items/{id}:
+    delete:
+      description: Permanently deletes a menu item and all related records from the
+        database.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Menu item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu item deleted successfully
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Hard delete a menu item (Admin)
+      tags:
+      - admin-menu-items
   /api/v1/admin/stores/{id}/approve:
     put:
       consumes:
@@ -1507,6 +1915,51 @@ paths:
       summary: Suspend an approved store
       tags:
       - stores (admin)
+  /api/v1/admin/stores/{store_id}/menu-items:
+    get:
+      description: Admin endpoint to list all menu items for a store, including softly
+        deleted items if requested.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page (default: 20, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      - description: Include soft-deleted items
+        in: query
+        name: include_deleted
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu items fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MenuItemListResponse'
+                  type: array
+              type: object
+      security:
+      - BearerAuth: []
+      summary: List menu items across stores (Admin)
+      tags:
+      - admin-menu-items
   /api/v1/auth/change-password:
     post:
       consumes:
@@ -2771,6 +3224,47 @@ paths:
       summary: Health check
       tags:
       - system
+  /api/v1/menu-items/upload-image:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload a single image (JPEG, PNG, or WebP, max 5 MB) to S3. Returns
+        the public URL to use in create/update requests.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Image file (JPEG, PNG, or WebP, max 5 MB)
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Image uploaded successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ImageUploadResponse'
+              type: object
+        "400":
+          description: Invalid file type or file too large
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Upload a menu item image
+      tags:
+      - menu-items
   /api/v1/store-categories:
     get:
       description: Returns all active store categories with localized names based
@@ -3250,6 +3744,322 @@ paths:
       summary: Upload store logo or cover image
       tags:
       - stores (owner)
+  /api/v1/stores/{store_id}/menu-items:
+    get:
+      description: Returns a paginated list of menu items for a specific store. Customers
+        only see available and active items. Store owners and admins see all items.
+        Response is localized to the requested language.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Filter by category UUID
+        in: query
+        name: category_id
+        type: string
+      - description: Filter by availability
+        in: query
+        name: is_available
+        type: boolean
+      - description: Filter by active status
+        in: query
+        name: is_active
+        type: boolean
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page (default: 20, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu items fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.MenuItemListResponse'
+                  type: array
+              type: object
+        "400":
+          description: Invalid store ID format
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: List menu items for a store
+      tags:
+      - menu-items
+    post:
+      consumes:
+      - application/json
+      description: Creates a menu item with all nested data in a single request. Translations
+        in both English (en) and Arabic (ar) are required for the item, each variant
+        group, each option group, and each option value. Images must be pre-uploaded
+        via POST /api/v1/menu-items/upload-image. The entire operation is wrapped
+        in a database transaction.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Menu item creation payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateMenuItemRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Menu item created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MenuItemResponse'
+              type: object
+        "400":
+          description: Validation error (missing translations, invalid price, etc.)
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden — not the store owner
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Store or category not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a menu item
+      tags:
+      - menu-items
+  /api/v1/stores/{store_id}/menu-items/{id}:
+    delete:
+      description: Soft-deletes a menu item by setting deleted_at. The item is hidden
+        from all public and owner-facing views but its data is retained for cart and
+        order history. Items already in customer carts will block checkout until the
+        customer removes them.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Menu item UUID
+        example: 7f3d9c2e-8b4a-4f1e-9d6c-123456789abc
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu item deleted successfully
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Menu item not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a menu item
+      tags:
+      - menu-items
+    get:
+      description: Returns a single menu item including all images, variants (required
+        option groups), and options (optional option groups) with their values. Content
+        is resolved in the requested language with English fallback. Public endpoint.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Menu item UUID
+        example: 7f3d9c2e-8b4a-4f1e-9d6c-123456789abc
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu item fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MenuItemResponse'
+              type: object
+        "404":
+          description: Menu item not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Get a menu item with full details
+      tags:
+      - menu-items
+    put:
+      consumes:
+      - application/json
+      description: Update any field of an existing menu item. Missing fields are ignored.
+        Nested arrays (translations, images, variants, options) are full-replaced
+        if provided.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Menu item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateMenuItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu item updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.MenuItemResponse'
+              type: object
+        "400":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Store or menu item not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update a menu item
+      tags:
+      - menu-items
+  /api/v1/stores/{store_id}/menu-items/bulk-toggle:
+    patch:
+      consumes:
+      - application/json
+      description: Updates is_available and/or is_active status for multiple menu
+        items at once.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Bulk toggle payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BulkToggleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu items toggled successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BulkToggleResponse'
+              type: object
+        "400":
+          description: Validation error (no fields provided, invalid UUIDs)
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden — not the store owner
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Bulk toggle menu item availability
+      tags:
+      - menu-items
   /api/v1/stores/my-store:
     get:
       description: Fetches the authenticated store owner's complete store information
