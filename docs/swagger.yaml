@@ -387,6 +387,9 @@ definitions:
       assigned_city_id:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+      assigned_city_name:
+        example: Cairo
+        type: string
       availability_status:
         example: online
         type: string
@@ -806,41 +809,6 @@ definitions:
         maxLength: 50
         type: string
     type: object
-  dto.UpdateProfileRequest:
-    properties:
-      avatar:
-        example: https://s3.amazonaws.com/avatars/user123.jpg
-        type: string
-      date_of_birth:
-        example: "1990-05-15"
-        type: string
-      first_name:
-        example: Ahmed
-        maxLength: 100
-        minLength: 2
-        type: string
-      gender:
-        enum:
-        - male
-        - female
-        - other
-        example: male
-        type: string
-      language:
-        enum:
-        - en
-        - ar
-        example: ar
-        type: string
-      last_name:
-        example: Hassan
-        maxLength: 100
-        minLength: 2
-        type: string
-      phone:
-        example: "+201001234567"
-        type: string
-    type: object
   dto.UpdateStatusRequest:
     properties:
       status:
@@ -994,31 +962,6 @@ definitions:
       updated_at:
         type: string
       user_id:
-        type: string
-    type: object
-  dto.UserResponse:
-    properties:
-      avatar:
-        type: string
-      created_at:
-        type: string
-      email:
-        type: string
-      email_verified:
-        type: boolean
-      first_name:
-        type: string
-      id:
-        type: string
-      language:
-        type: string
-      last_name:
-        type: string
-      phone:
-        type: string
-      role:
-        type: string
-      status:
         type: string
     type: object
   internal_modules_cities_dto.DeliveryInfoResponse:
@@ -3822,81 +3765,6 @@ paths:
       summary: Set default delivery address
       tags:
       - users
-  /api/v1/users/avatar:
-    delete:
-      consumes:
-      - application/json
-      description: Remove the authenticated user's profile picture. The image is deleted
-        from S3 storage.
-      parameters:
-      - description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Avatar deleted successfully
-          schema:
-            $ref: '#/definitions/responses.Response'
-        "401":
-          description: Unauthorized - invalid or missing token
-          schema:
-            $ref: '#/definitions/responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Delete user avatar
-      tags:
-      - users
-    post:
-      consumes:
-      - multipart/form-data
-      description: Upload a profile picture for the authenticated user. The image
-        is stored in S3 and the URL is returned. Supports JPEG, PNG, and GIF formats.
-      parameters:
-      - description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Avatar image file
-        in: formData
-        name: avatar
-        required: true
-        type: file
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Avatar uploaded successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/responses.Response'
-            - properties:
-                data:
-                  type: object
-              type: object
-        "400":
-          description: Invalid or missing avatar file
-          schema:
-            $ref: '#/definitions/responses.Response'
-        "401":
-          description: Unauthorized - invalid or missing token
-          schema:
-            $ref: '#/definitions/responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Upload user avatar
-      tags:
-      - users
   /api/v1/users/preferences:
     get:
       description: 'Retrieve the authenticated user''s language, timezone, and currency
@@ -3988,8 +3856,9 @@ paths:
         account status, and language preference.
         **Driver profile extension**: When the authenticated user has the "driver" role and a driver profile
         has been configured by an admin, the response includes an additional `driver_profile` object containing
-        the driver's assigned city, max concurrent orders, platform commission, availability status, and
-        vehicle details. For non-driver users, the `driver_profile` field is omitted entirely.
+        the driver's assigned city ID and name (translated per `Accept-Language`, falls back to "en"),
+        max concurrent orders, platform commission, availability status, and vehicle details.
+        For non-driver users, the `driver_profile` field is omitted entirely.
       operationId: get-user-profile
       parameters:
       - default: en
@@ -4029,11 +3898,14 @@ paths:
       - users
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: |-
-        Update the authenticated user's profile information. All fields are optional — only provided fields
-        are updated; omitted fields retain their current values. Supports updating name, phone, avatar URL,
-        date of birth, gender, and language preference.
+        Update the authenticated user's profile information including optional avatar upload.
+        All fields are optional — only provided fields are updated; omitted fields retain their current values.
+        Supports updating name, phone, date of birth, gender, language preference, and avatar image.
+        To upload a new avatar, include an "avatar" file field (JPEG/PNG, max 5MB).
+        To remove the existing avatar, set "remove_avatar" to true.
+        The endpoint accepts both JSON and multipart/form-data content types for maximum flexibility.
       operationId: update-user-profile
       parameters:
       - default: en
@@ -4041,12 +3913,52 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: Profile fields to update (all optional)
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateProfileRequest'
+      - description: User's first name (2-100 chars)
+        example: '"Ahmed"'
+        in: formData
+        name: first_name
+        type: string
+      - description: User's last name (2-100 chars)
+        example: '"Hassan"'
+        in: formData
+        name: last_name
+        type: string
+      - description: Phone number in E.164 format
+        example: '"+201001234567"'
+        in: formData
+        name: phone
+        type: string
+      - description: Date of birth (YYYY-MM-DD format)
+        example: '"1990-05-15"'
+        in: formData
+        name: date_of_birth
+        type: string
+      - description: Gender (male, female, or other)
+        enum:
+        - male
+        - female
+        - other
+        example: '"male"'
+        in: formData
+        name: gender
+        type: string
+      - description: Preferred language (en or ar)
+        enum:
+        - en
+        - ar
+        example: '"ar"'
+        in: formData
+        name: language
+        type: string
+      - description: Set to true to remove current avatar
+        example: false
+        in: formData
+        name: remove_avatar
+        type: boolean
+      - description: New avatar image file (JPEG/PNG, max 5MB)
+        in: formData
+        name: avatar
+        type: file
       produces:
       - application/json
       responses:
@@ -4057,10 +3969,10 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.UserResponse'
+                  $ref: '#/definitions/usermodels.PublicUser'
               type: object
         "400":
-          description: Invalid request body
+          description: Invalid request body or file
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "401":
@@ -4068,7 +3980,8 @@ paths:
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "422":
-          description: Validation error (e.g. invalid phone format, gender value)
+          description: Validation error (e.g. invalid phone format, gender value,
+            unsupported file type, file too large)
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "500":
@@ -4077,7 +3990,7 @@ paths:
             $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Update user profile
+      summary: Update user profile with optional avatar upload
       tags:
       - users
 securityDefinitions:

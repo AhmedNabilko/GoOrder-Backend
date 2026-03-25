@@ -3959,125 +3959,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/users/avatar": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Upload a profile picture for the authenticated user. The image is stored in S3 and the URL is returned. Supports JPEG, PNG, and GIF formats.",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "users"
-                ],
-                "summary": "Upload user avatar",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Preferred language (en or ar). Default: en",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Avatar image file",
-                        "name": "avatar",
-                        "in": "formData",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Avatar uploaded successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "object"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid or missing avatar file",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - invalid or missing token",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Remove the authenticated user's profile picture. The image is deleted from S3 storage.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "users"
-                ],
-                "summary": "Delete user avatar",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Preferred language (en or ar). Default: en",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Avatar deleted successfully",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - invalid or missing token",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/users/preferences": {
             "get": {
                 "security": [
@@ -4215,7 +4096,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieve the authenticated user's complete profile information including email, name, phone, role,\naccount status, and language preference.\n**Driver profile extension**: When the authenticated user has the \"driver\" role and a driver profile\nhas been configured by an admin, the response includes an additional ` + "`" + `driver_profile` + "`" + ` object containing\nthe driver's assigned city, max concurrent orders, platform commission, availability status, and\nvehicle details. For non-driver users, the ` + "`" + `driver_profile` + "`" + ` field is omitted entirely.",
+                "description": "Retrieve the authenticated user's complete profile information including email, name, phone, role,\naccount status, and language preference.\n**Driver profile extension**: When the authenticated user has the \"driver\" role and a driver profile\nhas been configured by an admin, the response includes an additional ` + "`" + `driver_profile` + "`" + ` object containing\nthe driver's assigned city ID and name (translated per ` + "`" + `Accept-Language` + "`" + `, falls back to \"en\"),\nmax concurrent orders, platform commission, availability status, and vehicle details.\nFor non-driver users, the ` + "`" + `driver_profile` + "`" + ` field is omitted entirely.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4281,9 +4162,9 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update the authenticated user's profile information. All fields are optional — only provided fields\nare updated; omitted fields retain their current values. Supports updating name, phone, avatar URL,\ndate of birth, gender, and language preference.",
+                "description": "Update the authenticated user's profile information including optional avatar upload.\nAll fields are optional — only provided fields are updated; omitted fields retain their current values.\nSupports updating name, phone, date of birth, gender, language preference, and avatar image.\nTo upload a new avatar, include an \"avatar\" file field (JPEG/PNG, max 5MB).\nTo remove the existing avatar, set \"remove_avatar\" to true.\nThe endpoint accepts both JSON and multipart/form-data content types for maximum flexibility.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -4291,7 +4172,7 @@ const docTemplate = `{
                 "tags": [
                     "users"
                 ],
-                "summary": "Update user profile",
+                "summary": "Update user profile with optional avatar upload",
                 "operationId": "update-user-profile",
                 "parameters": [
                     {
@@ -4302,13 +4183,68 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "Profile fields to update (all optional)",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateProfileRequest"
-                        }
+                        "type": "string",
+                        "example": "\"Ahmed\"",
+                        "description": "User's first name (2-100 chars)",
+                        "name": "first_name",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"Hassan\"",
+                        "description": "User's last name (2-100 chars)",
+                        "name": "last_name",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"+201001234567\"",
+                        "description": "Phone number in E.164 format",
+                        "name": "phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"1990-05-15\"",
+                        "description": "Date of birth (YYYY-MM-DD format)",
+                        "name": "date_of_birth",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "male",
+                            "female",
+                            "other"
+                        ],
+                        "type": "string",
+                        "example": "\"male\"",
+                        "description": "Gender (male, female, or other)",
+                        "name": "gender",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "en",
+                            "ar"
+                        ],
+                        "type": "string",
+                        "example": "\"ar\"",
+                        "description": "Preferred language (en or ar)",
+                        "name": "language",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "example": false,
+                        "description": "Set to true to remove current avatar",
+                        "name": "remove_avatar",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New avatar image file (JPEG/PNG, max 5MB)",
+                        "name": "avatar",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -4323,7 +4259,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserResponse"
+                                            "$ref": "#/definitions/usermodels.PublicUser"
                                         }
                                     }
                                 }
@@ -4331,7 +4267,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid request body",
+                        "description": "Invalid request body or file",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -4343,7 +4279,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "Validation error (e.g. invalid phone format, gender value)",
+                        "description": "Validation error (e.g. invalid phone format, gender value, unsupported file type, file too large)",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -4958,6 +4894,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                 },
+                "assigned_city_name": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
                 "availability_status": {
                     "type": "string",
                     "example": "online"
@@ -5541,52 +5481,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.UpdateProfileRequest": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string",
-                    "example": "https://s3.amazonaws.com/avatars/user123.jpg"
-                },
-                "date_of_birth": {
-                    "type": "string",
-                    "example": "1990-05-15"
-                },
-                "first_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Ahmed"
-                },
-                "gender": {
-                    "type": "string",
-                    "enum": [
-                        "male",
-                        "female",
-                        "other"
-                    ],
-                    "example": "male"
-                },
-                "language": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ],
-                    "example": "ar"
-                },
-                "last_name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Hassan"
-                },
-                "phone": {
-                    "type": "string",
-                    "example": "+201001234567"
-                }
-            }
-        },
         "dto.UpdateStatusRequest": {
             "type": "object",
             "required": [
@@ -5782,44 +5676,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.UserResponse": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "email_verified": {
-                    "type": "boolean"
-                },
-                "first_name": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "language": {
-                    "type": "string"
-                },
-                "last_name": {
-                    "type": "string"
-                },
-                "phone": {
-                    "type": "string"
-                },
-                "role": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 }
             }

@@ -85,7 +85,7 @@ func (s *UserService) GetProfile(userID uuid.UUID, lang string) (*dto.ProfileRes
 	return resp, nil
 }
 
-func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequest) (*usermodels.PublicUser, error) {
+func (s *UserService) UpdateProfileWithAvatar(userID uuid.UUID, req *dto.UpdateProfileRequest, avatarFile multipart.File, avatarHeader *multipart.FileHeader) (*usermodels.PublicUser, error) {
 	user, err := s.userRepo.FindByID(userID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to find user", err)
@@ -95,6 +95,8 @@ func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequ
 	}
 
 	updates := make(map[string]interface{})
+
+	// Handle profile fields
 	if req.FirstName != nil {
 		updates["first_name"] = *req.FirstName
 	}
@@ -121,13 +123,6 @@ func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequ
 			updates["phone"] = nil
 		}
 	}
-	if req.Avatar != nil {
-		if *req.Avatar == "" {
-			updates["avatar"] = nil
-		} else {
-			updates["avatar"] = *req.Avatar
-		}
-	}
 	if req.DateOfBirth != nil {
 		if *req.DateOfBirth == "" {
 			updates["date_of_birth"] = nil
@@ -146,6 +141,73 @@ func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequ
 		updates["language"] = *req.Language
 	}
 
+	// Handle avatar removal
+	if req.RemoveAvatar {
+		if user.Avatar != nil && strings.TrimSpace(*user.Avatar) != "" {
+			key := parseAvatarKey(*user.Avatar)
+			if key != "" {
+				if err := s.s3.DeleteFile(context.Background(), key); err != nil {
+					logger.Info(fmt.Sprintf("[Avatar] failed to delete old avatar from S3 — userID=%s key=%s err=%v", userID, key, err))
+				}
+			}
+		}
+		updates["avatar"] = nil
+	}
+
+	// Handle avatar upload (new avatar provided)
+	if avatarFile != nil && avatarHeader != nil {
+		// Validate file size
+		if avatarHeader.Size > maxAvatarSize {
+			return nil, ErrAvatarTooLarge
+		}
+
+		// Validate content type
+		contentType := strings.TrimSpace(avatarHeader.Header.Get("Content-Type"))
+		if contentType != "image/jpeg" && contentType != "image/png" {
+			return nil, ErrUnsupportedAvatar
+		}
+
+		// Determine file extension
+		ext := strings.ToLower(filepath.Ext(avatarHeader.Filename))
+		if contentType == "image/jpeg" && ext == "" {
+			ext = ".jpg"
+		}
+		if contentType == "image/png" && ext == "" {
+			ext = ".png"
+		}
+		if ext == ".jpeg" {
+			ext = ".jpg"
+		}
+		if ext != ".jpg" && ext != ".png" {
+			if contentType == "image/jpeg" {
+				ext = ".jpg"
+			} else if contentType == "image/png" {
+				ext = ".png"
+			}
+		}
+
+		// Delete old avatar if exists
+		if user.Avatar != nil && strings.TrimSpace(*user.Avatar) != "" {
+			key := parseAvatarKey(*user.Avatar)
+			if key != "" {
+				if err := s.s3.DeleteFile(context.Background(), key); err != nil {
+					logger.Info(fmt.Sprintf("[Avatar] failed to delete old avatar from S3 — userID=%s key=%s err=%v", userID, key, err))
+				}
+			}
+		}
+
+		// Upload new avatar
+		key := fmt.Sprintf("profiles/%s%s", uuid.New().String(), ext)
+		logger.Info(fmt.Sprintf("[Avatar] uploading — userID=%s key=%s contentType=%s size=%d", userID, key, contentType, avatarHeader.Size))
+		avatarURL, err := s.s3.UploadFile(context.Background(), key, avatarFile, contentType)
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to upload avatar", err)
+		}
+
+		updates["avatar"] = avatarURL
+	}
+
+	// Apply updates if any
 	if len(updates) > 0 {
 		updates["updated_at"] = time.Now()
 		if err := s.userRepo.UpdateFields(userID, updates); err != nil {
@@ -153,79 +215,13 @@ func (s *UserService) UpdateProfile(userID uuid.UUID, req *dto.UpdateProfileRequ
 		}
 	}
 
+	// Fetch and return updated user
 	updatedUser, err := s.userRepo.FindByID(userID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to get updated user", err)
 	}
 
 	return updatedUser.ToPublic(), nil
-}
-
-func (s *UserService) UploadAvatar(userID uuid.UUID, file multipart.File, header *multipart.FileHeader) (string, error) {
-	if header.Size > maxAvatarSize {
-		return "", ErrAvatarTooLarge
-	}
-
-	contentType := strings.TrimSpace(header.Header.Get("Content-Type"))
-	if contentType != "image/jpeg" && contentType != "image/png" {
-		return "", ErrUnsupportedAvatar
-	}
-
-	ext := strings.ToLower(filepath.Ext(header.Filename))
-	if contentType == "image/jpeg" && ext == "" {
-		ext = ".jpg"
-	}
-	if contentType == "image/png" && ext == "" {
-		ext = ".png"
-	}
-	if ext == ".jpeg" {
-		ext = ".jpg"
-	}
-	if ext != ".jpg" && ext != ".png" {
-		if contentType == "image/jpeg" {
-			ext = ".jpg"
-		} else if contentType == "image/png" {
-			ext = ".png"
-		}
-	}
-
-	key := fmt.Sprintf("profiles/%s%s", uuid.New().String(), ext)
-	logger.Info(fmt.Sprintf("[Avatar] uploading — userID=%s key=%s contentType=%s size=%d", userID, key, contentType, header.Size))
-	avatarURL, err := s.s3.UploadFile(context.Background(), key, file, contentType)
-	if err != nil {
-		return "", errors.InternalServerError("Failed to upload avatar", err)
-	}
-
-	if err := s.userRepo.UpdateAvatar(userID, avatarURL); err != nil {
-		return "", errors.InternalServerError("Failed to update avatar", err)
-	}
-
-	return avatarURL, nil
-}
-
-func (s *UserService) DeleteAvatar(userID uuid.UUID) error {
-	user, err := s.userRepo.FindByID(userID)
-	if err != nil {
-		return errors.InternalServerError("Failed to find user", err)
-	}
-	if user == nil {
-		return errors.ErrUserNotFound
-	}
-
-	if user.Avatar != nil && strings.TrimSpace(*user.Avatar) != "" {
-		key := parseAvatarKey(*user.Avatar)
-		if key != "" {
-			if err := s.s3.DeleteFile(context.Background(), key); err != nil {
-				return errors.InternalServerError("Failed to delete avatar", err)
-			}
-		}
-	}
-
-	if err := s.userRepo.UpdateFields(userID, map[string]interface{}{"avatar": nil, "updated_at": time.Now()}); err != nil {
-		return errors.InternalServerError("Failed to clear avatar", err)
-	}
-
-	return nil
 }
 
 func (s *UserService) CreateAddress(userID uuid.UUID, req *dto.CreateAddressRequest) (*dto.AddressResponse, error) {

@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"mime/multipart"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
@@ -27,8 +29,9 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 // @Description  account status, and language preference.
 // @Description  **Driver profile extension**: When the authenticated user has the "driver" role and a driver profile
 // @Description  has been configured by an admin, the response includes an additional `driver_profile` object containing
-// @Description  the driver's assigned city, max concurrent orders, platform commission, availability status, and
-// @Description  vehicle details. For non-driver users, the `driver_profile` field is omitted entirely.
+// @Description  the driver's assigned city ID and name (translated per `Accept-Language`, falls back to "en"),
+// @Description  max concurrent orders, platform commission, availability status, and vehicle details.
+// @Description  For non-driver users, the `driver_profile` field is omitted entirely.
 // @ID           get-user-profile
 // @Tags         users
 // @Accept       json
@@ -59,21 +62,31 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 }
 
 // UpdateProfile godoc
-// @Summary      Update user profile
-// @Description  Update the authenticated user's profile information. All fields are optional — only provided fields
-// @Description  are updated; omitted fields retain their current values. Supports updating name, phone, avatar URL,
-// @Description  date of birth, gender, and language preference.
+// @Summary      Update user profile with optional avatar upload
+// @Description  Update the authenticated user's profile information including optional avatar upload.
+// @Description  All fields are optional — only provided fields are updated; omitted fields retain their current values.
+// @Description  Supports updating name, phone, date of birth, gender, language preference, and avatar image.
+// @Description  To upload a new avatar, include an "avatar" file field (JPEG/PNG, max 5MB).
+// @Description  To remove the existing avatar, set "remove_avatar" to true.
+// @Description  The endpoint accepts both JSON and multipart/form-data content types for maximum flexibility.
 // @ID           update-user-profile
 // @Tags         users
-// @Accept       json
+// @Accept       mpfd
 // @Produce      json
 // @Security     BearerAuth
 // @Param        Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param        request body dto.UpdateProfileRequest true "Profile fields to update (all optional)"
-// @Success      200 {object} responses.Response{data=dto.UserResponse} "User profile updated successfully"
-// @Failure      400 {object} responses.ErrorResponse "Invalid request body"
+// @Param        first_name formData string false "User's first name (2-100 chars)" example("Ahmed")
+// @Param        last_name formData string false "User's last name (2-100 chars)" example("Hassan")
+// @Param        phone formData string false "Phone number in E.164 format" example("+201001234567")
+// @Param        date_of_birth formData string false "Date of birth (YYYY-MM-DD format)" example("1990-05-15")
+// @Param        gender formData string false "Gender (male, female, or other)" Enums(male, female, other) example("male")
+// @Param        language formData string false "Preferred language (en or ar)" Enums(en, ar) example("ar")
+// @Param        remove_avatar formData boolean false "Set to true to remove current avatar" example(false)
+// @Param        avatar formData file false "New avatar image file (JPEG/PNG, max 5MB)"
+// @Success      200 {object} responses.Response{data=usermodels.PublicUser} "User profile updated successfully"
+// @Failure      400 {object} responses.ErrorResponse "Invalid request body or file"
 // @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
-// @Failure      422 {object} responses.ErrorResponse "Validation error (e.g. invalid phone format, gender value)"
+// @Failure      422 {object} responses.ErrorResponse "Validation error (e.g. invalid phone format, gender value, unsupported file type, file too large)"
 // @Failure      500 {object} responses.ErrorResponse "Internal server error"
 // @Router       /api/v1/users/profile [put]
 func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
@@ -83,12 +96,36 @@ func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
 	}
 
+	// Parse form data (supports both JSON and multipart/form-data)
 	var req dto.UpdateProfileRequest
-	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+	if err := c.BodyParser(&req); err != nil {
+		return responses.I18nError(c, errors.BadRequest("Invalid request body", err), lang)
+	}
+
+	// Validate the request
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
 		return err
 	}
 
-	result, err := h.userService.UpdateProfile(userID, &req)
+	// Check if avatar file is present
+	var avatarFile multipart.File
+	var avatarHeader *multipart.FileHeader
+	header, err := c.FormFile("avatar")
+	if err == nil && header != nil {
+		// Avatar file provided
+		file, err := header.Open()
+		if err != nil {
+			return responses.I18nError(c, errors.BadRequest("Invalid avatar file", err), lang)
+		}
+		avatarFile = file
+		avatarHeader = header
+	}
+
+	result, err := h.userService.UpdateProfileWithAvatar(userID, &req, avatarFile, avatarHeader)
+	if avatarFile != nil {
+		_ = avatarFile.Close()
+	}
+
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -97,80 +134,6 @@ func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, "Profile updated successfully", result)
-}
-
-// UploadAvatar godoc
-// @Summary Upload user avatar
-// @Description Upload a profile picture for the authenticated user. The image is stored in S3 and the URL is returned. Supports JPEG, PNG, and GIF formats.
-// @Tags users
-// @Accept multipart/form-data
-// @Produce json
-// @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param avatar formData file true "Avatar image file"
-// @Success 200 {object} responses.Response{data=object} "Avatar uploaded successfully"
-// @Failure 400 {object} responses.Response "Invalid or missing avatar file"
-// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
-// @Failure 500 {object} responses.Response "Internal server error"
-// @Router /api/v1/users/avatar [post]
-func (h *UserHandler) UploadAvatar(c *fiber.Ctx) error {
-	lang := getLang(c)
-	userID, err := getUserIDFromContext(c)
-	if err != nil {
-		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
-	}
-
-	header, err := c.FormFile("avatar")
-	if err != nil {
-		return responses.I18nError(c, errors.BadRequest("Avatar file is required", err), lang)
-	}
-
-	file, err := header.Open()
-	if err != nil {
-		return responses.I18nError(c, errors.BadRequest("Invalid avatar file", err), lang)
-	}
-	defer func() {
-		_ = file.Close()
-	}()
-
-	avatarURL, err := h.userService.UploadAvatar(userID, file, header)
-	if err != nil {
-		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.I18nError(c, appErr, lang)
-		}
-		return responses.I18nError(c, errors.InternalServerError("Failed to upload avatar", err), lang)
-	}
-
-	return responses.OK(c, "Avatar uploaded successfully", fiber.Map{"avatar": avatarURL})
-}
-
-// DeleteAvatar godoc
-// @Summary Delete user avatar
-// @Description Remove the authenticated user's profile picture. The image is deleted from S3 storage.
-// @Tags users
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Success 200 {object} responses.Response "Avatar deleted successfully"
-// @Failure 401 {object} responses.Response "Unauthorized - invalid or missing token"
-// @Failure 500 {object} responses.Response "Internal server error"
-// @Router /api/v1/users/avatar [delete]
-func (h *UserHandler) DeleteAvatar(c *fiber.Ctx) error {
-	lang := getLang(c)
-	userID, err := getUserIDFromContext(c)
-	if err != nil {
-		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
-	}
-
-	if err := h.userService.DeleteAvatar(userID); err != nil {
-		if appErr, ok := err.(*errors.AppError); ok {
-			return responses.I18nError(c, appErr, lang)
-		}
-		return responses.I18nError(c, errors.InternalServerError("Failed to delete avatar", err), lang)
-	}
-
-	return responses.OK(c, "Avatar deleted successfully", nil)
 }
 
 // CreateAddress godoc

@@ -7,6 +7,7 @@ import (
 
 // DriverProfileInfo represents driver-specific data included in profile responses.
 // This block is only present when the authenticated user has the "driver" role.
+// assigned_city_name is resolved from city_translations using the Accept-Language header (falls back to "en").
 type DriverProfileInfo struct {
 	AssignedCityID      *uuid.UUID `json:"assigned_city_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	AssignedCityName    *string    `json:"assigned_city_name,omitempty" example:"Cairo"`

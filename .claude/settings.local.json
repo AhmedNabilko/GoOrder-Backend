@@ -24,7 +24,8 @@
       "Bash(swag init -g cmd/api/main.go -o docs --parseDependency --parseInternal)",
       "Bash(swag init -g cmd/api/main.go -o docs)",
       "Bash(gofmt -l ./internal/modules/driver/ ./internal/modules/admin/ ./internal/modules/user/)",
-      "Bash(golangci-lint run ./internal/modules/driver/... ./internal/modules/admin/... ./internal/modules/user/...)"
+      "Bash(golangci-lint run ./internal/modules/driver/... ./internal/modules/admin/... ./internal/modules/user/...)",
+      "Bash(swag init:*)"
     ]
   }
 }

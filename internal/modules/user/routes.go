@@ -10,8 +10,6 @@ import (
 func SetupUserRoutes(users fiber.Router, handler *handlers.UserHandler) {
 	users.Get("/profile", handler.GetProfile)
 	users.Put("/profile", handler.UpdateProfile)
-	users.Post("/avatar", handler.UploadAvatar)
-	users.Delete("/avatar", handler.DeleteAvatar)
 	users.Post("/addresses", handler.CreateAddress)
 	users.Get("/addresses", handler.GetAddresses)
 	users.Get("/addresses/:id", handler.GetAddress)
