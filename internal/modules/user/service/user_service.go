@@ -46,7 +46,7 @@ func NewUserService(userRepo *repository.UserRepository, sessionRepo *repository
 	}
 }
 
-func (s *UserService) GetProfile(userID uuid.UUID) (*dto.ProfileResponse, error) {
+func (s *UserService) GetProfile(userID uuid.UUID, lang string) (*dto.ProfileResponse, error) {
 	user, err := s.userRepo.FindByID(userID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to find user", err)
@@ -64,7 +64,7 @@ func (s *UserService) GetProfile(userID uuid.UUID) (*dto.ProfileResponse, error)
 			return nil, errors.InternalServerError("Failed to fetch driver profile", err)
 		}
 		if row != nil {
-			resp.DriverProfile = &dto.DriverProfileInfo{
+			info := &dto.DriverProfileInfo{
 				AssignedCityID:      row.AssignedCityID,
 				MaxConcurrentOrders: row.MaxConcurrentOrders,
 				AvailabilityStatus:  row.AvailabilityStatus,
@@ -72,6 +72,13 @@ func (s *UserService) GetProfile(userID uuid.UUID) (*dto.ProfileResponse, error)
 				VehicleType:         row.VehicleType,
 				LicensePlate:        row.LicensePlate,
 			}
+			if row.AssignedCityID != nil {
+				cityName, err := s.userRepo.FindCityNameByID(*row.AssignedCityID, lang)
+				if err == nil && cityName != "" {
+					info.AssignedCityName = &cityName
+				}
+			}
+			resp.DriverProfile = info
 		}
 	}
 

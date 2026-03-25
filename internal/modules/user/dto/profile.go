@@ -9,6 +9,7 @@ import (
 // This block is only present when the authenticated user has the "driver" role.
 type DriverProfileInfo struct {
 	AssignedCityID      *uuid.UUID `json:"assigned_city_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
+	AssignedCityName    *string    `json:"assigned_city_name,omitempty" example:"Cairo"`
 	MaxConcurrentOrders int        `json:"max_concurrent_orders" example:"3"`
 	AvailabilityStatus  string     `json:"availability_status" example:"online"`
 	PlatformCommission  *float64   `json:"platform_commission,omitempty" example:"15.5"`

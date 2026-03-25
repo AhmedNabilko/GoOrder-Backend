@@ -47,7 +47,7 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
 	}
 
-	result, err := h.userService.GetProfile(userID)
+	result, err := h.userService.GetProfile(userID, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)

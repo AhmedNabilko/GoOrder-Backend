@@ -276,6 +276,36 @@ type DriverProfileRow struct {
 	LicensePlate        *string    `gorm:"column:license_plate"`
 }
 
+// FindCityNameByID looks up the translated name for a city from city_translations.
+// It returns the value for the requested lang, falling back to "en" if not found.
+func (r *UserRepository) FindCityNameByID(cityID uuid.UUID, lang string) (string, error) {
+	type row struct {
+		Lang  string
+		Value string
+	}
+	var rows []row
+	err := r.db.Table("city_translations").
+		Select("lang, value").
+		Where("city_id = ? AND field = 'name' AND deleted_at IS NULL AND lang IN ?", cityID, []string{lang, "en"}).
+		Find(&rows).Error
+	if err != nil {
+		return "", apperrors.InternalServerError("Failed to fetch city name", err)
+	}
+	var enVal, langVal string
+	for _, r := range rows {
+		if r.Lang == lang {
+			langVal = r.Value
+		}
+		if r.Lang == "en" {
+			enVal = r.Value
+		}
+	}
+	if langVal != "" {
+		return langVal, nil
+	}
+	return enVal, nil
+}
+
 func (r *UserRepository) UpdateAvatar(userID uuid.UUID, avatarURL string) error {
 	if err := r.db.Model(&usermodels.User{}).Where("id = ?", userID).Update("avatar", avatarURL).Error; err != nil {
 		return apperrors.InternalServerError("Failed to update avatar", err)
