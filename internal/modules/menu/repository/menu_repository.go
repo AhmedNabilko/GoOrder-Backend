@@ -84,7 +84,8 @@ func (r *gormMenuRepository) Create(ctx context.Context, item *models.MenuItem, 
 
 		for i := range groups {
 			groups[i].MenuItemID = item.ID
-			if err := tx.Create(&groups[i]).Error; err != nil {
+			// Create group without associations (we'll create them manually below)
+			if err := tx.Omit("Translations", "Values").Create(&groups[i]).Error; err != nil {
 				return err
 			}
 
@@ -102,22 +103,26 @@ func (r *gormMenuRepository) Create(ctx context.Context, item *models.MenuItem, 
 			}
 
 			// Insert values
-			for j := range groups[i].Values {
-				groups[i].Values[j].OptionGroupID = groups[i].ID
-				if err := tx.Create(&groups[i].Values[j]).Error; err != nil {
+			if len(groups[i].Values) > 0 {
+				for j := range groups[i].Values {
+					groups[i].Values[j].OptionGroupID = groups[i].ID
+				}
+				if err := tx.Create(&groups[i].Values).Error; err != nil {
 					return err
 				}
 
-				// Insert value translations
-				for k := range groups[i].Values[j].Translations {
-					groups[i].Values[j].Translations[k].OptionValueID = groups[i].Values[j].ID
-				}
-				if len(groups[i].Values[j].Translations) > 0 {
-					if err := tx.Clauses(clause.OnConflict{
-						Columns:   []clause.Column{{Name: "option_value_id"}, {Name: "field"}, {Name: "lang"}},
-						DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
-					}).Create(&groups[i].Values[j].Translations).Error; err != nil {
-						return err
+				// Insert value translations for each value
+				for j := range groups[i].Values {
+					for k := range groups[i].Values[j].Translations {
+						groups[i].Values[j].Translations[k].OptionValueID = groups[i].Values[j].ID
+					}
+					if len(groups[i].Values[j].Translations) > 0 {
+						if err := tx.Clauses(clause.OnConflict{
+							Columns:   []clause.Column{{Name: "option_value_id"}, {Name: "field"}, {Name: "lang"}},
+							DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+						}).Create(&groups[i].Values[j].Translations).Error; err != nil {
+							return err
+						}
 					}
 				}
 			}
@@ -192,7 +197,7 @@ func (r *gormMenuRepository) List(ctx context.Context, filter ListFilter) ([]mod
 		Order("sort_order ASC").
 		Offset(offset).Limit(filter.Limit).
 		Find(&items).Error
-	
+
 	if err != nil {
 		return nil, 0, err
 	}
@@ -252,12 +257,12 @@ func (r *gormMenuRepository) Update(ctx context.Context, id, storeID uuid.UUID, 
 			if err := tx.Where("menu_item_id = ? AND deleted_at IS NULL", id).Find(&existingGroups).Error; err != nil {
 				return err
 			}
-			
+
 			submittedGroupIDs := make(map[uuid.UUID]bool)
 			for i := range groups {
 				g := &groups[i]
 				g.MenuItemID = id
-				
+
 				if g.ID != uuid.Nil {
 					submittedGroupIDs[g.ID] = true
 					if err := tx.Save(g).Error; err != nil {
@@ -286,12 +291,12 @@ func (r *gormMenuRepository) Update(ctx context.Context, id, storeID uuid.UUID, 
 				if err := tx.Where("option_group_id = ? AND deleted_at IS NULL", g.ID).Find(&existingVals).Error; err != nil {
 					return err
 				}
-				
+
 				submittedValIDs := make(map[uuid.UUID]bool)
 				for k := range g.Values {
 					v := &g.Values[k]
 					v.OptionGroupID = g.ID
-					
+
 					if v.ID != uuid.Nil {
 						submittedValIDs[v.ID] = true
 						if err := tx.Save(v).Error; err != nil {
@@ -303,7 +308,7 @@ func (r *gormMenuRepository) Update(ctx context.Context, id, storeID uuid.UUID, 
 							return err
 						}
 					}
-					
+
 					for t := range v.Translations {
 						v.Translations[t].OptionValueID = v.ID
 					}
@@ -344,7 +349,7 @@ func (r *gormMenuRepository) ListAdmin(ctx context.Context, storeID uuid.UUID, f
 	var total int64
 
 	query := r.db.WithContext(ctx).Model(&models.MenuItem{}).Where("store_id = ?", storeID)
-	
+
 	if filter.IncludeDeleted {
 		query = query.Unscoped()
 	} else {
@@ -369,7 +374,7 @@ func (r *gormMenuRepository) ListAdmin(ctx context.Context, storeID uuid.UUID, f
 		Order("sort_order ASC").
 		Offset(offset).Limit(filter.Limit).
 		Find(&items).Error
-	
+
 	if err != nil {
 		return nil, 0, err
 	}

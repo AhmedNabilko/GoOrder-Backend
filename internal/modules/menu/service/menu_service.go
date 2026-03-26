@@ -157,6 +157,33 @@ func (s *menuService) validateOptionGroups(groups []dto.OptionGroupInput, isRequ
 	return nil
 }
 
+func (s *menuService) validateNoDuplicateGroups(variants, options []dto.OptionGroupInput) error {
+	// Check for duplicate group names across variants and options
+	groupNames := make(map[string]bool)
+
+	for _, group := range variants {
+		for _, t := range group.Translations {
+			key := t.Lang + ":" + t.Name
+			if groupNames[key] {
+				return errors.NewAppError("menu_item.duplicate_option_group", "Duplicate option group found in variants and options", 400, nil)
+			}
+			groupNames[key] = true
+		}
+	}
+
+	for _, group := range options {
+		for _, t := range group.Translations {
+			key := t.Lang + ":" + t.Name
+			if groupNames[key] {
+				return errors.NewAppError("menu_item.duplicate_option_group", "Duplicate option group found in variants and options", 400, nil)
+			}
+			groupNames[key] = true
+		}
+	}
+
+	return nil
+}
+
 func (s *menuService) buildGroupModels(itemID uuid.UUID, inputs []dto.OptionGroupInput, isRequired bool) []models.MenuItemOptionGroup {
 	groups := make([]models.MenuItemOptionGroup, len(inputs))
 	for i, in := range inputs {
@@ -179,12 +206,14 @@ func (s *menuService) buildGroupModels(itemID uuid.UUID, inputs []dto.OptionGrou
 
 		g.Translations = make([]models.MenuItemOptionGroupTranslation, len(in.Translations))
 		for j, tr := range in.Translations {
+			transID := uuid.New()
 			g.Translations[j] = models.MenuItemOptionGroupTranslation{
 				OptionGroupID: groupID,
 				Field:         "name",
 				Lang:          tr.Lang,
 				Value:         tr.Name,
 			}
+			g.Translations[j].ID = transID
 		}
 
 		g.Values = make([]models.MenuItemOptionValue, len(in.Values))
@@ -207,12 +236,14 @@ func (s *menuService) buildGroupModels(itemID uuid.UUID, inputs []dto.OptionGrou
 
 			val.Translations = make([]models.MenuItemOptionValueTranslation, len(v.Translations))
 			for k, tr := range v.Translations {
+				transID := uuid.New()
 				val.Translations[k] = models.MenuItemOptionValueTranslation{
 					OptionValueID: valID,
 					Field:         "name",
 					Lang:          tr.Lang,
 					Value:         tr.Name,
 				}
+				val.Translations[k].ID = transID
 			}
 			g.Values[j] = val
 		}
@@ -259,6 +290,11 @@ func (s *menuService) Create(ctx context.Context, storeID uuid.UUID, req *dto.Cr
 		return nil, err
 	}
 	if err := s.validateOptionGroups(req.Options, false); err != nil {
+		return nil, err
+	}
+
+	// Validate no duplicate option groups between variants and options
+	if err := s.validateNoDuplicateGroups(req.Variants, req.Options); err != nil {
 		return nil, err
 	}
 
@@ -317,9 +353,9 @@ func (s *menuService) Create(ctx context.Context, storeID uuid.UUID, req *dto.Cr
 
 func (s *menuService) buildMenuItemResponse(item *models.MenuItem, lang string) *dto.MenuItemResponse {
 	resp := &dto.MenuItemResponse{
-		ID:          item.ID.String(),
-		StoreID:     item.StoreID.String(),
-		Name:        s.resolveTranslation(item.Translations, "name", lang),
+		ID:      item.ID.String(),
+		StoreID: item.StoreID.String(),
+		Name:    s.resolveTranslation(item.Translations, "name", lang),
 		Price: dto.PriceResponse{
 			Base:      item.BasePrice,
 			CompareAt: item.CompareAtPrice,
@@ -430,9 +466,9 @@ func (s *menuService) List(ctx context.Context, storeID uuid.UUID, filter dto.Li
 	responses := make([]dto.MenuItemListResponse, len(items))
 	for i, item := range items {
 		resp := dto.MenuItemListResponse{
-			ID:          item.ID.String(),
-			StoreID:     item.StoreID.String(),
-			Name:        s.resolveTranslation(item.Translations, "name", lang),
+			ID:      item.ID.String(),
+			StoreID: item.StoreID.String(),
+			Name:    s.resolveTranslation(item.Translations, "name", lang),
 			Price: dto.PriceResponse{
 				Base:      item.BasePrice,
 				CompareAt: item.CompareAtPrice,
@@ -490,7 +526,7 @@ func (s *menuService) BulkToggle(ctx context.Context, storeID uuid.UUID, req *dt
 	if err != nil {
 		return nil, errors.NewAppError("error.internal", "Failed to perform bulk toggle", 500, err)
 	}
-	
+
 	return &dto.BulkToggleResponse{UpdatedCount: int(rowsAffected)}, nil
 }
 
@@ -618,9 +654,9 @@ func (s *menuService) ListAdmin(ctx context.Context, storeID uuid.UUID, filter d
 	responses := make([]dto.MenuItemListResponse, len(items))
 	for i, item := range items {
 		resp := dto.MenuItemListResponse{
-			ID:          item.ID.String(),
-			StoreID:     item.StoreID.String(),
-			Name:        s.resolveTranslation(item.Translations, "name", lang),
+			ID:      item.ID.String(),
+			StoreID: item.StoreID.String(),
+			Name:    s.resolveTranslation(item.Translations, "name", lang),
 			Price: dto.PriceResponse{
 				Base:      item.BasePrice,
 				CompareAt: item.CompareAtPrice,
@@ -749,9 +785,9 @@ func (s *menuService) GetStoreSectionedMenu(ctx context.Context, storeID uuid.UU
 
 func (s *menuService) buildMenuItemListResponse(item *models.MenuItem, lang string) dto.MenuItemListResponse {
 	resp := dto.MenuItemListResponse{
-		ID:          item.ID.String(),
-		StoreID:     item.StoreID.String(),
-		Name:        s.resolveTranslation(item.Translations, "name", lang),
+		ID:      item.ID.String(),
+		StoreID: item.StoreID.String(),
+		Name:    s.resolveTranslation(item.Translations, "name", lang),
 		Price: dto.PriceResponse{
 			Base:      item.BasePrice,
 			CompareAt: item.CompareAtPrice,

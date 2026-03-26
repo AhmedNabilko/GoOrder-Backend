@@ -7,12 +7,12 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/service"
-	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	"github.com/robaa12/goorder-backend/internal/pkg/s3"
 )
@@ -190,7 +190,7 @@ func (h *MenuHandler) List(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid query parameters", fiber.StatusBadRequest, err))
 	}
 
-	if err := validators.ValidateRequestI18n(c, &filter, lang); err != nil {
+	if err := validators.ValidateStructI18n(c, &filter, lang); err != nil {
 		return err
 	}
 
@@ -382,7 +382,7 @@ func (h *MenuHandler) AdminList(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid query parameters", fiber.StatusBadRequest, err))
 	}
 
-	if err := validators.ValidateRequestI18n(c, &filter, lang); err != nil {
+	if err := validators.ValidateStructI18n(c, &filter, lang); err != nil {
 		return err
 	}
 
@@ -465,4 +465,3 @@ func (h *MenuHandler) AdminDelete(c *fiber.Ctx) error {
 
 	return responses.OK(c, i18n.T(lang, "menu_item.deleted"), nil)
 }
-

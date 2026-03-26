@@ -2,8 +2,8 @@ package models
 
 import (
 	"github.com/google/uuid"
-	categoryModels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
+	categoryModels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	userModels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/datatypes"
@@ -53,7 +53,7 @@ type Store struct {
 	// Delivery Settings
 	DeliveryFee           float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"delivery_fee" example:"15"`
 	MinimumOrder          float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"minimum_order" example:"50"`
-	EstimatedDeliveryTime int     `gorm:"not null;default:30" json:"estimated_delivery_time_minutes" example:"30"`
+	EstimatedDeliveryTime int     `gorm:"column:estimated_delivery_time_minutes;not null;default:30" json:"estimated_delivery_time_minutes" example:"30"`
 
 	// UI Type
 	StoreUIType StoreUIType `gorm:"type:varchar(10);not null;default:'normal'" json:"store_ui_type" example:"normal" enums:"normal,quick"`
@@ -72,10 +72,10 @@ type Store struct {
 	IsFeatured   bool    `gorm:"not null;default:false;index" json:"is_featured" example:"true"`
 
 	// Relationships (not serialized directly)
-	Owner        *userModels.User          `gorm:"foreignKey:OwnerID" json:"-"`
-	Category     *categoryModels.Category  `gorm:"foreignKey:CategoryID" json:"-"`
-	City         *cityModels.City          `gorm:"foreignKey:CityID" json:"-"`
-	Translations []StoreTranslation        `gorm:"foreignKey:StoreID" json:"-"`
+	Owner        *userModels.User         `gorm:"foreignKey:OwnerID" json:"-"`
+	Category     *categoryModels.Category `gorm:"foreignKey:CategoryID" json:"-"`
+	City         *cityModels.City         `gorm:"foreignKey:CityID" json:"-"`
+	Translations []StoreTranslation       `gorm:"foreignKey:StoreID" json:"-"`
 }
 
 // TableName overrides the default table name
