@@ -176,10 +176,12 @@ func main() {
 
 	// Middleware
 	app.Use(recover.New())
+	app.Use(middleware.RequestLogger())
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     cfg.App.FrontendURL,
 		AllowMethods:     "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-		AllowHeaders:     "Origin,Content-Type,Accept,Authorization,X-Client-Type",
+		AllowHeaders:     "Origin,Content-Type,Accept,Authorization,X-Client-Type,X-Request-ID",
+		ExposeHeaders:    "X-Request-ID",
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))

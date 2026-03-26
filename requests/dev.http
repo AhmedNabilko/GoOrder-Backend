@@ -1,0 +1,100 @@
+### GoOrder Backend API — Dev Quick Flow
+### Tip: keep this file token-free in git. Paste temporary tokens only in your local copy.
+
+@baseUrl = http://localhost:8080/api/v1
+@lang = en
+
+# Set after login
+@accessToken = PASTE_ACCESS_TOKEN_HERE
+@refreshToken = PASTE_REFRESH_TOKEN_HERE
+
+### Health check
+GET {{baseUrl}}/health
+X-Request-ID: dev-health-001
+
+### Login (copy access_token / refresh_token into vars above)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Accept-Language: {{lang}}
+
+{
+  "email": "customer@example.com",
+  "password": "password123"
+}
+
+### Auth profile (uses bearer token)
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{accessToken}}
+Accept-Language: {{lang}}
+
+### List stores (localized with Accept-Language)
+GET {{baseUrl}}/stores?page=1&page_size=10
+Accept-Language: {{lang}}
+
+### Create store (multipart skeleton)
+POST {{baseUrl}}/stores
+Authorization: Bearer {{accessToken}}
+Accept-Language: {{lang}}
+Content-Type: multipart/form-data; boundary=----GoOrderBoundary
+
+------GoOrderBoundary
+Content-Disposition: form-data; name="category_id"
+
+REPLACE_CATEGORY_UUID
+------GoOrderBoundary
+Content-Disposition: form-data; name="translations"
+
+[{"lang":"en","name":"Dev Test Store","description":"English description for dev testing."},{"lang":"ar","name":"متجر تجريبي","description":"وصف عربي للاختبار."}]
+------GoOrderBoundary
+Content-Disposition: form-data; name="phone"
+
++201001234567
+------GoOrderBoundary
+Content-Disposition: form-data; name="email"
+
+store@example.com
+------GoOrderBoundary
+Content-Disposition: form-data; name="address"
+
+123 Tahrir Square
+------GoOrderBoundary
+Content-Disposition: form-data; name="city_id"
+
+REPLACE_CITY_UUID
+------GoOrderBoundary
+Content-Disposition: form-data; name="state"
+
+Cairo Governorate
+------GoOrderBoundary
+Content-Disposition: form-data; name="country"
+
+Egypt
+------GoOrderBoundary
+Content-Disposition: form-data; name="postal_code"
+
+11511
+------GoOrderBoundary
+Content-Disposition: form-data; name="latitude"
+
+30.0444
+------GoOrderBoundary
+Content-Disposition: form-data; name="longitude"
+
+31.2357
+------GoOrderBoundary
+Content-Disposition: form-data; name="delivery_radius_km"
+
+5
+------GoOrderBoundary
+Content-Disposition: form-data; name="delivery_fee"
+
+15
+------GoOrderBoundary
+Content-Disposition: form-data; name="minimum_order"
+
+50
+------GoOrderBoundary
+Content-Disposition: form-data; name="estimated_delivery_time_minutes"
+
+30
+------GoOrderBoundary--

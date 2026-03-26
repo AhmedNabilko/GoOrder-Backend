@@ -10,6 +10,7 @@ import (
 )
 
 var Logger zerolog.Logger
+var consoleColorsEnabled bool
 
 // InitLogger initializes the zerolog logger
 func InitLogger(environment string) {
@@ -19,11 +20,14 @@ func InitLogger(environment string) {
 
 	// Pretty logging for development
 	if environment == "development" || environment == "dev" {
+		consoleColorsEnabled = true
 		output = zerolog.ConsoleWriter{
 			Out:        os.Stdout,
 			TimeFormat: "15:04:05",
 			NoColor:    false,
 		}
+	} else {
+		consoleColorsEnabled = false
 	}
 
 	// Set log level based on environment
@@ -52,6 +56,11 @@ func InitLogger(environment string) {
 // GetLogger returns the logger instance
 func GetLogger() zerolog.Logger {
 	return Logger
+}
+
+// ConsoleColorsEnabled reports whether pretty console logs with colors are enabled.
+func ConsoleColorsEnabled() bool {
+	return consoleColorsEnabled
 }
 
 // Info logs an info message

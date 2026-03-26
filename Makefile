@@ -1,9 +1,12 @@
-.PHONY: help build run test clean docker-build docker-up docker-down migrate-up migrate-down migrate-create db-reset dev
+.PHONY: help build run test clean docker-build docker-up docker-down migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get
 
 # Variables
 APP_NAME=goorder-backend
 DOCKER_IMAGE=$(APP_NAME):latest
 MAIN_PATH=./cmd/api/main.go
+BASE_URL ?= http://localhost:8080/api/v1
+API_LANG ?= en
+TOKEN_FILE ?= .dev-access-token
 
 # Help command
 help: ## Show this help message
@@ -26,6 +29,36 @@ run: ## Run the application
 # Run in development mode with hot reload (requires air)
 dev: ## Run in development mode with hot reload
 	@echo "Starting development server..."
+	@air
+
+# Start only local development infrastructure (Postgres + Redis)
+dev-infra: ## Start only Postgres and Redis in Docker
+	@echo "Starting local dev infra (postgres, redis)..."
+	@docker compose up -d postgres redis
+
+# Run goose migrations using Docker migrate service
+migrate-docker-up: ## Run goose migrations via Docker migrate service
+	@echo "Running goose migrations (docker migrate service)..."
+	@docker compose up migrate
+
+# Recommended fast local workflow: infra in Docker + app locally
+dev-local: ## Start infra with Docker, run migrations, then run app locally
+	@$(MAKE) dev-infra
+	@$(MAKE) migrate-docker-up
+	@echo "Starting API locally (fast iteration mode)..."
+	@go run $(MAIN_PATH)
+
+# Recommended fast local workflow with hot reload (requires air)
+dev-local-air: ## Start infra with Docker, run migrations, then run app with air
+	@$(MAKE) dev-infra
+	@$(MAKE) migrate-docker-up
+	@if ! command -v air >/dev/null 2>&1; then \
+		echo "air is not installed. Install it with: make install-tools"; \
+		echo "Falling back to go run..."; \
+		go run $(MAIN_PATH); \
+		exit 0; \
+	fi
+	@echo "Starting API locally with hot reload (air)..."
 	@air
 
 # Run tests
@@ -135,3 +168,49 @@ docker-run: docker-up ## Build and run with Docker
 env: ## Show environment variables
 	@echo "Environment variables:"
 	@cat .env.example
+
+# Login and print tokens
+auth-login: ## Login and print access/refresh tokens (usage: make auth-login EMAIL=... PASSWORD=...)
+	@if [ -z "$(EMAIL)" ] || [ -z "$(PASSWORD)" ]; then \
+		echo "Error: EMAIL and PASSWORD are required. Usage: make auth-login EMAIL=... PASSWORD=..."; \
+		exit 1; \
+	fi
+	@response=$$(curl -sS -X POST "$(BASE_URL)/auth/login" \
+		-H "Content-Type: application/json" \
+		-H "Accept-Language: $(API_LANG)" \
+		-d '{"email":"$(EMAIL)","password":"$(PASSWORD)"}'); \
+	printf "%s" "$$response" | python3 -c 'import json,sys; r=json.loads(sys.stdin.read()); d=r.get("data") or {}; print("message:", r.get("message", "")); print("access_token:", d.get("access_token", "")); print("refresh_token:", d.get("refresh_token", "")); print("user_id:", (d.get("user") or {}).get("id", ""))'
+
+# Login and save access token to a local file
+auth-token: ## Login and store access token in TOKEN_FILE (usage: make auth-token EMAIL=... PASSWORD=...)
+	@if [ -z "$(EMAIL)" ] || [ -z "$(PASSWORD)" ]; then \
+		echo "Error: EMAIL and PASSWORD are required. Usage: make auth-token EMAIL=... PASSWORD=..."; \
+		exit 1; \
+	fi
+	@response=$$(curl -sS -X POST "$(BASE_URL)/auth/login" \
+		-H "Content-Type: application/json" \
+		-H "Accept-Language: $(API_LANG)" \
+		-d '{"email":"$(EMAIL)","password":"$(PASSWORD)"}'); \
+	access_token=$$(printf "%s" "$$response" | python3 -c 'import json,sys; r=json.loads(sys.stdin.read()); print(((r.get("data") or {}).get("access_token") or ""))'); \
+	if [ -z "$$access_token" ]; then \
+		echo "Failed to fetch access token. Response:"; \
+		echo "$$response"; \
+		exit 1; \
+	fi; \
+	printf "%s" "$$access_token" > "$(TOKEN_FILE)"; \
+	echo "Access token saved to $(TOKEN_FILE)"
+
+# GET endpoint with stored bearer token
+api-get: ## Send authenticated GET request (usage: make api-get API_PATH=/auth/profile)
+	@if [ -z "$(API_PATH)" ]; then \
+		echo "Error: API_PATH is required. Usage: make api-get API_PATH=/auth/profile"; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(TOKEN_FILE)" ]; then \
+		echo "Error: token file $(TOKEN_FILE) not found. Run: make auth-token EMAIL=... PASSWORD=..."; \
+		exit 1; \
+	fi
+	@access_token=$$(cat "$(TOKEN_FILE)"); \
+	curl -sS -X GET "$(BASE_URL)$(API_PATH)" \
+		-H "Authorization: Bearer $$access_token" \
+		-H "Accept-Language: $(API_LANG)"
