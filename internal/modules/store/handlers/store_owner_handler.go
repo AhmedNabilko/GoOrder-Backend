@@ -127,7 +127,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.CreateStore(c.Context(), req, ownerID)
+	store, err := h.storeService.CreateStore(c.Context(), req, ownerID, lang)
 	if err != nil {
 		// Clean up uploaded images if store creation fails
 		if req.LogoURL != nil {
@@ -187,7 +187,7 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.UpdateStore(c.Context(), storeID, &req, ownerID)
+	store, err := h.storeService.UpdateStore(c.Context(), storeID, &req, ownerID, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -278,7 +278,7 @@ func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.ToggleOpen(c.Context(), storeID, ownerID, isOpen)
+	store, err := h.storeService.ToggleOpen(c.Context(), storeID, ownerID, isOpen, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)

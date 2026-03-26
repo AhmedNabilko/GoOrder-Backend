@@ -58,7 +58,7 @@ func (h *AdminHandler) ApproveStore(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.ApproveStore(c.Context(), storeID, &req)
+	store, err := h.storeService.ApproveStore(c.Context(), storeID, &req, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -104,7 +104,7 @@ func (h *AdminHandler) RejectStore(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.RejectStore(c.Context(), storeID, &req)
+	store, err := h.storeService.RejectStore(c.Context(), storeID, &req, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -150,7 +150,7 @@ func (h *AdminHandler) SuspendStore(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.SuspendStore(c.Context(), storeID, &req)
+	store, err := h.storeService.SuspendStore(c.Context(), storeID, &req, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -187,7 +187,7 @@ func (h *AdminHandler) RestoreStore(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.RestoreStore(c.Context(), storeID)
+	store, err := h.storeService.RestoreStore(c.Context(), storeID, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)

@@ -21,10 +21,10 @@ var supportedLanguages = []string{"en", "ar"}
 // StoreService defines the business logic interface for stores
 type StoreService interface {
 	// Store owner operations
-	CreateStore(ctx context.Context, req *dto.CreateStoreRequest, ownerID uuid.UUID) (*dto.StoreResponse, error)
-	UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID) (*dto.StoreResponse, error)
+	CreateStore(ctx context.Context, req *dto.CreateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
+	UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	GetMyStore(ctx context.Context, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
-	ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool) (*dto.StoreResponse, error)
+	ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
 	DeleteStore(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID) error
 
 	// Public operations
@@ -32,10 +32,10 @@ type StoreService interface {
 	ListStores(ctx context.Context, req *dto.StoreSearchRequest) (*dto.StoreListResponse, error)
 
 	// Admin operations
-	ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest) (*dto.StoreResponse, error)
-	RejectStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminRejectRequest) (*dto.StoreResponse, error)
-	SuspendStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminSuspendRequest) (*dto.StoreResponse, error)
-	RestoreStore(ctx context.Context, storeID uuid.UUID) (*dto.StoreResponse, error)
+	ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest, lang string) (*dto.StoreResponse, error)
+	RejectStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminRejectRequest, lang string) (*dto.StoreResponse, error)
+	SuspendStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminSuspendRequest, lang string) (*dto.StoreResponse, error)
+	RestoreStore(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	GetAllStores(ctx context.Context, filter repository.StoreFilter) ([]dto.StoreResponse, int64, error)
 }
 
@@ -68,7 +68,7 @@ func NewStoreService(
 // ──────────────────────────────────────────────────────────────────────────────
 
 // CreateStore creates a new store (store owner)
-func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequest, ownerID uuid.UUID) (*dto.StoreResponse, error) {
+func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error) {
 	// Validate all supported languages are present
 	if err := s.validateTranslationCoverage(req.Translations); err != nil {
 		return nil, err
@@ -162,11 +162,11 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 		return nil, errors.InternalServerError("Failed to fetch created store", err)
 	}
 
-	return s.toStoreResponse(createdStore, "en", nil), nil
+	return s.toStoreResponse(createdStore, lang, nil), nil
 }
 
 // UpdateStore updates store information (store owner)
-func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID) (*dto.StoreResponse, error) {
+func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error) {
 	// Fetch store
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
@@ -268,7 +268,7 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, "en", nil), nil
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // GetMyStore fetches the authenticated owner's store
@@ -285,7 +285,7 @@ func (s *storeService) GetMyStore(ctx context.Context, ownerID uuid.UUID, lang s
 }
 
 // ToggleOpen toggles the is_open status of a store
-func (s *storeService) ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool) (*dto.StoreResponse, error) {
+func (s *storeService) ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error) {
 	// Fetch store
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
@@ -316,7 +316,7 @@ func (s *storeService) ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerI
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, "en", nil), nil
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // DeleteStore soft-deletes a store
@@ -451,7 +451,7 @@ func (s *storeService) ListStores(ctx context.Context, req *dto.StoreSearchReque
 // ──────────────────────────────────────────────────────────────────────────────
 
 // ApproveStore approves a pending store (admin)
-func (s *storeService) ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest) (*dto.StoreResponse, error) {
+func (s *storeService) ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest, lang string) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -476,11 +476,11 @@ func (s *storeService) ApproveStore(ctx context.Context, storeID uuid.UUID, req 
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, "en", nil), nil
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // RejectStore rejects a pending store (admin)
-func (s *storeService) RejectStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminRejectRequest) (*dto.StoreResponse, error) {
+func (s *storeService) RejectStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminRejectRequest, lang string) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -505,11 +505,11 @@ func (s *storeService) RejectStore(ctx context.Context, storeID uuid.UUID, req *
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, "en", nil), nil
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // SuspendStore suspends an approved store (admin)
-func (s *storeService) SuspendStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminSuspendRequest) (*dto.StoreResponse, error) {
+func (s *storeService) SuspendStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminSuspendRequest, lang string) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -534,11 +534,11 @@ func (s *storeService) SuspendStore(ctx context.Context, storeID uuid.UUID, req 
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, "en", nil), nil
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // RestoreStore restores a suspended store (admin)
-func (s *storeService) RestoreStore(ctx context.Context, storeID uuid.UUID) (*dto.StoreResponse, error) {
+func (s *storeService) RestoreStore(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -563,7 +563,7 @@ func (s *storeService) RestoreStore(ctx context.Context, storeID uuid.UUID) (*dt
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, "en", nil), nil
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // GetAllStores fetches all stores with admin filter (admin)
