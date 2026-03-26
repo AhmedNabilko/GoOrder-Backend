@@ -1145,6 +1145,56 @@ definitions:
       user_id:
         type: string
     type: object
+  dto.PaginatedUserResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/dto.PaginationMeta'
+      users:
+        items:
+          $ref: '#/definitions/dto.UserResponse'
+        type: array
+    type: object
+  dto.PaginationMeta:
+    properties:
+      current_page:
+        type: integer
+      has_next:
+        type: boolean
+      has_previous:
+        type: boolean
+      page_size:
+        type: integer
+      total_items:
+        format: int64
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  dto.UserResponse:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      email_verified:
+        type: boolean
+      first_name:
+        type: string
+      id:
+        type: string
+      language:
+        type: string
+      last_name:
+        type: string
+      phone:
+        type: string
+      role:
+        type: string
+      status:
+        type: string
+    type: object
   internal_modules_cities_dto.DeliveryInfoResponse:
     properties:
       base_delivery_fee:
@@ -4223,6 +4273,77 @@ paths:
       summary: Update a translation key
       tags:
       - translations
+  /api/v1/users:
+    get:
+      consumes:
+      - application/json
+      description: Returns a paginated list of all users in the system. Admin role required.
+      parameters:
+      - description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Search by name, email, or phone
+        in: query
+        name: search
+        type: string
+      - description: Filter by email (partial match)
+        in: query
+        name: email
+        type: string
+      - description: Filter by phone (partial match)
+        in: query
+        name: phone
+        type: string
+      - description: Filter by name (partial match)
+        in: query
+        name: name
+        type: string
+      - description: Filter by role (customer, store_owner, driver, admin)
+        in: query
+        name: role
+        type: string
+      - description: Filter by status (active, inactive, suspended, pending)
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaginatedUserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List users (admin only)
+      tags:
+      - admin
   /api/v1/users/{id}/role:
     patch:
       consumes:
