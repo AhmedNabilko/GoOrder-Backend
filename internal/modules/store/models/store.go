@@ -21,45 +21,45 @@ type Store struct {
 	commonModels.BaseModel
 
 	// Ownership & Status
-	OwnerID         uuid.UUID   `gorm:"type:uuid;not null;uniqueIndex" json:"owner_id"`
-	CategoryID      uuid.UUID   `gorm:"type:uuid;not null;index" json:"category_id"`
-	Status          StoreStatus `gorm:"type:varchar(20);not null;default:'pending';index" json:"status"`
-	RejectionReason *string     `gorm:"type:text" json:"rejection_reason,omitempty"`
-	IsOpen          bool        `gorm:"not null;default:false;index" json:"is_open"`
+	OwnerID         uuid.UUID   `gorm:"type:uuid;not null;uniqueIndex" json:"owner_id" example:"660e8400-e29b-41d4-a716-446655440001"`
+	CategoryID      uuid.UUID   `gorm:"type:uuid;not null;index" json:"category_id" example:"770e8400-e29b-41d4-a716-446655440002"`
+	Status          StoreStatus `gorm:"type:varchar(20);not null;default:'pending';index" json:"status" example:"approved" enums:"pending,approved,rejected,suspended"`
+	RejectionReason *string     `gorm:"type:text" json:"rejection_reason,omitempty" example:"Missing business license document"`
+	IsOpen          bool        `gorm:"not null;default:false;index" json:"is_open" example:"true"`
 
 	// Contact Information
-	Phone string  `gorm:"type:varchar(20);not null" json:"phone"`
-	Email *string `gorm:"type:varchar(255)" json:"email,omitempty"`
+	Phone string  `gorm:"type:varchar(20);not null" json:"phone" example:"+201001234567"`
+	Email *string `gorm:"type:varchar(255)" json:"email,omitempty" example:"contact@ahmeds-restaurant.com"`
 
 	// Physical Address
-	CityID     uuid.UUID `gorm:"type:uuid;not null;index" json:"city_id"`
-	Address    string    `gorm:"type:text;not null" json:"address"`
-	State      *string   `gorm:"type:varchar(100)" json:"state,omitempty"`
-	Country    string    `gorm:"type:varchar(100);not null" json:"country"`
-	PostalCode *string   `gorm:"type:varchar(20)" json:"postal_code,omitempty"`
+	CityID     uuid.UUID `gorm:"type:uuid;not null;index" json:"city_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	Address    string    `gorm:"type:text;not null" json:"address" example:"123 Tahrir Square, Downtown"`
+	State      *string   `gorm:"type:varchar(100)" json:"state,omitempty" example:"Cairo Governorate"`
+	Country    string    `gorm:"type:varchar(100);not null" json:"country" example:"Egypt"`
+	PostalCode *string   `gorm:"type:varchar(20)" json:"postal_code,omitempty" example:"11511"`
 
 	// Geolocation (for proximity search)
-	Latitude  float64 `gorm:"type:decimal(10,8);not null;index" json:"latitude"`
-	Longitude float64 `gorm:"type:decimal(11,8);not null;index" json:"longitude"`
+	Latitude  float64 `gorm:"type:decimal(10,8);not null;index" json:"latitude" example:"30.0444"`
+	Longitude float64 `gorm:"type:decimal(11,8);not null;index" json:"longitude" example:"31.2357"`
 
 	// Delivery Settings
-	DeliveryRadius        float64 `gorm:"type:decimal(5,2);not null;default:5.0" json:"delivery_radius_km"`
-	DeliveryFee           float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"delivery_fee"`
-	MinimumOrder          float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"minimum_order"`
-	EstimatedDeliveryTime int     `gorm:"not null;default:30" json:"estimated_delivery_time_minutes"`
+	DeliveryRadius        float64 `gorm:"type:decimal(5,2);not null;default:5.0" json:"delivery_radius_km" example:"5"`
+	DeliveryFee           float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"delivery_fee" example:"15"`
+	MinimumOrder          float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"minimum_order" example:"50"`
+	EstimatedDeliveryTime int     `gorm:"not null;default:30" json:"estimated_delivery_time_minutes" example:"30"`
 
 	// Operating Hours (optional, informational only)
-	OperatingHours datatypes.JSON `gorm:"type:jsonb" json:"operating_hours,omitempty"`
+	OperatingHours datatypes.JSON `gorm:"type:jsonb" json:"operating_hours,omitempty" example:"{\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\"}}"`
 
 	// Branding
-	LogoURL  *string `gorm:"type:text" json:"logo_url,omitempty"`
-	CoverURL *string `gorm:"type:text" json:"cover_url,omitempty"`
+	LogoURL  *string `gorm:"type:text" json:"logo_url,omitempty" example:"https://cdn.goorder.com/stores/store-1/logo.jpg"`
+	CoverURL *string `gorm:"type:text" json:"cover_url,omitempty" example:"https://cdn.goorder.com/stores/store-1/cover.jpg"`
 
 	// Statistics (updated by future modules)
-	Rating       float64 `gorm:"type:decimal(3,2);default:0.0" json:"rating"`
-	TotalReviews int     `gorm:"not null;default:0" json:"total_reviews"`
-	TotalOrders  int     `gorm:"not null;default:0" json:"total_orders"`
-	IsFeatured   bool    `gorm:"not null;default:false;index" json:"is_featured"`
+	Rating       float64 `gorm:"type:decimal(3,2);default:0.0" json:"rating" example:"4.6"`
+	TotalReviews int     `gorm:"not null;default:0" json:"total_reviews" example:"128"`
+	TotalOrders  int     `gorm:"not null;default:0" json:"total_orders" example:"543"`
+	IsFeatured   bool    `gorm:"not null;default:false;index" json:"is_featured" example:"true"`
 
 	// Relationships (not serialized directly)
 	Owner        *userModels.User   `gorm:"foreignKey:OwnerID" json:"-"`

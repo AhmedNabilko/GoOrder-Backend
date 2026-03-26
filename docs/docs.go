@@ -2697,8 +2697,8 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Filter by city name (exact match)",
-                        "name": "city",
+                        "description": "Filter by city UUID",
+                        "name": "city_id",
                         "in": "query"
                     },
                     {
@@ -2790,7 +2790,7 @@ const docTemplate = `{
                 ],
                 "description": "Allows a store owner to register their business. Store status is automatically set to 'pending' and requires admin approval before becoming visible to customers. The authenticated user becomes the store owner. A store owner can only register one store.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -2809,13 +2809,124 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "Store registration details with bilingual names and descriptions",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateStoreRequest"
-                        }
+                        "type": "string",
+                        "description": "Category UUID",
+                        "name": "category_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translations [{lang, name, description}]",
+                        "name": "translations",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Phone number (E.164 format)",
+                        "name": "phone",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Email address",
+                        "name": "email",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Physical address",
+                        "name": "address",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "City UUID",
+                        "name": "city_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "State/Province",
+                        "name": "state",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country name",
+                        "name": "country",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Postal/ZIP code",
+                        "name": "postal_code",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Latitude (-90 to 90)",
+                        "name": "latitude",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude (-180 to 180)",
+                        "name": "longitude",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Delivery radius in kilometers (1-50)",
+                        "name": "delivery_radius_km",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Delivery fee (0-1000)",
+                        "name": "delivery_fee",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Minimum order amount (0-10000)",
+                        "name": "minimum_order",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Estimated delivery time in minutes (10-180)",
+                        "name": "estimated_delivery_time_minutes",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON object of operating hours",
+                        "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store logo image (JPG, PNG, WEBP, max 5MB)",
+                        "name": "logo",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store cover image (JPG, PNG, WEBP, max 5MB)",
+                        "name": "cover",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -5090,8 +5201,7 @@ const docTemplate = `{
             "properties": {
                 "notes": {
                     "type": "string",
-                    "maxLength": 500,
-                    "example": "All documents verified and approved"
+                    "maxLength": 500
                 }
             }
         },
@@ -5104,8 +5214,7 @@ const docTemplate = `{
                 "reason": {
                     "type": "string",
                     "maxLength": 500,
-                    "minLength": 10,
-                    "example": "Missing valid business license documentation"
+                    "minLength": 10
                 }
             }
         },
@@ -5118,8 +5227,7 @@ const docTemplate = `{
                 "reason": {
                     "type": "string",
                     "maxLength": 500,
-                    "minLength": 10,
-                    "example": "Multiple customer complaints about food quality and late deliveries"
+                    "minLength": 10
                 }
             }
         },
@@ -5147,12 +5255,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "cover_url": {
-                    "type": "string",
-                    "example": "https://s3.amazonaws.com/goorder/stores/cover-123.jpg"
+                    "type": "string"
                 },
                 "logo_url": {
-                    "type": "string",
-                    "example": "https://s3.amazonaws.com/goorder/stores/logo-123.jpg"
+                    "type": "string"
                 }
             }
         },
@@ -5453,141 +5559,6 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.OptionGroupInput"
                     }
-                }
-            }
-        },
-        "dto.CreateStoreRequest": {
-            "type": "object",
-            "required": [
-                "address",
-                "category_id",
-                "city",
-                "country",
-                "delivery_fee",
-                "delivery_radius_km",
-                "description_ar",
-                "description_en",
-                "estimated_delivery_time_minutes",
-                "latitude",
-                "longitude",
-                "minimum_order",
-                "name_ar",
-                "name_en",
-                "phone"
-            ],
-            "properties": {
-                "address": {
-                    "description": "Physical Address",
-                    "type": "string",
-                    "maxLength": 500,
-                    "minLength": 5,
-                    "example": "123 Tahrir Square, Downtown"
-                },
-                "category_id": {
-                    "description": "Category",
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
-                },
-                "city": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Cairo"
-                },
-                "country": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Egypt"
-                },
-                "delivery_fee": {
-                    "type": "number",
-                    "maximum": 1000,
-                    "minimum": 0,
-                    "example": 15
-                },
-                "delivery_radius_km": {
-                    "description": "Delivery Settings",
-                    "type": "number",
-                    "maximum": 50,
-                    "minimum": 1,
-                    "example": 5
-                },
-                "description_ar": {
-                    "type": "string",
-                    "maxLength": 5000,
-                    "minLength": 10,
-                    "example": "مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات محلية طازجة."
-                },
-                "description_en": {
-                    "description": "Bilingual description",
-                    "type": "string",
-                    "maxLength": 5000,
-                    "minLength": 10,
-                    "example": "Traditional Egyptian cuisine with modern flavors. We serve authentic dishes made from fresh local ingredients."
-                },
-                "email": {
-                    "type": "string",
-                    "example": "contact@ahmeds-restaurant.com"
-                },
-                "estimated_delivery_time_minutes": {
-                    "type": "integer",
-                    "maximum": 180,
-                    "minimum": 10,
-                    "example": 30
-                },
-                "latitude": {
-                    "description": "Geolocation",
-                    "type": "number",
-                    "maximum": 90,
-                    "minimum": -90,
-                    "example": 30.0444
-                },
-                "longitude": {
-                    "type": "number",
-                    "maximum": 180,
-                    "minimum": -180,
-                    "example": 31.2357
-                },
-                "minimum_order": {
-                    "type": "number",
-                    "maximum": 10000,
-                    "minimum": 0,
-                    "example": 50
-                },
-                "name_ar": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "مطعم أحمد"
-                },
-                "name_en": {
-                    "description": "Bilingual name",
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Ahmed's Restaurant"
-                },
-                "operating_hours": {
-                    "description": "Operating Hours (optional, informational only)\nExample: {\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\"},\"tuesday\":{\"open\":\"09:00\",\"close\":\"22:00\"}}",
-                    "type": "object"
-                },
-                "phone": {
-                    "description": "Contact Information",
-                    "type": "string",
-                    "example": "+201001234567"
-                },
-                "postal_code": {
-                    "type": "string",
-                    "maxLength": 20,
-                    "minLength": 2,
-                    "example": "11511"
-                },
-                "state": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Cairo Governorate"
                 }
             }
         },
@@ -6318,20 +6289,16 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "is_featured": {
-                    "type": "boolean",
-                    "example": true
+                    "type": "boolean"
                 },
                 "rating": {
-                    "type": "number",
-                    "example": 4.5
+                    "type": "number"
                 },
                 "total_orders": {
-                    "type": "integer",
-                    "example": 543
+                    "type": "integer"
                 },
                 "total_reviews": {
-                    "type": "integer",
-                    "example": 128
+                    "type": "integer"
                 }
             }
         },
@@ -6348,28 +6315,22 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "icon_url": {
-                    "type": "string",
-                    "example": "https://s3.amazonaws.com/goorder/icons/restaurant.svg"
+                    "type": "string"
                 },
                 "id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                    "type": "string"
                 },
                 "is_active": {
-                    "type": "boolean",
-                    "example": true
+                    "type": "boolean"
                 },
                 "name": {
-                    "type": "string",
-                    "example": "Restaurants"
+                    "type": "string"
                 },
                 "slug": {
-                    "type": "string",
-                    "example": "restaurants"
+                    "type": "string"
                 },
                 "sort_order": {
-                    "type": "integer",
-                    "example": 1
+                    "type": "integer"
                 }
             }
         },
@@ -6377,12 +6338,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "page": {
-                    "type": "integer",
-                    "example": 1
+                    "type": "integer"
                 },
                 "page_size": {
-                    "type": "integer",
-                    "example": 20
+                    "type": "integer"
                 },
                 "stores": {
                     "type": "array",
@@ -6391,12 +6350,10 @@ const docTemplate = `{
                     }
                 },
                 "total": {
-                    "type": "integer",
-                    "example": 150
+                    "type": "integer"
                 },
                 "total_pages": {
-                    "type": "integer",
-                    "example": 8
+                    "type": "integer"
                 }
             }
         },
@@ -6404,104 +6361,81 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "address": {
-                    "type": "string",
-                    "example": "123 Tahrir Square, Downtown"
+                    "type": "string"
                 },
                 "branding": {
                     "$ref": "#/definitions/dto.BrandingResponse"
                 },
                 "category_id": {
-                    "type": "string",
-                    "example": "770e8400-e29b-41d4-a716-446655440002"
+                    "type": "string"
                 },
                 "category_name": {
-                    "type": "string",
-                    "example": "Restaurants"
+                    "type": "string"
                 },
-                "city": {
-                    "type": "string",
-                    "example": "Cairo"
+                "city_id": {
+                    "type": "string"
+                },
+                "city_name": {
+                    "type": "string"
                 },
                 "country": {
-                    "type": "string",
-                    "example": "Egypt"
+                    "type": "string"
                 },
                 "created_at": {
-                    "type": "string",
-                    "example": "2024-01-15T10:30:00Z"
+                    "type": "string"
                 },
                 "delivery_info": {
                     "$ref": "#/definitions/internal_modules_store_dto.DeliveryInfoResponse"
                 },
                 "description": {
-                    "type": "string",
-                    "example": "Traditional Egyptian cuisine with modern flavors"
+                    "type": "string"
                 },
                 "distance_km": {
                     "description": "Only included in proximity search",
-                    "type": "number",
-                    "example": 2.5
+                    "type": "number"
                 },
                 "email": {
-                    "type": "string",
-                    "example": "contact@ahmeds-restaurant.com"
+                    "type": "string"
                 },
                 "id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                    "type": "string"
                 },
                 "is_open": {
-                    "type": "boolean",
-                    "example": true
+                    "type": "boolean"
                 },
                 "latitude": {
-                    "type": "number",
-                    "example": 30.0444
+                    "type": "number"
                 },
                 "longitude": {
-                    "type": "number",
-                    "example": 31.2357
+                    "type": "number"
                 },
                 "name": {
-                    "type": "string",
-                    "example": "Ahmed's Restaurant"
+                    "type": "string"
                 },
                 "operating_hours": {
-                    "description": "Operating Hours (optional, informational only)\nExample: {\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\"},\"tuesday\":{\"open\":\"09:00\",\"close\":\"22:00\"}}",
-                    "type": "object"
+                    "type": "object",
+                    "additionalProperties": true
                 },
                 "owner_id": {
-                    "type": "string",
-                    "example": "660e8400-e29b-41d4-a716-446655440001"
+                    "type": "string"
                 },
                 "phone": {
-                    "type": "string",
-                    "example": "+201001234567"
+                    "type": "string"
                 },
                 "postal_code": {
-                    "type": "string",
-                    "example": "11511"
+                    "type": "string"
                 },
                 "state": {
-                    "type": "string",
-                    "example": "Cairo Governorate"
+                    "type": "string"
                 },
                 "stats": {
                     "$ref": "#/definitions/dto.StatsResponse"
                 },
                 "status": {
-                    "type": "string",
-                    "enum": [
-                        "pending",
-                        "approved",
-                        "rejected",
-                        "suspended"
-                    ],
-                    "example": "approved"
+                    "type": "string"
                 },
                 "updated_at": {
-                    "type": "string",
-                    "example": "2024-01-20T14:45:00Z"
+                    "type": "string"
                 }
             }
         },
@@ -6670,112 +6604,79 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "address": {
-                    "description": "Physical Address",
                     "type": "string",
                     "maxLength": 500,
-                    "minLength": 5,
-                    "example": "123 Tahrir Square, Downtown"
+                    "minLength": 5
                 },
-                "city": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Cairo"
+                "city_id": {
+                    "description": "Physical Address",
+                    "type": "string"
                 },
                 "country": {
                     "type": "string",
                     "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Egypt"
+                    "minLength": 2
                 },
                 "delivery_fee": {
                     "type": "number",
                     "maximum": 1000,
-                    "minimum": 0,
-                    "example": 15
+                    "minimum": 0
                 },
                 "delivery_radius_km": {
                     "description": "Delivery Settings",
                     "type": "number",
                     "maximum": 50,
-                    "minimum": 1,
-                    "example": 5
-                },
-                "description_ar": {
-                    "type": "string",
-                    "maxLength": 5000,
-                    "minLength": 10,
-                    "example": "مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات محلية طازجة."
-                },
-                "description_en": {
-                    "description": "Bilingual description",
-                    "type": "string",
-                    "maxLength": 5000,
-                    "minLength": 10,
-                    "example": "Traditional Egyptian cuisine with modern flavors. We serve authentic dishes made from fresh local ingredients."
+                    "minimum": 1
                 },
                 "email": {
-                    "type": "string",
-                    "example": "contact@ahmeds-restaurant.com"
+                    "type": "string"
                 },
                 "estimated_delivery_time_minutes": {
                     "type": "integer",
                     "maximum": 180,
-                    "minimum": 10,
-                    "example": 30
+                    "minimum": 10
                 },
                 "latitude": {
                     "description": "Geolocation",
                     "type": "number",
                     "maximum": 90,
-                    "minimum": -90,
-                    "example": 30.0444
+                    "minimum": -90
                 },
                 "longitude": {
                     "type": "number",
                     "maximum": 180,
-                    "minimum": -180,
-                    "example": 31.2357
+                    "minimum": -180
                 },
                 "minimum_order": {
                     "type": "number",
                     "maximum": 10000,
-                    "minimum": 0,
-                    "example": 50
-                },
-                "name_ar": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "مطعم أحمد"
-                },
-                "name_en": {
-                    "description": "Bilingual name",
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Ahmed's Restaurant"
+                    "minimum": 0
                 },
                 "operating_hours": {
-                    "description": "Operating Hours (optional, informational only)\nExample: {\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\"},\"tuesday\":{\"open\":\"09:00\",\"close\":\"22:00\"}}",
-                    "type": "object"
+                    "description": "Operating Hours (optional, informational only)",
+                    "type": "object",
+                    "additionalProperties": true
                 },
                 "phone": {
                     "description": "Contact Information",
-                    "type": "string",
-                    "example": "+201001234567"
+                    "type": "string"
                 },
                 "postal_code": {
                     "type": "string",
                     "maxLength": 20,
-                    "minLength": 2,
-                    "example": "11511"
+                    "minLength": 2
                 },
                 "state": {
                     "type": "string",
                     "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Cairo Governorate"
+                    "minLength": 2
+                },
+                "translations": {
+                    "description": "Translations (optional, only updated languages need to be provided)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_modules_store_dto.TranslationInput"
+                    }
                 }
             }
         },
@@ -6906,20 +6807,43 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "estimated_delivery_time_minutes": {
-                    "type": "integer",
-                    "example": 30
+                    "type": "integer"
                 },
                 "fee": {
-                    "type": "number",
-                    "example": 15
+                    "type": "number"
                 },
                 "minimum_order": {
-                    "type": "number",
-                    "example": 50
+                    "type": "number"
                 },
                 "radius_km": {
-                    "type": "number",
-                    "example": 5
+                    "type": "number"
+                }
+            }
+        },
+        "internal_modules_store_dto.TranslationInput": {
+            "type": "object",
+            "required": [
+                "description",
+                "lang",
+                "name"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "minLength": 10
+                },
+                "lang": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
                 }
             }
         },

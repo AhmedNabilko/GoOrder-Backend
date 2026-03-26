@@ -30,14 +30,12 @@ definitions:
   dto.AdminApproveRequest:
     properties:
       notes:
-        example: All documents verified and approved
         maxLength: 500
         type: string
     type: object
   dto.AdminRejectRequest:
     properties:
       reason:
-        example: Missing valid business license documentation
         maxLength: 500
         minLength: 10
         type: string
@@ -47,7 +45,6 @@ definitions:
   dto.AdminSuspendRequest:
     properties:
       reason:
-        example: Multiple customer complaints about food quality and late deliveries
         maxLength: 500
         minLength: 10
         type: string
@@ -70,10 +67,8 @@ definitions:
   dto.BrandingResponse:
     properties:
       cover_url:
-        example: https://s3.amazonaws.com/goorder/stores/cover-123.jpg
         type: string
       logo_url:
-        example: https://s3.amazonaws.com/goorder/stores/logo-123.jpg
         type: string
     type: object
   dto.BulkToggleRequest:
@@ -292,123 +287,6 @@ definitions:
     required:
     - price
     - translations
-    type: object
-  dto.CreateStoreRequest:
-    properties:
-      address:
-        description: Physical Address
-        example: 123 Tahrir Square, Downtown
-        maxLength: 500
-        minLength: 5
-        type: string
-      category_id:
-        description: Category
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      city:
-        example: Cairo
-        maxLength: 100
-        minLength: 2
-        type: string
-      country:
-        example: Egypt
-        maxLength: 100
-        minLength: 2
-        type: string
-      delivery_fee:
-        example: 15
-        maximum: 1000
-        minimum: 0
-        type: number
-      delivery_radius_km:
-        description: Delivery Settings
-        example: 5
-        maximum: 50
-        minimum: 1
-        type: number
-      description_ar:
-        example: مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات
-          محلية طازجة.
-        maxLength: 5000
-        minLength: 10
-        type: string
-      description_en:
-        description: Bilingual description
-        example: Traditional Egyptian cuisine with modern flavors. We serve authentic
-          dishes made from fresh local ingredients.
-        maxLength: 5000
-        minLength: 10
-        type: string
-      email:
-        example: contact@ahmeds-restaurant.com
-        type: string
-      estimated_delivery_time_minutes:
-        example: 30
-        maximum: 180
-        minimum: 10
-        type: integer
-      latitude:
-        description: Geolocation
-        example: 30.0444
-        maximum: 90
-        minimum: -90
-        type: number
-      longitude:
-        example: 31.2357
-        maximum: 180
-        minimum: -180
-        type: number
-      minimum_order:
-        example: 50
-        maximum: 10000
-        minimum: 0
-        type: number
-      name_ar:
-        example: مطعم أحمد
-        maxLength: 100
-        minLength: 2
-        type: string
-      name_en:
-        description: Bilingual name
-        example: Ahmed's Restaurant
-        maxLength: 100
-        minLength: 2
-        type: string
-      operating_hours:
-        description: |-
-          Operating Hours (optional, informational only)
-          Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
-        type: object
-      phone:
-        description: Contact Information
-        example: "+201001234567"
-        type: string
-      postal_code:
-        example: "11511"
-        maxLength: 20
-        minLength: 2
-        type: string
-      state:
-        example: Cairo Governorate
-        maxLength: 100
-        minLength: 2
-        type: string
-    required:
-    - address
-    - category_id
-    - city
-    - country
-    - delivery_fee
-    - delivery_radius_km
-    - description_ar
-    - description_en
-    - estimated_delivery_time_minutes
-    - latitude
-    - longitude
-    - minimum_order
-    - name_ar
-    - name_en
-    - phone
     type: object
   dto.CreateTranslationRequest:
     properties:
@@ -930,16 +808,12 @@ definitions:
   dto.StatsResponse:
     properties:
       is_featured:
-        example: true
         type: boolean
       rating:
-        example: 4.5
         type: number
       total_orders:
-        example: 543
         type: integer
       total_reviews:
-        example: 128
         type: integer
     type: object
   dto.StatusResponse:
@@ -951,121 +825,86 @@ definitions:
   dto.StoreCategoryResponse:
     properties:
       icon_url:
-        example: https://s3.amazonaws.com/goorder/icons/restaurant.svg
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
         type: string
       is_active:
-        example: true
         type: boolean
       name:
-        example: Restaurants
         type: string
       slug:
-        example: restaurants
         type: string
       sort_order:
-        example: 1
         type: integer
     type: object
   dto.StoreListResponse:
     properties:
       page:
-        example: 1
         type: integer
       page_size:
-        example: 20
         type: integer
       stores:
         items:
           $ref: '#/definitions/dto.StoreResponse'
         type: array
       total:
-        example: 150
         type: integer
       total_pages:
-        example: 8
         type: integer
     type: object
   dto.StoreResponse:
     properties:
       address:
-        example: 123 Tahrir Square, Downtown
         type: string
       branding:
         $ref: '#/definitions/dto.BrandingResponse'
       category_id:
-        example: 770e8400-e29b-41d4-a716-446655440002
         type: string
       category_name:
-        example: Restaurants
         type: string
-      city:
-        example: Cairo
+      city_id:
+        type: string
+      city_name:
         type: string
       country:
-        example: Egypt
         type: string
       created_at:
-        example: "2024-01-15T10:30:00Z"
         type: string
       delivery_info:
         $ref: '#/definitions/internal_modules_store_dto.DeliveryInfoResponse'
       description:
-        example: Traditional Egyptian cuisine with modern flavors
         type: string
       distance_km:
         description: Only included in proximity search
-        example: 2.5
         type: number
       email:
-        example: contact@ahmeds-restaurant.com
         type: string
       id:
-        example: 550e8400-e29b-41d4-a716-446655440000
         type: string
       is_open:
-        example: true
         type: boolean
       latitude:
-        example: 30.0444
         type: number
       longitude:
-        example: 31.2357
         type: number
       name:
-        example: Ahmed's Restaurant
         type: string
       operating_hours:
-        description: |-
-          Operating Hours (optional, informational only)
-          Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
+        additionalProperties: true
         type: object
       owner_id:
-        example: 660e8400-e29b-41d4-a716-446655440001
         type: string
       phone:
-        example: "+201001234567"
         type: string
       postal_code:
-        example: "11511"
         type: string
       state:
-        example: Cairo Governorate
         type: string
       stats:
         $ref: '#/definitions/dto.StatsResponse'
       status:
-        enum:
-        - pending
-        - approved
-        - rejected
-        - suspended
-        example: approved
         type: string
       updated_at:
-        example: "2024-01-20T14:45:00Z"
         type: string
     type: object
   dto.TokenResponse:
@@ -1184,99 +1023,64 @@ definitions:
   dto.UpdateStoreRequest:
     properties:
       address:
-        description: Physical Address
-        example: 123 Tahrir Square, Downtown
         maxLength: 500
         minLength: 5
         type: string
-      city:
-        example: Cairo
-        maxLength: 100
-        minLength: 2
+      city_id:
+        description: Physical Address
         type: string
       country:
-        example: Egypt
         maxLength: 100
         minLength: 2
         type: string
       delivery_fee:
-        example: 15
         maximum: 1000
         minimum: 0
         type: number
       delivery_radius_km:
         description: Delivery Settings
-        example: 5
         maximum: 50
         minimum: 1
         type: number
-      description_ar:
-        example: مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات
-          محلية طازجة.
-        maxLength: 5000
-        minLength: 10
-        type: string
-      description_en:
-        description: Bilingual description
-        example: Traditional Egyptian cuisine with modern flavors. We serve authentic
-          dishes made from fresh local ingredients.
-        maxLength: 5000
-        minLength: 10
-        type: string
       email:
-        example: contact@ahmeds-restaurant.com
         type: string
       estimated_delivery_time_minutes:
-        example: 30
         maximum: 180
         minimum: 10
         type: integer
       latitude:
         description: Geolocation
-        example: 30.0444
         maximum: 90
         minimum: -90
         type: number
       longitude:
-        example: 31.2357
         maximum: 180
         minimum: -180
         type: number
       minimum_order:
-        example: 50
         maximum: 10000
         minimum: 0
         type: number
-      name_ar:
-        example: مطعم أحمد
-        maxLength: 100
-        minLength: 2
-        type: string
-      name_en:
-        description: Bilingual name
-        example: Ahmed's Restaurant
-        maxLength: 100
-        minLength: 2
-        type: string
       operating_hours:
-        description: |-
-          Operating Hours (optional, informational only)
-          Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
+        additionalProperties: true
+        description: Operating Hours (optional, informational only)
         type: object
       phone:
         description: Contact Information
-        example: "+201001234567"
         type: string
       postal_code:
-        example: "11511"
         maxLength: 20
         minLength: 2
         type: string
       state:
-        example: Cairo Governorate
         maxLength: 100
         minLength: 2
         type: string
+      translations:
+        description: Translations (optional, only updated languages need to be provided)
+        items:
+          $ref: '#/definitions/internal_modules_store_dto.TranslationInput'
+        type: array
     type: object
   dto.UpdateTranslationRequest:
     properties:
@@ -1367,17 +1171,33 @@ definitions:
   internal_modules_store_dto.DeliveryInfoResponse:
     properties:
       estimated_delivery_time_minutes:
-        example: 30
         type: integer
       fee:
-        example: 15
         type: number
       minimum_order:
-        example: 50
         type: number
       radius_km:
-        example: 5
         type: number
+    type: object
+  internal_modules_store_dto.TranslationInput:
+    properties:
+      description:
+        maxLength: 5000
+        minLength: 10
+        type: string
+      lang:
+        enum:
+        - en
+        - ar
+        type: string
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+    required:
+    - description
+    - lang
+    - name
     type: object
   responses.EmptyResponse:
     properties:
@@ -3262,9 +3082,9 @@ paths:
         in: query
         name: category_id
         type: string
-      - description: Filter by city name (exact match)
+      - description: Filter by city UUID
         in: query
-        name: city
+        name: city_id
         type: string
       - description: User latitude for proximity search (requires longitude and radius_km)
         in: query
@@ -3326,7 +3146,7 @@ paths:
       - stores
     post:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Allows a store owner to register their business. Store status is
         automatically set to 'pending' and requires admin approval before becoming
         visible to customers. The authenticated user becomes the store owner. A store
@@ -3338,12 +3158,90 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: Store registration details with bilingual names and descriptions
-        in: body
-        name: request
+      - description: Category UUID
+        in: formData
+        name: category_id
         required: true
-        schema:
-          $ref: '#/definitions/dto.CreateStoreRequest'
+        type: string
+      - description: JSON array of translations [{lang, name, description}]
+        in: formData
+        name: translations
+        required: true
+        type: string
+      - description: Phone number (E.164 format)
+        in: formData
+        name: phone
+        required: true
+        type: string
+      - description: Email address
+        in: formData
+        name: email
+        type: string
+      - description: Physical address
+        in: formData
+        name: address
+        required: true
+        type: string
+      - description: City UUID
+        in: formData
+        name: city_id
+        required: true
+        type: string
+      - description: State/Province
+        in: formData
+        name: state
+        type: string
+      - description: Country name
+        in: formData
+        name: country
+        required: true
+        type: string
+      - description: Postal/ZIP code
+        in: formData
+        name: postal_code
+        type: string
+      - description: Latitude (-90 to 90)
+        in: formData
+        name: latitude
+        required: true
+        type: number
+      - description: Longitude (-180 to 180)
+        in: formData
+        name: longitude
+        required: true
+        type: number
+      - description: Delivery radius in kilometers (1-50)
+        in: formData
+        name: delivery_radius_km
+        required: true
+        type: number
+      - description: Delivery fee (0-1000)
+        in: formData
+        name: delivery_fee
+        required: true
+        type: number
+      - description: Minimum order amount (0-10000)
+        in: formData
+        name: minimum_order
+        required: true
+        type: number
+      - description: Estimated delivery time in minutes (10-180)
+        in: formData
+        name: estimated_delivery_time_minutes
+        required: true
+        type: integer
+      - description: JSON object of operating hours
+        in: formData
+        name: operating_hours
+        type: string
+      - description: Store logo image (JPG, PNG, WEBP, max 5MB)
+        in: formData
+        name: logo
+        type: file
+      - description: Store cover image (JPG, PNG, WEBP, max 5MB)
+        in: formData
+        name: cover
+        type: file
       produces:
       - application/json
       responses:
