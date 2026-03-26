@@ -2,9 +2,11 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"mime/multipart"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
@@ -46,11 +48,28 @@ func NewStoreOwnerHandler(
 // @Description Allows a store owner to register their business. Store status is automatically set to 'pending' and requires admin approval before becoming visible to customers. The authenticated user becomes the store owner. A store owner can only register one store.
 // @ID create-store
 // @Tags stores (owner)
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param request body dto.CreateStoreRequest true "Store registration details with bilingual names and descriptions"
+// @Param category_id formData string true "Category UUID"
+// @Param translations formData string true "JSON array of translations [{lang, name, description}]"
+// @Param phone formData string true "Phone number (E.164 format)"
+// @Param email formData string false "Email address"
+// @Param address formData string true "Physical address"
+// @Param city_id formData string true "City UUID"
+// @Param state formData string false "State/Province"
+// @Param country formData string true "Country name"
+// @Param postal_code formData string false "Postal/ZIP code"
+// @Param latitude formData number true "Latitude (-90 to 90)"
+// @Param longitude formData number true "Longitude (-180 to 180)"
+// @Param delivery_radius_km formData number true "Delivery radius in kilometers (1-50)"
+// @Param delivery_fee formData number true "Delivery fee (0-1000)"
+// @Param minimum_order formData number true "Minimum order amount (0-10000)"
+// @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)"
+// @Param operating_hours formData string false "JSON object of operating hours"
+// @Param logo formData file false "Store logo image (JPG, PNG, WEBP, max 5MB)"
+// @Param cover formData file false "Store cover image (JPG, PNG, WEBP, max 5MB)"
 // @Success 201 {object} responses.Response{data=dto.StoreResponse} "Store registered successfully - awaiting admin approval"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
@@ -68,15 +87,56 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
 	}
 
-	// Parse and validate request
-	var req dto.CreateStoreRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
-		return err
+	// Parse multipart form
+	form, err := c.MultipartForm()
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid form data", err), lang)
+	}
+
+	// Parse and validate request from form data
+	req, err := h.parseCreateStoreRequest(c, form)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.BadRequest("Invalid request data", err), lang)
+	}
+
+	// Handle optional logo upload
+	if logoFiles := form.File["logo"]; len(logoFiles) > 0 && logoFiles[0].Size > 0 {
+		logoURL, err := h.imageService.UploadStoreImage(c.Context(), logoFiles[0], uuid.Nil, "logo")
+		if err != nil {
+			if appErr, ok := err.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to upload logo", err), lang)
+		}
+		req.LogoURL = &logoURL
+	}
+
+	// Handle optional cover upload
+	if coverFiles := form.File["cover"]; len(coverFiles) > 0 && coverFiles[0].Size > 0 {
+		coverURL, err := h.imageService.UploadStoreImage(c.Context(), coverFiles[0], uuid.Nil, "cover")
+		if err != nil {
+			if appErr, ok := err.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to upload cover", err), lang)
+		}
+		req.CoverURL = &coverURL
 	}
 
 	// Call service
-	store, err := h.storeService.CreateStore(c.Context(), &req, ownerID)
+	store, err := h.storeService.CreateStore(c.Context(), req, ownerID)
 	if err != nil {
+		// Clean up uploaded images if store creation fails
+		if req.LogoURL != nil {
+			_ = h.imageService.DeleteStoreImage(c.Context(), *req.LogoURL)
+		}
+		if req.CoverURL != nil {
+			_ = h.imageService.DeleteStoreImage(c.Context(), *req.CoverURL)
+		}
+
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
@@ -357,6 +417,139 @@ func (h *StoreOwnerHandler) DeleteStore(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "store.deleted"), nil)
+}
+
+// parseCreateStoreRequest parses CreateStoreRequest from multipart form data
+func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipart.Form) (*dto.CreateStoreRequest, error) {
+	var req dto.CreateStoreRequest
+	var err error
+
+	// Parse category_id
+	categoryIDStr := c.FormValue("category_id")
+	if categoryIDStr == "" {
+		return nil, apperrors.BadRequest("category_id is required", nil)
+	}
+	req.CategoryID, err = uuid.Parse(categoryIDStr)
+	if err != nil {
+		return nil, apperrors.BadRequest("Invalid category_id format", err)
+	}
+
+	// Parse translations (JSON array)
+	translationsStr := c.FormValue("translations")
+	if translationsStr == "" {
+		return nil, apperrors.BadRequest("translations is required", nil)
+	}
+	if err := json.Unmarshal([]byte(translationsStr), &req.Translations); err != nil {
+		return nil, apperrors.BadRequest("Invalid translations format. Expected JSON array", err)
+	}
+
+	// Parse required string fields
+	req.Phone = c.FormValue("phone")
+	if req.Phone == "" {
+		return nil, apperrors.BadRequest("phone is required", nil)
+	}
+
+	if email := c.FormValue("email"); email != "" {
+		req.Email = &email
+	}
+
+	req.Address = c.FormValue("address")
+	if req.Address == "" {
+		return nil, apperrors.BadRequest("address is required", nil)
+	}
+
+	// Parse city_id
+	cityIDStr := c.FormValue("city_id")
+	if cityIDStr == "" {
+		return nil, apperrors.BadRequest("city_id is required", nil)
+	}
+	req.CityID, err = uuid.Parse(cityIDStr)
+	if err != nil {
+		return nil, apperrors.BadRequest("Invalid city_id format", err)
+	}
+
+	if state := c.FormValue("state"); state != "" {
+		req.State = &state
+	}
+
+	req.Country = c.FormValue("country")
+	if req.Country == "" {
+		return nil, apperrors.BadRequest("country is required", nil)
+	}
+
+	if postalCode := c.FormValue("postal_code"); postalCode != "" {
+		req.PostalCode = &postalCode
+	}
+
+	// Parse float fields
+	if latStr := c.FormValue("latitude"); latStr != "" {
+		req.Latitude, err = strconv.ParseFloat(latStr, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid latitude format", err)
+		}
+	} else {
+		return nil, apperrors.BadRequest("latitude is required", nil)
+	}
+
+	if lngStr := c.FormValue("longitude"); lngStr != "" {
+		req.Longitude, err = strconv.ParseFloat(lngStr, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid longitude format", err)
+		}
+	} else {
+		return nil, apperrors.BadRequest("longitude is required", nil)
+	}
+
+	if radiusStr := c.FormValue("delivery_radius_km"); radiusStr != "" {
+		req.DeliveryRadiusKM, err = strconv.ParseFloat(radiusStr, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid delivery_radius_km format", err)
+		}
+	} else {
+		return nil, apperrors.BadRequest("delivery_radius_km is required", nil)
+	}
+
+	if feeStr := c.FormValue("delivery_fee"); feeStr != "" {
+		req.DeliveryFee, err = strconv.ParseFloat(feeStr, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid delivery_fee format", err)
+		}
+	} else {
+		return nil, apperrors.BadRequest("delivery_fee is required", nil)
+	}
+
+	if minOrderStr := c.FormValue("minimum_order"); minOrderStr != "" {
+		req.MinimumOrder, err = strconv.ParseFloat(minOrderStr, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid minimum_order format", err)
+		}
+	} else {
+		return nil, apperrors.BadRequest("minimum_order is required", nil)
+	}
+
+	// Parse integer fields
+	if deliveryTimeStr := c.FormValue("estimated_delivery_time_minutes"); deliveryTimeStr != "" {
+		req.EstimatedDeliveryTimeMinutes, err = strconv.Atoi(deliveryTimeStr)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid estimated_delivery_time_minutes format", err)
+		}
+	} else {
+		return nil, apperrors.BadRequest("estimated_delivery_time_minutes is required", nil)
+	}
+
+	// Parse optional operating hours (JSON object)
+	if operatingHoursStr := c.FormValue("operating_hours"); operatingHoursStr != "" {
+		if err := json.Unmarshal([]byte(operatingHoursStr), &req.OperatingHours); err != nil {
+			return nil, apperrors.BadRequest("Invalid operating_hours format. Expected JSON object", err)
+		}
+	}
+
+	// Validate the request using validator
+	if err := validators.ValidateStruct(&req); err != nil {
+		return nil, err
+	}
+
+	return &req, nil
 }
 
 // Helper function to upload and validate store image

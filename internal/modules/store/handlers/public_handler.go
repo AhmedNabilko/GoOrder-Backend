@@ -39,7 +39,7 @@ func NewPublicHandler(
 // @Param Accept-Language header string false "Response language (en or ar) - affects translated fields" default(en)
 // @Param query query string false "Full-text search across store name and description"
 // @Param category_id query string false "Filter by category UUID"
-// @Param city query string false "Filter by city name (exact match)"
+// @Param city_id query string false "Filter by city UUID"
 // @Param latitude query number false "User latitude for proximity search (requires longitude and radius_km)" minimum(-90) maximum(90)
 // @Param longitude query number false "User longitude for proximity search (requires latitude and radius_km)" minimum(-180) maximum(180)
 // @Param radius_km query number false "Search radius in kilometers (requires latitude and longitude)" minimum(0.1) maximum(100)
@@ -65,9 +65,11 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 		}
 	}
 
-	var city *string
-	if cityStr := c.Query("city"); cityStr != "" {
-		city = &cityStr
+	var cityID *uuid.UUID
+	if cityIDStr := c.Query("city_id"); cityIDStr != "" {
+		if cityUUID, err := uuid.Parse(cityIDStr); err == nil {
+			cityID = &cityUUID
+		}
 	}
 
 	var query *string
@@ -104,7 +106,7 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 	req := &dto.StoreSearchRequest{
 		Query:      query,
 		CategoryID: categoryID,
-		City:       city,
+		CityID:     cityID,
 		Latitude:   latitude,
 		Longitude:  longitude,
 		RadiusKM:   radiusKM,
