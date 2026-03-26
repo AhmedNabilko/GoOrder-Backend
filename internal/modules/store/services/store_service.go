@@ -6,6 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
+	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
+	cityRepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
@@ -41,6 +43,7 @@ type StoreService interface {
 type storeService struct {
 	storeRepo    repository.StoreRepository
 	categoryRepo repository.CategoryRepository
+	cityRepo     cityRepo.CityRepository
 	validator    *StoreValidator
 	distCalc     *DistanceCalculator
 }
@@ -49,10 +52,12 @@ type storeService struct {
 func NewStoreService(
 	storeRepo repository.StoreRepository,
 	categoryRepo repository.CategoryRepository,
+	cityRepository cityRepo.CityRepository,
 ) StoreService {
 	return &storeService{
 		storeRepo:    storeRepo,
 		categoryRepo: categoryRepo,
+		cityRepo:     cityRepository,
 		validator:    NewStoreValidator(),
 		distCalc:     NewDistanceCalculator(),
 	}
@@ -64,6 +69,11 @@ func NewStoreService(
 
 // CreateStore creates a new store (store owner)
 func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequest, ownerID uuid.UUID) (*dto.StoreResponse, error) {
+	// Validate all supported languages are present
+	if err := s.validateTranslationCoverage(req.Translations); err != nil {
+		return nil, err
+	}
+
 	// Check if owner already has a store
 	hasStore, err := s.storeRepo.OwnerHasStore(ctx, ownerID)
 	if err != nil {
@@ -80,6 +90,18 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 	}
 	if !isActive {
 		return nil, errors.BadRequest("Invalid or inactive category", nil)
+	}
+
+	// Validate city exists and is active
+	city, err := s.cityRepo.GetByID(ctx, req.CityID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.BadRequest("Invalid city", err)
+		}
+		return nil, errors.InternalServerError("Failed to validate city", err)
+	}
+	if !city.Status {
+		return nil, errors.BadRequest("City is not active", nil)
 	}
 
 	// Validate coordinates
@@ -106,12 +128,12 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 	store := &models.Store{
 		OwnerID:               ownerID,
 		CategoryID:            req.CategoryID,
+		CityID:                req.CityID,
 		Status:                models.StatusPending,
 		IsOpen:                false,
 		Phone:                 req.Phone,
 		Email:                 req.Email,
 		Address:               req.Address,
-		City:                  req.City,
 		State:                 req.State,
 		Country:               req.Country,
 		PostalCode:            req.PostalCode,
@@ -122,31 +144,12 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 		MinimumOrder:          req.MinimumOrder,
 		EstimatedDeliveryTime: req.EstimatedDeliveryTimeMinutes,
 		OperatingHours:        operatingHoursJSON,
+		LogoURL:               req.LogoURL,
+		CoverURL:              req.CoverURL,
 	}
 
-	// Create translations
-	translations := []models.StoreTranslation{
-		{
-			Field: "name",
-			Lang:  "en",
-			Value: req.NameEn,
-		},
-		{
-			Field: "name",
-			Lang:  "ar",
-			Value: req.NameAr,
-		},
-		{
-			Field: "description",
-			Lang:  "en",
-			Value: req.DescriptionEn,
-		},
-		{
-			Field: "description",
-			Lang:  "ar",
-			Value: req.DescriptionAr,
-		},
-	}
+	// Build EAV translation rows from input
+	translations := inputToRows(uuid.Nil, req.Translations)
 
 	// Save to database
 	if err := s.storeRepo.Create(ctx, store, translations); err != nil {
@@ -184,8 +187,20 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 	}
 
 	// Update fields
-	translations := []models.StoreTranslation{}
-
+	if req.CityID != nil {
+		// Validate city exists and is active
+		city, err := s.cityRepo.GetByID(ctx, *req.CityID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, errors.BadRequest("Invalid city", err)
+			}
+			return nil, errors.InternalServerError("Failed to validate city", err)
+		}
+		if !city.Status {
+			return nil, errors.BadRequest("City is not active", nil)
+		}
+		store.CityID = *req.CityID
+	}
 	if req.Phone != nil {
 		store.Phone = *req.Phone
 	}
@@ -194,9 +209,6 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 	}
 	if req.Address != nil {
 		store.Address = *req.Address
-	}
-	if req.City != nil {
-		store.City = *req.City
 	}
 	if req.State != nil {
 		store.State = req.State
@@ -237,46 +249,14 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 		store.OperatingHours = datatypes.JSON(ohBytes)
 	}
 
-	// Update translations
-	if req.NameEn != nil {
-		translations = append(translations, models.StoreTranslation{
-			StoreID: storeID,
-			Field:   "name",
-			Lang:    "en",
-			Value:   *req.NameEn,
-		})
-	}
-	if req.NameAr != nil {
-		translations = append(translations, models.StoreTranslation{
-			StoreID: storeID,
-			Field:   "name",
-			Lang:    "ar",
-			Value:   *req.NameAr,
-		})
-	}
-	if req.DescriptionEn != nil {
-		translations = append(translations, models.StoreTranslation{
-			StoreID: storeID,
-			Field:   "description",
-			Lang:    "en",
-			Value:   *req.DescriptionEn,
-		})
-	}
-	if req.DescriptionAr != nil {
-		translations = append(translations, models.StoreTranslation{
-			StoreID: storeID,
-			Field:   "description",
-			Lang:    "ar",
-			Value:   *req.DescriptionAr,
-		})
-	}
-
-	// Save updates
+	// Save store updates
 	if err := s.storeRepo.Update(ctx, store); err != nil {
 		return nil, errors.InternalServerError("Failed to update store", err)
 	}
 
-	if len(translations) > 0 {
+	// Upsert provided translation rows
+	if len(req.Translations) > 0 {
+		translations := inputToRows(storeID, req.Translations)
 		if err := s.storeRepo.UpsertTranslations(ctx, translations); err != nil {
 			return nil, errors.InternalServerError("Failed to update translations", err)
 		}
@@ -413,7 +393,7 @@ func (s *storeService) ListStores(ctx context.Context, req *dto.StoreSearchReque
 	if req.Latitude != nil && req.Longitude != nil && req.RadiusKM != nil {
 		filter := repository.StoreFilter{
 			CategoryID: req.CategoryID,
-			City:       req.City,
+			CityID:     req.CityID,
 			Status:     statusPtr(models.StatusApproved),
 			IsFeatured: req.IsFeatured,
 			Query:      req.Query,
@@ -426,7 +406,7 @@ func (s *storeService) ListStores(ctx context.Context, req *dto.StoreSearchReque
 		// Regular list
 		filter := repository.StoreFilter{
 			CategoryID: req.CategoryID,
-			City:       req.City,
+			CityID:     req.CityID,
 			Status:     statusPtr(models.StatusApproved),
 			IsFeatured: req.IsFeatured,
 			Query:      req.Query,
@@ -605,6 +585,41 @@ func (s *storeService) GetAllStores(ctx context.Context, filter repository.Store
 // Helper Methods
 // ──────────────────────────────────────────────────────────────────────────────
 
+// validateTranslationCoverage ensures every supported language has a translation entry
+func (s *storeService) validateTranslationCoverage(inputs []dto.TranslationInput) error {
+	covered := map[string]bool{}
+	for _, t := range inputs {
+		covered[t.Lang] = true
+	}
+	for _, lang := range supportedLanguages {
+		if !covered[lang] {
+			return errors.BadRequest("Translations for all supported languages (en, ar) are required", nil)
+		}
+	}
+	return nil
+}
+
+// inputToRows converts TranslationInput slice to EAV StoreTranslation rows
+// storeID can be uuid.Nil when called before insertion; repo.Create sets the real ID
+func inputToRows(storeID uuid.UUID, inputs []dto.TranslationInput) []models.StoreTranslation {
+	var rows []models.StoreTranslation
+	for _, t := range inputs {
+		rows = append(rows, models.StoreTranslation{
+			StoreID: storeID,
+			Field:   "name",
+			Lang:    t.Lang,
+			Value:   t.Name,
+		})
+		rows = append(rows, models.StoreTranslation{
+			StoreID: storeID,
+			Field:   "description",
+			Lang:    t.Lang,
+			Value:   t.Description,
+		})
+	}
+	return rows
+}
+
 // toStoreResponse converts a store model to DTO response
 func (s *storeService) toStoreResponse(store *models.Store, lang string, distance *float64) *dto.StoreResponse {
 	// Get translations
@@ -619,6 +634,12 @@ func (s *storeService) toStoreResponse(store *models.Store, lang string, distanc
 		} else {
 			categoryName = store.Category.NameEn
 		}
+	}
+
+	// Get city name from City.Translations
+	cityName := ""
+	if store.City != nil && len(store.City.Translations) > 0 {
+		cityName = s.getCityTranslation(store.City.Translations, "name", lang)
 	}
 
 	// Parse operating hours
@@ -638,8 +659,9 @@ func (s *storeService) toStoreResponse(store *models.Store, lang string, distanc
 		Description:  description,
 		Phone:        store.Phone,
 		Email:        store.Email,
+		CityID:       store.CityID,
+		CityName:     cityName,
 		Address:      store.Address,
-		City:         store.City,
 		State:        store.State,
 		Country:      store.Country,
 		PostalCode:   store.PostalCode,
@@ -670,6 +692,22 @@ func (s *storeService) toStoreResponse(store *models.Store, lang string, distanc
 
 // getTranslation extracts translation value for a field and language
 func (s *storeService) getTranslation(translations []models.StoreTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	// Fallback to English
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
+}
+
+// getCityTranslation extracts translation value from city translations
+func (s *storeService) getCityTranslation(translations []cityModels.CityTranslation, field, lang string) string {
 	for _, t := range translations {
 		if t.Field == field && t.Lang == lang {
 			return t.Value
