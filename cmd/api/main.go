@@ -139,12 +139,7 @@ func main() {
 	}
 
 	db := database.GetDB()
-
-	// Run database migrations
-	if err := database.Migrate(db); err != nil {
-		logger.Fatal(err, "Failed to run database migrations")
-	}
-	logger.Info("Database migrations completed")
+	logger.Info("Database schema migrations are managed by goose (runtime AutoMigrate disabled)")
 
 	// Seed translations from locale JSON files (upsert — safe to re-run)
 	localesDir := localesPath()
@@ -461,7 +456,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)
 	adminStore.Put("/:id/suspend", adminStoreHandler.SuspendStore)
 	adminStore.Put("/:id/restore", adminStoreHandler.RestoreStore)
-	
+
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)
 
 	adminMenu := v1.Group("/admin/menu-items",
