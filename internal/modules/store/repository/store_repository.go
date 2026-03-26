@@ -39,7 +39,7 @@ type StoreRepository interface {
 // StoreFilter defines query parameters for listing stores
 type StoreFilter struct {
 	CategoryID *uuid.UUID
-	City       *string
+	CityID     *uuid.UUID
 	Status     *models.StoreStatus
 	IsFeatured *bool
 	IsOpen     *bool
@@ -83,6 +83,7 @@ func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 	err := r.db.WithContext(ctx).
 		Preload("Translations").
 		Preload("Category").
+		Preload("City.Translations").
 		First(&store, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -99,6 +100,7 @@ func (r *GORMStoreRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UUI
 	err := r.db.WithContext(ctx).
 		Preload("Translations").
 		Preload("Category").
+		Preload("City.Translations").
 		First(&store, "owner_id = ?", ownerID).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -133,6 +135,7 @@ func (r *GORMStoreRepository) List(ctx context.Context, filter StoreFilter) ([]m
 	err := q.
 		Preload("Translations").
 		Preload("Category").
+		Preload("City.Translations").
 		Order("created_at DESC").
 		Find(&stores).Error
 	if err != nil {
@@ -168,6 +171,7 @@ func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, ra
 	err := q.
 		Preload("Translations").
 		Preload("Category").
+		Preload("City.Translations").
 		Order("created_at DESC").
 		Find(&stores).Error
 	if err != nil {
@@ -279,8 +283,8 @@ func (r *GORMStoreRepository) applyFilters(q *gorm.DB, filter StoreFilter) *gorm
 	if filter.CategoryID != nil {
 		q = q.Where("category_id = ?", *filter.CategoryID)
 	}
-	if filter.City != nil {
-		q = q.Where("city = ?", *filter.City)
+	if filter.CityID != nil {
+		q = q.Where("city_id = ?", *filter.CityID)
 	}
 	if filter.Status != nil {
 		q = q.Where("status = ?", *filter.Status)
