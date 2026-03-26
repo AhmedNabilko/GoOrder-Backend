@@ -407,6 +407,36 @@ func (h *MenuHandler) AdminList(c *fiber.Ctx) error {
 	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "menu_items.fetched"), items, meta)
 }
 
+// @Summary      Get store menu grouped by category sections
+// @Description  Returns the complete menu for a store grouped into category sections (Uber Eats / Talabat style). Only available and active items are returned. Items without a category appear in an "Other" section at the end. Localized to the requested language with English fallback.
+// @Tags         menu-items
+// @Produce      json
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        store_id         path    string  true   "Store UUID"  example(550e8400-e29b-41d4-a716-446655440000)
+// @Success      200  {object}  responses.Response{data=dto.StoreSectionedMenuResponse}  "Store menu fetched successfully"
+// @Failure      400  {object}  responses.Response  "Invalid store ID format"
+// @Failure      500  {object}  responses.Response  "Internal Server Error"
+// @Router       /api/v1/stores/{store_id}/menu [get]
+func (h *MenuHandler) GetStoreSectionedMenu(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	storeIDStr := c.Params("store_id")
+
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
+	}
+
+	result, err := h.svc.GetStoreSectionedMenu(c.Context(), storeID, lang)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, errors.NewAppError("error.internal", "Failed to fetch store menu", fiber.StatusInternalServerError, err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "menu_items.fetched"), result)
+}
+
 // @Summary      Hard delete a menu item (Admin)
 // @Description  Permanently deletes a menu item and all related records from the database.
 // @Tags         admin-menu-items

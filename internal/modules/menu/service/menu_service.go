@@ -21,6 +21,7 @@ type MenuService interface {
 	Update(ctx context.Context, id, storeID uuid.UUID, req *dto.UpdateMenuItemRequest, lang string) (*dto.MenuItemResponse, error)
 	ListAdmin(ctx context.Context, storeID uuid.UUID, filter dto.AdminListMenuItemsFilter, lang string) ([]dto.MenuItemListResponse, int64, error)
 	HardDelete(ctx context.Context, id uuid.UUID) error
+	GetStoreSectionedMenu(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreSectionedMenuResponse, error)
 }
 
 type menuService struct {
@@ -665,4 +666,124 @@ func (s *menuService) HardDelete(ctx context.Context, id uuid.UUID) error {
 		return errors.NewAppError("error.internal", "Failed to hard delete menu item", 500, err)
 	}
 	return nil
+}
+
+func (s *menuService) GetStoreSectionedMenu(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreSectionedMenuResponse, error) {
+	trueVal := true
+	repoFilter := repository.ListFilter{
+		StoreID:     storeID,
+		IsAvailable: &trueVal,
+		IsActive:    &trueVal,
+		Page:        1,
+		Limit:       1000,
+	}
+
+	items, _, err := s.repo.List(ctx, repoFilter)
+	if err != nil {
+		return nil, errors.NewAppError("error.internal", "Failed to fetch store menu", 500, err)
+	}
+
+	// Resolve category names (cache to avoid N+1 queries)
+	categoryNames := make(map[uuid.UUID]string)
+	for _, item := range items {
+		if item.CategoryID != nil {
+			if _, ok := categoryNames[*item.CategoryID]; !ok {
+				catResp, catErr := s.categorySvc.GetByID(ctx, *item.CategoryID, lang)
+				if catErr == nil {
+					categoryNames[*item.CategoryID] = catResp.Name
+				} else {
+					categoryNames[*item.CategoryID] = ""
+				}
+			}
+		}
+	}
+
+	// Group items into sections preserving category order
+	type sectionKey struct {
+		id   string
+		name string
+	}
+	sectionMap := make(map[string]*dto.MenuSection)
+	var sectionOrder []sectionKey
+	var uncategorized *dto.MenuSection
+
+	for _, item := range items {
+		resp := s.buildMenuItemListResponse(&item, lang)
+
+		if item.CategoryID == nil {
+			if uncategorized == nil {
+				uncategorized = &dto.MenuSection{
+					CategoryID:   nil,
+					CategoryName: "Other",
+					Items:        []dto.MenuItemListResponse{},
+				}
+			}
+			uncategorized.Items = append(uncategorized.Items, resp)
+			continue
+		}
+
+		catIDStr := item.CategoryID.String()
+		if _, ok := sectionMap[catIDStr]; !ok {
+			catName := categoryNames[*item.CategoryID]
+			sectionMap[catIDStr] = &dto.MenuSection{
+				CategoryID:   &catIDStr,
+				CategoryName: catName,
+				Items:        []dto.MenuItemListResponse{},
+			}
+			sectionOrder = append(sectionOrder, sectionKey{id: catIDStr, name: catName})
+		}
+		sectionMap[catIDStr].Items = append(sectionMap[catIDStr].Items, resp)
+	}
+
+	// Assemble sections in order; uncategorized last
+	sections := make([]dto.MenuSection, 0, len(sectionOrder)+1)
+	for _, key := range sectionOrder {
+		sections = append(sections, *sectionMap[key.id])
+	}
+	if uncategorized != nil {
+		sections = append(sections, *uncategorized)
+	}
+
+	return &dto.StoreSectionedMenuResponse{Sections: sections}, nil
+}
+
+func (s *menuService) buildMenuItemListResponse(item *models.MenuItem, lang string) dto.MenuItemListResponse {
+	resp := dto.MenuItemListResponse{
+		ID:          item.ID.String(),
+		StoreID:     item.StoreID.String(),
+		Name:        s.resolveTranslation(item.Translations, "name", lang),
+		Price: dto.PriceResponse{
+			Base:      item.BasePrice,
+			CompareAt: item.CompareAtPrice,
+		},
+		IsAvailable: item.IsAvailable,
+		IsActive:    item.IsActive,
+		SortOrder:   item.SortOrder,
+		CreatedAt:   item.CreatedAt,
+		UpdatedAt:   item.UpdatedAt,
+	}
+
+	if item.CategoryID != nil {
+		catID := item.CategoryID.String()
+		resp.CategoryID = &catID
+	}
+
+	desc := s.resolveTranslation(item.Translations, "description", lang)
+	if desc != "" {
+		resp.Description = &desc
+	}
+
+	for _, img := range item.Images {
+		if img.IsPrimary {
+			resp.PrimaryImage = &dto.ImageResponse{
+				ID:        img.ID.String(),
+				URL:       img.URL,
+				IsPrimary: true,
+				SortOrder: img.SortOrder,
+			}
+			break
+		}
+	}
+
+	return resp
 }

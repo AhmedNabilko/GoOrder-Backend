@@ -158,3 +158,15 @@ type AdminListMenuItemsFilter struct {
 	Limit          int  `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
 	IncludeDeleted bool `query:"include_deleted" example:"true"`
 }
+
+// MenuSection groups menu items under a single category for the store menu endpoint
+type MenuSection struct {
+	CategoryID   *string              `json:"category_id"`
+	CategoryName string               `json:"category_name"`
+	Items        []MenuItemListResponse `json:"items"`
+}
+
+// StoreSectionedMenuResponse is the top-level response for GET /stores/{store_id}/menu
+type StoreSectionedMenuResponse struct {
+	Sections []MenuSection `json:"sections"`
+}
