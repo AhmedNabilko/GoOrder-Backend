@@ -55,6 +55,7 @@ type storeService struct {
 	validator   *StoreValidator
 	distCalc    *DistanceCalculator
 	userService UserService
+	imageSvc    *ImageService
 }
 
 // NewStoreService creates a new storeService
@@ -63,6 +64,7 @@ func NewStoreService(
 	categorySvc catService.CategoryService,
 	cityRepository cityRepo.CityRepository,
 	userService UserService,
+	imageService *ImageService,
 ) StoreService {
 	return &storeService{
 		storeRepo:   storeRepo,
@@ -71,6 +73,7 @@ func NewStoreService(
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
 		userService: userService,
+		imageSvc:    imageService,
 	}
 }
 
@@ -184,8 +187,16 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 // CreateAdminStore creates a store with owner assignment (admin)
 // This operation runs in a transaction that includes role upgrade
 func (s *storeService) CreateAdminStore(ctx context.Context, req *dto.AdminStoreCreateRequest, lang string) (*dto.AdminStoreResponse, error) {
+	// Parse translations from JSON string if provided
+	var translations []dto.TranslationInput
+	if req.Translations != "" {
+		if err := json.Unmarshal([]byte(req.Translations), &translations); err != nil {
+			return nil, errors.BadRequest("Invalid translations format - must be valid JSON array", err)
+		}
+	}
+
 	// Validate translations
-	if err := s.validateTranslationCoverage(req.Translations); err != nil {
+	if err := s.validateTranslationCoverage(translations); err != nil {
 		return nil, err
 	}
 
@@ -280,17 +291,42 @@ func (s *storeService) CreateAdminStore(ctx context.Context, req *dto.AdminStore
 			PostalCode:            req.PostalCode,
 			Latitude:              req.Latitude,
 			Longitude:             req.Longitude,
-			StoreUIType:           models.StoreUITypeNormal,
+			StoreUIType:           models.StoreUIType(req.StoreUIType),
 			DeliveryFee:           req.DeliveryFee,
 			MinimumOrder:          req.MinimumOrder,
 			EstimatedDeliveryTime: req.EstimatedDeliveryTimeMinutes,
 		}
 
+		// Handle file uploads if provided
+		var logoURL, coverURL *string
+		if req.Logo != nil {
+			if err := s.imageSvc.ValidateImage(req.Logo); err != nil {
+				return err
+			}
+			uploadedURL, err := s.imageSvc.UploadImage(ctx, req.Logo, "store/logos")
+			if err != nil {
+				return err
+			}
+			logoURL = &uploadedURL
+			store.LogoURL = logoURL
+		}
+		if req.Cover != nil {
+			if err := s.imageSvc.ValidateImage(req.Cover); err != nil {
+				return err
+			}
+			uploadedURL, err := s.imageSvc.UploadImage(ctx, req.Cover, "store/covers")
+			if err != nil {
+				return err
+			}
+			coverURL = &uploadedURL
+			store.CoverURL = coverURL
+		}
+
 		// Build translations
-		translations := inputToRows(uuid.Nil, req.Translations)
+		translationsRows := inputToRows(uuid.Nil, translations)
 
 		// Create store with translations
-		if err := s.storeRepo.CreateWithTx(ctx, tx, store, translations); err != nil {
+		if err := s.storeRepo.CreateWithTx(ctx, tx, store, translationsRows); err != nil {
 			return err
 		}
 

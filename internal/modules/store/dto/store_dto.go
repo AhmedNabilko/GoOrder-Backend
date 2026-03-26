@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"mime/multipart"
 	"time"
 
 	"github.com/google/uuid"
@@ -8,6 +9,13 @@ import (
 
 // TranslationInput — one entry per language for store translations
 type TranslationInput struct {
+	Lang        string `json:"lang" validate:"required,oneof=en ar"`
+	Name        string `json:"name" validate:"required,min=2,max=100"`
+	Description string `json:"description" validate:"required,min=10,max=5000"`
+}
+
+// StoreTranslationInput — for unmarshaling JSON string from multipart form field
+type StoreTranslationInput struct {
 	Lang        string `json:"lang" validate:"required,oneof=en ar"`
 	Name        string `json:"name" validate:"required,min=2,max=100"`
 	Description string `json:"description" validate:"required,min=10,max=5000"`
@@ -213,24 +221,31 @@ type StoreListResponse struct {
 	TotalPages int             `json:"total_pages"`
 }
 
-// AdminStoreCreateRequest represents admin creating a store with owner assignment
+// AdminStoreCreateRequest represents admin creating a store with owner assignment (multipart form)
 type AdminStoreCreateRequest struct {
-	OwnerID                      uuid.UUID          `json:"owner_id" validate:"required,uuid"`
-	Translations                 []TranslationInput `json:"translations" validate:"required,min=1,dive"`
-	CategoryID                   uuid.UUID          `json:"category_id" validate:"required,uuid"`
-	CityID                       uuid.UUID          `json:"city_id" validate:"required,uuid"`
-	Phone                        string             `json:"phone" validate:"required,e164"`
-	Email                        *string            `json:"email,omitempty" validate:"omitempty,email"`
-	Address                      string             `json:"address" validate:"required,min=5,max=500"`
-	State                        *string            `json:"state,omitempty" validate:"omitempty,min=2,max=100"`
-	Country                      string             `json:"country" validate:"required,min=2,max=100"`
-	PostalCode                   *string            `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20"`
-	Latitude                     *float64           `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
-	Longitude                    *float64           `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180"`
-	DeliveryFee                  float64            `json:"delivery_fee" validate:"required,min=0,max=1000"`
-	MinimumOrder                 float64            `json:"minimum_order" validate:"required,min=0,max=10000"`
-	EstimatedDeliveryTimeMinutes int                `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180"`
-	Status                       string             `json:"status,omitempty" validate:"omitempty,oneof=pending approved"`
+	// Form fields with form tags for multipart parsing
+	OwnerID                      uuid.UUID `form:"owner_id" validate:"required,uuid"`
+	Status                       string    `form:"status" validate:"omitempty,oneof=Pending Approved"`
+	CategoryID                   uuid.UUID `form:"category_id" validate:"required,uuid"`
+	Translations                 string    `form:"translations" validate:"required"`
+	CityID                       uuid.UUID `form:"city_id" validate:"required,uuid"`
+	Phone                        string    `form:"phone" validate:"required,e164"`
+	Email                        *string   `form:"email" validate:"omitempty,email"`
+	Address                      string    `form:"address" validate:"required,min=5,max=500"`
+	State                        *string   `form:"state"`
+	Country                      string    `form:"country" validate:"required,min=2,max=100"`
+	PostalCode                   *string   `form:"postal_code"`
+	Latitude                     *float64  `form:"latitude" validate:"omitempty,min=-90,max=90"`
+	Longitude                    *float64  `form:"longitude" validate:"omitempty,min=-180,max=180"`
+	StoreUIType                  string    `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
+	DeliveryFee                  float64   `form:"delivery_fee" validate:"gte=0,lte=1000"`
+	MinimumOrder                 float64   `form:"minimum_order" validate:"gte=0,lte=10000"`
+	EstimatedDeliveryTimeMinutes int       `form:"estimated_delivery_time_minutes" validate:"min=10,max=180"`
+	OperatingHours               string    `form:"operating_hours"`
+
+	// File uploads (handled separately in handler)
+	Logo  *multipart.FileHeader `form:"-"`
+	Cover *multipart.FileHeader `form:"-"`
 }
 
 // RoleUpgradeMeta contains role upgrade information in response

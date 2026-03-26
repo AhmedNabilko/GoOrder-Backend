@@ -42,6 +42,83 @@ definitions:
     required:
     - reason
     type: object
+  dto.AdminStoreCreateRequest:
+    properties:
+      address:
+        maxLength: 500
+        minLength: 5
+        type: string
+      category_id:
+        type: string
+      city_id:
+        type: string
+      country:
+        maxLength: 100
+        minLength: 2
+        type: string
+      delivery_fee:
+        maximum: 1000
+        minimum: 0
+        type: number
+      email:
+        type: string
+      estimated_delivery_time_minutes:
+        maximum: 180
+        minimum: 10
+        type: integer
+      latitude:
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        maximum: 180
+        minimum: -180
+        type: number
+      minimum_order:
+        maximum: 10000
+        minimum: 0
+        type: number
+      owner_id:
+        type: string
+      phone:
+        type: string
+      postal_code:
+        maxLength: 20
+        minLength: 2
+        type: string
+      state:
+        maxLength: 100
+        minLength: 2
+        type: string
+      status:
+        enum:
+        - pending
+        - approved
+        type: string
+      translations:
+        items:
+          $ref: '#/definitions/internal_modules_store_dto.TranslationInput'
+        minItems: 1
+        type: array
+    required:
+    - address
+    - category_id
+    - city_id
+    - country
+    - delivery_fee
+    - estimated_delivery_time_minutes
+    - minimum_order
+    - owner_id
+    - phone
+    - translations
+    type: object
+  dto.AdminStoreResponse:
+    properties:
+      data:
+        $ref: '#/definitions/dto.StoreResponse'
+      meta:
+        $ref: '#/definitions/dto.RoleUpgradeMeta'
+    type: object
   dto.AdminSuspendRequest:
     properties:
       reason:
@@ -707,6 +784,30 @@ definitions:
     - lang
     - name
     type: object
+  dto.PaginatedUserResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/dto.PaginationMeta'
+      users:
+        items:
+          $ref: '#/definitions/dto.UserResponse'
+        type: array
+    type: object
+  dto.PaginationMeta:
+    properties:
+      current_page:
+        type: integer
+      has_next:
+        type: boolean
+      has_previous:
+        type: boolean
+      page_size:
+        type: integer
+      total_items:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
   dto.PriceInput:
     properties:
       base:
@@ -810,6 +911,15 @@ definitions:
     - first_name
     - last_name
     - password
+    type: object
+  dto.RoleUpgradeMeta:
+    properties:
+      new_role:
+        type: string
+      previous_role:
+        type: string
+      role_upgraded:
+        type: boolean
     type: object
   dto.RoleUpgradeResponse:
     properties:
@@ -1145,31 +1255,6 @@ definitions:
       user_id:
         type: string
     type: object
-  dto.PaginatedUserResponse:
-    properties:
-      metadata:
-        $ref: '#/definitions/dto.PaginationMeta'
-      users:
-        items:
-          $ref: '#/definitions/dto.UserResponse'
-        type: array
-    type: object
-  dto.PaginationMeta:
-    properties:
-      current_page:
-        type: integer
-      has_next:
-        type: boolean
-      has_previous:
-        type: boolean
-      page_size:
-        type: integer
-      total_items:
-        format: int64
-        type: integer
-      total_pages:
-        type: integer
-    type: object
   dto.UserResponse:
     properties:
       avatar:
@@ -1492,6 +1577,71 @@ paths:
       summary: Hard delete a menu item (Admin)
       tags:
       - admin-menu-items
+  /api/v1/admin/stores:
+    post:
+      consumes:
+      - application/json
+      description: Allows an admin to create a new store and assign an existing user
+        as its owner. If the user has Customer role, their role will be upgraded to
+        StoreOwner.
+      operationId: admin-create-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AdminStoreCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Store created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AdminStoreResponse'
+              type: object
+        "400":
+          description: Invalid request data or validation errors
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: User or category not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "409":
+          description: User already owns a store
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "422":
+          description: User has incompatible role (driver or admin)
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a store with owner assignment (Admin)
+      tags:
+      - stores (admin)
   /api/v1/admin/stores/{id}:
     put:
       consumes:
@@ -4275,19 +4425,19 @@ paths:
       - translations
   /api/v1/users:
     get:
-      consumes:
-      - application/json
-      description: Returns a paginated list of all users in the system. Admin role required.
+      description: Returns a paginated list of all users in the system. Admin role
+        required.
       parameters:
-      - description: Response language (en or ar)
+      - default: en
+        description: Response language (en or ar)
         in: header
         name: Accept-Language
         type: string
-      - description: Page number (default 1)
+      - description: 'Page number (default: 1)'
         in: query
         name: page
         type: integer
-      - description: Items per page (default 20, max 100)
+      - description: 'Items per page (default: 20, max: 100)'
         in: query
         name: limit
         type: integer
@@ -4330,15 +4480,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/responses.Response'
+            $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
       summary: List users (admin only)

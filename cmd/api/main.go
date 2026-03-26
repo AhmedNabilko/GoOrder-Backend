@@ -404,8 +404,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Stores
 	storeRepo := storeRepository.NewStoreRepository(db)
 	userServiceAdapter := storeService.NewUserServiceAdapter(userRepository)
-	storeSvc := storeService.NewStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter)
 	imageStoreSvc := storeService.NewImageService(s3Svc)
+	storeSvc := storeService.NewStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(storeSvc, imageStoreSvc, s3Svc)
