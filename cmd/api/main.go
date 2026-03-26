@@ -403,7 +403,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	driverRoutes.Patch("/status", driverStatusHandler.UpdateStatus)
 	// Stores
 	storeRepo := storeRepository.NewStoreRepository(db)
-	storeSvc := storeService.NewStoreService(storeRepo, categorySvc, cityRepo)
+	userServiceAdapter := storeService.NewUserServiceAdapter(userRepository)
+	storeSvc := storeService.NewStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter)
 	imageStoreSvc := storeService.NewImageService(s3Svc)
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc)
@@ -453,6 +454,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		prefLang,
 		middleware.RequireAdmin(),
 	)
+	adminStore.Post("", adminStoreHandler.CreateStore)
 	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
 	adminStore.Put("/:id/approve", adminStoreHandler.ApproveStore)
 	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)

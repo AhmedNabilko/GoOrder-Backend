@@ -212,3 +212,36 @@ type StoreListResponse struct {
 	PageSize   int             `json:"page_size"`
 	TotalPages int             `json:"total_pages"`
 }
+
+// AdminStoreCreateRequest represents admin creating a store with owner assignment
+type AdminStoreCreateRequest struct {
+	OwnerID                      uuid.UUID          `json:"owner_id" validate:"required,uuid"`
+	Translations                 []TranslationInput `json:"translations" validate:"required,min=1,dive"`
+	CategoryID                   uuid.UUID          `json:"category_id" validate:"required,uuid"`
+	CityID                       uuid.UUID          `json:"city_id" validate:"required,uuid"`
+	Phone                        string             `json:"phone" validate:"required,e164"`
+	Email                        *string            `json:"email,omitempty" validate:"omitempty,email"`
+	Address                      string             `json:"address" validate:"required,min=5,max=500"`
+	State                        *string            `json:"state,omitempty" validate:"omitempty,min=2,max=100"`
+	Country                      string             `json:"country" validate:"required,min=2,max=100"`
+	PostalCode                   *string            `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20"`
+	Latitude                     *float64           `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
+	Longitude                    *float64           `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180"`
+	DeliveryFee                  float64            `json:"delivery_fee" validate:"required,min=0,max=1000"`
+	MinimumOrder                 float64            `json:"minimum_order" validate:"required,min=0,max=10000"`
+	EstimatedDeliveryTimeMinutes int                `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180"`
+	Status                       string             `json:"status,omitempty" validate:"omitempty,oneof=pending approved"`
+}
+
+// RoleUpgradeMeta contains role upgrade information in response
+type RoleUpgradeMeta struct {
+	RoleUpgraded bool   `json:"role_upgraded"`
+	PreviousRole string `json:"previous_role"`
+	NewRole      string `json:"new_role"`
+}
+
+// AdminStoreResponse represents response for admin store creation
+type AdminStoreResponse struct {
+	Store StoreResponse    `json:"data"`
+	Meta  *RoleUpgradeMeta `json:"meta,omitempty"`
+}

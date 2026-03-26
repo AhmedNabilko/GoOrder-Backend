@@ -239,3 +239,41 @@ func (h *AdminHandler) RestoreStore(c *fiber.Ctx) error {
 
 	return responses.OK(c, i18n.T(lang, "store.restored"), store)
 }
+
+// CreateStore godoc
+// @Summary Create a store with owner assignment (Admin)
+// @Description Allows an admin to create a new store and assign an existing user as its owner. If the user has Customer role, their role will be upgraded to StoreOwner.
+// @ID admin-create-store
+// @Tags stores (admin)
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param request body dto.AdminStoreCreateRequest true "Store creation request"
+// @Success 201 {object} responses.Response{data=dto.AdminStoreResponse} "Store created successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "User or category not found"
+// @Failure 409 {object} responses.ErrorConflict "User already owns a store"
+// @Failure 422 {object} responses.ErrorResponse "User has incompatible role (driver or admin)"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/stores [post]
+func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	var req dto.AdminStoreCreateRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	result, err := h.storeService.CreateAdminStore(c.Context(), &req, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to create store", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "store.created"), result)
+}
