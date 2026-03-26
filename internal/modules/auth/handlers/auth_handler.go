@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"time"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
@@ -353,6 +354,7 @@ func clearRefreshCookie(c *fiber.Ctx) {
 		Value:    "",
 		Path:     "/api/v1/auth",
 		MaxAge:   -1,
+		Expires:  time.Now().Add(-24 * time.Hour),
 		HTTPOnly: true,
 		Secure:   c.Protocol() == "https",
 		SameSite: "Strict",

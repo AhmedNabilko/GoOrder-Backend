@@ -166,6 +166,102 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/admin/stores/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an admin to update a store's operational and location data: category, city, address, coordinates, and featured status. All fields are optional. Store owner updates (name, delivery settings, etc.) use PUT /api/v1/stores/{id}.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stores (admin)"
+                ],
+                "summary": "Update store operational data (Admin)",
+                "operationId": "admin-update-store",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Store UUID to update",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updatable fields: category_id, city_id, address, state, country, postal_code, latitude, longitude, is_featured",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminUpdateStoreRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Store updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.StoreResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or validation errors",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Store not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/stores/{id}/approve": {
             "put": {
                 "security": [
@@ -2613,57 +2709,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/store-categories": {
-            "get": {
-                "description": "Returns all active store categories with localized names based on Accept-Language header. Categories are sorted by sort_order. This endpoint is public and does not require authentication.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "stores"
-                ],
-                "summary": "List store categories",
-                "operationId": "list-store-categories",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar) - affects category names",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Categories retrieved successfully - sorted by sort_order",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/dto.StoreCategoryResponse"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/stores": {
             "get": {
                 "description": "Returns a paginated list of approved, active stores. Supports advanced filtering by category, city, full-text search, proximity-based geospatial search, and featured status. All filters can be combined. Only stores with 'approved' status and 'is_open=true' are returned.",
@@ -2872,22 +2917,23 @@ const docTemplate = `{
                         "type": "number",
                         "description": "Latitude (-90 to 90)",
                         "name": "latitude",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "number",
                         "description": "Longitude (-180 to 180)",
                         "name": "longitude",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
-                        "type": "number",
-                        "description": "Delivery radius in kilometers (1-50)",
-                        "name": "delivery_radius_km",
-                        "in": "formData",
-                        "required": true
+                        "enum": [
+                            "normal",
+                            "quick"
+                        ],
+                        "type": "string",
+                        "description": "Store UI type",
+                        "name": "store_ui_type",
+                        "in": "formData"
                     },
                     {
                         "type": "number",
@@ -3140,7 +3186,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Allows store owner to update their store details. All fields are optional - only provide fields to be updated. Cannot update rejected stores. Store must be owned by the authenticated user.",
+                "description": "Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).",
                 "consumes": [
                     "application/json"
                 ],
@@ -3150,7 +3196,7 @@ const docTemplate = `{
                 "tags": [
                     "stores (owner)"
                 ],
-                "summary": "Update store information",
+                "summary": "Update store representational data",
                 "operationId": "update-store",
                 "parameters": [
                     {
@@ -3168,7 +3214,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Store update details - all fields optional",
+                        "description": "Updatable fields: translations, phone, email, delivery_fee, minimum_order, estimated_delivery_time_minutes, store_ui_type, operating_hours",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -3502,6 +3548,66 @@ const docTemplate = `{
                         "description": "Internal server error or S3 upload failure",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stores/{store_id}/menu": {
+            "get": {
+                "description": "Returns the complete menu for a store grouped into category sections (Uber Eats / Talabat style). Only available and active items are returned. Items without a category appear in an \"Other\" section at the end. Localized to the requested language with English fallback.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "menu-items"
+                ],
+                "summary": "Get store menu grouped by category sections",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred response language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "description": "Store UUID",
+                        "name": "store_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Store menu fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.StoreSectionedMenuResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid store ID format",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
                         }
                     }
                 }
@@ -5231,6 +5337,54 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AdminUpdateStoreRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 5
+                },
+                "category_id": {
+                    "description": "Category",
+                    "type": "string"
+                },
+                "city_id": {
+                    "description": "Physical Address",
+                    "type": "string"
+                },
+                "country": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "is_featured": {
+                    "description": "Featured status",
+                    "type": "boolean"
+                },
+                "latitude": {
+                    "description": "Geolocation",
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90
+                },
+                "longitude": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180
+                },
+                "postal_code": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 2
+                },
+                "state": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                }
+            }
+        },
         "dto.AuthResponse": {
             "type": "object",
             "properties": {
@@ -5879,6 +6033,23 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.MenuSection": {
+            "type": "object",
+            "properties": {
+                "category_id": {
+                    "type": "string"
+                },
+                "category_name": {
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.MenuItemListResponse"
+                    }
+                }
+            }
+        },
         "dto.OAuthLinkRequest": {
             "type": "object",
             "required": [
@@ -6311,29 +6482,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.StoreCategoryResponse": {
-            "type": "object",
-            "properties": {
-                "icon_url": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "slug": {
-                    "type": "string"
-                },
-                "sort_order": {
-                    "type": "integer"
-                }
-            }
-        },
         "dto.StoreListResponse": {
             "type": "object",
             "properties": {
@@ -6434,8 +6582,22 @@ const docTemplate = `{
                 "status": {
                     "type": "string"
                 },
+                "store_ui_type": {
+                    "type": "string"
+                },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.StoreSectionedMenuResponse": {
+            "type": "object",
+            "properties": {
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.MenuSection"
+                    }
                 }
             }
         },
@@ -6603,30 +6765,11 @@ const docTemplate = `{
         "dto.UpdateStoreRequest": {
             "type": "object",
             "properties": {
-                "address": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "minLength": 5
-                },
-                "city_id": {
-                    "description": "Physical Address",
-                    "type": "string"
-                },
-                "country": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2
-                },
                 "delivery_fee": {
+                    "description": "Delivery Settings",
                     "type": "number",
                     "maximum": 1000,
                     "minimum": 0
-                },
-                "delivery_radius_km": {
-                    "description": "Delivery Settings",
-                    "type": "number",
-                    "maximum": 50,
-                    "minimum": 1
                 },
                 "email": {
                     "type": "string"
@@ -6635,17 +6778,6 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 180,
                     "minimum": 10
-                },
-                "latitude": {
-                    "description": "Geolocation",
-                    "type": "number",
-                    "maximum": 90,
-                    "minimum": -90
-                },
-                "longitude": {
-                    "type": "number",
-                    "maximum": 180,
-                    "minimum": -180
                 },
                 "minimum_order": {
                     "type": "number",
@@ -6661,15 +6793,13 @@ const docTemplate = `{
                     "description": "Contact Information",
                     "type": "string"
                 },
-                "postal_code": {
+                "store_ui_type": {
+                    "description": "UI Type (normal or quick)",
                     "type": "string",
-                    "maxLength": 20,
-                    "minLength": 2
-                },
-                "state": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2
+                    "enum": [
+                        "normal",
+                        "quick"
+                    ]
                 },
                 "translations": {
                     "description": "Translations (optional, only updated languages need to be provided)",
@@ -6813,9 +6943,6 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "minimum_order": {
-                    "type": "number"
-                },
-                "radius_km": {
                     "type": "number"
                 }
             }

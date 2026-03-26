@@ -51,6 +51,43 @@ definitions:
     required:
     - reason
     type: object
+  dto.AdminUpdateStoreRequest:
+    properties:
+      address:
+        maxLength: 500
+        minLength: 5
+        type: string
+      category_id:
+        description: Category
+        type: string
+      city_id:
+        description: Physical Address
+        type: string
+      country:
+        maxLength: 100
+        minLength: 2
+        type: string
+      is_featured:
+        description: Featured status
+        type: boolean
+      latitude:
+        description: Geolocation
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        maximum: 180
+        minimum: -180
+        type: number
+      postal_code:
+        maxLength: 20
+        minLength: 2
+        type: string
+      state:
+        maxLength: 100
+        minLength: 2
+        type: string
+    type: object
   dto.AuthResponse:
     properties:
       access_token:
@@ -517,6 +554,17 @@ definitions:
           $ref: '#/definitions/dto.OptionGroupResponse'
         type: array
     type: object
+  dto.MenuSection:
+    properties:
+      category_id:
+        type: string
+      category_name:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/dto.MenuItemListResponse'
+        type: array
+    type: object
   dto.OAuthLinkRequest:
     properties:
       code:
@@ -822,21 +870,6 @@ definitions:
         example: online
         type: string
     type: object
-  dto.StoreCategoryResponse:
-    properties:
-      icon_url:
-        type: string
-      id:
-        type: string
-      is_active:
-        type: boolean
-      name:
-        type: string
-      slug:
-        type: string
-      sort_order:
-        type: integer
-    type: object
   dto.StoreListResponse:
     properties:
       page:
@@ -904,8 +937,17 @@ definitions:
         $ref: '#/definitions/dto.StatsResponse'
       status:
         type: string
+      store_ui_type:
+        type: string
       updated_at:
         type: string
+    type: object
+  dto.StoreSectionedMenuResponse:
+    properties:
+      sections:
+        items:
+          $ref: '#/definitions/dto.MenuSection'
+        type: array
     type: object
   dto.TokenResponse:
     properties:
@@ -1022,25 +1064,10 @@ definitions:
     type: object
   dto.UpdateStoreRequest:
     properties:
-      address:
-        maxLength: 500
-        minLength: 5
-        type: string
-      city_id:
-        description: Physical Address
-        type: string
-      country:
-        maxLength: 100
-        minLength: 2
-        type: string
       delivery_fee:
+        description: Delivery Settings
         maximum: 1000
         minimum: 0
-        type: number
-      delivery_radius_km:
-        description: Delivery Settings
-        maximum: 50
-        minimum: 1
         type: number
       email:
         type: string
@@ -1048,15 +1075,6 @@ definitions:
         maximum: 180
         minimum: 10
         type: integer
-      latitude:
-        description: Geolocation
-        maximum: 90
-        minimum: -90
-        type: number
-      longitude:
-        maximum: 180
-        minimum: -180
-        type: number
       minimum_order:
         maximum: 10000
         minimum: 0
@@ -1068,13 +1086,11 @@ definitions:
       phone:
         description: Contact Information
         type: string
-      postal_code:
-        maxLength: 20
-        minLength: 2
-        type: string
-      state:
-        maxLength: 100
-        minLength: 2
+      store_ui_type:
+        description: UI Type (normal or quick)
+        enum:
+        - normal
+        - quick
         type: string
       translations:
         description: Translations (optional, only updated languages need to be provided)
@@ -1175,8 +1191,6 @@ definitions:
       fee:
         type: number
       minimum_order:
-        type: number
-      radius_km:
         type: number
     type: object
   internal_modules_store_dto.TranslationInput:
@@ -1428,6 +1442,70 @@ paths:
       summary: Hard delete a menu item (Admin)
       tags:
       - admin-menu-items
+  /api/v1/admin/stores/{id}:
+    put:
+      consumes:
+      - application/json
+      description: 'Allows an admin to update a store''s operational and location
+        data: category, city, address, coordinates, and featured status. All fields
+        are optional. Store owner updates (name, delivery settings, etc.) use PUT
+        /api/v1/stores/{id}.'
+      operationId: admin-update-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID to update
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 'Updatable fields: category_id, city_id, address, state, country,
+          postal_code, latitude, longitude, is_featured'
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AdminUpdateStoreRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid request data or validation errors
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update store operational data (Admin)
+      tags:
+      - stores (admin)
   /api/v1/admin/stores/{id}/approve:
     put:
       consumes:
@@ -3028,39 +3106,6 @@ paths:
       summary: Upload a menu item image
       tags:
       - menu-items
-  /api/v1/store-categories:
-    get:
-      description: Returns all active store categories with localized names based
-        on Accept-Language header. Categories are sorted by sort_order. This endpoint
-        is public and does not require authentication.
-      operationId: list-store-categories
-      parameters:
-      - default: en
-        description: Response language (en or ar) - affects category names
-        in: header
-        name: Accept-Language
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Categories retrieved successfully - sorted by sort_order
-          schema:
-            allOf:
-            - $ref: '#/definitions/responses.Response'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/dto.StoreCategoryResponse'
-                  type: array
-              type: object
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-      summary: List store categories
-      tags:
-      - stores
   /api/v1/stores:
     get:
       description: Returns a paginated list of approved, active stores. Supports advanced
@@ -3203,18 +3248,18 @@ paths:
       - description: Latitude (-90 to 90)
         in: formData
         name: latitude
-        required: true
         type: number
       - description: Longitude (-180 to 180)
         in: formData
         name: longitude
-        required: true
         type: number
-      - description: Delivery radius in kilometers (1-50)
+      - description: Store UI type
+        enum:
+        - normal
+        - quick
         in: formData
-        name: delivery_radius_km
-        required: true
-        type: number
+        name: store_ui_type
+        type: string
       - description: Delivery fee (0-1000)
         in: formData
         name: delivery_fee
@@ -3384,9 +3429,9 @@ paths:
     put:
       consumes:
       - application/json
-      description: Allows store owner to update their store details. All fields are
-        optional - only provide fields to be updated. Cannot update rejected stores.
-        Store must be owned by the authenticated user.
+      description: Allows a store owner to update their store's presentational and
+        delivery information. All fields are optional. Cannot update rejected stores.
+        Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
       operationId: update-store
       parameters:
       - default: en
@@ -3399,7 +3444,8 @@ paths:
         name: id
         required: true
         type: string
-      - description: Store update details - all fields optional
+      - description: 'Updatable fields: translations, phone, email, delivery_fee,
+          minimum_order, estimated_delivery_time_minutes, store_ui_type, operating_hours'
         in: body
         name: request
         required: true
@@ -3444,7 +3490,7 @@ paths:
             $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Update store information
+      summary: Update store representational data
       tags:
       - stores (owner)
   /api/v1/stores/{id}/toggle-open:
@@ -3585,6 +3631,46 @@ paths:
       summary: Upload store logo or cover image
       tags:
       - stores (owner)
+  /api/v1/stores/{store_id}/menu:
+    get:
+      description: Returns the complete menu for a store grouped into category sections
+        (Uber Eats / Talabat style). Only available and active items are returned.
+        Items without a category appear in an "Other" section at the end. Localized
+        to the requested language with English fallback.
+      parameters:
+      - description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: store_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store menu fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreSectionedMenuResponse'
+              type: object
+        "400":
+          description: Invalid store ID format
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Get store menu grouped by category sections
+      tags:
+      - menu-items
   /api/v1/stores/{store_id}/menu-items:
     get:
       description: Returns a paginated list of menu items for a specific store. Customers
