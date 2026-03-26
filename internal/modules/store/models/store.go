@@ -2,6 +2,7 @@ package models
 
 import (
 	"github.com/google/uuid"
+	categoryModels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	userModels "github.com/robaa12/goorder-backend/internal/modules/user/models"
@@ -15,6 +16,13 @@ const (
 	StatusApproved  StoreStatus = "approved"
 	StatusRejected  StoreStatus = "rejected"
 	StatusSuspended StoreStatus = "suspended"
+)
+
+type StoreUIType string
+
+const (
+	StoreUITypeNormal StoreUIType = "normal"
+	StoreUITypeQuick  StoreUIType = "quick"
 )
 
 type Store struct {
@@ -38,15 +46,17 @@ type Store struct {
 	Country    string    `gorm:"type:varchar(100);not null" json:"country" example:"Egypt"`
 	PostalCode *string   `gorm:"type:varchar(20)" json:"postal_code,omitempty" example:"11511"`
 
-	// Geolocation (for proximity search)
-	Latitude  float64 `gorm:"type:decimal(10,8);not null;index" json:"latitude" example:"30.0444"`
-	Longitude float64 `gorm:"type:decimal(11,8);not null;index" json:"longitude" example:"31.2357"`
+	// Geolocation (for proximity search, optional)
+	Latitude  *float64 `gorm:"type:decimal(10,8);index" json:"latitude,omitempty" example:"30.0444"`
+	Longitude *float64 `gorm:"type:decimal(11,8);index" json:"longitude,omitempty" example:"31.2357"`
 
 	// Delivery Settings
-	DeliveryRadius        float64 `gorm:"type:decimal(5,2);not null;default:5.0" json:"delivery_radius_km" example:"5"`
 	DeliveryFee           float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"delivery_fee" example:"15"`
 	MinimumOrder          float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"minimum_order" example:"50"`
 	EstimatedDeliveryTime int     `gorm:"not null;default:30" json:"estimated_delivery_time_minutes" example:"30"`
+
+	// UI Type
+	StoreUIType StoreUIType `gorm:"type:varchar(10);not null;default:'normal'" json:"store_ui_type" example:"normal" enums:"normal,quick"`
 
 	// Operating Hours (optional, informational only)
 	OperatingHours datatypes.JSON `gorm:"type:jsonb" json:"operating_hours,omitempty" example:"{\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\"}}"`
@@ -62,10 +72,10 @@ type Store struct {
 	IsFeatured   bool    `gorm:"not null;default:false;index" json:"is_featured" example:"true"`
 
 	// Relationships (not serialized directly)
-	Owner        *userModels.User   `gorm:"foreignKey:OwnerID" json:"-"`
-	Category     *StoreCategory     `gorm:"foreignKey:CategoryID" json:"-"`
-	City         *cityModels.City   `gorm:"foreignKey:CityID" json:"-"`
-	Translations []StoreTranslation `gorm:"foreignKey:StoreID" json:"-"`
+	Owner        *userModels.User          `gorm:"foreignKey:OwnerID" json:"-"`
+	Category     *categoryModels.Category  `gorm:"foreignKey:CategoryID" json:"-"`
+	City         *cityModels.City          `gorm:"foreignKey:CityID" json:"-"`
+	Translations []StoreTranslation        `gorm:"foreignKey:StoreID" json:"-"`
 }
 
 // TableName overrides the default table name

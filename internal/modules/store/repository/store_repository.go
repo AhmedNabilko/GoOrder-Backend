@@ -82,7 +82,7 @@ func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 	var store models.Store
 	err := r.db.WithContext(ctx).
 		Preload("Translations").
-		Preload("Category").
+		Preload("Category.Translations").
 		Preload("City.Translations").
 		First(&store, "id = ?", id).Error
 	if err != nil {
@@ -99,7 +99,7 @@ func (r *GORMStoreRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UUI
 	var store models.Store
 	err := r.db.WithContext(ctx).
 		Preload("Translations").
-		Preload("Category").
+		Preload("Category.Translations").
 		Preload("City.Translations").
 		First(&store, "owner_id = ?", ownerID).Error
 	if err != nil {
@@ -134,7 +134,7 @@ func (r *GORMStoreRepository) List(ctx context.Context, filter StoreFilter) ([]m
 	var stores []models.Store
 	err := q.
 		Preload("Translations").
-		Preload("Category").
+		Preload("Category.Translations").
 		Preload("City.Translations").
 		Order("created_at DESC").
 		Find(&stores).Error
@@ -153,7 +153,8 @@ func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, ra
 
 	q := r.db.WithContext(ctx).Model(&models.Store{})
 
-	// Apply bounding box filter
+	// Apply bounding box filter (only stores with non-null coordinates)
+	q = q.Where("latitude IS NOT NULL AND longitude IS NOT NULL")
 	q = q.Where("latitude BETWEEN ? AND ?", lat-latDelta, lat+latDelta)
 	q = q.Where("longitude BETWEEN ? AND ?", lng-lngDelta, lng+lngDelta)
 
@@ -170,7 +171,7 @@ func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, ra
 	var stores []models.Store
 	err := q.
 		Preload("Translations").
-		Preload("Category").
+		Preload("Category.Translations").
 		Preload("City.Translations").
 		Order("created_at DESC").
 		Find(&stores).Error
@@ -181,7 +182,10 @@ func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, ra
 	// Filter by exact Haversine distance in application layer
 	filteredStores := make([]models.Store, 0)
 	for _, store := range stores {
-		distance := haversineDistance(lat, lng, store.Latitude, store.Longitude)
+		if store.Latitude == nil || store.Longitude == nil {
+			continue
+		}
+		distance := haversineDistance(lat, lng, *store.Latitude, *store.Longitude)
 		if distance <= radiusKM {
 			filteredStores = append(filteredStores, store)
 		}

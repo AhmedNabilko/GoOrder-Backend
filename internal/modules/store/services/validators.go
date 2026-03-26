@@ -91,23 +91,28 @@ func (v *StoreValidator) ValidateImageUpload(store *models.Store) error {
 	return nil
 }
 
-// ValidateOperatingHours validates the operating hours structure
+// ValidateOperatingHours validates the structure of provided operating hours.
+// The field is optional and not all days are required. Each day that IS provided
+// must have a valid structure.
 func (v *StoreValidator) ValidateOperatingHours(hours map[string]interface{}) error {
-	if hours == nil {
-		return nil // Optional field
+	if len(hours) == 0 {
+		return nil
 	}
 
-	requiredDays := []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
+	validDays := map[string]bool{
+		"monday": true, "tuesday": true, "wednesday": true, "thursday": true,
+		"friday": true, "saturday": true, "sunday": true,
+	}
 
-	for _, day := range requiredDays {
-		if _, exists := hours[day]; !exists {
+	for day, value := range hours {
+		if !validDays[day] {
 			return errors.BadRequest(
-				fmt.Sprintf("Operating hours must include '%s'", day),
+				fmt.Sprintf("Invalid day key '%s' in operating hours", day),
 				nil,
 			)
 		}
 
-		dayData, ok := hours[day].(map[string]interface{})
+		dayData, ok := value.(map[string]interface{})
 		if !ok {
 			return errors.BadRequest(
 				fmt.Sprintf("Invalid operating hours format for '%s'", day),
@@ -115,7 +120,7 @@ func (v *StoreValidator) ValidateOperatingHours(hours map[string]interface{}) er
 			)
 		}
 
-		// Check required fields
+		// Each provided day must have open, close, and closed fields
 		if _, hasOpen := dayData["open"]; !hasOpen {
 			return errors.BadRequest(
 				fmt.Sprintf("Operating hours for '%s' must include 'open' field", day),

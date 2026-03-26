@@ -86,7 +86,6 @@ func Migrate(db *gorm.DB) error {
 		&cityModels.City{},
 		&cityModels.CityTranslation{},
 		&driverModels.DriverProfile{},
-		&storeModels.StoreCategory{},
 		&storeModels.Store{},
 		&storeModels.StoreTranslation{},
 	); err != nil {

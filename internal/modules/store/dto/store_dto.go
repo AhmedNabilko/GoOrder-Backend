@@ -32,15 +32,17 @@ type CreateStoreRequest struct {
 	Country    string    `json:"country" validate:"required,min=2,max=100"`
 	PostalCode *string   `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20"`
 
-	// Geolocation
-	Latitude  float64 `json:"latitude" validate:"required,min=-90,max=90"`
-	Longitude float64 `json:"longitude" validate:"required,min=-180,max=180"`
+	// Geolocation (optional)
+	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
+	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180"`
 
 	// Delivery Settings
-	DeliveryRadiusKM             float64 `json:"delivery_radius_km" validate:"required,min=1,max=50"`
 	DeliveryFee                  float64 `json:"delivery_fee" validate:"required,min=0,max=1000"`
 	MinimumOrder                 float64 `json:"minimum_order" validate:"required,min=0,max=10000"`
 	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180"`
+
+	// UI Type (normal or quick)
+	StoreUIType string `json:"store_ui_type,omitempty" validate:"omitempty,oneof=normal quick"`
 
 	// Operating Hours (optional, informational only)
 	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
@@ -50,7 +52,9 @@ type CreateStoreRequest struct {
 	CoverURL *string `json:"-"`
 }
 
-// UpdateStoreRequest represents the request to update store information
+// UpdateStoreRequest represents the store owner's request to update representational store data.
+// Owners can only update branding, contact info, delivery settings, and translations.
+// Operational data (location, category) is admin-only via AdminUpdateStoreRequest.
 type UpdateStoreRequest struct {
 	// Translations (optional, only updated languages need to be provided)
 	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
@@ -58,6 +62,24 @@ type UpdateStoreRequest struct {
 	// Contact Information
 	Phone *string `json:"phone,omitempty" validate:"omitempty,e164"`
 	Email *string `json:"email,omitempty" validate:"omitempty,email"`
+
+	// Delivery Settings
+	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000"`
+	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000"`
+	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180"`
+
+	// UI Type (normal or quick)
+	StoreUIType *string `json:"store_ui_type,omitempty" validate:"omitempty,oneof=normal quick"`
+
+	// Operating Hours (optional, informational only)
+	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
+}
+
+// AdminUpdateStoreRequest represents an admin's request to update operational store data.
+// Admins can update location, category, and featured status.
+type AdminUpdateStoreRequest struct {
+	// Category
+	CategoryID *uuid.UUID `json:"category_id,omitempty" validate:"omitempty,uuid"`
 
 	// Physical Address
 	CityID     *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
@@ -70,14 +92,8 @@ type UpdateStoreRequest struct {
 	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
 	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180"`
 
-	// Delivery Settings
-	DeliveryRadiusKM             *float64 `json:"delivery_radius_km,omitempty" validate:"omitempty,min=1,max=50"`
-	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000"`
-	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000"`
-	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180"`
-
-	// Operating Hours (optional, informational only)
-	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
+	// Featured status
+	IsFeatured *bool `json:"is_featured,omitempty"`
 }
 
 // StoreSearchRequest represents the request for searching stores
@@ -134,6 +150,7 @@ type StoreResponse struct {
 	CategoryID     uuid.UUID              `json:"category_id"`
 	CategoryName   string                 `json:"category_name"`
 	Status         string                 `json:"status"`
+	StoreUIType    string                 `json:"store_ui_type"`
 	IsOpen         bool                   `json:"is_open"`
 	Name           string                 `json:"name"`
 	Description    string                 `json:"description"`
@@ -145,8 +162,8 @@ type StoreResponse struct {
 	State          *string                `json:"state,omitempty"`
 	Country        string                 `json:"country"`
 	PostalCode     *string                `json:"postal_code,omitempty"`
-	Latitude       float64                `json:"latitude"`
-	Longitude      float64                `json:"longitude"`
+	Latitude       *float64               `json:"latitude,omitempty"`
+	Longitude      *float64               `json:"longitude,omitempty"`
 	Distance       *float64               `json:"distance_km,omitempty"` // Only included in proximity search
 	DeliveryInfo   DeliveryInfoResponse   `json:"delivery_info"`
 	Branding       BrandingResponse       `json:"branding"`
@@ -158,7 +175,6 @@ type StoreResponse struct {
 
 // DeliveryInfoResponse contains delivery-related information
 type DeliveryInfoResponse struct {
-	RadiusKM                     float64 `json:"radius_km"`
 	Fee                          float64 `json:"fee"`
 	MinimumOrder                 float64 `json:"minimum_order"`
 	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes"`
