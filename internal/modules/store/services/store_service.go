@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
+	catService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityRepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
@@ -27,6 +28,9 @@ type StoreService interface {
 	ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
 	DeleteStore(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID) error
 
+	// Admin store update
+	AdminUpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminUpdateStoreRequest, lang string) (*dto.StoreResponse, error)
+
 	// Public operations
 	GetStoreByID(ctx context.Context, id uuid.UUID, lang string, userLat, userLng *float64) (*dto.StoreResponse, error)
 	ListStores(ctx context.Context, req *dto.StoreSearchRequest) (*dto.StoreListResponse, error)
@@ -41,25 +45,25 @@ type StoreService interface {
 
 // storeService is the concrete implementation
 type storeService struct {
-	storeRepo    repository.StoreRepository
-	categoryRepo repository.CategoryRepository
-	cityRepo     cityRepo.CityRepository
-	validator    *StoreValidator
-	distCalc     *DistanceCalculator
+	storeRepo   repository.StoreRepository
+	categorySvc catService.CategoryService
+	cityRepo    cityRepo.CityRepository
+	validator   *StoreValidator
+	distCalc    *DistanceCalculator
 }
 
 // NewStoreService creates a new storeService
 func NewStoreService(
 	storeRepo repository.StoreRepository,
-	categoryRepo repository.CategoryRepository,
+	categorySvc catService.CategoryService,
 	cityRepository cityRepo.CityRepository,
 ) StoreService {
 	return &storeService{
-		storeRepo:    storeRepo,
-		categoryRepo: categoryRepo,
-		cityRepo:     cityRepository,
-		validator:    NewStoreValidator(),
-		distCalc:     NewDistanceCalculator(),
+		storeRepo:   storeRepo,
+		categorySvc: categorySvc,
+		cityRepo:    cityRepository,
+		validator:   NewStoreValidator(),
+		distCalc:    NewDistanceCalculator(),
 	}
 }
 
@@ -83,12 +87,9 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 		return nil, errors.Conflict("You already have a registered store", nil)
 	}
 
-	// Validate category exists and is active
-	isActive, err := s.categoryRepo.IsActive(ctx, req.CategoryID)
+	// Validate category exists and is published
+	_, err = s.categorySvc.GetByID(ctx, req.CategoryID, lang)
 	if err != nil {
-		return nil, errors.InternalServerError("Failed to validate category", err)
-	}
-	if !isActive {
 		return nil, errors.BadRequest("Invalid or inactive category", nil)
 	}
 
@@ -104,9 +105,11 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 		return nil, errors.BadRequest("City is not active", nil)
 	}
 
-	// Validate coordinates
-	if err := s.validator.ValidateCoordinates(req.Latitude, req.Longitude); err != nil {
-		return nil, err
+	// Validate coordinates if provided
+	if req.Latitude != nil && req.Longitude != nil {
+		if err := s.validator.ValidateCoordinates(*req.Latitude, *req.Longitude); err != nil {
+			return nil, err
+		}
 	}
 
 	// Validate operating hours
@@ -124,6 +127,12 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 		operatingHoursJSON = datatypes.JSON(ohBytes)
 	}
 
+	// Resolve UI type (default to normal)
+	uiType := models.StoreUITypeNormal
+	if req.StoreUIType != "" {
+		uiType = models.StoreUIType(req.StoreUIType)
+	}
+
 	// Create store model
 	store := &models.Store{
 		OwnerID:               ownerID,
@@ -139,7 +148,7 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 		PostalCode:            req.PostalCode,
 		Latitude:              req.Latitude,
 		Longitude:             req.Longitude,
-		DeliveryRadius:        req.DeliveryRadiusKM,
+		StoreUIType:           uiType,
 		DeliveryFee:           req.DeliveryFee,
 		MinimumOrder:          req.MinimumOrder,
 		EstimatedDeliveryTime: req.EstimatedDeliveryTimeMinutes,
@@ -165,9 +174,10 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 	return s.toStoreResponse(createdStore, lang, nil), nil
 }
 
-// UpdateStore updates store information (store owner)
+// UpdateStore updates representational store data (store owner only).
+// Owners can update: translations, phone, email, delivery settings, UI type, operating hours.
+// Operational/location data is managed exclusively by admins via AdminUpdateStore.
 func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error) {
-	// Fetch store
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -176,19 +186,81 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 		return nil, errors.InternalServerError("Failed to fetch store", err)
 	}
 
-	// Verify ownership
 	if store.OwnerID != ownerID {
 		return nil, errors.Forbidden("You do not own this store", nil)
 	}
 
-	// Validate store can be updated
 	if err := s.validator.ValidateStoreUpdate(store); err != nil {
 		return nil, err
 	}
 
-	// Update fields
+	if req.Phone != nil {
+		store.Phone = *req.Phone
+	}
+	if req.Email != nil {
+		store.Email = req.Email
+	}
+	if req.DeliveryFee != nil {
+		store.DeliveryFee = *req.DeliveryFee
+	}
+	if req.MinimumOrder != nil {
+		store.MinimumOrder = *req.MinimumOrder
+	}
+	if req.EstimatedDeliveryTimeMinutes != nil {
+		store.EstimatedDeliveryTime = *req.EstimatedDeliveryTimeMinutes
+	}
+	if req.StoreUIType != nil {
+		store.StoreUIType = models.StoreUIType(*req.StoreUIType)
+	}
+	if req.OperatingHours != nil {
+		if err := s.validator.ValidateOperatingHours(req.OperatingHours); err != nil {
+			return nil, err
+		}
+		ohBytes, err := json.Marshal(req.OperatingHours)
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to process operating hours", err)
+		}
+		store.OperatingHours = datatypes.JSON(ohBytes)
+	}
+
+	if err := s.storeRepo.Update(ctx, store); err != nil {
+		return nil, errors.InternalServerError("Failed to update store", err)
+	}
+
+	if len(req.Translations) > 0 {
+		translations := inputToRows(storeID, req.Translations)
+		if err := s.storeRepo.UpsertTranslations(ctx, translations); err != nil {
+			return nil, errors.InternalServerError("Failed to update translations", err)
+		}
+	}
+
+	updatedStore, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to fetch updated store", err)
+	}
+
+	return s.toStoreResponse(updatedStore, lang, nil), nil
+}
+
+// AdminUpdateStore updates operational store data (admin only).
+// Admins can update: category, city, address, coordinates, featured status.
+func (s *storeService) AdminUpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminUpdateStoreRequest, lang string) (*dto.StoreResponse, error) {
+	store, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("Store not found", err)
+		}
+		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+
+	if req.CategoryID != nil {
+		_, err := s.categorySvc.GetByID(ctx, *req.CategoryID, lang)
+		if err != nil {
+			return nil, errors.BadRequest("Invalid or inactive category", nil)
+		}
+		store.CategoryID = *req.CategoryID
+	}
 	if req.CityID != nil {
-		// Validate city exists and is active
 		city, err := s.cityRepo.GetByID(ctx, *req.CityID)
 		if err != nil {
 			if err == gorm.ErrRecordNotFound {
@@ -200,12 +272,6 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 			return nil, errors.BadRequest("City is not active", nil)
 		}
 		store.CityID = *req.CityID
-	}
-	if req.Phone != nil {
-		store.Phone = *req.Phone
-	}
-	if req.Email != nil {
-		store.Email = req.Email
 	}
 	if req.Address != nil {
 		store.Address = *req.Address
@@ -223,46 +289,17 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 		if err := s.validator.ValidateCoordinates(*req.Latitude, *req.Longitude); err != nil {
 			return nil, err
 		}
-		store.Latitude = *req.Latitude
-		store.Longitude = *req.Longitude
+		store.Latitude = req.Latitude
+		store.Longitude = req.Longitude
 	}
-	if req.DeliveryRadiusKM != nil {
-		store.DeliveryRadius = *req.DeliveryRadiusKM
-	}
-	if req.DeliveryFee != nil {
-		store.DeliveryFee = *req.DeliveryFee
-	}
-	if req.MinimumOrder != nil {
-		store.MinimumOrder = *req.MinimumOrder
-	}
-	if req.EstimatedDeliveryTimeMinutes != nil {
-		store.EstimatedDeliveryTime = *req.EstimatedDeliveryTimeMinutes
-	}
-	if req.OperatingHours != nil {
-		if err := s.validator.ValidateOperatingHours(req.OperatingHours); err != nil {
-			return nil, err
-		}
-		ohBytes, err := json.Marshal(req.OperatingHours)
-		if err != nil {
-			return nil, errors.InternalServerError("Failed to process operating hours", err)
-		}
-		store.OperatingHours = datatypes.JSON(ohBytes)
+	if req.IsFeatured != nil {
+		store.IsFeatured = *req.IsFeatured
 	}
 
-	// Save store updates
 	if err := s.storeRepo.Update(ctx, store); err != nil {
 		return nil, errors.InternalServerError("Failed to update store", err)
 	}
 
-	// Upsert provided translation rows
-	if len(req.Translations) > 0 {
-		translations := inputToRows(storeID, req.Translations)
-		if err := s.storeRepo.UpsertTranslations(ctx, translations); err != nil {
-			return nil, errors.InternalServerError("Failed to update translations", err)
-		}
-	}
-
-	// Fetch updated store
 	updatedStore, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
@@ -362,10 +399,10 @@ func (s *storeService) GetStoreByID(ctx context.Context, id uuid.UUID, lang stri
 		return nil, errors.NotFound("Store not found", nil)
 	}
 
-	// Calculate distance if user location provided
+	// Calculate distance if user location and store coordinates are available
 	var distance *float64
-	if userLat != nil && userLng != nil {
-		dist := s.distCalc.HaversineDistance(*userLat, *userLng, store.Latitude, store.Longitude)
+	if userLat != nil && userLng != nil && store.Latitude != nil && store.Longitude != nil {
+		dist := s.distCalc.HaversineDistance(*userLat, *userLng, *store.Latitude, *store.Longitude)
 		distance = &dist
 	}
 
@@ -425,8 +462,8 @@ func (s *storeService) ListStores(ctx context.Context, req *dto.StoreSearchReque
 	storeResponses := make([]dto.StoreResponse, len(stores))
 	for i, store := range stores {
 		var distance *float64
-		if req.Latitude != nil && req.Longitude != nil {
-			dist := s.distCalc.HaversineDistance(*req.Latitude, *req.Longitude, store.Latitude, store.Longitude)
+		if req.Latitude != nil && req.Longitude != nil && store.Latitude != nil && store.Longitude != nil {
+			dist := s.distCalc.HaversineDistance(*req.Latitude, *req.Longitude, *store.Latitude, *store.Longitude)
 			distance = &dist
 		}
 		storeResponses[i] = *s.toStoreResponse(&store, req.Lang, distance)
@@ -626,13 +663,22 @@ func (s *storeService) toStoreResponse(store *models.Store, lang string, distanc
 	name := s.getTranslation(store.Translations, "name", lang)
 	description := s.getTranslation(store.Translations, "description", lang)
 
-	// Get category name
+	// Get category name from EAV translations
 	categoryName := ""
 	if store.Category != nil {
-		if lang == "ar" {
-			categoryName = store.Category.NameAr
-		} else {
-			categoryName = store.Category.NameEn
+		for _, t := range store.Category.Translations {
+			if t.Field == "name" && t.Lang == lang {
+				categoryName = t.Value
+				break
+			}
+		}
+		if categoryName == "" {
+			for _, t := range store.Category.Translations {
+				if t.Field == "name" && t.Lang == "en" {
+					categoryName = t.Value
+					break
+				}
+			}
 		}
 	}
 
@@ -654,6 +700,7 @@ func (s *storeService) toStoreResponse(store *models.Store, lang string, distanc
 		CategoryID:   store.CategoryID,
 		CategoryName: categoryName,
 		Status:       string(store.Status),
+		StoreUIType:  string(store.StoreUIType),
 		IsOpen:       store.IsOpen,
 		Name:         name,
 		Description:  description,
@@ -669,7 +716,6 @@ func (s *storeService) toStoreResponse(store *models.Store, lang string, distanc
 		Longitude:    store.Longitude,
 		Distance:     distance,
 		DeliveryInfo: dto.DeliveryInfoResponse{
-			RadiusKM:                     store.DeliveryRadius,
 			Fee:                          store.DeliveryFee,
 			MinimumOrder:                 store.MinimumOrder,
 			EstimatedDeliveryTimeMinutes: store.EstimatedDeliveryTime,

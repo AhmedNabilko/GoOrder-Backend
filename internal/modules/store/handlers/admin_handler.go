@@ -24,6 +24,48 @@ func NewAdminHandler(storeService services.StoreService) *AdminHandler {
 	}
 }
 
+// AdminUpdateStore godoc
+// @Summary Update store operational data (Admin)
+// @Description Allows an admin to update a store's operational and location data: category, city, address, coordinates, and featured status. All fields are optional. Store owner updates (name, delivery settings, etc.) use PUT /api/v1/stores/{id}.
+// @ID admin-update-store
+// @Tags stores (admin)
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID to update"
+// @Param request body dto.AdminUpdateStoreRequest true "Updatable fields: category_id, city_id, address, state, country, postal_code, latitude, longitude, is_featured"
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/stores/{id} [put]
+func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	storeID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NotFound("Store not found", err), lang)
+	}
+
+	var req dto.AdminUpdateStoreRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	store, err := h.storeService.AdminUpdateStore(c.Context(), storeID, &req, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to update store", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "store.updated"), store)
+}
+
 // ApproveStore godoc
 // @Summary Approve a pending store
 // @Description Approves a store registration, changing its status from 'pending' to 'approved'. This makes the store visible to customers and allows the owner to open it for orders. Only admins can approve stores. Optionally include approval notes.

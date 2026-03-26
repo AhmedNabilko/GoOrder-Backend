@@ -61,9 +61,9 @@ func NewStoreOwnerHandler(
 // @Param state formData string false "State/Province"
 // @Param country formData string true "Country name"
 // @Param postal_code formData string false "Postal/ZIP code"
-// @Param latitude formData number true "Latitude (-90 to 90)"
-// @Param longitude formData number true "Longitude (-180 to 180)"
-// @Param delivery_radius_km formData number true "Delivery radius in kilometers (1-50)"
+// @Param latitude formData number false "Latitude (-90 to 90)"
+// @Param longitude formData number false "Longitude (-180 to 180)"
+// @Param store_ui_type formData string false "Store UI type" Enums(normal, quick)
 // @Param delivery_fee formData number true "Delivery fee (0-1000)"
 // @Param minimum_order formData number true "Minimum order amount (0-10000)"
 // @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)"
@@ -98,6 +98,10 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
+		}
+		// Return the actual error for better debugging
+		if err == validators.ErrValidationHandled {
+			return err
 		}
 		return responses.I18nError(c, apperrors.BadRequest("Invalid request data", err), lang)
 	}
@@ -147,8 +151,8 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 }
 
 // UpdateStore godoc
-// @Summary Update store information
-// @Description Allows store owner to update their store details. All fields are optional - only provide fields to be updated. Cannot update rejected stores. Store must be owned by the authenticated user.
+// @Summary Update store representational data
+// @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
 // @ID update-store
 // @Tags stores (owner)
 // @Accept json
@@ -156,7 +160,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID to update"
-// @Param request body dto.UpdateStoreRequest true "Store update details - all fields optional"
+// @Param request body dto.UpdateStoreRequest true "Updatable fields: translations, phone, email, delivery_fee, minimum_order, estimated_delivery_time_minutes, store_ui_type, operating_hours"
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store updated successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
@@ -481,32 +485,26 @@ func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipar
 		req.PostalCode = &postalCode
 	}
 
-	// Parse float fields
+	// Parse float fields (lat/lng optional)
 	if latStr := c.FormValue("latitude"); latStr != "" {
-		req.Latitude, err = strconv.ParseFloat(latStr, 64)
-		if err != nil {
-			return nil, apperrors.BadRequest("Invalid latitude format", err)
+		lat, parseErr := strconv.ParseFloat(latStr, 64)
+		if parseErr != nil {
+			return nil, apperrors.BadRequest("Invalid latitude format", parseErr)
 		}
-	} else {
-		return nil, apperrors.BadRequest("latitude is required", nil)
+		req.Latitude = &lat
 	}
 
 	if lngStr := c.FormValue("longitude"); lngStr != "" {
-		req.Longitude, err = strconv.ParseFloat(lngStr, 64)
-		if err != nil {
-			return nil, apperrors.BadRequest("Invalid longitude format", err)
+		lng, parseErr := strconv.ParseFloat(lngStr, 64)
+		if parseErr != nil {
+			return nil, apperrors.BadRequest("Invalid longitude format", parseErr)
 		}
-	} else {
-		return nil, apperrors.BadRequest("longitude is required", nil)
+		req.Longitude = &lng
 	}
 
-	if radiusStr := c.FormValue("delivery_radius_km"); radiusStr != "" {
-		req.DeliveryRadiusKM, err = strconv.ParseFloat(radiusStr, 64)
-		if err != nil {
-			return nil, apperrors.BadRequest("Invalid delivery_radius_km format", err)
-		}
-	} else {
-		return nil, apperrors.BadRequest("delivery_radius_km is required", nil)
+	// Parse store UI type (optional)
+	if uiType := c.FormValue("store_ui_type"); uiType != "" {
+		req.StoreUIType = uiType
 	}
 
 	if feeStr := c.FormValue("delivery_fee"); feeStr != "" {
@@ -544,8 +542,9 @@ func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipar
 		}
 	}
 
-	// Validate the request using validator
-	if err := validators.ValidateStruct(&req); err != nil {
+	// Validate the request using validator with i18n
+	lang := contextutil.GetLang(c)
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
 		return nil, err
 	}
 

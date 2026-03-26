@@ -406,12 +406,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	driverRoutes.Patch("/status", driverStatusHandler.UpdateStatus)
 	// Stores
 	storeRepo := storeRepository.NewStoreRepository(db)
-	categoryStoreRepo := storeRepository.NewCategoryRepository(db)
-	storeSvc := storeService.NewStoreService(storeRepo, categoryStoreRepo, cityRepo)
-	categoryStoreSvc := storeService.NewCategoryService(categoryStoreRepo)
+	storeSvc := storeService.NewStoreService(storeRepo, categorySvc, cityRepo)
 	imageStoreSvc := storeService.NewImageService(s3Svc)
 
-	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc, categoryStoreSvc)
+	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(storeSvc, imageStoreSvc, s3Svc)
 	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc)
 
@@ -425,9 +423,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	stores.Get("/:id", publicStoreHandler.GetStoreByID)
 	stores.Get("/:store_id/menu-items", menuHandler.List)
 	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)
-
-	storeCategories := v1.Group("/store-categories")
-	storeCategories.Get("", publicStoreHandler.ListCategories)
+	stores.Get("/:store_id/menu", menuHandler.GetStoreSectionedMenu)
 
 	// Store owner routes (authenticated + store_owner role)
 	storeOwner := v1.Group("/stores",
@@ -460,6 +456,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		prefLang,
 		middleware.RequireAdmin(),
 	)
+	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
 	adminStore.Put("/:id/approve", adminStoreHandler.ApproveStore)
 	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)
 	adminStore.Put("/:id/suspend", adminStoreHandler.SuspendStore)

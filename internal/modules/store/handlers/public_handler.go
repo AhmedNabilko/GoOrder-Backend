@@ -15,18 +15,13 @@ import (
 
 // PublicHandler handles public store endpoints
 type PublicHandler struct {
-	storeService    services.StoreService
-	categoryService services.CategoryService
+	storeService services.StoreService
 }
 
 // NewPublicHandler creates a new PublicHandler
-func NewPublicHandler(
-	storeService services.StoreService,
-	categoryService services.CategoryService,
-) *PublicHandler {
+func NewPublicHandler(storeService services.StoreService) *PublicHandler {
 	return &PublicHandler{
-		storeService:    storeService,
-		categoryService: categoryService,
+		storeService: storeService,
 	}
 }
 
@@ -176,27 +171,3 @@ func (h *PublicHandler) GetStoreByID(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "store.fetched"), store)
 }
 
-// ListCategories godoc
-// @Summary List store categories
-// @Description Returns all active store categories with localized names based on Accept-Language header. Categories are sorted by sort_order. This endpoint is public and does not require authentication.
-// @ID list-store-categories
-// @Tags stores
-// @Produce json
-// @Param Accept-Language header string false "Response language (en or ar) - affects category names" default(en)
-// @Success 200 {object} responses.Response{data=[]dto.StoreCategoryResponse} "Categories retrieved successfully - sorted by sort_order"
-// @Failure 500 {object} responses.ErrorResponse "Internal server error"
-// @Router /api/v1/store-categories [get]
-func (h *PublicHandler) ListCategories(c *fiber.Ctx) error {
-	lang := contextutil.GetLang(c)
-
-	// Call service
-	categories, err := h.categoryService.ListCategories(c.Context(), true, lang)
-	if err != nil {
-		if appErr, ok := err.(*apperrors.AppError); ok {
-			return responses.I18nError(c, appErr, lang)
-		}
-		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch categories", err), lang)
-	}
-
-	return responses.OK(c, i18n.T(lang, "category.fetched"), categories)
-}
