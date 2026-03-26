@@ -3,6 +3,7 @@ package models
 import (
 	"github.com/google/uuid"
 	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
+	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	userModels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/datatypes"
 )
@@ -31,11 +32,11 @@ type Store struct {
 	Email *string `gorm:"type:varchar(255)" json:"email,omitempty"`
 
 	// Physical Address
-	Address    string  `gorm:"type:text;not null" json:"address"`
-	City       string  `gorm:"type:varchar(100);not null;index" json:"city"`
-	State      *string `gorm:"type:varchar(100)" json:"state,omitempty"`
-	Country    string  `gorm:"type:varchar(100);not null" json:"country"`
-	PostalCode *string `gorm:"type:varchar(20)" json:"postal_code,omitempty"`
+	CityID     uuid.UUID `gorm:"type:uuid;not null;index" json:"city_id"`
+	Address    string    `gorm:"type:text;not null" json:"address"`
+	State      *string   `gorm:"type:varchar(100)" json:"state,omitempty"`
+	Country    string    `gorm:"type:varchar(100);not null" json:"country"`
+	PostalCode *string   `gorm:"type:varchar(20)" json:"postal_code,omitempty"`
 
 	// Geolocation (for proximity search)
 	Latitude  float64 `gorm:"type:decimal(10,8);not null;index" json:"latitude"`
@@ -63,6 +64,7 @@ type Store struct {
 	// Relationships (not serialized directly)
 	Owner        *userModels.User   `gorm:"foreignKey:OwnerID" json:"-"`
 	Category     *StoreCategory     `gorm:"foreignKey:CategoryID" json:"-"`
+	City         *cityModels.City   `gorm:"foreignKey:CityID" json:"-"`
 	Translations []StoreTranslation `gorm:"foreignKey:StoreID" json:"-"`
 }
 

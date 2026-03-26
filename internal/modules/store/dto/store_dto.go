@@ -6,81 +6,78 @@ import (
 	"github.com/google/uuid"
 )
 
-// CreateStoreRequest represents the request to create a new store.
-// Store status is automatically set to 'pending' and requires admin approval before going live.
-type CreateStoreRequest struct {
-	// Category
-	CategoryID uuid.UUID `json:"category_id" validate:"required,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
-
-	// Bilingual name
-	NameEn string `json:"name_en" validate:"required,min=2,max=100" example:"Ahmed's Restaurant"`
-	NameAr string `json:"name_ar" validate:"required,min=2,max=100" example:"مطعم أحمد"`
-
-	// Bilingual description
-	DescriptionEn string `json:"description_en" validate:"required,min=10,max=5000" example:"Traditional Egyptian cuisine with modern flavors. We serve authentic dishes made from fresh local ingredients."`
-	DescriptionAr string `json:"description_ar" validate:"required,min=10,max=5000" example:"مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات محلية طازجة."`
-
-	// Contact Information
-	Phone string  `json:"phone" validate:"required,e164" example:"+201001234567"`
-	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"contact@ahmeds-restaurant.com"`
-
-	// Physical Address
-	Address    string  `json:"address" validate:"required,min=5,max=500" example:"123 Tahrir Square, Downtown"`
-	City       string  `json:"city" validate:"required,min=2,max=100" example:"Cairo"`
-	State      *string `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
-	Country    string  `json:"country" validate:"required,min=2,max=100" example:"Egypt"`
-	PostalCode *string `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
-
-	// Geolocation
-	Latitude  float64 `json:"latitude" validate:"required,min=-90,max=90" example:"30.0444"`
-	Longitude float64 `json:"longitude" validate:"required,min=-180,max=180" example:"31.2357"`
-
-	// Delivery Settings
-	DeliveryRadiusKM             float64 `json:"delivery_radius_km" validate:"required,min=1,max=50" example:"5"`
-	DeliveryFee                  float64 `json:"delivery_fee" validate:"required,min=0,max=1000" example:"15"`
-	MinimumOrder                 float64 `json:"minimum_order" validate:"required,min=0,max=10000" example:"50"`
-	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180" example:"30"`
-
-	// Operating Hours (optional, informational only)
-	// Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
-	OperatingHours map[string]interface{} `json:"operating_hours,omitempty" swaggertype:"object"`
+// TranslationInput — one entry per language for store translations
+type TranslationInput struct {
+	Lang        string `json:"lang" validate:"required,oneof=en ar"`
+	Name        string `json:"name" validate:"required,min=2,max=100"`
+	Description string `json:"description" validate:"required,min=10,max=5000"`
 }
 
-// UpdateStoreRequest represents the request to update store information.
-// All fields are optional. Only provide fields that should be updated.
-type UpdateStoreRequest struct {
-	// Bilingual name
-	NameEn *string `json:"name_en,omitempty" validate:"omitempty,min=2,max=100" example:"Ahmed's Restaurant"`
-	NameAr *string `json:"name_ar,omitempty" validate:"omitempty,min=2,max=100" example:"مطعم أحمد"`
+// CreateStoreRequest represents the request to create a new store
+type CreateStoreRequest struct {
+	// Category
+	CategoryID uuid.UUID `json:"category_id" validate:"required,uuid"`
 
-	// Bilingual description
-	DescriptionEn *string `json:"description_en,omitempty" validate:"omitempty,min=10,max=5000" example:"Traditional Egyptian cuisine with modern flavors. We serve authentic dishes made from fresh local ingredients."`
-	DescriptionAr *string `json:"description_ar,omitempty" validate:"omitempty,min=10,max=5000" example:"مطبخ مصري تقليدي بنكهات عصرية. نقدم أطباق أصيلة مصنوعة من مكونات محلية طازجة."`
+	// Translations (name and description per language)
+	Translations []TranslationInput `json:"translations" validate:"required,min=1,dive"`
 
 	// Contact Information
-	Phone *string `json:"phone,omitempty" validate:"omitempty,e164" example:"+201001234567"`
-	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"contact@ahmeds-restaurant.com"`
+	Phone string  `json:"phone" validate:"required,e164"`
+	Email *string `json:"email,omitempty" validate:"omitempty,email"`
 
 	// Physical Address
-	Address    *string `json:"address,omitempty" validate:"omitempty,min=5,max=500" example:"123 Tahrir Square, Downtown"`
-	City       *string `json:"city,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo"`
-	State      *string `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
-	Country    *string `json:"country,omitempty" validate:"omitempty,min=2,max=100" example:"Egypt"`
-	PostalCode *string `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
+	CityID     uuid.UUID `json:"city_id" validate:"required,uuid"`
+	Address    string    `json:"address" validate:"required,min=5,max=500"`
+	State      *string   `json:"state,omitempty" validate:"omitempty,min=2,max=100"`
+	Country    string    `json:"country" validate:"required,min=2,max=100"`
+	PostalCode *string   `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20"`
 
 	// Geolocation
-	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0444"`
-	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2357"`
+	Latitude  float64 `json:"latitude" validate:"required,min=-90,max=90"`
+	Longitude float64 `json:"longitude" validate:"required,min=-180,max=180"`
 
 	// Delivery Settings
-	DeliveryRadiusKM             *float64 `json:"delivery_radius_km,omitempty" validate:"omitempty,min=1,max=50" example:"5"`
-	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000" example:"15"`
-	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000" example:"50"`
-	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180" example:"30"`
+	DeliveryRadiusKM             float64 `json:"delivery_radius_km" validate:"required,min=1,max=50"`
+	DeliveryFee                  float64 `json:"delivery_fee" validate:"required,min=0,max=1000"`
+	MinimumOrder                 float64 `json:"minimum_order" validate:"required,min=0,max=10000"`
+	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180"`
 
 	// Operating Hours (optional, informational only)
-	// Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
-	OperatingHours map[string]interface{} `json:"operating_hours,omitempty" swaggertype:"object"`
+	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
+
+	// Image URLs (set internally after upload, not from form input)
+	LogoURL  *string `json:"-"`
+	CoverURL *string `json:"-"`
+}
+
+// UpdateStoreRequest represents the request to update store information
+type UpdateStoreRequest struct {
+	// Translations (optional, only updated languages need to be provided)
+	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
+
+	// Contact Information
+	Phone *string `json:"phone,omitempty" validate:"omitempty,e164"`
+	Email *string `json:"email,omitempty" validate:"omitempty,email"`
+
+	// Physical Address
+	CityID     *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
+	Address    *string    `json:"address,omitempty" validate:"omitempty,min=5,max=500"`
+	State      *string    `json:"state,omitempty" validate:"omitempty,min=2,max=100"`
+	Country    *string    `json:"country,omitempty" validate:"omitempty,min=2,max=100"`
+	PostalCode *string    `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20"`
+
+	// Geolocation
+	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
+	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180"`
+
+	// Delivery Settings
+	DeliveryRadiusKM             *float64 `json:"delivery_radius_km,omitempty" validate:"omitempty,min=1,max=50"`
+	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000"`
+	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000"`
+	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180"`
+
+	// Operating Hours (optional, informational only)
+	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
 }
 
 // StoreSearchRequest represents the request for searching stores
@@ -92,7 +89,7 @@ type StoreSearchRequest struct {
 	CategoryID *uuid.UUID `json:"category_id,omitempty" validate:"omitempty,uuid"`
 
 	// Filter by city
-	City *string `json:"city,omitempty" validate:"omitempty,min=2,max=100"`
+	CityID *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
 
 	// Proximity search (requires all three fields)
 	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
@@ -110,19 +107,19 @@ type StoreSearchRequest struct {
 	Lang string `json:"-"` // Set from Accept-Language header
 }
 
-// AdminApproveRequest represents admin approval with optional notes
+// AdminApproveRequest represents admin approval with optional reason
 type AdminApproveRequest struct {
-	Notes *string `json:"notes,omitempty" validate:"omitempty,max=500" example:"All documents verified and approved"`
+	Notes *string `json:"notes,omitempty" validate:"omitempty,max=500"`
 }
 
 // AdminRejectRequest represents admin rejection with required reason
 type AdminRejectRequest struct {
-	Reason string `json:"reason" validate:"required,min=10,max=500" example:"Missing valid business license documentation"`
+	Reason string `json:"reason" validate:"required,min=10,max=500"`
 }
 
 // AdminSuspendRequest represents admin suspension with required reason
 type AdminSuspendRequest struct {
-	Reason string `json:"reason" validate:"required,min=10,max=500" example:"Multiple customer complaints about food quality and late deliveries"`
+	Reason string `json:"reason" validate:"required,min=10,max=500"`
 }
 
 // UploadImageRequest represents the type of image being uploaded
@@ -132,71 +129,70 @@ type UploadImageRequest struct {
 
 // StoreResponse represents a store in API responses
 type StoreResponse struct {
-	ID           uuid.UUID            `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	OwnerID      uuid.UUID            `json:"owner_id" example:"660e8400-e29b-41d4-a716-446655440001"`
-	CategoryID   uuid.UUID            `json:"category_id" example:"770e8400-e29b-41d4-a716-446655440002"`
-	CategoryName string               `json:"category_name" example:"Restaurants"`
-	Status       string               `json:"status" example:"approved" enums:"pending,approved,rejected,suspended"`
-	IsOpen       bool                 `json:"is_open" example:"true"`
-	Name         string               `json:"name" example:"Ahmed's Restaurant"`
-	Description  string               `json:"description" example:"Traditional Egyptian cuisine with modern flavors"`
-	Phone        string               `json:"phone" example:"+201001234567"`
-	Email        *string              `json:"email,omitempty" example:"contact@ahmeds-restaurant.com"`
-	Address      string               `json:"address" example:"123 Tahrir Square, Downtown"`
-	City         string               `json:"city" example:"Cairo"`
-	State        *string              `json:"state,omitempty" example:"Cairo Governorate"`
-	Country      string               `json:"country" example:"Egypt"`
-	PostalCode   *string              `json:"postal_code,omitempty" example:"11511"`
-	Latitude     float64              `json:"latitude" example:"30.0444"`
-	Longitude    float64              `json:"longitude" example:"31.2357"`
-	Distance     *float64             `json:"distance_km,omitempty" example:"2.5"` // Only included in proximity search
-	DeliveryInfo DeliveryInfoResponse `json:"delivery_info"`
-	Branding     BrandingResponse     `json:"branding"`
-	Stats        StatsResponse        `json:"stats"`
-	// Operating Hours (optional, informational only)
-	// Example: {"monday":{"open":"09:00","close":"22:00"},"tuesday":{"open":"09:00","close":"22:00"}}
-	OperatingHours map[string]interface{} `json:"operating_hours,omitempty" swaggertype:"object"`
-	CreatedAt      time.Time              `json:"created_at" example:"2024-01-15T10:30:00Z"`
-	UpdatedAt      time.Time              `json:"updated_at" example:"2024-01-20T14:45:00Z"`
+	ID             uuid.UUID              `json:"id"`
+	OwnerID        uuid.UUID              `json:"owner_id"`
+	CategoryID     uuid.UUID              `json:"category_id"`
+	CategoryName   string                 `json:"category_name"`
+	Status         string                 `json:"status"`
+	IsOpen         bool                   `json:"is_open"`
+	Name           string                 `json:"name"`
+	Description    string                 `json:"description"`
+	Phone          string                 `json:"phone"`
+	Email          *string                `json:"email,omitempty"`
+	CityID         uuid.UUID              `json:"city_id"`
+	CityName       string                 `json:"city_name"`
+	Address        string                 `json:"address"`
+	State          *string                `json:"state,omitempty"`
+	Country        string                 `json:"country"`
+	PostalCode     *string                `json:"postal_code,omitempty"`
+	Latitude       float64                `json:"latitude"`
+	Longitude      float64                `json:"longitude"`
+	Distance       *float64               `json:"distance_km,omitempty"` // Only included in proximity search
+	DeliveryInfo   DeliveryInfoResponse   `json:"delivery_info"`
+	Branding       BrandingResponse       `json:"branding"`
+	Stats          StatsResponse          `json:"stats"`
+	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
+	CreatedAt      time.Time              `json:"created_at"`
+	UpdatedAt      time.Time              `json:"updated_at"`
 }
 
 // DeliveryInfoResponse contains delivery-related information
 type DeliveryInfoResponse struct {
-	RadiusKM                     float64 `json:"radius_km" example:"5"`
-	Fee                          float64 `json:"fee" example:"15"`
-	MinimumOrder                 float64 `json:"minimum_order" example:"50"`
-	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" example:"30"`
+	RadiusKM                     float64 `json:"radius_km"`
+	Fee                          float64 `json:"fee"`
+	MinimumOrder                 float64 `json:"minimum_order"`
+	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes"`
 }
 
 // BrandingResponse contains branding-related information
 type BrandingResponse struct {
-	LogoURL  *string `json:"logo_url,omitempty" example:"https://s3.amazonaws.com/goorder/stores/logo-123.jpg"`
-	CoverURL *string `json:"cover_url,omitempty" example:"https://s3.amazonaws.com/goorder/stores/cover-123.jpg"`
+	LogoURL  *string `json:"logo_url,omitempty"`
+	CoverURL *string `json:"cover_url,omitempty"`
 }
 
 // StatsResponse contains statistics information
 type StatsResponse struct {
-	Rating       float64 `json:"rating" example:"4.5"`
-	TotalReviews int     `json:"total_reviews" example:"128"`
-	TotalOrders  int     `json:"total_orders" example:"543"`
-	IsFeatured   bool    `json:"is_featured" example:"true"`
+	Rating       float64 `json:"rating"`
+	TotalReviews int     `json:"total_reviews"`
+	TotalOrders  int     `json:"total_orders"`
+	IsFeatured   bool    `json:"is_featured"`
 }
 
 // StoreCategoryResponse represents a store category
 type StoreCategoryResponse struct {
-	ID        uuid.UUID `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Slug      string    `json:"slug" example:"restaurants"`
-	Name      string    `json:"name" example:"Restaurants"`
-	IconURL   *string   `json:"icon_url,omitempty" example:"https://s3.amazonaws.com/goorder/icons/restaurant.svg"`
-	SortOrder int       `json:"sort_order" example:"1"`
-	IsActive  bool      `json:"is_active" example:"true"`
+	ID        uuid.UUID `json:"id"`
+	Slug      string    `json:"slug"`
+	Name      string    `json:"name"`
+	IconURL   *string   `json:"icon_url,omitempty"`
+	SortOrder int       `json:"sort_order"`
+	IsActive  bool      `json:"is_active"`
 }
 
 // StoreListResponse represents a paginated list of stores
 type StoreListResponse struct {
 	Stores     []StoreResponse `json:"stores"`
-	Total      int64           `json:"total" example:"150"`
-	Page       int             `json:"page" example:"1"`
-	PageSize   int             `json:"page_size" example:"20"`
-	TotalPages int             `json:"total_pages" example:"8"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	PageSize   int             `json:"page_size"`
+	TotalPages int             `json:"total_pages"`
 }
