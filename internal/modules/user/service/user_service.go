@@ -488,3 +488,54 @@ func (s *UserService) UpgradeUserRole(targetUserID uuid.UUID, req *dto.UpgradeRo
 		User:         user.ToPublic(),
 	}, nil
 }
+
+func (s *UserService) ListUsers(ctx context.Context, req dto.UserListQueryRequest) (*dto.PaginatedUserResponse, error) {
+	if req.Page < 1 {
+		req.Page = 1
+	}
+	if req.Limit < 1 {
+		req.Limit = 20
+	}
+	if req.Limit > 100 {
+		req.Limit = 100
+	}
+
+	users, total, err := s.userRepo.FindAll(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	userResponses := make([]dto.UserResponse, 0, len(users))
+	for _, u := range users {
+		userResponses = append(userResponses, dto.UserResponse{
+			ID:            u.ID,
+			Email:         u.Email,
+			FirstName:     u.FirstName,
+			LastName:      u.LastName,
+			Phone:         u.Phone,
+			Role:          string(u.Role),
+			Status:        string(u.Status),
+			EmailVerified: u.EmailVerified,
+			Avatar:        u.Avatar,
+			Language:      u.Language,
+			CreatedAt:     u.CreatedAt,
+		})
+	}
+
+	totalPages := int(total) / req.Limit
+	if int(total)%req.Limit > 0 {
+		totalPages++
+	}
+
+	return &dto.PaginatedUserResponse{
+		Metadata: dto.PaginationMeta{
+			CurrentPage: req.Page,
+			PageSize:    req.Limit,
+			TotalItems:  total,
+			TotalPages:  totalPages,
+			HasNext:     req.Page < totalPages,
+			HasPrevious: req.Page > 1,
+		},
+		Users: userResponses,
+	}, nil
+}

@@ -119,5 +119,6 @@
   "menu_item.invalid_selections": "حدود الاختيار غير صالحة",
   "menu_item.empty_option_group": "يجب أن تحتوي مجموعة الخيارات على قيمة واحدة على الأقل",
   "menu_item.bulk_toggle_no_field": "يجب تقديم حقل واحد على الأقل: is_available أو is_active",
-  "menu_item.invalid_json": "صيغة JSON غير صالحة"
+  "menu_item.invalid_json": "صيغة JSON غير صالحة",
+  "users.fetched": "تم استرجاع المستخدمين بنجاح"
 }

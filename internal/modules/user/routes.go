@@ -8,6 +8,8 @@ import (
 )
 
 func SetupUserRoutes(users fiber.Router, handler *handlers.UserHandler) {
+	users.Get("", middleware.RequireAdmin(), handler.ListUsers)
+
 	users.Get("/profile", handler.GetProfile)
 	users.Put("/profile", handler.UpdateProfile)
 	users.Post("/addresses", handler.CreateAddress)

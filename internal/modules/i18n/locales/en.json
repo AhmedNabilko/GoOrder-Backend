@@ -119,5 +119,6 @@
   "menu_item.invalid_selections": "Invalid selection limits: min must be ≤ max, and required groups must have min ≥ 1",
   "menu_item.empty_option_group": "Option group must have at least one value",
   "menu_item.bulk_toggle_no_field": "At least one of is_available or is_active must be provided",
-  "menu_item.invalid_json": "Invalid JSON format"
+  "menu_item.invalid_json": "Invalid JSON format",
+  "users.fetched": "Users retrieved successfully"
 }

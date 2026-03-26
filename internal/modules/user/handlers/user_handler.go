@@ -401,6 +401,49 @@ func (h *UserHandler) UpgradeUserRole(c *fiber.Ctx) error {
 	return responses.OK(c, "User role upgraded successfully", result)
 }
 
+// ListUsers godoc
+// @Summary      List users (admin only)
+// @Description  Returns a paginated list of all users in the system. Admin role required.
+// @Tags         admin
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param        page    query int    false "Page number (default: 1)"
+// @Param        limit   query int    false "Items per page (default: 20, max: 100)"
+// @Param        search  query string false "Search by name, email, or phone"
+// @Param        email   query string false "Filter by email (partial match)"
+// @Param        phone   query string false "Filter by phone (partial match)"
+// @Param        name    query string false "Filter by name (partial match)"
+// @Param        role    query string false "Filter by role (customer, store_owner, driver, admin)"
+// @Param        status  query string false "Filter by status (active, inactive, suspended, pending)"
+// @Success      200 {object} responses.Response{data=dto.PaginatedUserResponse}
+// @Failure      401 {object} responses.ErrorResponse
+// @Failure      403 {object} responses.ErrorResponse
+// @Failure      400 {object} responses.ErrorResponse
+// @Router       /api/v1/users [get]
+func (h *UserHandler) ListUsers(c *fiber.Ctx) error {
+	lang := getLang(c)
+
+	var req dto.UserListQueryRequest
+	if err := c.QueryParser(&req); err != nil {
+		return responses.I18nError(c, errors.BadRequest("Invalid query parameters", err), lang)
+	}
+
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.userService.ListUsers(c.Context(), req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to list users", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "users.fetched"), result)
+}
+
 func getLang(c *fiber.Ctx) string {
 	return contextutil.GetLang(c)
 }

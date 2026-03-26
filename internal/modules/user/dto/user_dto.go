@@ -43,3 +43,28 @@ type RoleUpgradeResponse struct {
 	ExpiresIn    int64                  `json:"expires_in"`
 	User         *usermodels.PublicUser `json:"user"`
 }
+
+type UserListQueryRequest struct {
+	Page   int    `query:"page" validate:"omitempty,min=1"`
+	Limit  int    `query:"limit" validate:"omitempty,min=1,max=100"`
+	Search string `query:"search" validate:"omitempty,max=100"`
+	Email  string `query:"email" validate:"omitempty,max=100"`
+	Phone  string `query:"phone" validate:"omitempty,max=20"`
+	Name   string `query:"name" validate:"omitempty,max=100"`
+	Role   string `query:"role" validate:"omitempty,oneof=customer store_owner driver admin"`
+	Status string `query:"status" validate:"omitempty,oneof=active inactive suspended pending"`
+}
+
+type PaginatedUserResponse struct {
+	Metadata PaginationMeta `json:"metadata"`
+	Users    []UserResponse `json:"users"`
+}
+
+type PaginationMeta struct {
+	CurrentPage int   `json:"current_page"`
+	PageSize    int   `json:"page_size"`
+	TotalItems  int64 `json:"total_items"`
+	TotalPages  int   `json:"total_pages"`
+	HasNext     bool  `json:"has_next"`
+	HasPrevious bool  `json:"has_previous"`
+}

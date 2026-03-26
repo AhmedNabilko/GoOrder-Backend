@@ -1,11 +1,13 @@
 package repository
 
 import (
+	"context"
 	"errors"
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
-	"github.com/robaa12/goorder-backend/internal/modules/user/models"
+	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/gorm"
 )
 
@@ -311,4 +313,46 @@ func (r *UserRepository) UpdateAvatar(userID uuid.UUID, avatarURL string) error 
 		return apperrors.InternalServerError("Failed to update avatar", err)
 	}
 	return nil
+}
+
+func (r *UserRepository) FindAll(ctx context.Context, req dto.UserListQueryRequest) ([]*usermodels.User, int64, error) {
+	var users []*usermodels.User
+
+	query := r.db.Model(&usermodels.User{})
+
+	if req.Search != "" {
+		search := "%" + req.Search + "%"
+		query = query.Where(
+			"(first_name ILIKE ? OR last_name ILIKE ? OR email ILIKE ? OR phone LIKE ?)",
+			search, search, search, search,
+		)
+	}
+	if req.Email != "" {
+		query = query.Where("email ILIKE ?", "%"+req.Email+"%")
+	}
+	if req.Phone != "" {
+		query = query.Where("phone LIKE ?", "%"+req.Phone+"%")
+	}
+	if req.Name != "" {
+		name := "%" + req.Name + "%"
+		query = query.Where("first_name ILIKE ? OR last_name ILIKE ?", name, name)
+	}
+	if req.Role != "" {
+		query = query.Where("role = ?", req.Role)
+	}
+	if req.Status != "" {
+		query = query.Where("status = ?", req.Status)
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to count users", err)
+	}
+
+	offset := (req.Page - 1) * req.Limit
+	if err := query.Offset(offset).Limit(req.Limit).Order("created_at DESC").Find(&users).Error; err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to list users", err)
+	}
+
+	return users, total, nil
 }
