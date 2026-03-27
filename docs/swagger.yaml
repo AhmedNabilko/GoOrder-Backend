@@ -1221,6 +1221,9 @@ definitions:
       currency_code:
         example: EGP
         type: string
+      id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
       name:
         example: Cairo
         type: string
@@ -2389,6 +2392,11 @@ paths:
         in: header
         name: Accept-Language
         type: string
+      - default: Cairo
+        description: Search term matched against name/description in all languages
+        in: query
+        name: q
+        type: string
       - default: false
         description: Return nested tree structure instead of a flat paginated list
         in: query
@@ -2642,6 +2650,10 @@ paths:
         in: formData
         name: parent_id
         type: string
+      - description: Set to true to remove/unset parent category
+        in: formData
+        name: clear_parent_id
+        type: boolean
       - default: /categories/food
         description: Category URL path
         in: formData
@@ -2707,7 +2719,7 @@ paths:
           schema:
             $ref: '#/definitions/responses.Response'
         "409":
-          description: Category name already exists
+          description: Category name already exists or circular parent reference
           schema:
             $ref: '#/definitions/responses.Response'
         "422":

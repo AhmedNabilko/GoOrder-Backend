@@ -1491,6 +1491,13 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
+                        "type": "string",
+                        "default": "Cairo",
+                        "description": "Search term matched against name/description in all languages",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
                         "type": "boolean",
                         "default": false,
                         "description": "Return nested tree structure instead of a flat paginated list",
@@ -1807,6 +1814,12 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Set to true to remove/unset parent category",
+                        "name": "clear_parent_id",
+                        "in": "formData"
+                    },
+                    {
                         "type": "string",
                         "default": "/categories/food",
                         "description": "Category URL path",
@@ -1900,7 +1913,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "Category name already exists",
+                        "description": "Category name already exists or circular parent reference",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -7232,6 +7245,10 @@ const docTemplate = `{
                 "currency_code": {
                     "type": "string",
                     "example": "EGP"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
                 },
                 "name": {
                     "type": "string",
