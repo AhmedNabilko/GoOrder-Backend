@@ -32,7 +32,7 @@ func NewAdminDriverHandler(driverService *service.DriverService) *AdminDriverHan
 // @Description  If the target user does not have the "driver" role, a 404 error is returned.
 // @Description  A new driver profile is automatically created if one does not yet exist for the given user.
 // @ID           admin-update-driver-profile
-// @Tags         admin-drivers
+// @Tags         admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth

@@ -8,41 +8,41 @@ import (
 
 // TranslationInput — one entry per language for store translations
 type TranslationInput struct {
-	Lang        string `json:"lang" validate:"required,oneof=en ar"`
-	Name        string `json:"name" validate:"required,min=2,max=100"`
-	Description string `json:"description" validate:"required,min=10,max=5000"`
+	Lang        string `json:"lang" validate:"required,oneof=en ar" example:"en"`
+	Name        string `json:"name" validate:"required,min=2,max=100" example:"Cairo Grill"`
+	Description string `json:"description" validate:"required,min=10,max=5000" example:"Authentic Egyptian grilled meats and sides delivered fast."`
 }
 
 // CreateStoreRequest represents the request to create a new store
 type CreateStoreRequest struct {
 	// Category
-	CategoryID uuid.UUID `json:"category_id" validate:"required,uuid"`
+	CategoryID uuid.UUID `json:"category_id" validate:"required,uuid" example:"b3e1c2d4-1234-5678-abcd-ef0123456789"`
 
 	// Translations (name and description per language)
 	Translations []TranslationInput `json:"translations" validate:"required,min=1,dive"`
 
 	// Contact Information
-	Phone string  `json:"phone" validate:"required,e164"`
-	Email *string `json:"email,omitempty" validate:"omitempty,email"`
+	Phone string  `json:"phone" validate:"required,e164" example:"+201001234567"`
+	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"store@example.com"`
 
 	// Physical Address
-	CityID     uuid.UUID `json:"city_id" validate:"required,uuid"`
-	Address    string    `json:"address" validate:"required,min=5,max=500"`
-	State      *string   `json:"state,omitempty" validate:"omitempty,min=2,max=100"`
-	Country    string    `json:"country" validate:"required,min=2,max=100"`
-	PostalCode *string   `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20"`
+	CityID     uuid.UUID `json:"city_id" validate:"required,uuid" example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
+	Address    string    `json:"address" validate:"required,min=5,max=500" example:"12 Tahrir Square, Downtown"`
+	State      *string   `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
+	Country    string    `json:"country" validate:"required,min=2,max=100" example:"Egypt"`
+	PostalCode *string   `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
 
 	// Geolocation (optional)
-	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
-	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180"`
+	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0444"`
+	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2357"`
 
 	// Delivery Settings
-	DeliveryFee                  float64 `json:"delivery_fee" validate:"required,min=0,max=1000"`
-	MinimumOrder                 float64 `json:"minimum_order" validate:"required,min=0,max=10000"`
-	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180"`
+	DeliveryFee                  float64 `json:"delivery_fee" validate:"required,min=0,max=1000" example:"15.00"`
+	MinimumOrder                 float64 `json:"minimum_order" validate:"required,min=0,max=10000" example:"50.00"`
+	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180" example:"30"`
 
 	// UI Type (normal or quick)
-	StoreUIType string `json:"store_ui_type,omitempty" validate:"omitempty,oneof=normal quick"`
+	StoreUIType string `json:"store_ui_type,omitempty" validate:"omitempty,oneof=normal quick" example:"normal"`
 
 	// Operating Hours (optional, informational only)
 	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
@@ -60,16 +60,16 @@ type UpdateStoreRequest struct {
 	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
 
 	// Contact Information
-	Phone *string `json:"phone,omitempty" validate:"omitempty,e164"`
-	Email *string `json:"email,omitempty" validate:"omitempty,email"`
+	Phone *string `json:"phone,omitempty" validate:"omitempty,e164" example:"+201009876543"`
+	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
 
 	// Delivery Settings
-	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000"`
-	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000"`
-	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180"`
+	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000" example:"12.50"`
+	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000" example:"40.00"`
+	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180" example:"25"`
 
 	// UI Type (normal or quick)
-	StoreUIType *string `json:"store_ui_type,omitempty" validate:"omitempty,oneof=normal quick"`
+	StoreUIType *string `json:"store_ui_type,omitempty" validate:"omitempty,oneof=normal quick" example:"quick"`
 
 	// Operating Hours (optional, informational only)
 	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
@@ -79,21 +79,21 @@ type UpdateStoreRequest struct {
 // Admins can update location, category, and featured status.
 type AdminUpdateStoreRequest struct {
 	// Category
-	CategoryID *uuid.UUID `json:"category_id,omitempty" validate:"omitempty,uuid"`
+	CategoryID *uuid.UUID `json:"category_id,omitempty" validate:"omitempty,uuid" example:"b3e1c2d4-1234-5678-abcd-ef0123456789"`
 
 	// Physical Address
-	CityID     *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
-	Address    *string    `json:"address,omitempty" validate:"omitempty,min=5,max=500"`
-	State      *string    `json:"state,omitempty" validate:"omitempty,min=2,max=100"`
-	Country    *string    `json:"country,omitempty" validate:"omitempty,min=2,max=100"`
-	PostalCode *string    `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20"`
+	CityID     *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid" example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
+	Address    *string    `json:"address,omitempty" validate:"omitempty,min=5,max=500" example:"5 Nile Corniche, Garden City"`
+	State      *string    `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
+	Country    *string    `json:"country,omitempty" validate:"omitempty,min=2,max=100" example:"Egypt"`
+	PostalCode *string    `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11451"`
 
 	// Geolocation
-	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
-	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180"`
+	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0500"`
+	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2300"`
 
 	// Featured status
-	IsFeatured *bool `json:"is_featured,omitempty"`
+	IsFeatured *bool `json:"is_featured,omitempty" example:"true"`
 }
 
 // StoreSearchRequest represents the request for searching stores
@@ -125,22 +125,22 @@ type StoreSearchRequest struct {
 
 // AdminApproveRequest represents admin approval with optional reason
 type AdminApproveRequest struct {
-	Notes *string `json:"notes,omitempty" validate:"omitempty,max=500"`
+	Notes *string `json:"notes,omitempty" validate:"omitempty,max=500" example:"All documents verified, store approved."`
 }
 
 // AdminRejectRequest represents admin rejection with required reason
 type AdminRejectRequest struct {
-	Reason string `json:"reason" validate:"required,min=10,max=500"`
+	Reason string `json:"reason" validate:"required,min=10,max=500" example:"Incomplete documentation submitted. Please resubmit with valid trade license."`
 }
 
 // AdminSuspendRequest represents admin suspension with required reason
 type AdminSuspendRequest struct {
-	Reason string `json:"reason" validate:"required,min=10,max=500"`
+	Reason string `json:"reason" validate:"required,min=10,max=500" example:"Multiple customer complaints received. Store suspended pending review."`
 }
 
 // UploadImageRequest represents the type of image being uploaded
 type UploadImageRequest struct {
-	ImageType string `json:"image_type" validate:"required,oneof=logo cover"`
+	ImageType string `json:"image_type" validate:"required,oneof=logo cover" example:"logo"`
 }
 
 // StoreResponse represents a store in API responses

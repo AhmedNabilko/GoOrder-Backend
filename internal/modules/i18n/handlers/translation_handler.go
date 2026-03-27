@@ -23,6 +23,7 @@ func NewTranslationHandler(svc *service.TranslationService) *TranslationHandler 
 // ListTranslations godoc
 // @Summary List translation keys
 // @Description Returns all translation entries with optional filtering by category and pagination. Supports ?category= filter (auth|validation|error|notification|general) and ?page=/?limit= pagination parameters. Default page is 1, default limit is 20 (max 100).
+// @ID           list-translations
 // @Tags translations
 // @Produce json
 // @Security BearerAuth
@@ -55,6 +56,7 @@ func (h *TranslationHandler) ListTranslations(c *fiber.Ctx) error {
 // CreateTranslation godoc
 // @Summary Create a translation key
 // @Description Adds a new translation entry with English and Arabic values. The key should be in dot-notation format (e.g., auth.invalid_credentials). Category is optional and helps organize translations by type.
+// @ID           create-translation
 // @Tags translations
 // @Accept json
 // @Produce json
@@ -88,6 +90,7 @@ func (h *TranslationHandler) CreateTranslation(c *fiber.Ctx) error {
 // UpdateTranslation godoc
 // @Summary Update a translation key
 // @Description Updates an existing translation entry identified by its dot-notation key. At least one of the English, Arabic, or category fields must be provided. Only provided fields are updated.
+// @ID           update-translation
 // @Tags translations
 // @Accept json
 // @Produce json
@@ -127,6 +130,7 @@ func (h *TranslationHandler) UpdateTranslation(c *fiber.Ctx) error {
 // DeleteTranslation godoc
 // @Summary Delete a translation key
 // @Description Soft-deletes a translation entry by its dot-notation key. The translation is marked as deleted but remains in the database for audit purposes.
+// @ID           delete-translation
 // @Tags translations
 // @Produce json
 // @Security BearerAuth

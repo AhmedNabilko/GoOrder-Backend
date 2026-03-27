@@ -45,14 +45,14 @@ type RoleUpgradeResponse struct {
 }
 
 type UserListQueryRequest struct {
-	Page   int    `query:"page" validate:"omitempty,min=1"`
-	Limit  int    `query:"limit" validate:"omitempty,min=1,max=100"`
-	Search string `query:"search" validate:"omitempty,max=100"`
-	Email  string `query:"email" validate:"omitempty,max=100"`
-	Phone  string `query:"phone" validate:"omitempty,max=20"`
-	Name   string `query:"name" validate:"omitempty,max=100"`
-	Role   string `query:"role" validate:"omitempty,oneof=customer store_owner driver admin"`
-	Status string `query:"status" validate:"omitempty,oneof=active inactive suspended pending"`
+	Page   int    `query:"page" validate:"omitempty,min=1" example:"1"`
+	Limit  int    `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
+	Search string `query:"search" validate:"omitempty,max=100" example:"ahmed"`
+	Email  string `query:"email" validate:"omitempty,max=100" example:"ahmed@example.com"`
+	Phone  string `query:"phone" validate:"omitempty,max=20" example:"+201001234567"`
+	Name   string `query:"name" validate:"omitempty,max=100" example:"Ahmed Hassan"`
+	Role   string `query:"role" validate:"omitempty,oneof=customer store_owner driver admin" example:"customer"`
+	Status string `query:"status" validate:"omitempty,oneof=active inactive suspended pending" example:"active"`
 }
 
 type PaginatedUserResponse struct {

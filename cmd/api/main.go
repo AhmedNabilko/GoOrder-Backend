@@ -16,6 +16,45 @@
 // @name Authorization
 // @description Type "Bearer" followed by a space and the JWT token
 
+// @tag.name system
+// @tag.description Health checks and API metadata
+
+// @tag.name auth
+// @tag.description Registration, login, logout, token refresh, password management
+
+// @tag.name oauth
+// @tag.description Google and Facebook OAuth2 flows and provider linking
+
+// @tag.name users
+// @tag.description User profile, addresses, and preferences
+
+// @tag.name admin
+// @tag.description Admin-only operations: user management, driver management, platform oversight
+
+// @tag.name stores
+// @tag.description Public store browsing and discovery
+
+// @tag.name stores-owner
+// @tag.description Store owner operations: manage your own store, menu, and settings
+
+// @tag.name stores-admin
+// @tag.description Admin store operations: approve, reject, suspend, and update any store
+
+// @tag.name categories
+// @tag.description Store categories management
+
+// @tag.name cities
+// @tag.description City management and delivery zone checks
+
+// @tag.name menu-items
+// @tag.description Menu item management with options, images, and translations
+
+// @tag.name driver
+// @tag.description Driver registration and profile management
+
+// @tag.name translations
+// @tag.description Admin-managed i18n translation keys
+
 package main
 
 import (

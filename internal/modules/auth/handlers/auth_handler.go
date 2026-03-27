@@ -28,6 +28,7 @@ func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 // Register godoc
 // @Summary Register a new user
 // @Description Register a new user account with email/password. Returns JWT access and refresh tokens along with the user profile. A customer role is assigned by default. All fields are validated and an optional Accept-Language header (en|ar) can be provided to set the user's preferred language. For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead of being returned in the response body.
+// @ID           register
 // @Tags auth
 // @Accept json
 // @Produce json
@@ -68,6 +69,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 // Login godoc
 // @Summary Login user
 // @Description Authenticate user with email and password. Returns JWT access and refresh tokens along with the user profile. Each login creates a new session, allowing simultaneous logins from multiple devices. An optional Accept-Language header (en|ar) can be provided for response translations. For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead of being returned in the response body.
+// @ID           login
 // @Tags auth
 // @Accept json
 // @Produce json
@@ -108,6 +110,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 // RefreshToken godoc
 // @Summary Refresh access token
 // @Description Obtain a new access token using a valid refresh token. The refresh token is rotated on each use. For web clients (X-Client-Type: web), the refresh token is read from the HttpOnly cookie and a new one is set automatically. For mobile clients, send the refresh token in the request body.
+// @ID           refresh-token
 // @Tags auth
 // @Accept json
 // @Produce json
@@ -157,6 +160,7 @@ func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
 // Logout godoc
 // @Summary Logout user
 // @Description Invalidates the user's current session only. Other sessions on different devices remain active. For web clients (X-Client-Type: web), the refresh token cookie is also cleared.
+// @ID           logout
 // @Tags auth
 // @Accept json
 // @Produce json
@@ -191,6 +195,7 @@ func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 // ChangePassword godoc
 // @Summary Change password
 // @Description Change the authenticated user's password. Both the current and new passwords must be provided. The new password must be at least 8 characters long. All other sessions are invalidated after a password change.
+// @ID           change-password
 // @Tags auth
 // @Accept json
 // @Produce json
@@ -232,6 +237,7 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 // GetSessions godoc
 // @Summary Get active sessions
 // @Description Retrieve all active sessions for the authenticated user. Each session includes device info, IP address, and whether it is the current session.
+// @ID           get-sessions
 // @Tags auth
 // @Produce json
 // @Security BearerAuth
@@ -265,6 +271,7 @@ func (h *AuthHandler) GetSessions(c *fiber.Ctx) error {
 // RevokeSession godoc
 // @Summary Revoke a specific session
 // @Description Revoke (delete) a specific session by its ID. Only sessions belonging to the authenticated user can be revoked.
+// @ID           revoke-session
 // @Tags auth
 // @Produce json
 // @Security BearerAuth

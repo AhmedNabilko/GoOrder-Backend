@@ -25,7 +25,8 @@ func NewPreferenceHandler(svc *service.PreferenceService) *PreferenceHandler {
 // GetPreference godoc
 // @Summary Get user language preferences
 // @Description Retrieve the authenticated user's language, timezone, and currency preferences. Returns defaults (language: en, timezone: UTC, currency: EGP) if no preferences have been saved yet.
-// @Tags preferences
+// @ID           get-user-preferences
+// @Tags users
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
@@ -54,7 +55,8 @@ func (h *PreferenceHandler) GetPreference(c *fiber.Ctx) error {
 // UpdatePreference godoc
 // @Summary Update user language preferences
 // @Description Create or update the authenticated user's language, timezone, and currency preferences (upsert). All fields are optional and only provided fields will be updated. Timezone should be an IANA timezone string (e.g., UTC, Africa/Cairo, America/New_York).
-// @Tags preferences
+// @ID           update-user-preferences
+// @Tags users
 // @Accept json
 // @Produce json
 // @Security BearerAuth

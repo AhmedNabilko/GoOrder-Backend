@@ -75,13 +75,13 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 // @Produce      json
 // @Security     BearerAuth
 // @Param        Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param        first_name formData string false "User's first name (2-100 chars)" example("Ahmed")
-// @Param        last_name formData string false "User's last name (2-100 chars)" example("Hassan")
-// @Param        phone formData string false "Phone number in E.164 format" example("+201001234567")
-// @Param        date_of_birth formData string false "Date of birth (YYYY-MM-DD format)" example("1990-05-15")
-// @Param        gender formData string false "Gender (male, female, or other)" Enums(male, female, other) example("male")
-// @Param        language formData string false "Preferred language (en or ar)" Enums(en, ar) example("ar")
-// @Param        remove_avatar formData boolean false "Set to true to remove current avatar" example(false)
+// @Param        first_name formData string false "User's first name (2-100 chars)" default(Ahmed)
+// @Param        last_name formData string false "User's last name (2-100 chars)" default(Hassan)
+// @Param        phone formData string false "Phone number in E.164 format" default(+201001234567)
+// @Param        date_of_birth formData string false "Date of birth (YYYY-MM-DD format)" default(1990-05-15)
+// @Param        gender formData string false "Gender (male, female, or other)" Enums(male, female, other) default(male)
+// @Param        language formData string false "Preferred language (en or ar)" Enums(en, ar) default(ar)
+// @Param        remove_avatar formData boolean false "Set to true to remove current avatar" default(false)
 // @Param        avatar formData file false "New avatar image file (JPEG/PNG, max 5MB)"
 // @Success      200 {object} responses.Response{data=usermodels.PublicUser} "User profile updated successfully"
 // @Failure      400 {object} responses.ErrorResponse "Invalid request body or file"
@@ -139,6 +139,7 @@ func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 // CreateAddress godoc
 // @Summary Create a new address
 // @Description Create a new delivery address for the authenticated user. Can optionally set this address as the default for future deliveries.
+// @ID           create-address
 // @Tags users
 // @Accept json
 // @Produce json
@@ -177,6 +178,7 @@ func (h *UserHandler) CreateAddress(c *fiber.Ctx) error {
 // GetAddresses godoc
 // @Summary Get all user addresses
 // @Description Retrieve all delivery addresses saved by the authenticated user.
+// @ID           get-addresses
 // @Tags users
 // @Accept json
 // @Produce json
@@ -207,6 +209,7 @@ func (h *UserHandler) GetAddresses(c *fiber.Ctx) error {
 // GetAddress godoc
 // @Summary Get a specific address
 // @Description Retrieve details of a specific delivery address by ID.
+// @ID           get-address
 // @Tags users
 // @Accept json
 // @Produce json
@@ -245,6 +248,7 @@ func (h *UserHandler) GetAddress(c *fiber.Ctx) error {
 // UpdateAddress godoc
 // @Summary Update a delivery address
 // @Description Update an existing delivery address. All fields are optional and only provided fields will be updated.
+// @ID           update-address
 // @Tags users
 // @Accept json
 // @Produce json
@@ -290,6 +294,7 @@ func (h *UserHandler) UpdateAddress(c *fiber.Ctx) error {
 // DeleteAddress godoc
 // @Summary Delete a delivery address
 // @Description Remove a delivery address. The address is soft-deleted and cannot be used for future deliveries.
+// @ID           delete-address
 // @Tags users
 // @Accept json
 // @Produce json
@@ -327,6 +332,7 @@ func (h *UserHandler) DeleteAddress(c *fiber.Ctx) error {
 // SetDefaultAddress godoc
 // @Summary Set default delivery address
 // @Description Mark a specific address as the user's default address for future deliveries.
+// @ID           set-default-address
 // @Tags users
 // @Accept json
 // @Produce json
@@ -364,6 +370,7 @@ func (h *UserHandler) SetDefaultAddress(c *fiber.Ctx) error {
 // UpgradeUserRole godoc
 // @Summary      Upgrade a user's role (admin only)
 // @Description  Upgrades a customer to driver or store_owner. Returns fresh tokens for the upgraded user.
+// @ID           upgrade-user-role
 // @Tags         admin
 // @Accept       json
 // @Produce      json
@@ -404,6 +411,7 @@ func (h *UserHandler) UpgradeUserRole(c *fiber.Ctx) error {
 // ListUsers godoc
 // @Summary      List users (admin only)
 // @Description  Returns a paginated list of all users in the system. Admin role required.
+// @ID           list-users
 // @Tags         admin
 // @Produce      json
 // @Security     BearerAuth
