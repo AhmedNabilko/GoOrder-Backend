@@ -350,6 +350,9 @@ func TestCheckDelivery(t *testing.T) {
 			if tc.wantAvailable && result.City == nil {
 				t.Error("expected City info in response, got nil")
 			}
+			if tc.wantAvailable && result.City != nil && result.City.ID == "" {
+				t.Error("expected City ID in response, got empty")
+			}
 			if !tc.wantAvailable && result.City != nil {
 				t.Error("expected no City info in response, got non-nil")
 			}

@@ -385,6 +385,7 @@ func buildDeliveryResponse(city *models.City, lang string) *dto.DeliveryCheckRes
 	return &dto.DeliveryCheckResponse{
 		IsAvailable: true,
 		City: &dto.DeliveryInfoResponse{
+			ID:              city.ID.String(),
 			Name:            name,
 			BaseDeliveryFee: city.BaseDeliveryFee,
 			ServiceFeeRate:  city.ServiceFeeRate,
