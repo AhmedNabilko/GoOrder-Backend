@@ -41,6 +41,7 @@ func NewCategoryHandler(svc service.CategoryService, s3 *s3pkg.S3Service) *Categ
 // @Tags categories
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param q query string false "Search term matched against name/description in all languages" default(Cairo)
 // @Param tree query bool false "Return nested tree structure instead of a flat paginated list" default(false)
 // @Param published query string false "Set to 'all' to include unpublished categories. Default: published only"
 // @Param parent_id query string false "Filter by parent category UUID (flat list mode only)"
@@ -76,6 +77,7 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 	}
 
 	params := service.ListParams{
+		Q:            c.Query("q"),
 		PublishedAll: c.Query("published") == "all",
 		Page:         page,
 		Limit:        limit,
@@ -201,6 +203,7 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 // @Param id                path     string true  "Category UUID"
 // @Param image             formData file   false "New category image (JPEG, PNG, or WebP, max 5 MB)"
 // @Param parent_id         formData string false "Parent category UUID"
+// @Param clear_parent_id   formData bool   false "Set to true to remove/unset parent category"
 // @Param href              formData string false "Category URL path" default(/categories/food)
 // @Param color             formData string false "Hex color code" default(#FF5733)
 // @Param is_new            formData bool   false "Mark as new" default(false)
@@ -213,7 +216,7 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 // @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
 // @Failure 403 {object} responses.Response "Forbidden - admin role required"
 // @Failure 404 {object} responses.Response "Category not found"
-// @Failure 409 {object} responses.Response "Category name already exists"
+// @Failure 409 {object} responses.Response "Category name already exists or circular parent reference"
 // @Failure 422 {object} responses.Response "Validation error"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/categories/{id} [put]
@@ -376,6 +379,11 @@ func parseCategoryUpdateForm(c *fiber.Ctx) (*dto.UpdateCategoryRequest, *apperro
 
 	if v := c.FormValue("parent_id"); v != "" {
 		req.ParentID = &v
+	}
+	if v := c.FormValue("clear_parent_id"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			req.ClearParentID = b
+		}
 	}
 	if v := c.FormValue("href"); v != "" {
 		req.Href = &v

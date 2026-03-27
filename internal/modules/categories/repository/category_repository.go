@@ -13,6 +13,7 @@ import (
 
 // ListFilter defines query parameters for listing categories.
 type ListFilter struct {
+	Q             string // Search term matched against name/description in all languages
 	ParentID      *uuid.UUID
 	PublishedOnly bool // true = only is_published=true; false = all
 	Page          int
@@ -89,6 +90,14 @@ func (r *GORMCategoryRepository) List(ctx context.Context, filter ListFilter) ([
 	} else {
 		// Default: only root categories when parent_id not specified
 		// (no — the service decides this; just pass the filter through)
+	}
+
+	// Search in translations (name or description) in all languages
+	if filter.Q != "" {
+		searchTerm := "%" + strings.ToLower(filter.Q) + "%"
+		q = q.Where("id IN (?)", r.db.Model(&models.CategoryTranslation{}).
+			Select("DISTINCT category_id").
+			Where("(field = ? OR field = ?) AND LOWER(value) LIKE ?", "name", "description", searchTerm))
 	}
 
 	var total int64

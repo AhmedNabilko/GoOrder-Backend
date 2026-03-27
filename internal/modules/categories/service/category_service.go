@@ -16,6 +16,7 @@ var supportedLanguages = []string{"en", "ar"}
 
 // ListParams carries query parameters for the List endpoint.
 type ListParams struct {
+	Q            string // Search term matched against name/description in all languages
 	ParentID     *uuid.UUID
 	PublishedAll bool // admin flag: include unpublished
 	Page         int
@@ -120,6 +121,7 @@ func (s *categoryService) GetByID(ctx context.Context, id uuid.UUID, lang string
 // List returns a paginated flat list of categories with translated fields.
 func (s *categoryService) List(ctx context.Context, params ListParams, lang string) ([]dto.CategoryResponse, int64, error) {
 	filter := repository.ListFilter{
+		Q:             params.Q,
 		ParentID:      params.ParentID,
 		PublishedOnly: !params.PublishedAll,
 		Page:          params.Page,
@@ -165,7 +167,9 @@ func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.Upd
 	}
 
 	// Validate and resolve new parent_id (if provided)
-	if req.ParentID != nil {
+	if req.ClearParentID {
+		cat.ParentID = nil
+	} else if req.ParentID != nil {
 		pid, err := uuid.Parse(*req.ParentID)
 		if err != nil {
 			return nil, apperrors.NewAppError("category.invalid_parent", "Parent category not found or invalid", http.StatusBadRequest, err)

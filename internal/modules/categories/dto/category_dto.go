@@ -22,15 +22,16 @@ type CreateCategoryRequest struct {
 }
 
 type UpdateCategoryRequest struct {
-	ParentID     *string            `json:"parent_id"     validate:"omitempty,uuid4"  example:"550e8400-e29b-41d4-a716-446655440000"`
-	ImageURL     *string            `json:"image_url"     validate:"omitempty,url"     example:"https://cdn.goorder.com/categories/electronics.webp"`
-	Href         *string            `json:"href"          validate:"omitempty,max=500" example:"/categories/electronics"`
-	Color        *string            `json:"color"         validate:"omitempty,max=50"  example:"#FF5733"`
-	IsNew        *bool              `json:"is_new"                                      example:"false"`
-	IsComingSoon *bool              `json:"is_coming_soon"                              example:"false"`
-	IsPublished  *bool              `json:"is_published"                                example:"true"`
-	SortOrder    *int               `json:"sort_order"    validate:"omitempty,min=0"   example:"1"`
-	Translations []TranslationInput `json:"translations"  validate:"omitempty,dive"`
+	ParentID      *string            `json:"parent_id"         validate:"omitempty,uuid4"  example:"550e8400-e29b-41d4-a716-446655440000"`
+	ClearParentID bool               `json:"clear_parent_id"  validate:"omitempty"        example:"true"`
+	ImageURL      *string            `json:"image_url"         validate:"omitempty,url"     example:"https://cdn.goorder.com/categories/electronics.webp"`
+	Href          *string            `json:"href"              validate:"omitempty,max=500" example:"/categories/electronics"`
+	Color         *string            `json:"color"             validate:"omitempty,max=50"  example:"#FF5733"`
+	IsNew         *bool              `json:"is_new"                                        example:"false"`
+	IsComingSoon  *bool              `json:"is_coming_soon"                            example:"false"`
+	IsPublished   *bool              `json:"is_published"                              example:"true"`
+	SortOrder     *int               `json:"sort_order"        validate:"omitempty,min=0"   example:"1"`
+	Translations  []TranslationInput `json:"translations"      validate:"omitempty,dive"`
 }
 
 // CategoryResponse — name/description resolved from EAV rows for the request language
