@@ -37,14 +37,15 @@ func NewCategoryHandler(svc service.CategoryService, s3 *s3pkg.S3Service) *Categ
 // List godoc
 // @Summary List categories
 // @Description Returns a list of categories. Pass `tree=true` to get a nested tree structure (no pagination). Otherwise returns a flat paginated list. Pass `published=all` to include unpublished categories (admin intent; no server-side role enforcement on this query param).
+// @ID           list-categories
 // @Tags categories
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param tree query bool false "Return nested tree structure instead of a flat paginated list"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param tree query bool false "Return nested tree structure instead of a flat paginated list" default(false)
 // @Param published query string false "Set to 'all' to include unpublished categories. Default: published only"
 // @Param parent_id query string false "Filter by parent category UUID (flat list mode only)"
-// @Param page query int false "Page number (default: 1)"
-// @Param limit query int false "Items per page, 1–100 (default: 20)"
+// @Param page query int false "Page number (default: 1)" default(1)
+// @Param limit query int false "Items per page, 1–100 (default: 20)" default(20)
 // @Success 200 {object} responses.Response{data=[]dto.CategoryResponse} "Categories fetched successfully"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/categories [get]
@@ -102,9 +103,10 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 // GetByID godoc
 // @Summary Get category by ID
 // @Description Fetch a single category by its UUID. The name and description fields are resolved from the category's translations for the requested language (falls back to English if the requested language is not available).
+// @ID           get-category-by-id
 // @Tags categories
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id path string true "Category UUID"
 // @Success 200 {object} responses.Response{data=dto.CategoryResponse} "Category fetched successfully"
 // @Failure 404 {object} responses.Response "Category not found"
@@ -132,20 +134,21 @@ func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 // Create godoc
 // @Summary Create a category
 // @Description Create a new category. Both "en" and "ar" translations are required. Optionally nest under an existing parent by supplying `parent_id`.
+// @ID           create-category
 // @Tags categories
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en" default(en)
 // @Param image             formData file   false "Category image (JPEG, PNG, or WebP, max 5 MB)"
 // @Param parent_id         formData string false "Parent category UUID"
-// @Param href              formData string false "Category URL path (e.g. /categories/electronics)"
-// @Param color             formData string false "Hex color code (e.g. #FF5733)"
-// @Param is_new            formData bool   false "Mark as new"
-// @Param is_coming_soon    formData bool   false "Mark as coming soon"
-// @Param is_published      formData bool   false "Publish the category"
-// @Param sort_order        formData int    false "Sort order (default: 0)"
-// @Param translations      formData string true  "JSON array e.g. [{\"lang\":\"en\",\"name\":\"Electronics\"},{\"lang\":\"ar\",\"name\":\"إلكترونيات\"}]"
+// @Param href              formData string false "Category URL path (e.g. /categories/electronics)" default(/categories/food)
+// @Param color             formData string false "Hex color code (e.g. #FF5733)" default(#FF5733)
+// @Param is_new            formData bool   false "Mark as new" default(false)
+// @Param is_coming_soon    formData bool   false "Mark as coming soon" default(false)
+// @Param is_published      formData bool   false "Publish the category" default(true)
+// @Param sort_order        formData int    false "Sort order (default: 0)" default(1)
+// @Param translations      formData string true  "JSON array e.g. [{\"lang\":\"en\",\"name\":\"Electronics\"},{\"lang\":\"ar\",\"name\":\"إلكترونيات\"}]" default([{"lang":"en","name":"Food","description":"All food categories"},{"lang":"ar","name":"طعام","description":"جميع فئات الطعام"}])
 // @Success 201 {object} responses.Response{data=dto.CategoryResponse} "Category created successfully"
 // @Failure 400 {object} responses.Response "Invalid request body"
 // @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
@@ -189,21 +192,22 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 // Update godoc
 // @Summary Update a category
 // @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the `translations` JSON array; existing translations not in the request are left unchanged.
+// @ID           update-category
 // @Tags categories
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id                path     string true  "Category UUID"
 // @Param image             formData file   false "New category image (JPEG, PNG, or WebP, max 5 MB)"
 // @Param parent_id         formData string false "Parent category UUID"
-// @Param href              formData string false "Category URL path"
-// @Param color             formData string false "Hex color code"
-// @Param is_new            formData bool   false "Mark as new"
-// @Param is_coming_soon    formData bool   false "Mark as coming soon"
-// @Param is_published      formData bool   false "Publish the category"
-// @Param sort_order        formData int    false "Sort order"
-// @Param translations      formData string false "JSON array of translation objects"
+// @Param href              formData string false "Category URL path" default(/categories/food)
+// @Param color             formData string false "Hex color code" default(#FF5733)
+// @Param is_new            formData bool   false "Mark as new" default(false)
+// @Param is_coming_soon    formData bool   false "Mark as coming soon" default(false)
+// @Param is_published      formData bool   false "Publish the category" default(true)
+// @Param sort_order        formData int    false "Sort order" default(1)
+// @Param translations      formData string false "JSON array of translation objects" default([{"lang":"en","name":"Food","description":"All food categories"},{"lang":"ar","name":"طعام","description":"جميع فئات الطعام"}])
 // @Success 200 {object} responses.Response{data=dto.CategoryResponse} "Category updated successfully"
 // @Failure 400 {object} responses.Response "Invalid request body or malformed UUID"
 // @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
@@ -253,10 +257,11 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 // Delete godoc
 // @Summary Delete a category
 // @Description Soft-delete a category by its UUID. Child categories and associated products are NOT automatically deleted; the caller is responsible for re-parenting or removing them beforehand.
+// @ID           delete-category
 // @Tags categories
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id path string true "Category UUID"
 // @Success 200 {object} responses.Response "Category deleted successfully"
 // @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"

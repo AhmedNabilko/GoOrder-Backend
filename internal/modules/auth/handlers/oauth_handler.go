@@ -24,6 +24,7 @@ func NewOAuthHandler(oauthService *service.OAuthService) *OAuthHandler {
 // GoogleAuth godoc
 // @Summary Initiate Google OAuth2 login
 // @Description Redirects the client to Google's authorization page for OAuth2 login. Returns a 302 redirect with the Google consent screen URL.
+// @ID           google-auth
 // @Tags oauth
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
@@ -37,6 +38,7 @@ func (h *OAuthHandler) GoogleAuth(c *fiber.Ctx) error {
 // GoogleCallback godoc
 // @Summary Handle Google OAuth2 callback
 // @Description Exchanges the authorization code from Google for user information and creates or updates the user account. Returns JWT access and refresh tokens along with the user profile.
+// @ID           google-callback
 // @Tags oauth
 // @Produce json
 // @Param code query string true "Authorization code from Google"
@@ -52,6 +54,7 @@ func (h *OAuthHandler) GoogleCallback(c *fiber.Ctx) error {
 // FacebookAuth godoc
 // @Summary Initiate Facebook OAuth2 login
 // @Description Redirects the client to Facebook's authorization page for OAuth2 login. Returns a 302 redirect with the Facebook consent screen URL.
+// @ID           facebook-auth
 // @Tags oauth
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
@@ -65,6 +68,7 @@ func (h *OAuthHandler) FacebookAuth(c *fiber.Ctx) error {
 // FacebookCallback godoc
 // @Summary Handle Facebook OAuth2 callback
 // @Description Exchanges the authorization code from Facebook for user information and creates or updates the user account. Returns JWT access and refresh tokens along with the user profile.
+// @ID           facebook-callback
 // @Tags oauth
 // @Produce json
 // @Param code query string true "Authorization code from Facebook"
@@ -80,6 +84,7 @@ func (h *OAuthHandler) FacebookCallback(c *fiber.Ctx) error {
 // LinkProvider godoc
 // @Summary Link an OAuth provider to the current account
 // @Description Links a Google or Facebook account to an already-authenticated user. Allows users to add OAuth login methods to their existing email/password account. The authorization code comes from the OAuth provider's login flow.
+// @ID           link-oauth-provider
 // @Tags oauth
 // @Accept json
 // @Produce json

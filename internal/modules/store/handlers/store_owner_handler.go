@@ -47,27 +47,27 @@ func NewStoreOwnerHandler(
 // @Summary Register a new store
 // @Description Allows a store owner to register their business. Store status is automatically set to 'pending' and requires admin approval before becoming visible to customers. The authenticated user becomes the store owner. A store owner can only register one store.
 // @ID create-store
-// @Tags stores (owner)
+// @Tags stores-owner
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param category_id formData string true "Category UUID"
-// @Param translations formData string true "JSON array of translations [{lang, name, description}]"
-// @Param phone formData string true "Phone number (E.164 format)"
-// @Param email formData string false "Email address"
-// @Param address formData string true "Physical address"
-// @Param city_id formData string true "City UUID"
-// @Param state formData string false "State/Province"
-// @Param country formData string true "Country name"
-// @Param postal_code formData string false "Postal/ZIP code"
-// @Param latitude formData number false "Latitude (-90 to 90)"
-// @Param longitude formData number false "Longitude (-180 to 180)"
-// @Param store_ui_type formData string false "Store UI type" Enums(normal, quick)
-// @Param delivery_fee formData number true "Delivery fee (0-1000)"
-// @Param minimum_order formData number true "Minimum order amount (0-10000)"
-// @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)"
-// @Param operating_hours formData string false "JSON object of operating hours"
+// @Param category_id formData string true "Category UUID" default(b3e1c2d4-1234-5678-abcd-ef0123456789)
+// @Param translations formData string true "JSON array of translations [{lang, name, description}]" default([{"lang":"en","name":"Cairo Grill","description":"Authentic Egyptian grilled meats and sides delivered fast."},{"lang":"ar","name":"كايرو جريل","description":"لحوم مشوية مصرية أصيلة تُسلَّم بسرعة."}])
+// @Param phone formData string true "Phone number (E.164 format)" default(+201001234567)
+// @Param email formData string false "Email address" default(store@example.com)
+// @Param address formData string true "Physical address" default(12 Tahrir Square, Downtown)
+// @Param city_id formData string true "City UUID" default(a1b2c3d4-5678-90ab-cdef-1234567890ab)
+// @Param state formData string false "State/Province" default(Cairo Governorate)
+// @Param country formData string true "Country name" default(Egypt)
+// @Param postal_code formData string false "Postal/ZIP code" default(11511)
+// @Param latitude formData number false "Latitude (-90 to 90)" default(30.0444)
+// @Param longitude formData number false "Longitude (-180 to 180)" default(31.2357)
+// @Param store_ui_type formData string false "Store UI type" Enums(normal, quick) default(normal)
+// @Param delivery_fee formData number true "Delivery fee (0-1000)" default(15.00)
+// @Param minimum_order formData number true "Minimum order amount (0-10000)" default(50.00)
+// @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)" default(30)
+// @Param operating_hours formData string false "JSON object of operating hours" default({"monday":{"open":"09:00","close":"22:00"},"friday":{"open":"14:00","close":"23:00"}})
 // @Param logo formData file false "Store logo image (JPG, PNG, WEBP, max 5MB)"
 // @Param cover formData file false "Store cover image (JPG, PNG, WEBP, max 5MB)"
 // @Success 201 {object} responses.Response{data=dto.StoreResponse} "Store registered successfully - awaiting admin approval"
@@ -154,7 +154,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Summary Update store representational data
 // @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
 // @ID update-store
-// @Tags stores (owner)
+// @Tags stores-owner
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -206,7 +206,7 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 // @Summary Get my store details
 // @Description Fetches the authenticated store owner's complete store information including status, settings, branding, and statistics. Returns store data in the requested language.
 // @ID get-my-store
-// @Tags stores (owner)
+// @Tags stores-owner
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
@@ -241,13 +241,13 @@ func (h *StoreOwnerHandler) GetMyStore(c *fiber.Ctx) error {
 // @Summary Toggle store open/closed status
 // @Description Opens or closes the store for accepting new orders. Only approved stores can toggle their status. When closed, the store becomes invisible to customers searching for available stores. When opened, the store appears in search results and can accept orders.
 // @ID toggle-store-status
-// @Tags stores (owner)
+// @Tags stores-owner
 // @Accept json
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID"
-// @Param is_open query boolean true "Open status: true=open for orders, false=closed" Enums(true, false)
+// @Param is_open query boolean true "Open status: true=open for orders, false=closed" Enums(true, false) default(true)
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store status updated successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request - missing or invalid is_open parameter"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
@@ -297,13 +297,13 @@ func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 // @Summary Upload store logo or cover image
 // @Description Uploads and replaces store logo or cover image to AWS S3. Old image is automatically deleted. Supported formats: JPEG, PNG, WebP. Maximum file size: 5MB. The authenticated user must be the store owner.
 // @ID upload-store-image
-// @Tags stores (owner)
+// @Tags stores-owner
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID"
-// @Param image_type formData string true "Image type" Enums(logo, cover)
+// @Param image_type formData string true "Image type" Enums(logo, cover) default(logo)
 // @Param image formData file true "Image file (JPEG, PNG, WebP, max 5MB)"
 // @Success 200 {object} responses.Response{data=object{url=string}} "Image uploaded successfully - returns S3 URL"
 // @Failure 400 {object} responses.ErrorResponse "Invalid image format, size exceeds 5MB, or invalid image_type"
@@ -386,7 +386,7 @@ func (h *StoreOwnerHandler) UploadImage(c *fiber.Ctx) error {
 // @Summary Delete store
 // @Description Soft-deletes the store owner's store. The store is marked as deleted but data is retained in the database. The authenticated user must be the store owner. This operation cannot be undone by the store owner.
 // @ID delete-store
-// @Tags stores (owner)
+// @Tags stores-owner
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)

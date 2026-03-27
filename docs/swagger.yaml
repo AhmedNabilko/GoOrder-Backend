@@ -30,12 +30,15 @@ definitions:
   dto.AdminApproveRequest:
     properties:
       notes:
+        example: All documents verified, store approved.
         maxLength: 500
         type: string
     type: object
   dto.AdminRejectRequest:
     properties:
       reason:
+        example: Incomplete documentation submitted. Please resubmit with valid trade
+          license.
         maxLength: 500
         minLength: 10
         type: string
@@ -122,6 +125,7 @@ definitions:
   dto.AdminSuspendRequest:
     properties:
       reason:
+        example: Multiple customer complaints received. Store suspended pending review.
         maxLength: 500
         minLength: 10
         type: string
@@ -131,36 +135,45 @@ definitions:
   dto.AdminUpdateStoreRequest:
     properties:
       address:
+        example: 5 Nile Corniche, Garden City
         maxLength: 500
         minLength: 5
         type: string
       category_id:
         description: Category
+        example: b3e1c2d4-1234-5678-abcd-ef0123456789
         type: string
       city_id:
         description: Physical Address
+        example: a1b2c3d4-5678-90ab-cdef-1234567890ab
         type: string
       country:
+        example: Egypt
         maxLength: 100
         minLength: 2
         type: string
       is_featured:
         description: Featured status
+        example: true
         type: boolean
       latitude:
         description: Geolocation
+        example: 30.05
         maximum: 90
         minimum: -90
         type: number
       longitude:
+        example: 31.23
         maximum: 180
         minimum: -180
         type: number
       postal_code:
+        example: "11451"
         maxLength: 20
         minLength: 2
         type: string
       state:
+        example: Cairo Governorate
         maxLength: 100
         minLength: 2
         type: string
@@ -1176,16 +1189,20 @@ definitions:
     properties:
       delivery_fee:
         description: Delivery Settings
+        example: 12.5
         maximum: 1000
         minimum: 0
         type: number
       email:
+        example: newcontact@store.com
         type: string
       estimated_delivery_time_minutes:
+        example: 25
         maximum: 180
         minimum: 10
         type: integer
       minimum_order:
+        example: 40
         maximum: 10000
         minimum: 0
         type: number
@@ -1195,12 +1212,14 @@ definitions:
         type: object
       phone:
         description: Contact Information
+        example: "+201009876543"
         type: string
       store_ui_type:
         description: UI Type (normal or quick)
         enum:
         - normal
         - quick
+        example: quick
         type: string
       translations:
         description: Translations (optional, only updated languages need to be provided)
@@ -1331,6 +1350,7 @@ definitions:
   internal_modules_store_dto.TranslationInput:
     properties:
       description:
+        example: Authentic Egyptian grilled meats and sides delivered fast.
         maxLength: 5000
         minLength: 10
         type: string
@@ -1338,8 +1358,10 @@ definitions:
         enum:
         - en
         - ar
+        example: en
         type: string
       name:
+        example: Cairo Grill
         maxLength: 100
         minLength: 2
         type: string
@@ -1550,13 +1572,15 @@ paths:
       - BearerAuth: []
       summary: Configure a driver's profile
       tags:
-      - admin-drivers
+      - admin
   /api/v1/admin/menu-items/{id}:
     delete:
       description: Permanently deletes a menu item and all related records from the
         database.
+      operationId: admin-hard-delete-menu-item
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -1576,7 +1600,7 @@ paths:
       - BearerAuth: []
       summary: Hard delete a menu item (Admin)
       tags:
-      - admin-menu-items
+      - menu-items
   /api/v1/admin/stores/{id}:
     put:
       consumes:
@@ -1640,7 +1664,7 @@ paths:
       - BearerAuth: []
       summary: Update store operational data (Admin)
       tags:
-      - stores (admin)
+      - stores-admin
   /api/v1/admin/stores/{id}/approve:
     put:
       consumes:
@@ -1702,7 +1726,7 @@ paths:
       - BearerAuth: []
       summary: Approve a pending store
       tags:
-      - stores (admin)
+      - stores-admin
   /api/v1/admin/stores/{id}/reject:
     put:
       consumes:
@@ -1769,7 +1793,7 @@ paths:
       - BearerAuth: []
       summary: Reject a pending store
       tags:
-      - stores (admin)
+      - stores-admin
   /api/v1/admin/stores/{id}/restore:
     put:
       description: Restores a suspended store back to 'approved' status, allowing
@@ -1823,7 +1847,7 @@ paths:
       - BearerAuth: []
       summary: Restore a suspended store
       tags:
-      - stores (admin)
+      - stores-admin
   /api/v1/admin/stores/{id}/suspend:
     put:
       consumes:
@@ -1890,13 +1914,15 @@ paths:
       - BearerAuth: []
       summary: Suspend an approved store
       tags:
-      - stores (admin)
+      - stores-admin
   /api/v1/admin/stores/{store_id}/menu-items:
     get:
       description: Admin endpoint to list all menu items for a store, including softly
         deleted items if requested.
+      operationId: admin-list-menu-items
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -1905,15 +1931,18 @@ paths:
         name: store_id
         required: true
         type: string
-      - description: 'Page number (default: 1)'
+      - default: 1
+        description: 'Page number (default: 1)'
         in: query
         name: page
         type: integer
-      - description: 'Items per page (default: 20, max: 100)'
+      - default: 20
+        description: 'Items per page (default: 20, max: 100)'
         in: query
         name: limit
         type: integer
-      - description: Include soft-deleted items
+      - default: false
+        description: Include soft-deleted items
         in: query
         name: include_deleted
         type: boolean
@@ -1935,7 +1964,7 @@ paths:
       - BearerAuth: []
       summary: List menu items across stores (Admin)
       tags:
-      - admin-menu-items
+      - menu-items
   /api/v1/auth/change-password:
     post:
       consumes:
@@ -1943,6 +1972,7 @@ paths:
       description: Change the authenticated user's password. Both the current and
         new passwords must be provided. The new password must be at least 8 characters
         long. All other sessions are invalidated after a password change.
+      operationId: change-password
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -1992,6 +2022,7 @@ paths:
         header (en|ar) can be provided for response translations. For web clients
         (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
         of being returned in the response body.'
+      operationId: login
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2045,6 +2076,7 @@ paths:
       description: 'Invalidates the user''s current session only. Other sessions on
         different devices remain active. For web clients (X-Client-Type: web), the
         refresh token cookie is also cleared.'
+      operationId: logout
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2078,6 +2110,7 @@ paths:
     get:
       description: Redirects the client to Facebook's authorization page for OAuth2
         login. Returns a 302 redirect with the Facebook consent screen URL.
+      operationId: facebook-auth
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2100,6 +2133,7 @@ paths:
       description: Exchanges the authorization code from Facebook for user information
         and creates or updates the user account. Returns JWT access and refresh tokens
         along with the user profile.
+      operationId: facebook-callback
       parameters:
       - description: Authorization code from Facebook
         in: query
@@ -2138,6 +2172,7 @@ paths:
     get:
       description: Redirects the client to Google's authorization page for OAuth2
         login. Returns a 302 redirect with the Google consent screen URL.
+      operationId: google-auth
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2160,6 +2195,7 @@ paths:
       description: Exchanges the authorization code from Google for user information
         and creates or updates the user account. Returns JWT access and refresh tokens
         along with the user profile.
+      operationId: google-callback
       parameters:
       - description: Authorization code from Google
         in: query
@@ -2201,6 +2237,7 @@ paths:
       description: Links a Google or Facebook account to an already-authenticated
         user. Allows users to add OAuth login methods to their existing email/password
         account. The authorization code comes from the OAuth provider's login flow.
+      operationId: link-oauth-provider
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2252,6 +2289,7 @@ paths:
         token is rotated on each use. For web clients (X-Client-Type: web), the refresh
         token is read from the HttpOnly cookie and a new one is set automatically.
         For mobile clients, send the refresh token in the request body.'
+      operationId: refresh-token
       parameters:
       - description: 'Client type: web or mobile (default: mobile)'
         in: header
@@ -2303,6 +2341,7 @@ paths:
         (en|ar) can be provided to set the user''s preferred language. For web clients
         (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
         of being returned in the response body.'
+      operationId: register
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2353,6 +2392,7 @@ paths:
     get:
       description: Retrieve all active sessions for the authenticated user. Each session
         includes device info, IP address, and whether it is the current session.
+      operationId: get-sessions
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2387,6 +2427,7 @@ paths:
     delete:
       description: Revoke (delete) a specific session by its ID. Only sessions belonging
         to the authenticated user can be revoked.
+      operationId: revoke-session
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -2427,12 +2468,15 @@ paths:
         tree structure (no pagination). Otherwise returns a flat paginated list. Pass
         `published=all` to include unpublished categories (admin intent; no server-side
         role enforcement on this query param).
+      operationId: list-categories
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
-      - description: Return nested tree structure instead of a flat paginated list
+      - default: false
+        description: Return nested tree structure instead of a flat paginated list
         in: query
         name: tree
         type: boolean
@@ -2445,11 +2489,13 @@ paths:
         in: query
         name: parent_id
         type: string
-      - description: 'Page number (default: 1)'
+      - default: 1
+        description: 'Page number (default: 1)'
         in: query
         name: page
         type: integer
-      - description: 'Items per page, 1–100 (default: 20)'
+      - default: 20
+        description: 'Items per page, 1–100 (default: 20)'
         in: query
         name: limit
         type: integer
@@ -2479,8 +2525,10 @@ paths:
       - multipart/form-data
       description: Create a new category. Both "en" and "ar" translations are required.
         Optionally nest under an existing parent by supplying `parent_id`.
+      operationId: create-category
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2492,31 +2540,39 @@ paths:
         in: formData
         name: parent_id
         type: string
-      - description: Category URL path (e.g. /categories/electronics)
+      - default: /categories/food
+        description: Category URL path (e.g. /categories/electronics)
         in: formData
         name: href
         type: string
-      - description: 'Hex color code (e.g. #FF5733)'
+      - default: '#FF5733'
+        description: 'Hex color code (e.g. #FF5733)'
         in: formData
         name: color
         type: string
-      - description: Mark as new
+      - default: false
+        description: Mark as new
         in: formData
         name: is_new
         type: boolean
-      - description: Mark as coming soon
+      - default: false
+        description: Mark as coming soon
         in: formData
         name: is_coming_soon
         type: boolean
-      - description: Publish the category
+      - default: true
+        description: Publish the category
         in: formData
         name: is_published
         type: boolean
-      - description: 'Sort order (default: 0)'
+      - default: 1
+        description: 'Sort order (default: 0)'
         in: formData
         name: sort_order
         type: integer
-      - description: JSON array e.g. [{\
+      - default: '[{"lang":"en","name":"Food","description":"All food categories"},{"lang":"ar","name":"طعام","description":"جميع
+          فئات الطعام"}]'
+        description: JSON array e.g. [{\
         in: formData
         name: translations
         required: true
@@ -2567,8 +2623,10 @@ paths:
       description: Soft-delete a category by its UUID. Child categories and associated
         products are NOT automatically deleted; the caller is responsible for re-parenting
         or removing them beforehand.
+      operationId: delete-category
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2609,8 +2667,10 @@ paths:
       description: Fetch a single category by its UUID. The name and description fields
         are resolved from the category's translations for the requested language (falls
         back to English if the requested language is not available).
+      operationId: get-category-by-id
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2648,8 +2708,10 @@ paths:
       description: Update an existing category by its UUID. All fields are optional
         — only supplied fields are changed. To update translations, provide the `translations`
         JSON array; existing translations not in the request are left unchanged.
+      operationId: update-category
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2666,31 +2728,39 @@ paths:
         in: formData
         name: parent_id
         type: string
-      - description: Category URL path
+      - default: /categories/food
+        description: Category URL path
         in: formData
         name: href
         type: string
-      - description: Hex color code
+      - default: '#FF5733'
+        description: Hex color code
         in: formData
         name: color
         type: string
-      - description: Mark as new
+      - default: false
+        description: Mark as new
         in: formData
         name: is_new
         type: boolean
-      - description: Mark as coming soon
+      - default: false
+        description: Mark as coming soon
         in: formData
         name: is_coming_soon
         type: boolean
-      - description: Publish the category
+      - default: true
+        description: Publish the category
         in: formData
         name: is_published
         type: boolean
-      - description: Sort order
+      - default: 1
+        description: Sort order
         in: formData
         name: sort_order
         type: integer
-      - description: JSON array of translation objects
+      - default: '[{"lang":"en","name":"Food","description":"All food categories"},{"lang":"ar","name":"طعام","description":"جميع
+          فئات الطعام"}]'
+        description: JSON array of translation objects
         in: formData
         name: translations
         type: string
@@ -2743,20 +2813,25 @@ paths:
     get:
       description: Returns a paginated list of active cities. Pass `q` to search across
         all language translations. Results are translated into the requested language.
+      operationId: list-cities
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
-      - description: Search term matched against name/description in all languages
+      - default: Cairo
+        description: Search term matched against name/description in all languages
         in: query
         name: q
         type: string
-      - description: 'Page number (default: 1)'
+      - default: 1
+        description: 'Page number (default: 1)'
         in: query
         name: page
         type: integer
-      - description: 'Items per page, 1–100 (default: 20)'
+      - default: 20
+        description: 'Items per page, 1–100 (default: 20)'
         in: query
         name: limit
         type: integer
@@ -2786,8 +2861,10 @@ paths:
       - multipart/form-data
       description: Create a new city with multi-language translations. English name
         must be unique. Admin only.
+      operationId: create-city
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2795,57 +2872,71 @@ paths:
         in: formData
         name: image
         type: file
-      - description: Country code (e.g. EG)
+      - default: EG
+        description: Country code (e.g. EG)
         in: formData
         name: country_code
         required: true
         type: string
-      - description: Country name (e.g. Egypt)
+      - default: Egypt
+        description: Country name (e.g. Egypt)
         in: formData
         name: country_name
         required: true
         type: string
-      - description: Currency code (e.g. EGP)
+      - default: EGP
+        description: Currency code (e.g. EGP)
         in: formData
         name: currency_code
         required: true
         type: string
-      - description: Latitude
+      - default: 30.0444
+        description: Latitude
         in: formData
         name: latitude
         required: true
         type: number
-      - description: Longitude
+      - default: 31.2357
+        description: Longitude
         in: formData
         name: longitude
         required: true
         type: number
-      - description: 'Active status (default: true)'
+      - default: true
+        description: 'Active status (default: true)'
         in: formData
         name: status
         type: boolean
-      - description: 'Delivery enabled (default: true)'
+      - default: true
+        description: 'Delivery enabled (default: true)'
         in: formData
         name: is_delivery_enabled
         type: boolean
-      - description: Base delivery fee
+      - default: 10
+        description: Base delivery fee
         in: formData
         name: base_delivery_fee
         type: number
-      - description: Service fee rate (0–1)
+      - default: 0.05
+        description: Service fee rate (0–1)
         in: formData
         name: service_fee_rate
         type: number
-      - description: Support phone number
+      - default: "+20225791111"
+        description: Support phone number
         in: formData
         name: support_phone
         type: string
-      - description: JSON array of translation objects e.g. [{\
+      - default: '[{"lang":"en","name":"Cairo","description":"The capital city of
+          Egypt."},{"lang":"ar","name":"القاهرة","description":"عاصمة جمهورية مصر
+          العربية."}]'
+        description: JSON array of translation objects e.g. [{\
         in: formData
         name: translations
         required: true
         type: string
-      - description: JSON array of GeoPoint objects e.g. [{\
+      - default: '[{"lat":30.1,"lng":31.1},{"lat":30.1,"lng":31.4},{"lat":29.9,"lng":31.4},{"lat":29.9,"lng":31.1}]'
+        description: JSON array of GeoPoint objects e.g. [{\
         in: formData
         name: boundary_polygon
         type: string
@@ -2894,8 +2985,10 @@ paths:
     delete:
       description: Soft-delete a city by UUID. City is immediately hidden from all
         public endpoints.
+      operationId: delete-city
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2935,8 +3028,10 @@ paths:
     get:
       description: Fetch a single city by UUID. Name and description resolved for
         requested language (falls back to English).
+      operationId: get-city-by-id
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2974,8 +3069,10 @@ paths:
       - multipart/form-data
       description: Update an existing city. All fields optional; only supplied fields
         are changed. Provide translations array to upsert specific language entries.
+      operationId: update-city
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -2987,51 +3084,65 @@ paths:
         in: formData
         name: image
         type: file
-      - description: Country code
+      - default: EG
+        description: Country code
         in: formData
         name: country_code
         type: string
-      - description: Country name
+      - default: Egypt
+        description: Country name
         in: formData
         name: country_name
         type: string
-      - description: Currency code
+      - default: EGP
+        description: Currency code
         in: formData
         name: currency_code
         type: string
-      - description: Latitude
+      - default: 30.0444
+        description: Latitude
         in: formData
         name: latitude
         type: number
-      - description: Longitude
+      - default: 31.2357
+        description: Longitude
         in: formData
         name: longitude
         type: number
-      - description: Active status
+      - default: true
+        description: Active status
         in: formData
         name: status
         type: boolean
-      - description: Delivery enabled
+      - default: true
+        description: Delivery enabled
         in: formData
         name: is_delivery_enabled
         type: boolean
-      - description: Base delivery fee
+      - default: 10
+        description: Base delivery fee
         in: formData
         name: base_delivery_fee
         type: number
-      - description: Service fee rate (0–1)
+      - default: 0.05
+        description: Service fee rate (0–1)
         in: formData
         name: service_fee_rate
         type: number
-      - description: Support phone number
+      - default: "+20225791111"
+        description: Support phone number
         in: formData
         name: support_phone
         type: string
-      - description: JSON array of translation objects
+      - default: '[{"lang":"en","name":"Cairo","description":"The capital city of
+          Egypt."},{"lang":"ar","name":"القاهرة","description":"عاصمة جمهورية مصر
+          العربية."}]'
+        description: JSON array of translation objects
         in: formData
         name: translations
         type: string
-      - description: JSON array of GeoPoint objects
+      - default: '[{"lat":30.1,"lng":31.1},{"lat":30.1,"lng":31.4},{"lat":29.9,"lng":31.4},{"lat":29.9,"lng":31.1}]'
+        description: JSON array of GeoPoint objects
         in: formData
         name: boundary_polygon
         type: string
@@ -3085,19 +3196,21 @@ paths:
       description: Checks if delivery is available at the given GPS coordinates. Returns
         is_available=true with city fee info if inside an active delivery zone. Invalid
         or out-of-range coordinates return is_available=false without an error.
+      operationId: delivery-check
       parameters:
-      - description: 'Preferred language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
-      - description: User latitude (-90 to 90)
-        example: 30.052
+      - default: 30.0444
+        description: User latitude (-90 to 90)
         in: query
         name: lat
         required: true
         type: number
-      - description: User longitude (-180 to 180)
-        example: 31.248
+      - default: 31.2357
+        description: User longitude (-180 to 180)
         in: query
         name: lng
         required: true
@@ -3206,8 +3319,10 @@ paths:
       - multipart/form-data
       description: Upload a single image (JPEG, PNG, or WebP, max 5 MB) to S3. Returns
         the public URL to use in create/update requests.
+      operationId: upload-menu-item-image
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -3338,79 +3453,97 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: Category UUID
+      - default: b3e1c2d4-1234-5678-abcd-ef0123456789
+        description: Category UUID
         in: formData
         name: category_id
         required: true
         type: string
-      - description: JSON array of translations [{lang, name, description}]
+      - default: '[{"lang":"en","name":"Cairo Grill","description":"Authentic Egyptian
+          grilled meats and sides delivered fast."},{"lang":"ar","name":"كايرو جريل","description":"لحوم
+          مشوية مصرية أصيلة تُسلَّم بسرعة."}]'
+        description: JSON array of translations [{lang, name, description}]
         in: formData
         name: translations
         required: true
         type: string
-      - description: Phone number (E.164 format)
+      - default: "+201001234567"
+        description: Phone number (E.164 format)
         in: formData
         name: phone
         required: true
         type: string
-      - description: Email address
+      - default: store@example.com
+        description: Email address
         in: formData
         name: email
         type: string
-      - description: Physical address
+      - default: 12 Tahrir Square, Downtown
+        description: Physical address
         in: formData
         name: address
         required: true
         type: string
-      - description: City UUID
+      - default: a1b2c3d4-5678-90ab-cdef-1234567890ab
+        description: City UUID
         in: formData
         name: city_id
         required: true
         type: string
-      - description: State/Province
+      - default: Cairo Governorate
+        description: State/Province
         in: formData
         name: state
         type: string
-      - description: Country name
+      - default: Egypt
+        description: Country name
         in: formData
         name: country
         required: true
         type: string
-      - description: Postal/ZIP code
+      - default: "11511"
+        description: Postal/ZIP code
         in: formData
         name: postal_code
         type: string
-      - description: Latitude (-90 to 90)
+      - default: 30.0444
+        description: Latitude (-90 to 90)
         in: formData
         name: latitude
         type: number
-      - description: Longitude (-180 to 180)
+      - default: 31.2357
+        description: Longitude (-180 to 180)
         in: formData
         name: longitude
         type: number
-      - description: Store UI type
+      - default: normal
+        description: Store UI type
         enum:
         - normal
         - quick
         in: formData
         name: store_ui_type
         type: string
-      - description: Delivery fee (0-1000)
+      - default: 15
+        description: Delivery fee (0-1000)
         in: formData
         name: delivery_fee
         required: true
         type: number
-      - description: Minimum order amount (0-10000)
+      - default: 50
+        description: Minimum order amount (0-10000)
         in: formData
         name: minimum_order
         required: true
         type: number
-      - description: Estimated delivery time in minutes (10-180)
+      - default: 30
+        description: Estimated delivery time in minutes (10-180)
         in: formData
         name: estimated_delivery_time_minutes
         required: true
         type: integer
-      - description: JSON object of operating hours
+      - default: '{"monday":{"open":"09:00","close":"22:00"},"friday":{"open":"14:00","close":"23:00"}}'
+        description: JSON object of operating hours
         in: formData
         name: operating_hours
         type: string
@@ -3462,7 +3595,7 @@ paths:
       - BearerAuth: []
       summary: Register a new store
       tags:
-      - stores (owner)
+      - stores-owner
   /api/v1/stores/{id}:
     delete:
       description: Soft-deletes the store owner's store. The store is marked as deleted
@@ -3507,7 +3640,7 @@ paths:
       - BearerAuth: []
       summary: Delete store
       tags:
-      - stores (owner)
+      - stores-owner
     get:
       description: Fetches detailed information about a specific store by its UUID.
         Only returns approved stores. Optionally calculates distance from user location
@@ -3627,7 +3760,7 @@ paths:
       - BearerAuth: []
       summary: Update store representational data
       tags:
-      - stores (owner)
+      - stores-owner
   /api/v1/stores/{id}/toggle-open:
     patch:
       consumes:
@@ -3648,7 +3781,8 @@ paths:
         name: id
         required: true
         type: string
-      - description: 'Open status: true=open for orders, false=closed'
+      - default: true
+        description: 'Open status: true=open for orders, false=closed'
         enum:
         - true
         - false
@@ -3693,7 +3827,7 @@ paths:
       - BearerAuth: []
       summary: Toggle store open/closed status
       tags:
-      - stores (owner)
+      - stores-owner
   /api/v1/stores/{id}/upload-image:
     post:
       consumes:
@@ -3713,7 +3847,8 @@ paths:
         name: id
         required: true
         type: string
-      - description: Image type
+      - default: logo
+        description: Image type
         enum:
         - logo
         - cover
@@ -3765,15 +3900,17 @@ paths:
       - BearerAuth: []
       summary: Upload store logo or cover image
       tags:
-      - stores (owner)
+      - stores-owner
   /api/v1/stores/{store_id}/menu:
     get:
       description: Returns the complete menu for a store grouped into category sections
         (Uber Eats / Talabat style). Only available and active items are returned.
         Items without a category appear in an "Other" section at the end. Localized
         to the requested language with English fallback.
+      operationId: get-store-sectioned-menu
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -3811,8 +3948,10 @@ paths:
       description: Returns a paginated list of menu items for a specific store. Customers
         only see available and active items. Store owners and admins see all items.
         Response is localized to the requested language.
+      operationId: list-menu-items
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -3825,19 +3964,23 @@ paths:
         in: query
         name: category_id
         type: string
-      - description: Filter by availability
+      - default: true
+        description: Filter by availability
         in: query
         name: is_available
         type: boolean
-      - description: Filter by active status
+      - default: true
+        description: Filter by active status
         in: query
         name: is_active
         type: boolean
-      - description: 'Page number (default: 1)'
+      - default: 1
+        description: 'Page number (default: 1)'
         in: query
         name: page
         type: integer
-      - description: 'Items per page (default: 20, max: 100)'
+      - default: 20
+        description: 'Items per page (default: 20, max: 100)'
         in: query
         name: limit
         type: integer
@@ -3874,8 +4017,10 @@ paths:
         group, each option group, and each option value. Images must be pre-uploaded
         via POST /api/v1/menu-items/upload-image. The entire operation is wrapped
         in a database transaction.
+      operationId: create-menu-item
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -3930,8 +4075,10 @@ paths:
         from all public and owner-facing views but its data is retained for cart and
         order history. Items already in customer carts will block checkout until the
         customer removes them.
+      operationId: delete-menu-item
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -3975,8 +4122,10 @@ paths:
       description: Returns a single menu item including all images, variants (required
         option groups), and options (optional option groups) with their values. Content
         is resolved in the requested language with English fallback. Public endpoint.
+      operationId: get-menu-item-by-id
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -4017,8 +4166,10 @@ paths:
       description: Update any field of an existing menu item. Missing fields are ignored.
         Nested arrays (translations, images, variants, options) are full-replaced
         if provided.
+      operationId: update-menu-item
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -4077,8 +4228,10 @@ paths:
       - application/json
       description: Updates is_available and/or is_active status for multiple menu
         items at once.
+      operationId: bulk-toggle-menu-items
       parameters:
-      - description: 'Preferred response language (en or ar). Default: en'
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
         in: header
         name: Accept-Language
         type: string
@@ -4166,13 +4319,14 @@ paths:
       - BearerAuth: []
       summary: Get my store details
       tags:
-      - stores (owner)
+      - stores-owner
   /api/v1/translations:
     get:
       description: Returns all translation entries with optional filtering by category
         and pagination. Supports ?category= filter (auth|validation|error|notification|general)
         and ?page=/?limit= pagination parameters. Default page is 1, default limit
         is 20 (max 100).
+      operationId: list-translations
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4223,6 +4377,7 @@ paths:
       description: Adds a new translation entry with English and Arabic values. The
         key should be in dot-notation format (e.g., auth.invalid_credentials). Category
         is optional and helps organize translations by type.
+      operationId: create-translation
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4271,6 +4426,7 @@ paths:
     delete:
       description: Soft-deletes a translation entry by its dot-notation key. The translation
         is marked as deleted but remains in the database for audit purposes.
+      operationId: delete-translation
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4309,6 +4465,7 @@ paths:
       description: Updates an existing translation entry identified by its dot-notation
         key. At least one of the English, Arabic, or category fields must be provided.
         Only provided fields are updated.
+      operationId: update-translation
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4362,6 +4519,7 @@ paths:
     get:
       description: Returns a paginated list of all users in the system. Admin role
         required.
+      operationId: list-users
       parameters:
       - default: en
         description: Response language (en or ar)
@@ -4435,6 +4593,7 @@ paths:
       - application/json
       description: Upgrades a customer to driver or store_owner. Returns fresh tokens
         for the upgraded user.
+      operationId: upgrade-user-role
       parameters:
       - description: User ID
         in: path
@@ -4489,6 +4648,7 @@ paths:
       consumes:
       - application/json
       description: Retrieve all delivery addresses saved by the authenticated user.
+      operationId: get-addresses
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4526,6 +4686,7 @@ paths:
       - application/json
       description: Create a new delivery address for the authenticated user. Can optionally
         set this address as the default for future deliveries.
+      operationId: create-address
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4576,6 +4737,7 @@ paths:
       - application/json
       description: Remove a delivery address. The address is soft-deleted and cannot
         be used for future deliveries.
+      operationId: delete-address
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4618,6 +4780,7 @@ paths:
       consumes:
       - application/json
       description: Retrieve details of a specific delivery address by ID.
+      operationId: get-address
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4666,6 +4829,7 @@ paths:
       - application/json
       description: Update an existing delivery address. All fields are optional and
         only provided fields will be updated.
+      operationId: update-address
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4727,6 +4891,7 @@ paths:
       - application/json
       description: Mark a specific address as the user's default address for future
         deliveries.
+      operationId: set-default-address
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4770,6 +4935,7 @@ paths:
       description: 'Retrieve the authenticated user''s language, timezone, and currency
         preferences. Returns defaults (language: en, timezone: UTC, currency: EGP)
         if no preferences have been saved yet.'
+      operationId: get-user-preferences
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4799,7 +4965,7 @@ paths:
       - BearerAuth: []
       summary: Get user language preferences
       tags:
-      - preferences
+      - users
     put:
       consumes:
       - application/json
@@ -4807,6 +4973,7 @@ paths:
         currency preferences (upsert). All fields are optional and only provided fields
         will be updated. Timezone should be an IANA timezone string (e.g., UTC, Africa/Cairo,
         America/New_York).
+      operationId: update-user-preferences
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
@@ -4846,7 +5013,7 @@ paths:
       - BearerAuth: []
       summary: Update user language preferences
       tags:
-      - preferences
+      - users
   /api/v1/users/profile:
     get:
       consumes:
@@ -4913,45 +5080,45 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: User's first name (2-100 chars)
-        example: '"Ahmed"'
+      - default: Ahmed
+        description: User's first name (2-100 chars)
         in: formData
         name: first_name
         type: string
-      - description: User's last name (2-100 chars)
-        example: '"Hassan"'
+      - default: Hassan
+        description: User's last name (2-100 chars)
         in: formData
         name: last_name
         type: string
-      - description: Phone number in E.164 format
-        example: '"+201001234567"'
+      - default: "+201001234567"
+        description: Phone number in E.164 format
         in: formData
         name: phone
         type: string
-      - description: Date of birth (YYYY-MM-DD format)
-        example: '"1990-05-15"'
+      - default: "1990-05-15"
+        description: Date of birth (YYYY-MM-DD format)
         in: formData
         name: date_of_birth
         type: string
-      - description: Gender (male, female, or other)
+      - default: male
+        description: Gender (male, female, or other)
         enum:
         - male
         - female
         - other
-        example: '"male"'
         in: formData
         name: gender
         type: string
-      - description: Preferred language (en or ar)
+      - default: ar
+        description: Preferred language (en or ar)
         enum:
         - en
         - ar
-        example: '"ar"'
         in: formData
         name: language
         type: string
-      - description: Set to true to remove current avatar
-        example: false
+      - default: false
+        description: Set to true to remove current avatar
         in: formData
         name: remove_avatar
         type: boolean
@@ -5000,3 +5167,31 @@ securityDefinitions:
     name: Authorization
     type: apiKey
 swagger: "2.0"
+tags:
+- description: Health checks and API metadata
+  name: system
+- description: Registration, login, logout, token refresh, password management
+  name: auth
+- description: Google and Facebook OAuth2 flows and provider linking
+  name: oauth
+- description: User profile, addresses, and preferences
+  name: users
+- description: 'Admin-only operations: user management, driver management, platform
+    oversight'
+  name: admin
+- description: Public store browsing and discovery
+  name: stores
+- description: 'Store owner operations: manage your own store, menu, and settings'
+  name: stores-owner
+- description: 'Admin store operations: approve, reject, suspend, and update any store'
+  name: stores-admin
+- description: Store categories management
+  name: categories
+- description: City management and delivery zone checks
+  name: cities
+- description: Menu item management with options, images, and translations
+  name: menu-items
+- description: Driver registration and profile management
+  name: driver
+- description: Admin-managed i18n translation keys
+  name: translations

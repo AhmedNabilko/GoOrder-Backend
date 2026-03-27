@@ -37,7 +37,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin-drivers"
+                    "admin"
                 ],
                 "summary": "Configure a driver's profile",
                 "operationId": "admin-update-driver-profile",
@@ -138,12 +138,14 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin-menu-items"
+                    "menu-items"
                 ],
                 "summary": "Hard delete a menu item (Admin)",
+                "operationId": "admin-hard-delete-menu-item",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -282,7 +284,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (admin)"
+                    "stores-admin"
                 ],
                 "summary": "Update store operational data (Admin)",
                 "operationId": "admin-update-store",
@@ -378,7 +380,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (admin)"
+                    "stores-admin"
                 ],
                 "summary": "Approve a pending store",
                 "operationId": "approve-store",
@@ -473,7 +475,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (admin)"
+                    "stores-admin"
                 ],
                 "summary": "Reject a pending store",
                 "operationId": "reject-store",
@@ -572,7 +574,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (admin)"
+                    "stores-admin"
                 ],
                 "summary": "Restore a suspended store",
                 "operationId": "restore-store",
@@ -659,7 +661,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (admin)"
+                    "stores-admin"
                 ],
                 "summary": "Suspend an approved store",
                 "operationId": "suspend-store",
@@ -758,12 +760,14 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin-menu-items"
+                    "menu-items"
                 ],
                 "summary": "List menu items across stores (Admin)",
+                "operationId": "admin-list-menu-items",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -777,18 +781,21 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Page number (default: 1)",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 20,
                         "description": "Items per page (default: 20, max: 100)",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "boolean",
+                        "default": false,
                         "description": "Include soft-deleted items",
                         "name": "include_deleted",
                         "in": "query"
@@ -837,6 +844,7 @@ const docTemplate = `{
                     "auth"
                 ],
                 "summary": "Change password",
+                "operationId": "change-password",
                 "parameters": [
                     {
                         "type": "string",
@@ -901,6 +909,7 @@ const docTemplate = `{
                     "auth"
                 ],
                 "summary": "Login user",
+                "operationId": "login",
                 "parameters": [
                     {
                         "type": "string",
@@ -988,6 +997,7 @@ const docTemplate = `{
                     "auth"
                 ],
                 "summary": "Logout user",
+                "operationId": "logout",
                 "parameters": [
                     {
                         "type": "string",
@@ -1034,6 +1044,7 @@ const docTemplate = `{
                     "oauth"
                 ],
                 "summary": "Initiate Facebook OAuth2 login",
+                "operationId": "facebook-auth",
                 "parameters": [
                     {
                         "type": "string",
@@ -1065,6 +1076,7 @@ const docTemplate = `{
                     "oauth"
                 ],
                 "summary": "Handle Facebook OAuth2 callback",
+                "operationId": "facebook-callback",
                 "parameters": [
                     {
                         "type": "string",
@@ -1125,6 +1137,7 @@ const docTemplate = `{
                     "oauth"
                 ],
                 "summary": "Initiate Google OAuth2 login",
+                "operationId": "google-auth",
                 "parameters": [
                     {
                         "type": "string",
@@ -1156,6 +1169,7 @@ const docTemplate = `{
                     "oauth"
                 ],
                 "summary": "Handle Google OAuth2 callback",
+                "operationId": "google-callback",
                 "parameters": [
                     {
                         "type": "string",
@@ -1224,6 +1238,7 @@ const docTemplate = `{
                     "oauth"
                 ],
                 "summary": "Link an OAuth provider to the current account",
+                "operationId": "link-oauth-provider",
                 "parameters": [
                     {
                         "type": "string",
@@ -1294,6 +1309,7 @@ const docTemplate = `{
                     "auth"
                 ],
                 "summary": "Refresh access token",
+                "operationId": "refresh-token",
                 "parameters": [
                     {
                         "type": "string",
@@ -1369,6 +1385,7 @@ const docTemplate = `{
                     "auth"
                 ],
                 "summary": "Register a new user",
+                "operationId": "register",
                 "parameters": [
                     {
                         "type": "string",
@@ -1453,6 +1470,7 @@ const docTemplate = `{
                     "auth"
                 ],
                 "summary": "Get active sessions",
+                "operationId": "get-sessions",
                 "parameters": [
                     {
                         "type": "string",
@@ -1510,6 +1528,7 @@ const docTemplate = `{
                     "auth"
                 ],
                 "summary": "Revoke a specific session",
+                "operationId": "revoke-session",
                 "parameters": [
                     {
                         "type": "string",
@@ -1563,15 +1582,18 @@ const docTemplate = `{
                     "categories"
                 ],
                 "summary": "List categories",
+                "operationId": "list-categories",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
                     },
                     {
                         "type": "boolean",
+                        "default": false,
                         "description": "Return nested tree structure instead of a flat paginated list",
                         "name": "tree",
                         "in": "query"
@@ -1590,12 +1612,14 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Page number (default: 1)",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 20,
                         "description": "Items per page, 1–100 (default: 20)",
                         "name": "limit",
                         "in": "query"
@@ -1648,9 +1672,11 @@ const docTemplate = `{
                     "categories"
                 ],
                 "summary": "Create a category",
+                "operationId": "create-category",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -1669,42 +1695,49 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "/categories/food",
                         "description": "Category URL path (e.g. /categories/electronics)",
                         "name": "href",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "#FF5733",
                         "description": "Hex color code (e.g. #FF5733)",
                         "name": "color",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": false,
                         "description": "Mark as new",
                         "name": "is_new",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": false,
                         "description": "Mark as coming soon",
                         "name": "is_coming_soon",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Publish the category",
                         "name": "is_published",
                         "in": "formData"
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Sort order (default: 0)",
                         "name": "sort_order",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "[{\"lang\":\"en\",\"name\":\"Food\",\"description\":\"All food categories\"},{\"lang\":\"ar\",\"name\":\"طعام\",\"description\":\"جميع فئات الطعام\"}]",
                         "description": "JSON array e.g. [{\\",
                         "name": "translations",
                         "in": "formData",
@@ -1779,9 +1812,11 @@ const docTemplate = `{
                     "categories"
                 ],
                 "summary": "Get category by ID",
+                "operationId": "get-category-by-id",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -1844,9 +1879,11 @@ const docTemplate = `{
                     "categories"
                 ],
                 "summary": "Update a category",
+                "operationId": "update-category",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -1872,42 +1909,49 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "/categories/food",
                         "description": "Category URL path",
                         "name": "href",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "#FF5733",
                         "description": "Hex color code",
                         "name": "color",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": false,
                         "description": "Mark as new",
                         "name": "is_new",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": false,
                         "description": "Mark as coming soon",
                         "name": "is_coming_soon",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Publish the category",
                         "name": "is_published",
                         "in": "formData"
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Sort order",
                         "name": "sort_order",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "[{\"lang\":\"en\",\"name\":\"Food\",\"description\":\"All food categories\"},{\"lang\":\"ar\",\"name\":\"طعام\",\"description\":\"جميع فئات الطعام\"}]",
                         "description": "JSON array of translation objects",
                         "name": "translations",
                         "in": "formData"
@@ -1990,9 +2034,11 @@ const docTemplate = `{
                     "categories"
                 ],
                 "summary": "Delete a category",
+                "operationId": "delete-category",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -2049,27 +2095,32 @@ const docTemplate = `{
                     "cities"
                 ],
                 "summary": "List cities",
+                "operationId": "list-cities",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
                     },
                     {
                         "type": "string",
+                        "default": "Cairo",
                         "description": "Search term matched against name/description in all languages",
                         "name": "q",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Page number (default: 1)",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 20,
                         "description": "Items per page, 1–100 (default: 20)",
                         "name": "limit",
                         "in": "query"
@@ -2122,9 +2173,11 @@ const docTemplate = `{
                     "cities"
                 ],
                 "summary": "Create a city",
+                "operationId": "create-city",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -2137,6 +2190,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "EG",
                         "description": "Country code (e.g. EG)",
                         "name": "country_code",
                         "in": "formData",
@@ -2144,6 +2198,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "Egypt",
                         "description": "Country name (e.g. Egypt)",
                         "name": "country_name",
                         "in": "formData",
@@ -2151,6 +2206,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "EGP",
                         "description": "Currency code (e.g. EGP)",
                         "name": "currency_code",
                         "in": "formData",
@@ -2158,6 +2214,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "number",
+                        "default": 30.0444,
                         "description": "Latitude",
                         "name": "latitude",
                         "in": "formData",
@@ -2165,6 +2222,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "number",
+                        "default": 31.2357,
                         "description": "Longitude",
                         "name": "longitude",
                         "in": "formData",
@@ -2172,36 +2230,42 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Active status (default: true)",
                         "name": "status",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Delivery enabled (default: true)",
                         "name": "is_delivery_enabled",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 10,
                         "description": "Base delivery fee",
                         "name": "base_delivery_fee",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 0.05,
                         "description": "Service fee rate (0–1)",
                         "name": "service_fee_rate",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "+20225791111",
                         "description": "Support phone number",
                         "name": "support_phone",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "[{\"lang\":\"en\",\"name\":\"Cairo\",\"description\":\"The capital city of Egypt.\"},{\"lang\":\"ar\",\"name\":\"القاهرة\",\"description\":\"عاصمة جمهورية مصر العربية.\"}]",
                         "description": "JSON array of translation objects e.g. [{\\",
                         "name": "translations",
                         "in": "formData",
@@ -2209,6 +2273,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "[{\"lat\":30.1,\"lng\":31.1},{\"lat\":30.1,\"lng\":31.4},{\"lat\":29.9,\"lng\":31.4},{\"lat\":29.9,\"lng\":31.1}]",
                         "description": "JSON array of GeoPoint objects e.g. [{\\",
                         "name": "boundary_polygon",
                         "in": "formData"
@@ -2282,16 +2347,18 @@ const docTemplate = `{
                     "cities"
                 ],
                 "summary": "Check delivery availability by GPS coordinates",
+                "operationId": "delivery-check",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
                     },
                     {
                         "type": "number",
-                        "example": 30.052,
+                        "default": 30.0444,
                         "description": "User latitude (-90 to 90)",
                         "name": "lat",
                         "in": "query",
@@ -2299,7 +2366,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "number",
-                        "example": 31.248,
+                        "default": 31.2357,
                         "description": "User longitude (-180 to 180)",
                         "name": "lng",
                         "in": "query",
@@ -2344,9 +2411,11 @@ const docTemplate = `{
                     "cities"
                 ],
                 "summary": "Get city by ID",
+                "operationId": "get-city-by-id",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -2410,9 +2479,11 @@ const docTemplate = `{
                     "cities"
                 ],
                 "summary": "Update a city",
+                "operationId": "update-city",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -2431,72 +2502,84 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "EG",
                         "description": "Country code",
                         "name": "country_code",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "Egypt",
                         "description": "Country name",
                         "name": "country_name",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "EGP",
                         "description": "Currency code",
                         "name": "currency_code",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 30.0444,
                         "description": "Latitude",
                         "name": "latitude",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 31.2357,
                         "description": "Longitude",
                         "name": "longitude",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Active status",
                         "name": "status",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Delivery enabled",
                         "name": "is_delivery_enabled",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 10,
                         "description": "Base delivery fee",
                         "name": "base_delivery_fee",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 0.05,
                         "description": "Service fee rate (0–1)",
                         "name": "service_fee_rate",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "+20225791111",
                         "description": "Support phone number",
                         "name": "support_phone",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "[{\"lang\":\"en\",\"name\":\"Cairo\",\"description\":\"The capital city of Egypt.\"},{\"lang\":\"ar\",\"name\":\"القاهرة\",\"description\":\"عاصمة جمهورية مصر العربية.\"}]",
                         "description": "JSON array of translation objects",
                         "name": "translations",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "[{\"lat\":30.1,\"lng\":31.1},{\"lat\":30.1,\"lng\":31.4},{\"lat\":29.9,\"lng\":31.4},{\"lat\":29.9,\"lng\":31.1}]",
                         "description": "JSON array of GeoPoint objects",
                         "name": "boundary_polygon",
                         "in": "formData"
@@ -2579,9 +2662,11 @@ const docTemplate = `{
                     "cities"
                 ],
                 "summary": "Delete a city",
+                "operationId": "delete-city",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -2761,9 +2846,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "Upload a menu item image",
+                "operationId": "upload-menu-item-image",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -2942,7 +3029,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (owner)"
+                    "stores-owner"
                 ],
                 "summary": "Register a new store",
                 "operationId": "create-store",
@@ -2956,6 +3043,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "b3e1c2d4-1234-5678-abcd-ef0123456789",
                         "description": "Category UUID",
                         "name": "category_id",
                         "in": "formData",
@@ -2963,6 +3051,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "[{\"lang\":\"en\",\"name\":\"Cairo Grill\",\"description\":\"Authentic Egyptian grilled meats and sides delivered fast.\"},{\"lang\":\"ar\",\"name\":\"كايرو جريل\",\"description\":\"لحوم مشوية مصرية أصيلة تُسلَّم بسرعة.\"}]",
                         "description": "JSON array of translations [{lang, name, description}]",
                         "name": "translations",
                         "in": "formData",
@@ -2970,6 +3059,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "+201001234567",
                         "description": "Phone number (E.164 format)",
                         "name": "phone",
                         "in": "formData",
@@ -2977,12 +3067,14 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "store@example.com",
                         "description": "Email address",
                         "name": "email",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "12 Tahrir Square, Downtown",
                         "description": "Physical address",
                         "name": "address",
                         "in": "formData",
@@ -2990,6 +3082,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
                         "description": "City UUID",
                         "name": "city_id",
                         "in": "formData",
@@ -2997,12 +3090,14 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "Cairo Governorate",
                         "description": "State/Province",
                         "name": "state",
                         "in": "formData"
                     },
                     {
                         "type": "string",
+                        "default": "Egypt",
                         "description": "Country name",
                         "name": "country",
                         "in": "formData",
@@ -3010,18 +3105,21 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "11511",
                         "description": "Postal/ZIP code",
                         "name": "postal_code",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 30.0444,
                         "description": "Latitude (-90 to 90)",
                         "name": "latitude",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 31.2357,
                         "description": "Longitude (-180 to 180)",
                         "name": "longitude",
                         "in": "formData"
@@ -3032,12 +3130,14 @@ const docTemplate = `{
                             "quick"
                         ],
                         "type": "string",
+                        "default": "normal",
                         "description": "Store UI type",
                         "name": "store_ui_type",
                         "in": "formData"
                     },
                     {
                         "type": "number",
+                        "default": 15,
                         "description": "Delivery fee (0-1000)",
                         "name": "delivery_fee",
                         "in": "formData",
@@ -3045,6 +3145,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "number",
+                        "default": 50,
                         "description": "Minimum order amount (0-10000)",
                         "name": "minimum_order",
                         "in": "formData",
@@ -3052,6 +3153,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "default": 30,
                         "description": "Estimated delivery time in minutes (10-180)",
                         "name": "estimated_delivery_time_minutes",
                         "in": "formData",
@@ -3059,6 +3161,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "{\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\"},\"friday\":{\"open\":\"14:00\",\"close\":\"23:00\"}}",
                         "description": "JSON object of operating hours",
                         "name": "operating_hours",
                         "in": "formData"
@@ -3146,7 +3249,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (owner)"
+                    "stores-owner"
                 ],
                 "summary": "Get my store details",
                 "operationId": "get-my-store",
@@ -3295,7 +3398,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (owner)"
+                    "stores-owner"
                 ],
                 "summary": "Update store representational data",
                 "operationId": "update-store",
@@ -3392,7 +3495,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (owner)"
+                    "stores-owner"
                 ],
                 "summary": "Delete store",
                 "operationId": "delete-store",
@@ -3461,7 +3564,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (owner)"
+                    "stores-owner"
                 ],
                 "summary": "Toggle store open/closed status",
                 "operationId": "toggle-store-status",
@@ -3486,6 +3589,7 @@ const docTemplate = `{
                             false
                         ],
                         "type": "boolean",
+                        "default": true,
                         "description": "Open status: true=open for orders, false=closed",
                         "name": "is_open",
                         "in": "query",
@@ -3559,7 +3663,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores (owner)"
+                    "stores-owner"
                 ],
                 "summary": "Upload store logo or cover image",
                 "operationId": "upload-store-image",
@@ -3584,6 +3688,7 @@ const docTemplate = `{
                             "cover"
                         ],
                         "type": "string",
+                        "default": "logo",
                         "description": "Image type",
                         "name": "image_type",
                         "in": "formData",
@@ -3664,9 +3769,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "Get store menu grouped by category sections",
+                "operationId": "get-store-sectioned-menu",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -3724,9 +3831,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "List menu items for a store",
+                "operationId": "list-menu-items",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -3746,24 +3855,28 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Filter by availability",
                         "name": "is_available",
                         "in": "query"
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "description": "Filter by active status",
                         "name": "is_active",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Page number (default: 1)",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 20,
                         "description": "Items per page (default: 20, max: 100)",
                         "name": "limit",
                         "in": "query"
@@ -3822,9 +3935,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "Create a menu item",
+                "operationId": "create-menu-item",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -3911,9 +4026,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "Bulk toggle menu item availability",
+                "operationId": "bulk-toggle-menu-items",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -3985,9 +4102,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "Get a menu item with full details",
+                "operationId": "get-menu-item-by-id",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -4053,9 +4172,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "Update a menu item",
+                "operationId": "update-menu-item",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -4143,9 +4264,11 @@ const docTemplate = `{
                     "menu-items"
                 ],
                 "summary": "Delete a menu item",
+                "operationId": "delete-menu-item",
                 "parameters": [
                     {
                         "type": "string",
+                        "default": "en",
                         "description": "Preferred response language (en or ar). Default: en",
                         "name": "Accept-Language",
                         "in": "header"
@@ -4210,6 +4333,7 @@ const docTemplate = `{
                     "translations"
                 ],
                 "summary": "List translation keys",
+                "operationId": "list-translations",
                 "parameters": [
                     {
                         "type": "string",
@@ -4289,6 +4413,7 @@ const docTemplate = `{
                     "translations"
                 ],
                 "summary": "Create a translation key",
+                "operationId": "create-translation",
                 "parameters": [
                     {
                         "type": "string",
@@ -4370,6 +4495,7 @@ const docTemplate = `{
                     "translations"
                 ],
                 "summary": "Update a translation key",
+                "operationId": "update-translation",
                 "parameters": [
                     {
                         "type": "string",
@@ -4453,6 +4579,7 @@ const docTemplate = `{
                     "translations"
                 ],
                 "summary": "Delete a translation key",
+                "operationId": "delete-translation",
                 "parameters": [
                     {
                         "type": "string",
@@ -4508,6 +4635,7 @@ const docTemplate = `{
                     "admin"
                 ],
                 "summary": "List users (admin only)",
+                "operationId": "list-users",
                 "parameters": [
                     {
                         "type": "string",
@@ -4623,6 +4751,7 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Get all user addresses",
+                "operationId": "get-addresses",
                 "parameters": [
                     {
                         "type": "string",
@@ -4684,6 +4813,7 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Create a new address",
+                "operationId": "create-address",
                 "parameters": [
                     {
                         "type": "string",
@@ -4765,6 +4895,7 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Get a specific address",
+                "operationId": "get-address",
                 "parameters": [
                     {
                         "type": "string",
@@ -4842,6 +4973,7 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Update a delivery address",
+                "operationId": "update-address",
                 "parameters": [
                     {
                         "type": "string",
@@ -4934,6 +5066,7 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Delete a delivery address",
+                "operationId": "delete-address",
                 "parameters": [
                     {
                         "type": "string",
@@ -5001,6 +5134,7 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Set default delivery address",
+                "operationId": "set-default-address",
                 "parameters": [
                     {
                         "type": "string",
@@ -5062,9 +5196,10 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "preferences"
+                    "users"
                 ],
                 "summary": "Get user language preferences",
+                "operationId": "get-user-preferences",
                 "parameters": [
                     {
                         "type": "string",
@@ -5120,9 +5255,10 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "preferences"
+                    "users"
                 ],
                 "summary": "Update user language preferences",
+                "operationId": "update-user-preferences",
                 "parameters": [
                     {
                         "type": "string",
@@ -5275,28 +5411,28 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "example": "\"Ahmed\"",
+                        "default": "Ahmed",
                         "description": "User's first name (2-100 chars)",
                         "name": "first_name",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "example": "\"Hassan\"",
+                        "default": "Hassan",
                         "description": "User's last name (2-100 chars)",
                         "name": "last_name",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "example": "\"+201001234567\"",
+                        "default": "+201001234567",
                         "description": "Phone number in E.164 format",
                         "name": "phone",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "example": "\"1990-05-15\"",
+                        "default": "1990-05-15",
                         "description": "Date of birth (YYYY-MM-DD format)",
                         "name": "date_of_birth",
                         "in": "formData"
@@ -5308,7 +5444,7 @@ const docTemplate = `{
                             "other"
                         ],
                         "type": "string",
-                        "example": "\"male\"",
+                        "default": "male",
                         "description": "Gender (male, female, or other)",
                         "name": "gender",
                         "in": "formData"
@@ -5319,14 +5455,14 @@ const docTemplate = `{
                             "ar"
                         ],
                         "type": "string",
-                        "example": "\"ar\"",
+                        "default": "ar",
                         "description": "Preferred language (en or ar)",
                         "name": "language",
                         "in": "formData"
                     },
                     {
                         "type": "boolean",
-                        "example": false,
+                        "default": false,
                         "description": "Set to true to remove current avatar",
                         "name": "remove_avatar",
                         "in": "formData"
@@ -5402,6 +5538,7 @@ const docTemplate = `{
                     "admin"
                 ],
                 "summary": "Upgrade a user's role (admin only)",
+                "operationId": "upgrade-user-role",
                 "parameters": [
                     {
                         "type": "string",
@@ -5520,7 +5657,8 @@ const docTemplate = `{
             "properties": {
                 "notes": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 500,
+                    "example": "All documents verified, store approved."
                 }
             }
         },
@@ -5533,7 +5671,8 @@ const docTemplate = `{
                 "reason": {
                     "type": "string",
                     "maxLength": 500,
-                    "minLength": 10
+                    "minLength": 10,
+                    "example": "Incomplete documentation submitted. Please resubmit with valid trade license."
                 }
             }
         },
@@ -5648,7 +5787,8 @@ const docTemplate = `{
                 "reason": {
                     "type": "string",
                     "maxLength": 500,
-                    "minLength": 10
+                    "minLength": 10,
+                    "example": "Multiple customer complaints received. Store suspended pending review."
                 }
             }
         },
@@ -5658,45 +5798,54 @@ const docTemplate = `{
                 "address": {
                     "type": "string",
                     "maxLength": 500,
-                    "minLength": 5
+                    "minLength": 5,
+                    "example": "5 Nile Corniche, Garden City"
                 },
                 "category_id": {
                     "description": "Category",
-                    "type": "string"
+                    "type": "string",
+                    "example": "b3e1c2d4-1234-5678-abcd-ef0123456789"
                 },
                 "city_id": {
                     "description": "Physical Address",
-                    "type": "string"
+                    "type": "string",
+                    "example": "a1b2c3d4-5678-90ab-cdef-1234567890ab"
                 },
                 "country": {
                     "type": "string",
                     "maxLength": 100,
-                    "minLength": 2
+                    "minLength": 2,
+                    "example": "Egypt"
                 },
                 "is_featured": {
                     "description": "Featured status",
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                 },
                 "latitude": {
                     "description": "Geolocation",
                     "type": "number",
                     "maximum": 90,
-                    "minimum": -90
+                    "minimum": -90,
+                    "example": 30.05
                 },
                 "longitude": {
                     "type": "number",
                     "maximum": 180,
-                    "minimum": -180
+                    "minimum": -180,
+                    "example": 31.23
                 },
                 "postal_code": {
                     "type": "string",
                     "maxLength": 20,
-                    "minLength": 2
+                    "minLength": 2,
+                    "example": "11451"
                 },
                 "state": {
                     "type": "string",
                     "maxLength": 100,
-                    "minLength": 2
+                    "minLength": 2,
+                    "example": "Cairo Governorate"
                 }
             }
         },
@@ -7135,20 +7284,24 @@ const docTemplate = `{
                     "description": "Delivery Settings",
                     "type": "number",
                     "maximum": 1000,
-                    "minimum": 0
+                    "minimum": 0,
+                    "example": 12.5
                 },
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "newcontact@store.com"
                 },
                 "estimated_delivery_time_minutes": {
                     "type": "integer",
                     "maximum": 180,
-                    "minimum": 10
+                    "minimum": 10,
+                    "example": 25
                 },
                 "minimum_order": {
                     "type": "number",
                     "maximum": 10000,
-                    "minimum": 0
+                    "minimum": 0,
+                    "example": 40
                 },
                 "operating_hours": {
                     "description": "Operating Hours (optional, informational only)",
@@ -7157,7 +7310,8 @@ const docTemplate = `{
                 },
                 "phone": {
                     "description": "Contact Information",
-                    "type": "string"
+                    "type": "string",
+                    "example": "+201009876543"
                 },
                 "store_ui_type": {
                     "description": "UI Type (normal or quick)",
@@ -7165,7 +7319,8 @@ const docTemplate = `{
                     "enum": [
                         "normal",
                         "quick"
-                    ]
+                    ],
+                    "example": "quick"
                 },
                 "translations": {
                     "description": "Translations (optional, only updated languages need to be provided)",
@@ -7362,19 +7517,22 @@ const docTemplate = `{
                 "description": {
                     "type": "string",
                     "maxLength": 5000,
-                    "minLength": 10
+                    "minLength": 10,
+                    "example": "Authentic Egyptian grilled meats and sides delivered fast."
                 },
                 "lang": {
                     "type": "string",
                     "enum": [
                         "en",
                         "ar"
-                    ]
+                    ],
+                    "example": "en"
                 },
                 "name": {
                     "type": "string",
                     "maxLength": 100,
-                    "minLength": 2
+                    "minLength": 2,
+                    "example": "Cairo Grill"
                 }
             }
         },
@@ -7558,7 +7716,61 @@ const docTemplate = `{
             "name": "Authorization",
             "in": "header"
         }
-    }
+    },
+    "tags": [
+        {
+            "description": "Health checks and API metadata",
+            "name": "system"
+        },
+        {
+            "description": "Registration, login, logout, token refresh, password management",
+            "name": "auth"
+        },
+        {
+            "description": "Google and Facebook OAuth2 flows and provider linking",
+            "name": "oauth"
+        },
+        {
+            "description": "User profile, addresses, and preferences",
+            "name": "users"
+        },
+        {
+            "description": "Admin-only operations: user management, driver management, platform oversight",
+            "name": "admin"
+        },
+        {
+            "description": "Public store browsing and discovery",
+            "name": "stores"
+        },
+        {
+            "description": "Store owner operations: manage your own store, menu, and settings",
+            "name": "stores-owner"
+        },
+        {
+            "description": "Admin store operations: approve, reject, suspend, and update any store",
+            "name": "stores-admin"
+        },
+        {
+            "description": "Store categories management",
+            "name": "categories"
+        },
+        {
+            "description": "City management and delivery zone checks",
+            "name": "cities"
+        },
+        {
+            "description": "Menu item management with options, images, and translations",
+            "name": "menu-items"
+        },
+        {
+            "description": "Driver registration and profile management",
+            "name": "driver"
+        },
+        {
+            "description": "Admin-managed i18n translation keys",
+            "name": "translations"
+        }
+    ]
 }`
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it

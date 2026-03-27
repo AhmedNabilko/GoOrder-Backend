@@ -31,7 +31,7 @@ func NewAdminHandler(storeService services.StoreService) *AdminHandler {
 // @Summary Update store operational data (Admin)
 // @Description Allows an admin to update a store's operational and location data: category, city, address, coordinates, and featured status. All fields are optional. Store owner updates (name, delivery settings, etc.) use PUT /api/v1/stores/{id}.
 // @ID admin-update-store
-// @Tags stores (admin)
+// @Tags stores-admin
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -73,7 +73,7 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 // @Summary Approve a pending store
 // @Description Approves a store registration, changing its status from 'pending' to 'approved'. This makes the store visible to customers and allows the owner to open it for orders. Only admins can approve stores. Optionally include approval notes.
 // @ID approve-store
-// @Tags stores (admin)
+// @Tags stores-admin
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -118,7 +118,7 @@ func (h *AdminHandler) ApproveStore(c *fiber.Ctx) error {
 // @Summary Reject a pending store
 // @Description Rejects a store registration with a required reason, changing status from 'pending' to 'rejected'. The store owner must register a new store to try again. Only admins can reject stores. The rejection reason will be visible to the store owner.
 // @ID reject-store
-// @Tags stores (admin)
+// @Tags stores-admin
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -164,7 +164,7 @@ func (h *AdminHandler) RejectStore(c *fiber.Ctx) error {
 // @Summary Suspend an approved store
 // @Description Suspends an active store with a required reason, changing status from 'approved' to 'suspended'. This prevents the store from accepting new orders and makes it invisible to customers. Only admins can suspend stores. The suspension reason will be logged and visible to the store owner.
 // @ID suspend-store
-// @Tags stores (admin)
+// @Tags stores-admin
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -210,7 +210,7 @@ func (h *AdminHandler) SuspendStore(c *fiber.Ctx) error {
 // @Summary Restore a suspended store
 // @Description Restores a suspended store back to 'approved' status, allowing it to accept orders again. Only previously suspended stores can be restored. The store owner can then reopen the store. Only admins can restore stores.
 // @ID restore-store
-// @Tags stores (admin)
+// @Tags stores-admin
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)

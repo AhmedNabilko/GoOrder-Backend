@@ -29,13 +29,15 @@ func NewMenuHandler(svc service.MenuService, s3Svc *s3.S3Service) *MenuHandler {
 	}
 }
 
+// UploadImage godoc
 // @Summary      Upload a menu item image
 // @Description  Upload a single image (JPEG, PNG, or WebP, max 5 MB) to S3. Returns the public URL to use in create/update requests.
+// @ID           upload-menu-item-image
 // @Tags         menu-items
 // @Accept       multipart/form-data
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language  header    string  false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header    string  false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        image            formData  file    true   "Image file (JPEG, PNG, or WebP, max 5 MB)"
 // @Success      200  {object}  responses.Response{data=dto.ImageUploadResponse}  "Image uploaded successfully"
 // @Failure      400  {object}  responses.Response  "Invalid file type or file too large"
@@ -81,13 +83,15 @@ func (h *MenuHandler) UploadImage(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "menu_item.image_uploaded"), dto.ImageUploadResponse{URL: url})
 }
 
+// Create godoc
 // @Summary      Create a menu item
 // @Description  Creates a menu item with all nested data in a single request. Translations in both English (en) and Arabic (ar) are required for the item, each variant group, each option group, and each option value. Images must be pre-uploaded via POST /api/v1/menu-items/upload-image. The entire operation is wrapped in a database transaction.
+// @ID           create-menu-item
 // @Tags         menu-items
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language  header  string                       false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string                       false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string                       true   "Store UUID"  example(550e8400-e29b-41d4-a716-446655440000)
 // @Param        request          body    dto.CreateMenuItemRequest    true   "Menu item creation payload"
 // @Success      201  {object}  responses.Response{data=dto.MenuItemResponse}  "Menu item created successfully"
@@ -125,11 +129,13 @@ func (h *MenuHandler) Create(c *fiber.Ctx) error {
 	return responses.Created(c, i18n.T(lang, "menu_item.created"), result)
 }
 
+// GetByID godoc
 // @Summary      Get a menu item with full details
 // @Description  Returns a single menu item including all images, variants (required option groups), and options (optional option groups) with their values. Content is resolved in the requested language with English fallback. Public endpoint.
+// @ID           get-menu-item-by-id
 // @Tags         menu-items
 // @Produce      json
-// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string  true   "Store UUID"        example(550e8400-e29b-41d4-a716-446655440000)
 // @Param        id               path    string  true   "Menu item UUID"    example(7f3d9c2e-8b4a-4f1e-9d6c-123456789abc)
 // @Success      200  {object}  responses.Response{data=dto.MenuItemResponse}  "Menu item fetched successfully"
@@ -161,17 +167,19 @@ func (h *MenuHandler) GetByID(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "menu_item.fetched"), result)
 }
 
+// List godoc
 // @Summary      List menu items for a store
 // @Description  Returns a paginated list of menu items for a specific store. Customers only see available and active items. Store owners and admins see all items. Response is localized to the requested language.
+// @ID           list-menu-items
 // @Tags         menu-items
 // @Produce      json
-// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string  true   "Store UUID"
 // @Param        category_id      query   string  false  "Filter by category UUID"
-// @Param        is_available     query   bool    false  "Filter by availability"
-// @Param        is_active        query   bool    false  "Filter by active status"
-// @Param        page             query   int     false  "Page number (default: 1)"
-// @Param        limit            query   int     false  "Items per page (default: 20, max: 100)"
+// @Param        is_available     query   bool    false  "Filter by availability"  default(true)
+// @Param        is_active        query   bool    false  "Filter by active status"  default(true)
+// @Param        page             query   int     false  "Page number (default: 1)"  default(1)
+// @Param        limit            query   int     false  "Items per page (default: 20, max: 100)"  default(20)
 // @Success      200  {object}  responses.Response{data=[]dto.MenuItemListResponse}  "Menu items fetched successfully"
 // @Failure      400  {object}  responses.Response  "Invalid store ID format"
 // @Failure      500  {object}  responses.Response  "Internal Server Error"
@@ -223,12 +231,14 @@ func (h *MenuHandler) List(c *fiber.Ctx) error {
 	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "menu_items.fetched"), items, meta)
 }
 
+// Delete godoc
 // @Summary      Delete a menu item
 // @Description  Soft-deletes a menu item by setting deleted_at. The item is hidden from all public and owner-facing views but its data is retained for cart and order history. Items already in customer carts will block checkout until the customer removes them.
+// @ID           delete-menu-item
 // @Tags         menu-items
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string  true   "Store UUID"       example(550e8400-e29b-41d4-a716-446655440000)
 // @Param        id               path    string  true   "Menu item UUID"   example(7f3d9c2e-8b4a-4f1e-9d6c-123456789abc)
 // @Success      200  {object}  responses.Response  "Menu item deleted successfully"
@@ -262,13 +272,15 @@ func (h *MenuHandler) Delete(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "menu_item.deleted"), nil)
 }
 
+// BulkToggle godoc
 // @Summary      Bulk toggle menu item availability
 // @Description  Updates is_available and/or is_active status for multiple menu items at once.
+// @ID           bulk-toggle-menu-items
 // @Tags         menu-items
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language  header  string                 false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string                 false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string                 true   "Store UUID"
 // @Param        request          body    dto.BulkToggleRequest  true   "Bulk toggle payload"
 // @Success      200  {object}  responses.Response{data=dto.BulkToggleResponse}  "Menu items toggled successfully"
@@ -305,13 +317,15 @@ func (h *MenuHandler) BulkToggle(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "menu_item.toggled"), result)
 }
 
+// Update godoc
 // @Summary      Update a menu item
 // @Description  Update any field of an existing menu item. Missing fields are ignored. Nested arrays (translations, images, variants, options) are full-replaced if provided.
+// @ID           update-menu-item
 // @Tags         menu-items
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language  header  string                       false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string                       false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string                       true   "Store UUID"
 // @Param        id               path    string                       true   "Menu item UUID"
 // @Param        request          body    dto.UpdateMenuItemRequest    true   "Update payload"
@@ -356,16 +370,18 @@ func (h *MenuHandler) Update(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "menu_item.updated"), result)
 }
 
+// AdminList godoc
 // @Summary      List menu items across stores (Admin)
 // @Description  Admin endpoint to list all menu items for a store, including softly deleted items if requested.
-// @Tags         admin-menu-items
+// @ID           admin-list-menu-items
+// @Tags         menu-items
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string  true   "Store UUID"
-// @Param        page             query   int     false  "Page number (default: 1)"
-// @Param        limit            query   int     false  "Items per page (default: 20, max: 100)"
-// @Param        include_deleted  query   bool    false  "Include soft-deleted items"
+// @Param        page             query   int     false  "Page number (default: 1)"  default(1)
+// @Param        limit            query   int     false  "Items per page (default: 20, max: 100)"  default(20)
+// @Param        include_deleted  query   bool    false  "Include soft-deleted items"  default(false)
 // @Success      200  {object}  responses.Response{data=[]dto.MenuItemListResponse}  "Menu items fetched successfully"
 // @Router       /api/v1/admin/stores/{store_id}/menu-items [get]
 func (h *MenuHandler) AdminList(c *fiber.Ctx) error {
@@ -407,11 +423,13 @@ func (h *MenuHandler) AdminList(c *fiber.Ctx) error {
 	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "menu_items.fetched"), items, meta)
 }
 
+// GetStoreSectionedMenu godoc
 // @Summary      Get store menu grouped by category sections
 // @Description  Returns the complete menu for a store grouped into category sections (Uber Eats / Talabat style). Only available and active items are returned. Items without a category appear in an "Other" section at the end. Localized to the requested language with English fallback.
+// @ID           get-store-sectioned-menu
 // @Tags         menu-items
 // @Produce      json
-// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        store_id         path    string  true   "Store UUID"  example(550e8400-e29b-41d4-a716-446655440000)
 // @Success      200  {object}  responses.Response{data=dto.StoreSectionedMenuResponse}  "Store menu fetched successfully"
 // @Failure      400  {object}  responses.Response  "Invalid store ID format"
@@ -437,12 +455,14 @@ func (h *MenuHandler) GetStoreSectionedMenu(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "menu_items.fetched"), result)
 }
 
+// AdminDelete godoc
 // @Summary      Hard delete a menu item (Admin)
 // @Description  Permanently deletes a menu item and all related records from the database.
-// @Tags         admin-menu-items
+// @ID           admin-hard-delete-menu-item
+// @Tags         menu-items
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"
+// @Param        Accept-Language  header  string  false  "Preferred response language (en or ar). Default: en"  default(en)
 // @Param        id               path    string  true   "Menu item UUID"
 // @Success      200  {object}  responses.Response  "Menu item deleted successfully"
 // @Router       /api/v1/admin/menu-items/{id} [delete]

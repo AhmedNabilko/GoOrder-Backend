@@ -37,12 +37,13 @@ func NewCityHandler(svc service.CityService, s3 *s3pkg.S3Service) *CityHandler {
 // List godoc
 // @Summary List cities
 // @Description Returns a paginated list of active cities. Pass `q` to search across all language translations. Results are translated into the requested language.
+// @ID           list-cities
 // @Tags cities
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param q      query string false "Search term matched against name/description in all languages"
-// @Param page   query int    false "Page number (default: 1)"
-// @Param limit  query int    false "Items per page, 1–100 (default: 20)"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param q      query string false "Search term matched against name/description in all languages" default(Cairo)
+// @Param page   query int    false "Page number (default: 1)" default(1)
+// @Param limit  query int    false "Items per page, 1–100 (default: 20)" default(20)
 // @Success 200 {object} responses.Response{data=[]dto.CityResponse} "Cities fetched successfully"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/cities [get]
@@ -79,11 +80,12 @@ func (h *CityHandler) List(c *fiber.Ctx) error {
 // DeliveryCheck godoc
 // @Summary Check delivery availability by GPS coordinates
 // @Description Checks if delivery is available at the given GPS coordinates. Returns is_available=true with city fee info if inside an active delivery zone. Invalid or out-of-range coordinates return is_available=false without an error.
+// @ID           delivery-check
 // @Tags cities
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param lat query number true  "User latitude (-90 to 90)"    example(30.052)
-// @Param lng query number true  "User longitude (-180 to 180)" example(31.248)
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param lat query number true  "User latitude (-90 to 90)"    default(30.0444)
+// @Param lng query number true  "User longitude (-180 to 180)" default(31.2357)
 // @Success 200 {object} responses.Response{data=dto.DeliveryCheckResponse} "Delivery check completed"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/cities/delivery-check [get]
@@ -107,9 +109,10 @@ func (h *CityHandler) DeliveryCheck(c *fiber.Ctx) error {
 // GetByID godoc
 // @Summary Get city by ID
 // @Description Fetch a single city by UUID. Name and description resolved for requested language (falls back to English).
+// @ID           get-city-by-id
 // @Tags cities
 // @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id path string true "City UUID" example(a1b2c3d4-e5f6-7890-abcd-ef1234567890)
 // @Success 200 {object} responses.Response{data=dto.CityResponse} "City fetched successfully"
 // @Failure 404 {object} responses.Response "City not found"
@@ -137,24 +140,25 @@ func (h *CityHandler) GetByID(c *fiber.Ctx) error {
 // Create godoc
 // @Summary Create a city
 // @Description Create a new city with multi-language translations. English name must be unique. Admin only.
+// @ID           create-city
 // @Tags cities
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param image           formData file   false "City image (JPEG, PNG, or WebP, max 5 MB)"
-// @Param country_code    formData string true  "Country code (e.g. EG)"
-// @Param country_name    formData string true  "Country name (e.g. Egypt)"
-// @Param currency_code   formData string true  "Currency code (e.g. EGP)"
-// @Param latitude        formData number true  "Latitude"
-// @Param longitude       formData number true  "Longitude"
-// @Param status          formData bool   false "Active status (default: true)"
-// @Param is_delivery_enabled formData bool false "Delivery enabled (default: true)"
-// @Param base_delivery_fee   formData number false "Base delivery fee"
-// @Param service_fee_rate    formData number false "Service fee rate (0–1)"
-// @Param support_phone       formData string false "Support phone number"
-// @Param translations        formData string true  "JSON array of translation objects e.g. [{\"lang\":\"en\",\"name\":\"Cairo\"}]"
-// @Param boundary_polygon    formData string false "JSON array of GeoPoint objects e.g. [{\"lat\":30.0,\"lng\":31.0},...]"
+// @Param country_code    formData string true  "Country code (e.g. EG)" default(EG)
+// @Param country_name    formData string true  "Country name (e.g. Egypt)" default(Egypt)
+// @Param currency_code   formData string true  "Currency code (e.g. EGP)" default(EGP)
+// @Param latitude        formData number true  "Latitude" default(30.0444)
+// @Param longitude       formData number true  "Longitude" default(31.2357)
+// @Param status          formData bool   false "Active status (default: true)" default(true)
+// @Param is_delivery_enabled formData bool false "Delivery enabled (default: true)" default(true)
+// @Param base_delivery_fee   formData number false "Base delivery fee" default(10.00)
+// @Param service_fee_rate    formData number false "Service fee rate (0–1)" default(0.05)
+// @Param support_phone       formData string false "Support phone number" default(+20225791111)
+// @Param translations        formData string true  "JSON array of translation objects e.g. [{\"lang\":\"en\",\"name\":\"Cairo\"}]" default([{"lang":"en","name":"Cairo","description":"The capital city of Egypt."},{"lang":"ar","name":"القاهرة","description":"عاصمة جمهورية مصر العربية."}])
+// @Param boundary_polygon    formData string false "JSON array of GeoPoint objects e.g. [{\"lat\":30.0,\"lng\":31.0},...]" default([{"lat":30.1,"lng":31.1},{"lat":30.1,"lng":31.4},{"lat":29.9,"lng":31.4},{"lat":29.9,"lng":31.1}])
 // @Success 201 {object} responses.Response{data=dto.CityResponse} "City created successfully"
 // @Failure 400 {object} responses.Response "Invalid request body"
 // @Failure 401 {object} responses.Response "Unauthorized"
@@ -198,25 +202,26 @@ func (h *CityHandler) Create(c *fiber.Ctx) error {
 // Update godoc
 // @Summary Update a city
 // @Description Update an existing city. All fields optional; only supplied fields are changed. Provide translations array to upsert specific language entries.
+// @ID           update-city
 // @Tags cities
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id              path     string false "City UUID"
 // @Param image           formData file   false "New city image (JPEG, PNG, or WebP, max 5 MB)"
-// @Param country_code    formData string false "Country code"
-// @Param country_name    formData string false "Country name"
-// @Param currency_code   formData string false "Currency code"
-// @Param latitude        formData number false "Latitude"
-// @Param longitude       formData number false "Longitude"
-// @Param status          formData bool   false "Active status"
-// @Param is_delivery_enabled formData bool   false "Delivery enabled"
-// @Param base_delivery_fee   formData number false "Base delivery fee"
-// @Param service_fee_rate    formData number false "Service fee rate (0–1)"
-// @Param support_phone       formData string false "Support phone number"
-// @Param translations        formData string false "JSON array of translation objects"
-// @Param boundary_polygon    formData string false "JSON array of GeoPoint objects"
+// @Param country_code    formData string false "Country code" default(EG)
+// @Param country_name    formData string false "Country name" default(Egypt)
+// @Param currency_code   formData string false "Currency code" default(EGP)
+// @Param latitude        formData number false "Latitude" default(30.0444)
+// @Param longitude       formData number false "Longitude" default(31.2357)
+// @Param status          formData bool   false "Active status" default(true)
+// @Param is_delivery_enabled formData bool   false "Delivery enabled" default(true)
+// @Param base_delivery_fee   formData number false "Base delivery fee" default(10.00)
+// @Param service_fee_rate    formData number false "Service fee rate (0–1)" default(0.05)
+// @Param support_phone       formData string false "Support phone number" default(+20225791111)
+// @Param translations        formData string false "JSON array of translation objects" default([{"lang":"en","name":"Cairo","description":"The capital city of Egypt."},{"lang":"ar","name":"القاهرة","description":"عاصمة جمهورية مصر العربية."}])
+// @Param boundary_polygon    formData string false "JSON array of GeoPoint objects" default([{"lat":30.1,"lng":31.1},{"lat":30.1,"lng":31.4},{"lat":29.9,"lng":31.4},{"lat":29.9,"lng":31.1}])
 // @Success 200 {object} responses.Response{data=dto.CityResponse} "City updated successfully"
 // @Failure 400 {object} responses.Response "Invalid request body or malformed UUID"
 // @Failure 401 {object} responses.Response "Unauthorized"
@@ -266,10 +271,11 @@ func (h *CityHandler) Update(c *fiber.Ctx) error {
 // Delete godoc
 // @Summary Delete a city
 // @Description Soft-delete a city by UUID. City is immediately hidden from all public endpoints.
+// @ID           delete-city
 // @Tags cities
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id path string true "City UUID"
 // @Success 200 {object} responses.Response "City deleted successfully"
 // @Failure 401 {object} responses.Response "Unauthorized"
