@@ -76,3 +76,5 @@ ROLES_PERMISSIONS.md
 .air.toml
 .air.toml
 .air.toml
+api-docs/create-category.md
+api-docs/create-city.md
