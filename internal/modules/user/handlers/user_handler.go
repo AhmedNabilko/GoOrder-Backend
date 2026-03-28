@@ -411,19 +411,23 @@ func (h *UserHandler) UpgradeUserRole(c *fiber.Ctx) error {
 // ListUsers godoc
 // @Summary      List users (admin only)
 // @Description  Returns a paginated list of all users in the system. Admin role required.
+// @Description  For driver users, includes a `profile_completed` boolean field indicating whether their driver profile is complete.
+// @Description  A driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.
+// @Description  Images are optional and do NOT affect completion status.
 // @ID           list-users
 // @Tags         admin
 // @Produce      json
 // @Security     BearerAuth
-// @Param        Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param        page    query int    false "Page number (default: 1)"
-// @Param        limit   query int    false "Items per page (default: 20, max: 100)"
-// @Param        search  query string false "Search by name, email, or phone"
-// @Param        email   query string false "Filter by email (partial match)"
-// @Param        phone   query string false "Filter by phone (partial match)"
-// @Param        name    query string false "Filter by name (partial match)"
-// @Param        role    query string false "Filter by role (customer, store_owner, driver, admin)"
-// @Param        status  query string false "Filter by status (active, inactive, suspended, pending)"
+// @Param        Accept-Language   header string false "Response language (en or ar)" default(en)
+// @Param        page              query  int    false "Page number (default: 1)"
+// @Param        limit             query  int    false "Items per page (default: 20, max: 100)"
+// @Param        search            query  string false "Search by name, email, or phone"
+// @Param        email             query  string false "Filter by email (partial match)"
+// @Param        phone             query  string false "Filter by phone (partial match)"
+// @Param        name              query  string false "Filter by name (partial match)"
+// @Param        role              query  string false "Filter by role (customer, store_owner, driver, admin)"
+// @Param        status            query  string false "Filter by status (active, inactive, suspended, pending)"
+// @Param        profile_completed query  bool   false "Filter drivers by profile completion (true/false). Automatically filters for role=driver when provided."
 // @Success      200 {object} responses.Response{data=dto.PaginatedUserResponse}
 // @Failure      401 {object} responses.ErrorResponse
 // @Failure      403 {object} responses.ErrorResponse

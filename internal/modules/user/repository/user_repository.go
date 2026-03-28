@@ -256,8 +256,9 @@ func (r *UserRepository) UnsetDefaultAddresses(userID uuid.UUID) error {
 func (r *UserRepository) FindDriverProfileByUserID(userID uuid.UUID) (*DriverProfileRow, error) {
 	var dp DriverProfileRow
 	err := r.db.Table("driver_profiles").
-		Select("assigned_city_id, max_concurrent_orders, availability_status, platform_commission, vehicle_type, license_plate").
+		Select("assigned_city_id, max_concurrent_orders, availability_status, platform_commission, vehicle_type, license_plate, id_image_front, id_image_back, driving_licence_image").
 		Where("user_id = ? AND deleted_at IS NULL", userID).
+		Order("updated_at DESC, created_at DESC, id DESC").
 		First(&dp).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -276,6 +277,22 @@ type DriverProfileRow struct {
 	PlatformCommission  *float64   `gorm:"column:platform_commission"`
 	VehicleType         *string    `gorm:"column:vehicle_type"`
 	LicensePlate        *string    `gorm:"column:license_plate"`
+	IDImageFront        *string    `gorm:"column:id_image_front"`
+	IDImageBack         *string    `gorm:"column:id_image_back"`
+	DrivingLicenceImage *string    `gorm:"column:driving_licence_image"`
+}
+
+// IsDriverProfileComplete checks if a driver profile has all required fields filled.
+// Images are NOT required for completion status.
+func IsDriverProfileComplete(p *DriverProfileRow) bool {
+	if p == nil {
+		return false
+	}
+	return p.AssignedCityID != nil &&
+		p.MaxConcurrentOrders > 0 &&
+		p.PlatformCommission != nil &&
+		p.VehicleType != nil && *p.VehicleType != "" &&
+		p.LicensePlate != nil && *p.LicensePlate != ""
 }
 
 // FindCityNameByID looks up the translated name for a city from city_translations.
@@ -342,6 +359,46 @@ func (r *UserRepository) FindAll(ctx context.Context, req dto.UserListQueryReque
 	}
 	if req.Status != "" {
 		query = query.Where("status = ?", req.Status)
+	}
+
+	// Handle profile_completed filter for drivers
+	if req.ProfileCompleted != nil {
+		// Only applies to drivers - force role filter
+		query = query.Where("role = ?", "driver")
+
+		// Join only the latest non-deleted driver profile row per user. This keeps
+		// filtering behavior aligned with FindDriverProfileByUserID, which also
+		// reads the latest row, and avoids inconsistent results if bad data exists
+		// (e.g. multiple active rows for the same user).
+		latestDriverProfileJoin := `LEFT JOIN LATERAL (
+			SELECT id, assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, license_plate
+			FROM driver_profiles dp
+			WHERE dp.user_id = users.id AND dp.deleted_at IS NULL
+			ORDER BY dp.updated_at DESC, dp.created_at DESC, dp.id DESC
+			LIMIT 1
+		) dp ON true`
+		query = query.Joins(latestDriverProfileJoin)
+
+		if *req.ProfileCompleted {
+			// Filter for drivers with complete profiles
+			query = query.
+				Where("dp.id IS NOT NULL").
+				Where("dp.assigned_city_id IS NOT NULL").
+				Where("dp.max_concurrent_orders > 0").
+				Where("dp.platform_commission IS NOT NULL").
+				Where("dp.vehicle_type IS NOT NULL AND dp.vehicle_type != ''").
+				Where("dp.license_plate IS NOT NULL AND dp.license_plate != ''")
+		} else {
+			// Filter for drivers with incomplete or missing profiles
+			query = query.Where(`(
+					dp.id IS NULL OR
+					dp.assigned_city_id IS NULL OR
+					dp.max_concurrent_orders <= 0 OR
+					dp.platform_commission IS NULL OR
+					dp.vehicle_type IS NULL OR dp.vehicle_type = '' OR
+					dp.license_plate IS NULL OR dp.license_plate = ''
+				)`)
+		}
 	}
 
 	var total int64

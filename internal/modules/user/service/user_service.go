@@ -71,6 +71,10 @@ func (s *UserService) GetProfile(userID uuid.UUID, lang string) (*dto.ProfileRes
 				PlatformCommission:  row.PlatformCommission,
 				VehicleType:         row.VehicleType,
 				LicensePlate:        row.LicensePlate,
+				IDImageFront:        row.IDImageFront,
+				IDImageBack:         row.IDImageBack,
+				DrivingLicenceImage: row.DrivingLicenceImage,
+				ProfileCompleted:    repository.IsDriverProfileComplete(row),
 			}
 			if row.AssignedCityID != nil {
 				cityName, err := s.userRepo.FindCityNameByID(*row.AssignedCityID, lang)
@@ -507,7 +511,7 @@ func (s *UserService) ListUsers(ctx context.Context, req dto.UserListQueryReques
 
 	userResponses := make([]dto.UserResponse, 0, len(users))
 	for _, u := range users {
-		userResponses = append(userResponses, dto.UserResponse{
+		resp := dto.UserResponse{
 			ID:            u.ID,
 			Email:         u.Email,
 			FirstName:     u.FirstName,
@@ -519,7 +523,16 @@ func (s *UserService) ListUsers(ctx context.Context, req dto.UserListQueryReques
 			Avatar:        u.Avatar,
 			Language:      u.Language,
 			CreatedAt:     u.CreatedAt,
-		})
+		}
+
+		// Compute profile_completed for drivers
+		if u.Role == usermodels.RoleDriver {
+			profile, _ := s.userRepo.FindDriverProfileByUserID(u.ID)
+			completed := repository.IsDriverProfileComplete(profile)
+			resp.ProfileCompleted = &completed
+		}
+
+		userResponses = append(userResponses, resp)
 	}
 
 	totalPages := int(total) / req.Limit
