@@ -78,3 +78,7 @@ ROLES_PERMISSIONS.md
 .air.toml
 api-docs/create-category.md
 api-docs/create-city.md
+api-docs/admin-driver-profile.md
+api-docs/list-users.md
+api-docs/upgrade-user-role.md
+api-docs/get-driver-profile.md

@@ -17,17 +17,24 @@ type UserFinder interface {
 	FindByID(id uuid.UUID) (*userModels.User, error)
 }
 
+// CityFinder abstracts the city lookup required by DriverService.
+type CityFinder interface {
+	FindCityNameByID(cityID uuid.UUID, lang string) (string, error)
+}
+
 // DriverService handles business logic for driver profiles.
 type DriverService struct {
 	driverRepo repository.DriverRepository
 	userFinder UserFinder
+	cityFinder CityFinder
 }
 
 // NewDriverService creates a new DriverService.
-func NewDriverService(driverRepo repository.DriverRepository, userFinder UserFinder) *DriverService {
+func NewDriverService(driverRepo repository.DriverRepository, userFinder UserFinder, cityFinder CityFinder) *DriverService {
 	return &DriverService{
 		driverRepo: driverRepo,
 		userFinder: userFinder,
+		cityFinder: cityFinder,
 	}
 }
 
@@ -78,16 +85,16 @@ func (s *DriverService) UpdateDriverProfile(ctx context.Context, driverUserID uu
 		return nil, apperrors.InternalServerError("Failed to update driver profile", err)
 	}
 
-	return toDriverProfileResponse(profile), nil
+	return toDriverProfileResponse(profile, s.cityFinder, "en"), nil
 }
 
 // GetDriverProfile fetches a driver profile by user ID.
-func (s *DriverService) GetDriverProfile(ctx context.Context, userID uuid.UUID) (*adminDto.DriverProfileResponse, error) {
+func (s *DriverService) GetDriverProfile(ctx context.Context, userID uuid.UUID, lang string) (*adminDto.DriverProfileResponse, error) {
 	profile, err := s.driverRepo.GetByUserID(ctx, userID)
 	if err != nil {
 		return nil, apperrors.NewAppError("driver.profile_not_found", "Driver profile not found", 404, err)
 	}
-	return toDriverProfileResponse(profile), nil
+	return toDriverProfileResponse(profile, s.cityFinder, lang), nil
 }
 
 // UpdateStatus toggles a driver's availability status (driver action).
@@ -101,11 +108,19 @@ func (s *DriverService) UpdateStatus(ctx context.Context, userID uuid.UUID, req 
 	return &driverDto.StatusResponse{Status: string(status)}, nil
 }
 
-func toDriverProfileResponse(p *models.DriverProfile) *adminDto.DriverProfileResponse {
+func toDriverProfileResponse(p *models.DriverProfile, cityFinder CityFinder, lang string) *adminDto.DriverProfileResponse {
+	var cityName *string
+	if p.AssignedCityID != nil && cityFinder != nil {
+		name, err := cityFinder.FindCityNameByID(*p.AssignedCityID, lang)
+		if err == nil && name != "" {
+			cityName = &name
+		}
+	}
 	return &adminDto.DriverProfileResponse{
 		ID:                  p.ID,
 		UserID:              p.UserID,
 		AssignedCityID:      p.AssignedCityID,
+		AssignedCityName:    cityName,
 		MaxConcurrentOrders: p.MaxConcurrentOrders,
 		AvailabilityStatus:  string(p.AvailabilityStatus),
 		PlatformCommission:  p.PlatformCommission,

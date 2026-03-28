@@ -23,6 +23,43 @@ func NewAdminDriverHandler(driverService *service.DriverService) *AdminDriverHan
 	return &AdminDriverHandler{driverService: driverService}
 }
 
+// GetDriverProfile godoc
+// @Summary      Get a driver's profile
+// @Description  Returns the configured operational profile of a driver by user ID.
+// @Description  This endpoint is intended for admins and returns 404 when the driver profile does not exist.
+// @ID           admin-get-driver-profile
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param        driverId path string true "Driver's User ID (UUID format)" format(uuid) example(f47ac10b-58cc-4372-a567-0e02b2c3d479)
+// @Success      200 {object} responses.Response{data=dto.DriverProfileResponse} "Driver profile retrieved successfully"
+// @Failure      400 {object} responses.ErrorResponse "Invalid driver ID format"
+// @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
+// @Failure      403 {object} responses.ErrorResponse "Authenticated user does not have admin role"
+// @Failure      404 {object} responses.ErrorResponse "Driver profile not found"
+// @Failure      500 {object} responses.ErrorResponse "Internal server error"
+// @Router       /api/v1/admin/drivers/{driverId}/profile [get]
+func (h *AdminDriverHandler) GetDriverProfile(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	driverUserID, err := uuid.Parse(c.Params("driverId"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid driver ID", err), lang)
+	}
+
+	result, err := h.driverService.GetDriverProfile(c.Context(), driverUserID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch driver profile", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "driver.profile_fetched"), result)
+}
+
 // UpdateDriverProfile godoc
 // @Summary      Configure a driver's profile
 // @Description  Allows an admin to create or update a driver's operational profile. The admin can assign the driver
