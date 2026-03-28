@@ -421,7 +421,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Driver profile (admin-managed)
 	driverRepo := driverRepository.NewDriverRepository(db)
-	driverSvc := driverService.NewDriverService(driverRepo, userRepository, userRepository)
+	driverSvc := driverService.NewDriverService(driverRepo, userRepository, userRepository, s3Svc)
 	adminDriverHandler := adminDriverHandlers.NewAdminDriverHandler(driverSvc)
 
 	adminDrivers := v1.Group("/admin/drivers",
