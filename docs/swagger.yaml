@@ -383,6 +383,15 @@ definitions:
       availability_status:
         example: online
         type: string
+      driving_licence_image:
+        example: https://s3.amazonaws.com/bucket/driver-documents/ghi789.jpg
+        type: string
+      id_image_back:
+        example: https://s3.amazonaws.com/bucket/driver-documents/def456.jpg
+        type: string
+      id_image_front:
+        example: https://s3.amazonaws.com/bucket/driver-documents/abc123.jpg
+        type: string
       license_plate:
         example: ABC-1234
         type: string
@@ -392,6 +401,9 @@ definitions:
       platform_commission:
         example: 15.5
         type: number
+      profile_completed:
+        example: true
+        type: boolean
       vehicle_type:
         example: motorcycle
         type: string
@@ -401,11 +413,23 @@ definitions:
       assigned_city_id:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+      assigned_city_name:
+        example: Cairo
+        type: string
       availability_status:
         example: offline
         type: string
+      driving_licence_image:
+        example: https://s3.amazonaws.com/bucket/driver-documents/ghi789.jpg
+        type: string
       id:
         example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      id_image_back:
+        example: https://s3.amazonaws.com/bucket/driver-documents/def456.jpg
+        type: string
+      id_image_front:
+        example: https://s3.amazonaws.com/bucket/driver-documents/abc123.jpg
         type: string
       license_plate:
         example: ABC-1234
@@ -1014,29 +1038,6 @@ definitions:
       updated_at:
         type: string
     type: object
-  dto.UpdateDriverProfileRequest:
-    properties:
-      assigned_city_id:
-        example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-      license_plate:
-        example: ABC-1234
-        maxLength: 50
-        type: string
-      max_concurrent_orders:
-        example: 5
-        minimum: 0
-        type: integer
-      platform_commission:
-        example: 15.5
-        maximum: 100
-        minimum: 0
-        type: number
-      vehicle_type:
-        example: motorcycle
-        maxLength: 50
-        type: string
-    type: object
   dto.UpdateMenuItemRequest:
     properties:
       category_id:
@@ -1208,6 +1209,9 @@ definitions:
         type: string
       phone:
         type: string
+      profile_completed:
+        description: Only for drivers
+        type: boolean
       role:
         type: string
       status:
@@ -1478,12 +1482,11 @@ paths:
       - admin
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: |-
-        Allows an admin to create or update a driver's operational profile. The admin can assign the driver
-        to a specific city, set the maximum number of concurrent orders the driver can handle, configure the
-        platform commission percentage taken per order, and optionally record vehicle information.
-        All request fields are optional — only provided fields are updated; omitted fields retain their current values.
+        Allows an admin to create or update a driver's operational profile.
+        All profile fields (assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, license_plate) are REQUIRED.
+        Optionally upload up to 3 identity images (ID front, ID back, driving license) as JPEG/PNG files (max 5MB each).
         If the target user does not have the "driver" role, a 404 error is returned.
         A new driver profile is automatically created if one does not yet exist for the given user.
       operationId: admin-update-driver-profile
@@ -1500,12 +1503,53 @@ paths:
         name: driverId
         required: true
         type: string
-      - description: Driver profile fields to update (all optional)
-        in: body
-        name: request
+      - description: Assigned city UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: formData
+        name: assigned_city_id
         required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateDriverProfileRequest'
+        type: string
+      - description: 'Maximum concurrent orders (minimum: 1)'
+        example: 5
+        in: formData
+        minimum: 1
+        name: max_concurrent_orders
+        required: true
+        type: integer
+      - description: Platform commission percentage (0-100)
+        example: 15.5
+        in: formData
+        maximum: 100
+        minimum: 0
+        name: platform_commission
+        required: true
+        type: number
+      - description: Vehicle type (max 50 chars)
+        example: motorcycle
+        in: formData
+        maxLength: 50
+        name: vehicle_type
+        required: true
+        type: string
+      - description: License plate number (max 50 chars)
+        example: ABC-1234
+        in: formData
+        maxLength: 50
+        name: license_plate
+        required: true
+        type: string
+      - description: ID card front image (JPEG/PNG, max 5MB)
+        in: formData
+        name: id_image_front
+        type: file
+      - description: ID card back image (JPEG/PNG, max 5MB)
+        in: formData
+        name: id_image_back
+        type: file
+      - description: Driving license image (JPEG/PNG, max 5MB)
+        in: formData
+        name: driving_licence_image
+        type: file
       produces:
       - application/json
       responses:
@@ -1519,7 +1563,7 @@ paths:
                   $ref: '#/definitions/dto.DriverProfileResponse'
               type: object
         "400":
-          description: Invalid driver ID format
+          description: Invalid driver ID format or invalid file
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "401":
@@ -1535,7 +1579,8 @@ paths:
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "422":
-          description: Request body validation failed (e.g. commission > 100)
+          description: Request body validation failed (e.g. commission > 100, missing
+            required fields, file too large)
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "500":
@@ -4500,8 +4545,11 @@ paths:
       - translations
   /api/v1/users:
     get:
-      description: Returns a paginated list of all users in the system. Admin role
-        required.
+      description: |-
+        Returns a paginated list of all users in the system. Admin role required.
+        For driver users, includes a `profile_completed` boolean field indicating whether their driver profile is complete.
+        A driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.
+        Images are optional and do NOT affect completion status.
       operationId: list-users
       parameters:
       - default: en
@@ -4541,6 +4589,11 @@ paths:
         in: query
         name: status
         type: string
+      - description: Filter drivers by profile completion (true/false). Automatically
+          filters for role=driver when provided.
+        in: query
+        name: profile_completed
+        type: boolean
       produces:
       - application/json
       responses:

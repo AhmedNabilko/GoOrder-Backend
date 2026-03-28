@@ -116,9 +116,9 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Allows an admin to create or update a driver's operational profile. The admin can assign the driver\nto a specific city, set the maximum number of concurrent orders the driver can handle, configure the\nplatform commission percentage taken per order, and optionally record vehicle information.\nAll request fields are optional — only provided fields are updated; omitted fields retain their current values.\nIf the target user does not have the \"driver\" role, a 404 error is returned.\nA new driver profile is automatically created if one does not yet exist for the given user.",
+                "description": "Allows an admin to create or update a driver's operational profile.\nAll profile fields (assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, license_plate) are REQUIRED.\nOptionally upload up to 3 identity images (ID front, ID back, driving license) as JPEG/PNG files (max 5MB each).\nIf the target user does not have the \"driver\" role, a 404 error is returned.\nA new driver profile is automatically created if one does not yet exist for the given user.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -146,13 +146,67 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Driver profile fields to update (all optional)",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateDriverProfileRequest"
-                        }
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "description": "Assigned city UUID",
+                        "name": "assigned_city_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 5,
+                        "description": "Maximum concurrent orders (minimum: 1)",
+                        "name": "max_concurrent_orders",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "number",
+                        "example": 15.5,
+                        "description": "Platform commission percentage (0-100)",
+                        "name": "platform_commission",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "maxLength": 50,
+                        "type": "string",
+                        "example": "motorcycle",
+                        "description": "Vehicle type (max 50 chars)",
+                        "name": "vehicle_type",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "maxLength": 50,
+                        "type": "string",
+                        "example": "ABC-1234",
+                        "description": "License plate number (max 50 chars)",
+                        "name": "license_plate",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "ID card front image (JPEG/PNG, max 5MB)",
+                        "name": "id_image_front",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "ID card back image (JPEG/PNG, max 5MB)",
+                        "name": "id_image_back",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Driving license image (JPEG/PNG, max 5MB)",
+                        "name": "driving_licence_image",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -175,7 +229,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid driver ID format",
+                        "description": "Invalid driver ID format or invalid file",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -199,7 +253,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "Request body validation failed (e.g. commission \u003e 100)",
+                        "description": "Request body validation failed (e.g. commission \u003e 100, missing required fields, file too large)",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -4626,7 +4680,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns a paginated list of all users in the system. Admin role required.",
+                "description": "Returns a paginated list of all users in the system. Admin role required.\nFor driver users, includes a ` + "`" + `profile_completed` + "`" + ` boolean field indicating whether their driver profile is complete.\nA driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.\nImages are optional and do NOT affect completion status.",
                 "produces": [
                     "application/json"
                 ],
@@ -4689,6 +4743,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Filter by status (active, inactive, suspended, pending)",
                         "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter drivers by profile completion (true/false). Automatically filters for role=driver when provided.",
+                        "name": "profile_completed",
                         "in": "query"
                     }
                 ],
@@ -6138,6 +6198,18 @@ const docTemplate = `{
                     "type": "string",
                     "example": "online"
                 },
+                "driving_licence_image": {
+                    "type": "string",
+                    "example": "https://s3.amazonaws.com/bucket/driver-documents/ghi789.jpg"
+                },
+                "id_image_back": {
+                    "type": "string",
+                    "example": "https://s3.amazonaws.com/bucket/driver-documents/def456.jpg"
+                },
+                "id_image_front": {
+                    "type": "string",
+                    "example": "https://s3.amazonaws.com/bucket/driver-documents/abc123.jpg"
+                },
                 "license_plate": {
                     "type": "string",
                     "example": "ABC-1234"
@@ -6149,6 +6221,10 @@ const docTemplate = `{
                 "platform_commission": {
                     "type": "number",
                     "example": 15.5
+                },
+                "profile_completed": {
+                    "type": "boolean",
+                    "example": true
                 },
                 "vehicle_type": {
                     "type": "string",
@@ -6163,13 +6239,29 @@ const docTemplate = `{
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                 },
+                "assigned_city_name": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
                 "availability_status": {
                     "type": "string",
                     "example": "offline"
                 },
+                "driving_licence_image": {
+                    "type": "string",
+                    "example": "https://s3.amazonaws.com/bucket/driver-documents/ghi789.jpg"
+                },
                 "id": {
                     "type": "string",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "id_image_back": {
+                    "type": "string",
+                    "example": "https://s3.amazonaws.com/bucket/driver-documents/def456.jpg"
+                },
+                "id_image_front": {
+                    "type": "string",
+                    "example": "https://s3.amazonaws.com/bucket/driver-documents/abc123.jpg"
                 },
                 "license_plate": {
                     "type": "string",
@@ -7042,36 +7134,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.UpdateDriverProfileRequest": {
-            "type": "object",
-            "properties": {
-                "assigned_city_id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
-                },
-                "license_plate": {
-                    "type": "string",
-                    "maxLength": 50,
-                    "example": "ABC-1234"
-                },
-                "max_concurrent_orders": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 5
-                },
-                "platform_commission": {
-                    "type": "number",
-                    "maximum": 100,
-                    "minimum": 0,
-                    "example": 15.5
-                },
-                "vehicle_type": {
-                    "type": "string",
-                    "maxLength": 50,
-                    "example": "motorcycle"
-                }
-            }
-        },
         "dto.UpdateMenuItemRequest": {
             "type": "object",
             "properties": {
@@ -7313,6 +7375,10 @@ const docTemplate = `{
                 },
                 "phone": {
                     "type": "string"
+                },
+                "profile_completed": {
+                    "description": "Only for drivers",
+                    "type": "boolean"
                 },
                 "role": {
                     "type": "string"
