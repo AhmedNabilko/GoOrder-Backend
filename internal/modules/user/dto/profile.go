@@ -16,6 +16,10 @@ type DriverProfileInfo struct {
 	PlatformCommission  *float64   `json:"platform_commission,omitempty" example:"15.5"`
 	VehicleType         *string    `json:"vehicle_type,omitempty" example:"motorcycle"`
 	LicensePlate        *string    `json:"license_plate,omitempty" example:"ABC-1234"`
+	IDImageFront        *string    `json:"id_image_front,omitempty" example:"https://s3.amazonaws.com/bucket/driver-documents/abc123.jpg"`
+	IDImageBack         *string    `json:"id_image_back,omitempty" example:"https://s3.amazonaws.com/bucket/driver-documents/def456.jpg"`
+	DrivingLicenceImage *string    `json:"driving_licence_image,omitempty" example:"https://s3.amazonaws.com/bucket/driver-documents/ghi789.jpg"`
+	ProfileCompleted    bool       `json:"profile_completed" example:"true"`
 }
 
 // ProfileResponse extends PublicUser with an optional driver profile block.

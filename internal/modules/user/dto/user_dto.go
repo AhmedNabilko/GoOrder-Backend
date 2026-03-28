@@ -19,17 +19,18 @@ type UpdateProfileRequest struct {
 }
 
 type UserResponse struct {
-	ID            uuid.UUID `json:"id"`
-	Email         string    `json:"email"`
-	FirstName     string    `json:"first_name"`
-	LastName      string    `json:"last_name"`
-	Phone         *string   `json:"phone,omitempty"`
-	Role          string    `json:"role"`
-	Status        string    `json:"status"`
-	EmailVerified bool      `json:"email_verified"`
-	Avatar        *string   `json:"avatar,omitempty"`
-	Language      string    `json:"language"`
-	CreatedAt     time.Time `json:"created_at"`
+	ID               uuid.UUID `json:"id"`
+	Email            string    `json:"email"`
+	FirstName        string    `json:"first_name"`
+	LastName         string    `json:"last_name"`
+	Phone            *string   `json:"phone,omitempty"`
+	Role             string    `json:"role"`
+	Status           string    `json:"status"`
+	EmailVerified    bool      `json:"email_verified"`
+	Avatar           *string   `json:"avatar,omitempty"`
+	Language         string    `json:"language"`
+	ProfileCompleted *bool     `json:"profile_completed,omitempty"` // Only for drivers
+	CreatedAt        time.Time `json:"created_at"`
 }
 
 type UpgradeRoleRequest struct {
@@ -45,14 +46,15 @@ type RoleUpgradeResponse struct {
 }
 
 type UserListQueryRequest struct {
-	Page   int    `query:"page" validate:"omitempty,min=1" example:"1"`
-	Limit  int    `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
-	Search string `query:"search" validate:"omitempty,max=100" example:"ahmed"`
-	Email  string `query:"email" validate:"omitempty,max=100" example:"ahmed@example.com"`
-	Phone  string `query:"phone" validate:"omitempty,max=20" example:"+201001234567"`
-	Name   string `query:"name" validate:"omitempty,max=100" example:"Ahmed Hassan"`
-	Role   string `query:"role" validate:"omitempty,oneof=customer store_owner driver admin" example:"customer"`
-	Status string `query:"status" validate:"omitempty,oneof=active inactive suspended pending" example:"active"`
+	Page             int    `query:"page" validate:"omitempty,min=1" example:"1"`
+	Limit            int    `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
+	Search           string `query:"search" validate:"omitempty,max=100" example:"ahmed"`
+	Email            string `query:"email" validate:"omitempty,max=100" example:"ahmed@example.com"`
+	Phone            string `query:"phone" validate:"omitempty,max=20" example:"+201001234567"`
+	Name             string `query:"name" validate:"omitempty,max=100" example:"Ahmed Hassan"`
+	Role             string `query:"role" validate:"omitempty,oneof=customer store_owner driver admin" example:"customer"`
+	Status           string `query:"status" validate:"omitempty,oneof=active inactive suspended pending" example:"active"`
+	ProfileCompleted *bool  `query:"profile_completed" validate:"omitempty" example:"true"`
 }
 
 type PaginatedUserResponse struct {

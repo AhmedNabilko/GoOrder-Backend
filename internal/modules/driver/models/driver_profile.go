@@ -26,6 +26,9 @@ type DriverProfile struct {
 	PlatformCommission  *float64           `gorm:"type:decimal(5,2)" json:"platform_commission,omitempty"`
 	VehicleType         *string            `gorm:"type:varchar(50)" json:"vehicle_type,omitempty"`
 	LicensePlate        *string            `gorm:"type:varchar(50)" json:"license_plate,omitempty"`
+	IDImageFront        *string            `gorm:"type:text" json:"id_image_front,omitempty"`
+	IDImageBack         *string            `gorm:"type:text" json:"id_image_back,omitempty"`
+	DrivingLicenceImage *string            `gorm:"type:text" json:"driving_licence_image,omitempty"`
 
 	// Relationships
 	User         userModels.User  `gorm:"foreignKey:UserID" json:"-"`
