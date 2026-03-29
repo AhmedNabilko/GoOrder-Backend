@@ -103,26 +103,33 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 }
 
 // GetByID godoc
-// @Summary Get category by ID
-// @Description Fetch a single category by its UUID. The name and description fields are resolved from the category's translations for the requested language (falls back to English if the requested language is not available).
-// @ID           get-category-by-id
-// @Tags categories
-// @Produce json
-// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
-// @Param id path string true "Category UUID"
-// @Success 200 {object} responses.Response{data=dto.CategoryResponse} "Category fetched successfully"
-// @Failure 404 {object} responses.Response "Category not found"
-// @Failure 500 {object} responses.Response "Internal server error"
-// @Router /api/v1/categories/{id} [get]
+// @Summary      Get category by ID or slug
+// @Description  Fetch a single category by its UUID or slug identifier (e.g. "electronics"). The system detects the identifier type automatically. The name and description fields are resolved for the requested language.
+// @ID           get-category
+// @Tags         categories
+// @Produce      json
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        identifier path string true "Category UUID or slug" default(electronics)
+// @Success      200 {object} responses.Response{data=dto.CategoryResponse} "Category fetched successfully"
+// @Failure      404 {object} responses.Response "Category not found"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/categories/{identifier} [get]
 func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
+	identifier := c.Params("identifier")
 
-	id, err := uuid.Parse(c.Params("id"))
-	if err != nil {
-		return responses.I18nError(c, apperrors.NewAppError("category.not_found", "Category not found", fiber.StatusNotFound, err), lang)
+	var cat *dto.CategoryResponse
+	var err error
+
+	// Detect identifier type: UUID or slug
+	if id, parseErr := uuid.Parse(identifier); parseErr == nil {
+		// Valid UUID - lookup by ID
+		cat, err = h.svc.GetByID(c.Context(), id, lang)
+	} else {
+		// Not a UUID - lookup by slug
+		cat, err = h.svc.GetBySlug(c.Context(), identifier, lang)
 	}
 
-	cat, err := h.svc.GetByID(c.Context(), id, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -134,31 +141,31 @@ func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 }
 
 // Create godoc
-// @Summary Create a category
-// @Description Create a new category. Both "en" and "ar" translations are required. Optionally nest under an existing parent by supplying `parent_id`.
+// @Summary      Create a category
+// @Description  Create a new category. Both "en" and "ar" translations are required. Optionally provide a custom `slug` or nest under a `parent_id`.
 // @ID           create-category
-// @Tags categories
-// @Accept multipart/form-data
-// @Produce json
-// @Security BearerAuth
-// @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en" default(en)
-// @Param image             formData file   false "Category image (JPEG, PNG, or WebP, max 5 MB)"
-// @Param parent_id         formData string false "Parent category UUID"
-// @Param href              formData string false "Category URL path (e.g. /categories/electronics)" default(/categories/food)
-// @Param color             formData string false "Hex color code (e.g. #FF5733)" default(#FF5733)
-// @Param is_new            formData bool   false "Mark as new" default(false)
-// @Param is_coming_soon    formData bool   false "Mark as coming soon" default(false)
-// @Param is_published      formData bool   false "Publish the category" default(true)
-// @Param sort_order        formData int    false "Sort order (default: 0)" default(1)
-// @Param translations      formData string true  "JSON array e.g. [{\"lang\":\"en\",\"name\":\"Electronics\"},{\"lang\":\"ar\",\"name\":\"إلكترونيات\"}]" default([{"lang":"en","name":"Food","description":"All food categories"},{"lang":"ar","name":"طعام","description":"جميع فئات الطعام"}])
-// @Success 201 {object} responses.Response{data=dto.CategoryResponse} "Category created successfully"
-// @Failure 400 {object} responses.Response "Invalid request body"
-// @Failure 401 {object} responses.Response "Unauthorized - missing or invalid JWT token"
-// @Failure 403 {object} responses.Response "Forbidden - admin role required"
-// @Failure 409 {object} responses.Response "Category name already exists"
-// @Failure 422 {object} responses.Response "Validation error"
-// @Failure 500 {object} responses.Response "Internal server error"
-// @Router /api/v1/categories [post]
+// @Tags         categories
+// @Accept       multipart/form-data
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header   string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        image           formData file   false "Category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param        slug            formData string false "Custom URL-friendly slug (auto-generated if omitted)" default(electronics)
+// @Param        parent_id       formData string false "Parent category UUID"
+// @Param        href            formData string false "Category URL path" default(/categories/food)
+// @Param        color           formData string false "Hex color code" default(#FF5733)
+// @Param        is_new          formData bool   false "Mark as new" default(false)
+// @Param        is_coming_soon  formData bool   false "Mark as coming soon" default(false)
+// @Param        is_published    formData bool   false "Publish the category" default(true)
+// @Param        sort_order      formData int    false "Sort order" default(1)
+// @Param        translations    formData string true  "JSON array of translations" default([{"lang":"en","name":"Food"},{"lang":"ar","name":"طعام"}])
+// @Success      201 {object} responses.Response{data=dto.CategoryResponse} "Category created successfully"
+// @Failure      400 {object} responses.Response "Invalid request body or slug empty"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      409 {object} responses.Response "Slug or name already exists"
+// @Failure      422 {object} responses.Response "Validation error"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/categories [post]
 func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -335,6 +342,9 @@ func parseCategoryCreateForm(c *fiber.Ctx) (*dto.CreateCategoryRequest, *apperro
 
 	if v := c.FormValue("parent_id"); v != "" {
 		req.ParentID = &v
+	}
+	if v := c.FormValue("slug"); v != "" {
+		req.Slug = &v
 	}
 	if v := c.FormValue("href"); v != "" {
 		req.Href = &v

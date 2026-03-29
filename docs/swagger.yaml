@@ -203,6 +203,9 @@ definitions:
       parent_id:
         example: 7f3d9c2e-8b4a-4f1e-9d6c-123456789abc
         type: string
+      slug:
+        example: electronics
+        type: string
       sort_order:
         example: 1
         type: integer
@@ -2942,7 +2945,7 @@ paths:
       consumes:
       - multipart/form-data
       description: Create a new category. Both "en" and "ar" translations are required.
-        Optionally nest under an existing parent by supplying `parent_id`.
+        Optionally provide a custom `slug` or nest under a `parent_id`.
       operationId: create-category
       parameters:
       - default: en
@@ -2954,17 +2957,22 @@ paths:
         in: formData
         name: image
         type: file
+      - default: electronics
+        description: Custom URL-friendly slug (auto-generated if omitted)
+        in: formData
+        name: slug
+        type: string
       - description: Parent category UUID
         in: formData
         name: parent_id
         type: string
       - default: /categories/food
-        description: Category URL path (e.g. /categories/electronics)
+        description: Category URL path
         in: formData
         name: href
         type: string
       - default: '#FF5733'
-        description: 'Hex color code (e.g. #FF5733)'
+        description: Hex color code
         in: formData
         name: color
         type: string
@@ -2984,13 +2992,12 @@ paths:
         name: is_published
         type: boolean
       - default: 1
-        description: 'Sort order (default: 0)'
+        description: Sort order
         in: formData
         name: sort_order
         type: integer
-      - default: '[{"lang":"en","name":"Food","description":"All food categories"},{"lang":"ar","name":"طعام","description":"جميع
-          فئات الطعام"}]'
-        description: JSON array e.g. [{\
+      - default: '[{"lang":"en","name":"Food"},{"lang":"ar","name":"طعام"}]'
+        description: JSON array of translations
         in: formData
         name: translations
         required: true
@@ -3008,19 +3015,15 @@ paths:
                   $ref: '#/definitions/dto.CategoryResponse'
               type: object
         "400":
-          description: Invalid request body
+          description: Invalid request body or slug empty
           schema:
             $ref: '#/definitions/responses.Response'
         "401":
-          description: Unauthorized - missing or invalid JWT token
-          schema:
-            $ref: '#/definitions/responses.Response'
-        "403":
-          description: Forbidden - admin role required
+          description: Unauthorized
           schema:
             $ref: '#/definitions/responses.Response'
         "409":
-          description: Category name already exists
+          description: Slug or name already exists
           schema:
             $ref: '#/definitions/responses.Response'
         "422":
@@ -3079,45 +3082,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Delete a category
-      tags:
-      - categories
-    get:
-      description: Fetch a single category by its UUID. The name and description fields
-        are resolved from the category's translations for the requested language (falls
-        back to English if the requested language is not available).
-      operationId: get-category-by-id
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Category UUID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Category fetched successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.CategoryResponse'
-              type: object
-        "404":
-          description: Category not found
-          schema:
-            $ref: '#/definitions/responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/responses.Response'
-      summary: Get category by ID
       tags:
       - categories
     put:
@@ -3229,6 +3193,47 @@ paths:
       security:
       - BearerAuth: []
       summary: Update a category
+      tags:
+      - categories
+  /api/v1/categories/{identifier}:
+    get:
+      description: Fetch a single category by its UUID or slug identifier (e.g. "electronics").
+        The system detects the identifier type automatically. The name and description
+        fields are resolved for the requested language.
+      operationId: get-category
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - default: electronics
+        description: Category UUID or slug
+        in: path
+        name: identifier
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CategoryResponse'
+              type: object
+        "404":
+          description: Category not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Get category by ID or slug
       tags:
       - categories
   /api/v1/cities:

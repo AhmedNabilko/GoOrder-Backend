@@ -386,7 +386,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Public category routes — I18nMiddleware already applied globally
 	categories := v1.Group("/categories")
 	categories.Get("", categoryHandler.List)
-	categories.Get("/:id", categoryHandler.GetByID)
+	categories.Get("/:identifier", categoryHandler.GetByID)
 
 	// Admin-only category routes
 	categoriesAdmin := v1.Group("/categories",

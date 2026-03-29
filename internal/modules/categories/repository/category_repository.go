@@ -24,6 +24,7 @@ type ListFilter struct {
 type CategoryRepository interface {
 	Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Category, error)
+	GetBySlug(ctx context.Context, slug string) (*models.Category, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Category, int64, error)
 	ListTree(ctx context.Context, publishedOnly bool) ([]models.Category, error)
 	Update(ctx context.Context, cat *models.Category) error
@@ -31,6 +32,7 @@ type CategoryRepository interface {
 	Delete(ctx context.Context, id uuid.UUID) error
 	GetTranslations(ctx context.Context, categoryID uuid.UUID) ([]models.CategoryTranslation, error)
 	NameExists(ctx context.Context, lang, name string, excludeID *uuid.UUID) (bool, error)
+	SlugExists(ctx context.Context, slug string, excludeID *uuid.UUID) (bool, error)
 	IsAncestor(ctx context.Context, ancestorID, descendantID uuid.UUID) (bool, error)
 }
 
@@ -69,6 +71,24 @@ func (r *GORMCategoryRepository) GetByID(ctx context.Context, id uuid.UUID) (*mo
 	err := r.db.WithContext(ctx).
 		Preload("Translations").
 		First(&cat, "id = ?", id).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, gorm.ErrRecordNotFound
+		}
+		return nil, err
+	}
+	return &cat, nil
+}
+
+// GetBySlug fetches a category with its translations by slug.
+// Excludes soft-deleted categories (deleted_at IS NULL).
+// Returns gorm.ErrRecordNotFound if not found or soft-deleted.
+func (r *GORMCategoryRepository) GetBySlug(ctx context.Context, slug string) (*models.Category, error) {
+	var cat models.Category
+	err := r.db.WithContext(ctx).
+		Preload("Translations").
+		Where("LOWER(slug) = LOWER(?) AND deleted_at IS NULL", slug).
+		First(&cat).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, gorm.ErrRecordNotFound
@@ -200,6 +220,24 @@ func (r *GORMCategoryRepository) NameExists(ctx context.Context, lang, name stri
 
 	if excludeID != nil {
 		q = q.Where("category_id != ?", excludeID)
+	}
+
+	var count int64
+	if err := q.Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// SlugExists checks whether any (other) non-deleted category already uses the given slug.
+// The excludeID parameter allows excluding a specific category (useful during updates).
+func (r *GORMCategoryRepository) SlugExists(ctx context.Context, slug string, excludeID *uuid.UUID) (bool, error) {
+	q := r.db.WithContext(ctx).Model(&models.Category{}).
+		Where("LOWER(slug) = LOWER(?)", slug).
+		Where("deleted_at IS NULL")
+
+	if excludeID != nil {
+		q = q.Where("id != ?", excludeID)
 	}
 
 	var count int64

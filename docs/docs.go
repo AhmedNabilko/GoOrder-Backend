@@ -2190,7 +2190,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create a new category. Both \"en\" and \"ar\" translations are required. Optionally nest under an existing parent by supplying ` + "`" + `parent_id` + "`" + `.",
+                "description": "Create a new category. Both \"en\" and \"ar\" translations are required. Optionally provide a custom ` + "`" + `slug` + "`" + ` or nest under a ` + "`" + `parent_id` + "`" + `.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -2218,6 +2218,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "electronics",
+                        "description": "Custom URL-friendly slug (auto-generated if omitted)",
+                        "name": "slug",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
                         "description": "Parent category UUID",
                         "name": "parent_id",
                         "in": "formData"
@@ -2225,14 +2232,14 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "/categories/food",
-                        "description": "Category URL path (e.g. /categories/electronics)",
+                        "description": "Category URL path",
                         "name": "href",
                         "in": "formData"
                     },
                     {
                         "type": "string",
                         "default": "#FF5733",
-                        "description": "Hex color code (e.g. #FF5733)",
+                        "description": "Hex color code",
                         "name": "color",
                         "in": "formData"
                     },
@@ -2260,14 +2267,14 @@ const docTemplate = `{
                     {
                         "type": "integer",
                         "default": 1,
-                        "description": "Sort order (default: 0)",
+                        "description": "Sort order",
                         "name": "sort_order",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "default": "[{\"lang\":\"en\",\"name\":\"Food\",\"description\":\"All food categories\"},{\"lang\":\"ar\",\"name\":\"طعام\",\"description\":\"جميع فئات الطعام\"}]",
-                        "description": "JSON array e.g. [{\\",
+                        "default": "[{\"lang\":\"en\",\"name\":\"Food\"},{\"lang\":\"ar\",\"name\":\"طعام\"}]",
+                        "description": "JSON array of translations",
                         "name": "translations",
                         "in": "formData",
                         "required": true
@@ -2293,25 +2300,19 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid request body",
+                        "description": "Invalid request body or slug empty",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized - missing or invalid JWT token",
-                        "schema": {
-                            "$ref": "#/definitions/responses.Response"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - admin role required",
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
                     },
                     "409": {
-                        "description": "Category name already exists",
+                        "description": "Slug or name already exists",
                         "schema": {
                             "$ref": "#/definitions/responses.Response"
                         }
@@ -2331,17 +2332,17 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/categories/{id}": {
+        "/api/v1/categories/{identifier}": {
             "get": {
-                "description": "Fetch a single category by its UUID. The name and description fields are resolved from the category's translations for the requested language (falls back to English if the requested language is not available).",
+                "description": "Fetch a single category by its UUID or slug identifier (e.g. \"electronics\"). The system detects the identifier type automatically. The name and description fields are resolved for the requested language.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "categories"
                 ],
-                "summary": "Get category by ID",
-                "operationId": "get-category-by-id",
+                "summary": "Get category by ID or slug",
+                "operationId": "get-category",
                 "parameters": [
                     {
                         "type": "string",
@@ -2352,8 +2353,9 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Category UUID",
-                        "name": "id",
+                        "default": "electronics",
+                        "description": "Category UUID or slug",
+                        "name": "identifier",
                         "in": "path",
                         "required": true
                     }
@@ -2390,7 +2392,9 @@ const docTemplate = `{
                         }
                     }
                 }
-            },
+            }
+        },
+        "/api/v1/categories/{id}": {
             "put": {
                 "security": [
                     {
@@ -6435,6 +6439,10 @@ const docTemplate = `{
                 "parent_id": {
                     "type": "string",
                     "example": "7f3d9c2e-8b4a-4f1e-9d6c-123456789abc"
+                },
+                "slug": {
+                    "type": "string",
+                    "example": "electronics"
                 },
                 "sort_order": {
                     "type": "integer",

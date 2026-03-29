@@ -8,6 +8,7 @@ import (
 type Category struct {
 	commonModels.BaseModel
 	ParentID     *uuid.UUID `gorm:"type:uuid;index"`
+	Slug         string     `gorm:"type:varchar(255);uniqueIndex;not null" json:"slug"`
 	ImageURL     *string    `gorm:"type:text"`
 	Href         *string    `gorm:"type:text"`
 	Color        *string    `gorm:"type:varchar(50)"`
