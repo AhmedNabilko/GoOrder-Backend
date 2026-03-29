@@ -1,6 +1,9 @@
 package handlers
 
 import (
+	"encoding/json"
+	"strconv"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
@@ -238,4 +241,129 @@ func (h *AdminHandler) RestoreStore(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "store.restored"), store)
+}
+
+// CreateStore godoc
+// @Summary Create a store with owner assignment (Admin)
+// @Description Allows an admin to create a new store and assign an existing user as its owner. If the user has Customer role, their role will be upgraded to StoreOwner.
+// @ID admin-create-store
+// @Tags stores (admin)
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param formData body dto.AdminStoreCreateRequest true "Store creation request (multipart form)"
+// @Success 201 {object} responses.Response{data=dto.AdminStoreResponse} "Store created successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "User or category not found"
+// @Failure 409 {object} responses.ErrorResponse "User already owns a store"
+// @Failure 422 {object} responses.ErrorResponse "User has incompatible role (driver or admin)"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/stores [post]
+func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	form, err := c.MultipartForm()
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid multipart form", err), lang)
+	}
+
+	req := dto.AdminStoreCreateRequest{
+		Phone:                        c.FormValue("phone"),
+		Address:                      c.FormValue("address"),
+		Country:                      c.FormValue("country"),
+		DeliveryFee:                  0,
+		MinimumOrder:                 0,
+		EstimatedDeliveryTimeMinutes: 0,
+	}
+
+	if ownerIDStr := c.FormValue("owner_id"); ownerIDStr != "" {
+		if ownerID, err := uuid.Parse(ownerIDStr); err == nil {
+			req.OwnerID = ownerID
+		}
+	}
+	if categoryIDStr := c.FormValue("category_id"); categoryIDStr != "" {
+		if categoryID, err := uuid.Parse(categoryIDStr); err == nil {
+			req.CategoryID = categoryID
+		}
+	}
+	if cityIDStr := c.FormValue("city_id"); cityIDStr != "" {
+		if cityID, err := uuid.Parse(cityIDStr); err == nil {
+			req.CityID = cityID
+		}
+	}
+
+	req.Status = c.FormValue("status")
+	req.Translations = c.FormValue("translations")
+	req.StoreUIType = c.FormValue("store_ui_type")
+	req.OperatingHours = c.FormValue("operating_hours")
+
+	if latStr := c.FormValue("latitude"); latStr != "" {
+		if lat, err := strconv.ParseFloat(latStr, 64); err == nil {
+			req.Latitude = &lat
+		}
+	}
+	if lngStr := c.FormValue("longitude"); lngStr != "" {
+		if lng, err := strconv.ParseFloat(lngStr, 64); err == nil {
+			req.Longitude = &lng
+		}
+	}
+	if deliveryFeeStr := c.FormValue("delivery_fee"); deliveryFeeStr != "" {
+		if deliveryFee, err := strconv.ParseFloat(deliveryFeeStr, 64); err == nil {
+			req.DeliveryFee = deliveryFee
+		}
+	}
+	if minOrderStr := c.FormValue("minimum_order"); minOrderStr != "" {
+		if minOrder, err := strconv.ParseFloat(minOrderStr, 64); err == nil {
+			req.MinimumOrder = minOrder
+		}
+	}
+	if estTimeStr := c.FormValue("estimated_delivery_time_minutes"); estTimeStr != "" {
+		if estTime, err := strconv.Atoi(estTimeStr); err == nil {
+			req.EstimatedDeliveryTimeMinutes = estTime
+		}
+	}
+
+	if emailStr := c.FormValue("email"); emailStr != "" {
+		req.Email = &emailStr
+	}
+	if stateStr := c.FormValue("state"); stateStr != "" {
+		req.State = &stateStr
+	}
+	if postalCodeStr := c.FormValue("postal_code"); postalCodeStr != "" {
+		req.PostalCode = &postalCodeStr
+	}
+
+	if logo, ok := form.File["logo"]; ok && len(logo) > 0 {
+		req.Logo = logo[0]
+	}
+	if cover, ok := form.File["cover"]; ok && len(cover) > 0 {
+		req.Cover = cover[0]
+	}
+
+	if req.Translations != "" {
+		var translations []dto.StoreTranslationInput
+		if err := json.Unmarshal([]byte(req.Translations), &translations); err != nil {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid translations format - must be valid JSON", err), lang)
+		}
+		if len(translations) == 0 {
+			return responses.I18nError(c, apperrors.BadRequest("At least one translation is required", nil), lang)
+		}
+	}
+
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.storeService.CreateAdminStore(c.Context(), &req, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to create store", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "store.created"), result)
 }

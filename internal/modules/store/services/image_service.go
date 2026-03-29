@@ -140,6 +140,43 @@ func (s *ImageService) UploadStoreImage(ctx context.Context, file *multipart.Fil
 	return url, nil
 }
 
+// UploadImage uploads an image to S3 with custom path
+func (s *ImageService) UploadImage(ctx context.Context, file *multipart.FileHeader, pathPrefix string) (string, error) {
+	if err := s.ValidateImage(file); err != nil {
+		return "", err
+	}
+
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	filename := fmt.Sprintf("%s/%s%s", pathPrefix, uuid.New().String(), ext)
+
+	src, err := file.Open()
+	if err != nil {
+		return "", errors.InternalServerError("Failed to open uploaded file", err)
+	}
+	defer src.Close()
+
+	buffer := make([]byte, 512)
+	_, err = src.Read(buffer)
+	if err != nil {
+		return "", errors.InternalServerError("Failed to read file content", err)
+	}
+	contentType := http.DetectContentType(buffer)
+
+	src.Close()
+	src, err = file.Open()
+	if err != nil {
+		return "", errors.InternalServerError("Failed to reopen file", err)
+	}
+	defer src.Close()
+
+	url, err := s.s3Service.UploadFile(ctx, filename, src, contentType)
+	if err != nil {
+		return "", errors.InternalServerError("Failed to upload image", err)
+	}
+
+	return url, nil
+}
+
 // DeleteStoreImage deletes a store image from S3
 func (s *ImageService) DeleteStoreImage(ctx context.Context, imageURL string) error {
 	// Extract key from URL

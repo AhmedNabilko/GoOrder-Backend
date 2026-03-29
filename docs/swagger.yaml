@@ -45,6 +45,83 @@ definitions:
     required:
     - reason
     type: object
+  dto.AdminStoreCreateRequest:
+    properties:
+      address:
+        maxLength: 500
+        minLength: 5
+        type: string
+      category_id:
+        type: string
+      city_id:
+        type: string
+      country:
+        maxLength: 100
+        minLength: 2
+        type: string
+      delivery_fee:
+        maximum: 1000
+        minimum: 0
+        type: number
+      email:
+        type: string
+      estimated_delivery_time_minutes:
+        maximum: 180
+        minimum: 10
+        type: integer
+      latitude:
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        maximum: 180
+        minimum: -180
+        type: number
+      minimum_order:
+        maximum: 10000
+        minimum: 0
+        type: number
+      owner_id:
+        type: string
+      phone:
+        type: string
+      postal_code:
+        maxLength: 20
+        minLength: 2
+        type: string
+      state:
+        maxLength: 100
+        minLength: 2
+        type: string
+      status:
+        enum:
+        - pending
+        - approved
+        type: string
+      translations:
+        items:
+          $ref: '#/definitions/internal_modules_store_dto.TranslationInput'
+        minItems: 1
+        type: array
+    required:
+    - address
+    - category_id
+    - city_id
+    - country
+    - delivery_fee
+    - estimated_delivery_time_minutes
+    - minimum_order
+    - owner_id
+    - phone
+    - translations
+    type: object
+  dto.AdminStoreResponse:
+    properties:
+      data:
+        $ref: '#/definitions/dto.StoreResponse'
+      meta:
+        $ref: '#/definitions/dto.RoleUpgradeMeta'
+    type: object
   dto.AdminSuspendRequest:
     properties:
       reason:
@@ -871,6 +948,15 @@ definitions:
     - first_name
     - last_name
     - password
+    type: object
+  dto.RoleUpgradeMeta:
+    properties:
+      new_role:
+        type: string
+      previous_role:
+        type: string
+      role_upgraded:
+        type: boolean
     type: object
   dto.RoleUpgradeResponse:
     properties:

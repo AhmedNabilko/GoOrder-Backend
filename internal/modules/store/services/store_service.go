@@ -12,6 +12,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
@@ -30,6 +31,9 @@ type StoreService interface {
 
 	// Admin store update
 	AdminUpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminUpdateStoreRequest, lang string) (*dto.StoreResponse, error)
+
+	// Admin store creation with owner assignment
+	CreateAdminStore(ctx context.Context, req *dto.AdminStoreCreateRequest, lang string) (*dto.AdminStoreResponse, error)
 
 	// Public operations
 	GetStoreByID(ctx context.Context, id uuid.UUID, lang string, userLat, userLng *float64) (*dto.StoreResponse, error)
@@ -50,6 +54,8 @@ type storeService struct {
 	cityRepo    cityRepo.CityRepository
 	validator   *StoreValidator
 	distCalc    *DistanceCalculator
+	userService UserService
+	imageSvc    *ImageService
 }
 
 // NewStoreService creates a new storeService
@@ -57,6 +63,8 @@ func NewStoreService(
 	storeRepo repository.StoreRepository,
 	categorySvc catService.CategoryService,
 	cityRepository cityRepo.CityRepository,
+	userService UserService,
+	imageService *ImageService,
 ) StoreService {
 	return &storeService{
 		storeRepo:   storeRepo,
@@ -64,6 +72,8 @@ func NewStoreService(
 		cityRepo:    cityRepository,
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
+		userService: userService,
+		imageSvc:    imageService,
 	}
 }
 
@@ -172,6 +182,183 @@ func (s *storeService) CreateStore(ctx context.Context, req *dto.CreateStoreRequ
 	}
 
 	return s.toStoreResponse(createdStore, lang, nil), nil
+}
+
+// CreateAdminStore creates a store with owner assignment (admin)
+// This operation runs in a transaction that includes role upgrade
+func (s *storeService) CreateAdminStore(ctx context.Context, req *dto.AdminStoreCreateRequest, lang string) (*dto.AdminStoreResponse, error) {
+	// Parse translations from JSON string if provided
+	var translations []dto.TranslationInput
+	if req.Translations != "" {
+		if err := json.Unmarshal([]byte(req.Translations), &translations); err != nil {
+			return nil, errors.BadRequest("Invalid translations format - must be valid JSON array", err)
+		}
+	}
+
+	// Validate translations
+	if err := s.validateTranslationCoverage(translations); err != nil {
+		return nil, err
+	}
+
+	// Get user by owner_id
+	user, err := s.userService.GetUserByID(ctx, req.OwnerID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("User not found", nil)
+		}
+		return nil, errors.InternalServerError("Failed to fetch user", err)
+	}
+
+	// Check if user already has a store
+	hasStore, err := s.storeRepo.OwnerHasStore(ctx, req.OwnerID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to check existing store", err)
+	}
+	if hasStore {
+		return nil, errors.Conflict("User already owns a store", nil)
+	}
+
+	// Validate role compatibility
+	roleUpgraded := false
+	previousRole := string(user.Role)
+	newRole := string(usermodels.RoleStoreOwner)
+
+	if user.Role == usermodels.RoleDriver || user.Role == usermodels.RoleAdmin {
+		return nil, errors.UnprocessableEntity("User with driver or admin role cannot be assigned as store owner", nil)
+	}
+
+	// Determine status - default to approved for admin
+	status := models.StatusApproved
+	if req.Status != "" {
+		status = models.StoreStatus(req.Status)
+	}
+
+	// Validate category exists
+	_, err = s.categorySvc.GetByID(ctx, req.CategoryID, lang)
+	if err != nil {
+		return nil, errors.BadRequest("Invalid or inactive category", nil)
+	}
+
+	// Validate city exists and is active
+	city, err := s.cityRepo.GetByID(ctx, req.CityID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.BadRequest("Invalid city", err)
+		}
+		return nil, errors.InternalServerError("Failed to validate city", err)
+	}
+	if !city.Status {
+		return nil, errors.BadRequest("City is not active", nil)
+	}
+
+	// Validate coordinates if provided
+	if req.Latitude != nil && req.Longitude != nil {
+		if err := s.validator.ValidateCoordinates(*req.Latitude, *req.Longitude); err != nil {
+			return nil, err
+		}
+	}
+
+	// Use the database from storeRepo for transaction
+	// Get DB from repository - we need to run transaction manually
+	db := s.storeRepo.GetDB()
+
+	var createdStore *models.Store
+
+	err = db.Transaction(func(tx *gorm.DB) error {
+		// Upgrade role if user is customer
+		if user.Role == usermodels.RoleCustomer {
+			roleUpgraded = true
+			if err := s.userService.UpdateUserRoleAndIncrementToken(ctx, tx, req.OwnerID, usermodels.RoleStoreOwner); err != nil {
+				return err
+			}
+		} else if user.Role == usermodels.RoleStoreOwner {
+			// User is already store_owner, no upgrade needed
+			newRole = string(usermodels.RoleStoreOwner)
+		}
+
+		// Create store model
+		store := &models.Store{
+			OwnerID:               req.OwnerID,
+			CategoryID:            req.CategoryID,
+			CityID:                req.CityID,
+			Status:                status,
+			IsOpen:                false,
+			Phone:                 req.Phone,
+			Email:                 req.Email,
+			Address:               req.Address,
+			State:                 req.State,
+			Country:               req.Country,
+			PostalCode:            req.PostalCode,
+			Latitude:              req.Latitude,
+			Longitude:             req.Longitude,
+			StoreUIType:           models.StoreUIType(req.StoreUIType),
+			DeliveryFee:           req.DeliveryFee,
+			MinimumOrder:          req.MinimumOrder,
+			EstimatedDeliveryTime: req.EstimatedDeliveryTimeMinutes,
+		}
+
+		// Handle file uploads if provided
+		var logoURL, coverURL *string
+		if req.Logo != nil {
+			if err := s.imageSvc.ValidateImage(req.Logo); err != nil {
+				return err
+			}
+			uploadedURL, err := s.imageSvc.UploadImage(ctx, req.Logo, "store/logos")
+			if err != nil {
+				return err
+			}
+			logoURL = &uploadedURL
+			store.LogoURL = logoURL
+		}
+		if req.Cover != nil {
+			if err := s.imageSvc.ValidateImage(req.Cover); err != nil {
+				return err
+			}
+			uploadedURL, err := s.imageSvc.UploadImage(ctx, req.Cover, "store/covers")
+			if err != nil {
+				return err
+			}
+			coverURL = &uploadedURL
+			store.CoverURL = coverURL
+		}
+
+		// Build translations
+		translationsRows := inputToRows(uuid.Nil, translations)
+
+		// Create store with translations
+		if err := s.storeRepo.CreateWithTx(ctx, tx, store, translationsRows); err != nil {
+			return err
+		}
+
+		// Fetch created store
+		createdStore, err = s.storeRepo.GetByID(ctx, store.ID)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to create store", err)
+	}
+
+	// Build response
+	storeResponse := s.toStoreResponse(createdStore, lang, nil)
+
+	var meta *dto.RoleUpgradeMeta
+	if roleUpgraded {
+		meta = &dto.RoleUpgradeMeta{
+			RoleUpgraded: true,
+			PreviousRole: previousRole,
+			NewRole:      newRole,
+		}
+	}
+
+	return &dto.AdminStoreResponse{
+		Store: *storeResponse,
+		Meta:  meta,
+	}, nil
 }
 
 // UpdateStore updates representational store data (store owner only).

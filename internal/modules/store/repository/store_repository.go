@@ -14,6 +14,7 @@ import (
 type StoreRepository interface {
 	// Create operations
 	Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation) error
+	CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation) error
 
 	// Read operations
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Store, error)
@@ -34,6 +35,9 @@ type StoreRepository interface {
 	// Query operations
 	GetTranslations(ctx context.Context, storeID uuid.UUID) ([]models.StoreTranslation, error)
 	OwnerHasStore(ctx context.Context, ownerID uuid.UUID) (bool, error)
+
+	// Transaction support
+	GetDB() *gorm.DB
 }
 
 // StoreFilter defines query parameters for listing stores
@@ -57,6 +61,27 @@ type GORMStoreRepository struct {
 // NewStoreRepository creates a new GORMStoreRepository
 func NewStoreRepository(db *gorm.DB) StoreRepository {
 	return &GORMStoreRepository{db: db}
+}
+
+// GetDB returns the underlying GORM database
+func (r *GORMStoreRepository) GetDB() *gorm.DB {
+	return r.db
+}
+
+// CreateWithTx inserts a new store and its translations using an existing transaction
+func (r *GORMStoreRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation) error {
+	if err := tx.Create(store).Error; err != nil {
+		return err
+	}
+	for i := range translations {
+		translations[i].StoreID = store.ID
+	}
+	if len(translations) > 0 {
+		if err := tx.Create(&translations).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Create inserts a new store and its translations within a transaction
