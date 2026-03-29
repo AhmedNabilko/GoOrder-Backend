@@ -9,6 +9,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/categories/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/repository"
+	slugpkg "github.com/robaa12/goorder-backend/internal/pkg/slug"
 )
 
 // supportedLanguages defines the languages every category must be translated into.
@@ -27,6 +28,7 @@ type ListParams struct {
 type CategoryService interface {
 	Create(ctx context.Context, req *dto.CreateCategoryRequest, lang string) (*dto.CategoryResponse, error)
 	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.CategoryResponse, error)
+	GetBySlug(ctx context.Context, slug string, lang string) (*dto.CategoryResponse, error)
 	List(ctx context.Context, params ListParams, lang string) ([]dto.CategoryResponse, int64, error)
 	ListTree(ctx context.Context, publishedOnly bool, lang string) ([]dto.CategoryResponse, error)
 	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error)
@@ -77,9 +79,16 @@ func (s *categoryService) Create(ctx context.Context, req *dto.CreateCategoryReq
 		}
 	}
 
+	// Determine slug: use provided or auto-generate from English name
+	categorySlug, err := s.resolveSlug(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
 	// Build model
 	cat := &models.Category{
 		ParentID:     parentUUID,
+		Slug:         categorySlug,
 		ImageURL:     req.ImageURL,
 		Href:         req.Href,
 		Color:        req.Color,
@@ -105,11 +114,86 @@ func (s *categoryService) Create(ctx context.Context, req *dto.CreateCategoryReq
 	return buildResponse(created, lang), nil
 }
 
+// resolveSlug determines the slug for a new category.
+// If req.Slug is provided, validates format and uniqueness.
+// If req.Slug is nil, auto-generates from English name with collision handling.
+func (s *categoryService) resolveSlug(ctx context.Context, req *dto.CreateCategoryRequest) (string, error) {
+	if req.Slug != nil && *req.Slug != "" {
+		// Custom slug provided - validate format
+		if !slugpkg.ValidateSlug(*req.Slug) {
+			return "", apperrors.NewAppError("category.slug_invalid", "Slug must be lowercase alphanumeric with hyphens, 1-255 characters, no leading/trailing hyphens", http.StatusBadRequest, nil)
+		}
+		// Check uniqueness
+		exists, err := s.repo.SlugExists(ctx, *req.Slug, nil)
+		if err != nil {
+			return "", apperrors.InternalServerError("Failed to check slug uniqueness", err)
+		}
+		if exists {
+			return "", apperrors.NewAppError("category.slug_conflict", "A category with this slug already exists", http.StatusConflict, nil)
+		}
+		return *req.Slug, nil
+	}
+
+	// Auto-generate from English name
+	englishName := s.extractEnglishName(req.Translations)
+	if englishName == "" {
+		return "", apperrors.NewAppError("category.slug_empty", "Cannot generate slug: English name is required for auto-generation", http.StatusBadRequest, nil)
+	}
+
+	baseSlug := slugpkg.Generate(englishName)
+	if baseSlug == "" {
+		return "", apperrors.NewAppError("category.slug_empty", "Category name produces an empty slug after sanitization; please provide a manual slug", http.StatusBadRequest, nil)
+	}
+
+	// Handle collisions with random suffix
+	return s.generateUniqueSlug(ctx, baseSlug)
+}
+
+// extractEnglishName returns the English translation name from the inputs.
+func (s *categoryService) extractEnglishName(translations []dto.TranslationInput) string {
+	for _, t := range translations {
+		if t.Lang == "en" {
+			return t.Name
+		}
+	}
+	return ""
+}
+
+// generateUniqueSlug attempts to create a unique slug by appending random suffixes on collision.
+// Retries up to 5 times before giving up (extremely unlikely to reach this limit).
+func (s *categoryService) generateUniqueSlug(ctx context.Context, baseSlug string) (string, error) {
+	candidate := baseSlug
+
+	for i := 0; i < 5; i++ {
+		exists, err := s.repo.SlugExists(ctx, candidate, nil)
+		if err != nil {
+			return "", apperrors.InternalServerError("Failed to check slug uniqueness", err)
+		}
+		if !exists {
+			return candidate, nil
+		}
+		// Append random suffix for collision
+		candidate = baseSlug + slugpkg.CollisionSuffix()
+	}
+
+	return "", apperrors.NewAppError("category.slug_collision", "Unable to generate unique slug after multiple attempts", http.StatusConflict, nil)
+}
+
 // ─── GetByID ────────────────────────────────────────────────────────────────
 
 // GetByID fetches a single category by UUID and returns a translated response.
 func (s *categoryService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.CategoryResponse, error) {
 	cat, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
+	}
+	return buildResponse(cat, lang), nil
+}
+
+// GetBySlug fetches a single category by slug and returns a translated response.
+// Excludes soft-deleted categories.
+func (s *categoryService) GetBySlug(ctx context.Context, slug string, lang string) (*dto.CategoryResponse, error) {
+	cat, err := s.repo.GetBySlug(ctx, slug)
 	if err != nil {
 		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
 	}
@@ -320,6 +404,7 @@ func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
 
 	resp := &dto.CategoryResponse{
 		ID:           cat.ID.String(),
+		Slug:         cat.Slug,
 		ImageURL:     cat.ImageURL,
 		Href:         cat.Href,
 		Color:        cat.Color,
