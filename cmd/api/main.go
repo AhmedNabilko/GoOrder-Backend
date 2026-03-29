@@ -386,6 +386,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Public category routes — I18nMiddleware already applied globally
 	categories := v1.Group("/categories")
 	categories.Get("", categoryHandler.List)
+	// Export must be registered BEFORE /:identifier to prevent route collision
+	categories.Get("/export", authMW, prefLang, middleware.RequireAdmin(), categoryHandler.ExportCSV)
 	categories.Get("/:identifier", categoryHandler.GetByID)
 
 	// Admin-only category routes
@@ -394,7 +396,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		prefLang,
 		middleware.RequireAdmin(),
 	)
-	categoriesAdmin.Get("/export", categoryHandler.ExportCSV)
 	categoriesAdmin.Post("", categoryHandler.Create)
 	categoriesAdmin.Put("/:id", categoryHandler.Update)
 	categoriesAdmin.Delete("/:id", categoryHandler.Delete)
