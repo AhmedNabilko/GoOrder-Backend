@@ -87,6 +87,7 @@
   "store.rejected": "Store rejected successfully",
   "store.suspended": "Store suspended successfully",
   "store.restored": "Store restored successfully",
+  "store.featured_updated": "Store featured status updated successfully",
   "store.not_found": "Store not found",
   "store.unauthorized": "You are not authorized to perform this action on this store",
   "store.already_exists": "You already have a registered store",

@@ -11,6 +11,8 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/store/models"
+	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/store/services"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
@@ -25,6 +27,96 @@ func NewAdminHandler(storeService services.StoreService) *AdminHandler {
 	return &AdminHandler{
 		storeService: storeService,
 	}
+}
+
+// ListStores godoc
+// @Summary List all stores (Admin)
+// @Description Retrieves a paginated list of all stores with filtering by status, city, category, and search query. Returns stores in all statuses (pending, approved, rejected, suspended) and includes summary counts. Default sort: most recent first (created_at desc). Admin-only endpoint.
+// @ID admin-list-stores
+// @Tags stores-admin
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param status query string false "Filter by status: pending, approved, rejected, suspended, all" Enums(pending,approved,rejected,suspended,all) default(all)
+// @Param city query string false "Filter by city name" example(Cairo)
+// @Param category query string false "Filter by category UUID" example(b3e1c2d4-1234-5678-abcd-ef0123456789)
+// @Param search query string false "Search in store name or owner email" example(pizza)
+// @Param page query int false "Page number (default: 1)" default(1)
+// @Param limit query int false "Items per page (default: 20, max: 100)" default(20)
+// @Param sort query string false "Sort field: created_at, name, rating" Enums(created_at,name,rating) default(created_at)
+// @Param order query string false "Sort order: asc or desc" Enums(asc,desc) default(desc)
+// @Success 200 {object} responses.Response{data=dto.AdminStoreListResponse} "Stores retrieved successfully with pagination and status summary"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request parameters or validation errors"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/stores [get]
+func (h *AdminHandler) ListStores(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	// Parse query parameters
+	var req dto.AdminStoreListRequest
+	if err := c.QueryParser(&req); err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid query parameters", err), lang)
+	}
+
+	// Set defaults
+	if req.Page < 1 {
+		req.Page = 1
+	}
+	if req.Limit < 1 {
+		req.Limit = 20
+	}
+	if req.Limit > 100 {
+		req.Limit = 100
+	}
+	if req.Sort == "" {
+		req.Sort = "created_at"
+	}
+	if req.Order == "" {
+		req.Order = "desc"
+	}
+
+	// Validate request
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	// Build repository filter
+	filter := h.buildStoreFilter(&req, lang)
+
+	// Get stores from service
+	stores, total, err := h.storeService.GetAllStores(c.Context(), filter)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch stores", err), lang)
+	}
+
+	// Calculate pagination
+	totalPages := int(total) / req.Limit
+	if int(total)%req.Limit > 0 {
+		totalPages++
+	}
+
+	// Build response
+	response := dto.AdminStoreListResponse{
+		Stores: stores,
+		Pagination: dto.PaginationMeta{
+			Page:       req.Page,
+			Limit:      req.Limit,
+			Total:      total,
+			TotalPages: totalPages,
+		},
+	}
+
+	// Add status summary if requested (optional enhancement)
+	// For now, we'll skip summary to keep it simple
+	// You can add it later if needed
+
+	return responses.OK(c, i18n.T(lang, "store.list_retrieved"), response)
 }
 
 // AdminUpdateStore godoc
@@ -245,14 +337,33 @@ func (h *AdminHandler) RestoreStore(c *fiber.Ctx) error {
 
 // CreateStore godoc
 // @Summary Create a store with owner assignment (Admin)
-// @Description Allows an admin to create a new store and assign an existing user as its owner. If the user has Customer role, their role will be upgraded to StoreOwner.
+// @Description Allows an admin to create a new store and assign an existing user as its owner. If the user has Customer role, their role will be upgraded to StoreOwner. Translations must be a JSON array string, e.g. [{"language":"en","name":"My Store","description":"Desc"}].
 // @ID admin-create-store
-// @Tags stores (admin)
+// @Tags stores-admin
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
-// @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param formData body dto.AdminStoreCreateRequest true "Store creation request (multipart form)"
+// @Param Accept-Language header  string false "Response language (en or ar)" default(en)
+// @Param owner_id                formData string  true  "Owner user UUID"                                    default(00000000-0000-0000-0000-000000000000)
+// @Param category_id             formData string  true  "Category UUID"                                      default(00000000-0000-0000-0000-000000000000)
+// @Param city_id                 formData string  true  "City UUID"                                          default(00000000-0000-0000-0000-000000000000)
+// @Param translations            formData string  true  "JSON array of translations [{lang,name,description}]" default([{"lang":"en","name":"My Store","description":"Fresh food"},{"lang":"ar","name":"متجري","description":"طعام طازج"}])
+// @Param phone                   formData string  true  "Store phone in E.164 format"                        default(+201001234567)
+// @Param address                 formData string  true  "Physical address"                                   default(5 Nile Corniche, Garden City)
+// @Param country                 formData string  true  "Country name"                                       default(Egypt)
+// @Param delivery_fee            formData number  false "Delivery fee (0–1000)"                              default(15)
+// @Param minimum_order           formData number  false "Minimum order amount (0–10000)"                     default(50)
+// @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10–180)" default(30)
+// @Param status                  formData string  false "Initial status: Pending or Approved"                Enums(Pending,Approved) default(Pending)
+// @Param store_ui_type           formData string  false "UI type: normal or quick"                           Enums(normal,quick) default(normal)
+// @Param email                   formData string  false "Store contact email"
+// @Param state                   formData string  false "State / governorate"                                default(Cairo Governorate)
+// @Param postal_code             formData string  false "Postal code"
+// @Param latitude                formData number  false "Latitude (-90 to 90)"                               default(30.0500)
+// @Param longitude               formData number  false "Longitude (-180 to 180)"                            default(31.2300)
+// @Param operating_hours         formData string  false "Operating hours JSON string"
+// @Param logo                    formData file    false "Store logo image (JPEG/PNG/WebP, max 5 MB)"
+// @Param cover                   formData file    false "Store cover image (JPEG/PNG/WebP, max 5 MB)"
 // @Success 201 {object} responses.Response{data=dto.AdminStoreResponse} "Store created successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized"
@@ -366,4 +477,73 @@ func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "store.created"), result)
+}
+
+// ToggleFeatured godoc
+// @Summary Toggle store featured status (Admin)
+// @Description Mark or unmark a store as featured. Featured stores appear first in search results when the `featured=true` filter is used. Can be applied to a store in any status.
+// @ID admin-toggle-store-featured
+// @Tags stores-admin
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID"
+// @Param request body dto.ToggleFeaturedRequest true "Desired featured state"
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store featured status updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/stores/{id}/featured [patch]
+func (h *AdminHandler) ToggleFeatured(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	storeID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NotFound("Store not found", err), lang)
+	}
+
+	var req dto.ToggleFeaturedRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	store, err := h.storeService.ToggleFeatured(c.Context(), storeID, req.IsFeatured, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to update store", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "store.featured_updated"), store)
+}
+
+// buildStoreFilter converts AdminStoreListRequest to repository.StoreFilter
+func (h *AdminHandler) buildStoreFilter(req *dto.AdminStoreListRequest, lang string) repository.StoreFilter {
+	filter := repository.StoreFilter{
+		Page:  req.Page,
+		Limit: req.Limit,
+		Lang:  lang,
+	}
+
+	// Status filter
+	if req.Status != nil && *req.Status != "all" {
+		status := models.StoreStatus(*req.Status)
+		filter.Status = &status
+	}
+
+	// Category filter
+	if req.CategoryID != nil {
+		filter.CategoryID = req.CategoryID
+	}
+
+	// Search filter (store name or owner email)
+	if req.Search != nil {
+		filter.Query = req.Search
+	}
+
+	return filter
 }

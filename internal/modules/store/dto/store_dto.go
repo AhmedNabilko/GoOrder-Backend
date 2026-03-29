@@ -131,6 +131,11 @@ type StoreSearchRequest struct {
 	Lang string `json:"-"` // Set from Accept-Language header
 }
 
+// ToggleFeaturedRequest is the request body for PATCH /api/v1/admin/stores/:id/featured
+type ToggleFeaturedRequest struct {
+	IsFeatured bool `json:"is_featured" example:"true"`
+}
+
 // AdminApproveRequest represents admin approval with optional reason
 type AdminApproveRequest struct {
 	Notes *string `json:"notes,omitempty" validate:"omitempty,max=500" example:"All documents verified, store approved."`
@@ -144,6 +149,41 @@ type AdminRejectRequest struct {
 // AdminSuspendRequest represents admin suspension with required reason
 type AdminSuspendRequest struct {
 	Reason string `json:"reason" validate:"required,min=10,max=500" example:"Multiple customer complaints received. Store suspended pending review."`
+}
+
+// AdminStoreListRequest represents query parameters for admin store listing
+type AdminStoreListRequest struct {
+	Status     *string    `query:"status" validate:"omitempty,oneof=pending approved rejected suspended all" example:"pending"`
+	City       *string    `query:"city" validate:"omitempty,min=2,max=100" example:"Cairo"`
+	CategoryID *uuid.UUID `query:"category" validate:"omitempty,uuid"`
+	Search     *string    `query:"search" validate:"omitempty,min=1,max=100" example:"pizza"`
+	Page       int        `query:"page" validate:"min=1" example:"1"`
+	Limit      int        `query:"limit" validate:"min=1,max=100" example:"20"`
+	Sort       string     `query:"sort" validate:"omitempty,oneof=created_at name rating" example:"created_at"`
+	Order      string     `query:"order" validate:"omitempty,oneof=asc desc" example:"desc"`
+}
+
+// AdminStoreListResponse represents paginated admin store list with summary
+type AdminStoreListResponse struct {
+	Stores     []StoreResponse     `json:"stores"`
+	Pagination PaginationMeta      `json:"pagination"`
+	Summary    *StoreStatusSummary `json:"summary,omitempty"`
+}
+
+// PaginationMeta represents pagination metadata
+type PaginationMeta struct {
+	Page       int   `json:"page" example:"1"`
+	Limit      int   `json:"limit" example:"20"`
+	Total      int64 `json:"total" example:"150"`
+	TotalPages int   `json:"total_pages" example:"8"`
+}
+
+// StoreStatusSummary represents count of stores by status
+type StoreStatusSummary struct {
+	Pending   int64 `json:"pending" example:"5"`
+	Approved  int64 `json:"approved" example:"120"`
+	Rejected  int64 `json:"rejected" example:"8"`
+	Suspended int64 `json:"suspended" example:"2"`
 }
 
 // UploadImageRequest represents the type of image being uploaded

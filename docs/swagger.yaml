@@ -45,75 +45,16 @@ definitions:
     required:
     - reason
     type: object
-  dto.AdminStoreCreateRequest:
+  dto.AdminStoreListResponse:
     properties:
-      address:
-        maxLength: 500
-        minLength: 5
-        type: string
-      category_id:
-        type: string
-      city_id:
-        type: string
-      country:
-        maxLength: 100
-        minLength: 2
-        type: string
-      delivery_fee:
-        maximum: 1000
-        minimum: 0
-        type: number
-      email:
-        type: string
-      estimated_delivery_time_minutes:
-        maximum: 180
-        minimum: 10
-        type: integer
-      latitude:
-        maximum: 90
-        minimum: -90
-        type: number
-      longitude:
-        maximum: 180
-        minimum: -180
-        type: number
-      minimum_order:
-        maximum: 10000
-        minimum: 0
-        type: number
-      owner_id:
-        type: string
-      phone:
-        type: string
-      postal_code:
-        maxLength: 20
-        minLength: 2
-        type: string
-      state:
-        maxLength: 100
-        minLength: 2
-        type: string
-      status:
-        enum:
-        - pending
-        - approved
-        type: string
-      translations:
+      pagination:
+        $ref: '#/definitions/internal_modules_store_dto.PaginationMeta'
+      stores:
         items:
-          $ref: '#/definitions/internal_modules_store_dto.TranslationInput'
-        minItems: 1
+          $ref: '#/definitions/dto.StoreResponse'
         type: array
-    required:
-    - address
-    - category_id
-    - city_id
-    - country
-    - delivery_fee
-    - estimated_delivery_time_minutes
-    - minimum_order
-    - owner_id
-    - phone
-    - translations
+      summary:
+        $ref: '#/definitions/dto.StoreStatusSummary'
     type: object
   dto.AdminStoreResponse:
     properties:
@@ -824,26 +765,11 @@ definitions:
   dto.PaginatedUserResponse:
     properties:
       metadata:
-        $ref: '#/definitions/dto.PaginationMeta'
+        $ref: '#/definitions/internal_modules_user_dto.PaginationMeta'
       users:
         items:
           $ref: '#/definitions/dto.UserResponse'
         type: array
-    type: object
-  dto.PaginationMeta:
-    properties:
-      current_page:
-        type: integer
-      has_next:
-        type: boolean
-      has_previous:
-        type: boolean
-      page_size:
-        type: integer
-      total_items:
-        type: integer
-      total_pages:
-        type: integer
     type: object
   dto.PriceInput:
     properties:
@@ -1095,6 +1021,27 @@ definitions:
         items:
           $ref: '#/definitions/dto.MenuSection'
         type: array
+    type: object
+  dto.StoreStatusSummary:
+    properties:
+      approved:
+        example: 120
+        type: integer
+      pending:
+        example: 5
+        type: integer
+      rejected:
+        example: 8
+        type: integer
+      suspended:
+        example: 2
+        type: integer
+    type: object
+  dto.ToggleFeaturedRequest:
+    properties:
+      is_featured:
+        example: true
+        type: boolean
     type: object
   dto.TokenResponse:
     properties:
@@ -1354,6 +1301,21 @@ definitions:
       minimum_order:
         type: number
     type: object
+  internal_modules_store_dto.PaginationMeta:
+    properties:
+      limit:
+        example: 20
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 150
+        type: integer
+      total_pages:
+        example: 8
+        type: integer
+    type: object
   internal_modules_store_dto.TranslationInput:
     properties:
       description:
@@ -1376,6 +1338,21 @@ definitions:
     - description
     - lang
     - name
+    type: object
+  internal_modules_user_dto.PaginationMeta:
+    properties:
+      current_page:
+        type: integer
+      has_next:
+        type: boolean
+      has_previous:
+        type: boolean
+      page_size:
+        type: integer
+      total_items:
+        type: integer
+      total_pages:
+        type: integer
     type: object
   responses.EmptyResponse:
     properties:
@@ -1706,6 +1683,275 @@ paths:
       summary: Hard delete a menu item (Admin)
       tags:
       - menu-items
+  /api/v1/admin/stores:
+    get:
+      consumes:
+      - application/json
+      description: 'Retrieves a paginated list of all stores with filtering by status,
+        city, category, and search query. Returns stores in all statuses (pending,
+        approved, rejected, suspended) and includes summary counts. Default sort:
+        most recent first (created_at desc). Admin-only endpoint.'
+      operationId: admin-list-stores
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - default: all
+        description: 'Filter by status: pending, approved, rejected, suspended, all'
+        enum:
+        - pending
+        - approved
+        - rejected
+        - suspended
+        - all
+        in: query
+        name: status
+        type: string
+      - description: Filter by city name
+        example: Cairo
+        in: query
+        name: city
+        type: string
+      - description: Filter by category UUID
+        example: b3e1c2d4-1234-5678-abcd-ef0123456789
+        in: query
+        name: category
+        type: string
+      - description: Search in store name or owner email
+        example: pizza
+        in: query
+        name: search
+        type: string
+      - default: 1
+        description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 'Items per page (default: 20, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      - default: created_at
+        description: 'Sort field: created_at, name, rating'
+        enum:
+        - created_at
+        - name
+        - rating
+        in: query
+        name: sort
+        type: string
+      - default: desc
+        description: 'Sort order: asc or desc'
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Stores retrieved successfully with pagination and status summary
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AdminStoreListResponse'
+              type: object
+        "400":
+          description: Invalid request parameters or validation errors
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List all stores (Admin)
+      tags:
+      - stores-admin
+    post:
+      consumes:
+      - multipart/form-data
+      description: Allows an admin to create a new store and assign an existing user
+        as its owner. If the user has Customer role, their role will be upgraded to
+        StoreOwner. Translations must be a JSON array string, e.g. [{"language":"en","name":"My
+        Store","description":"Desc"}].
+      operationId: admin-create-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Owner user UUID
+        in: formData
+        name: owner_id
+        required: true
+        type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Category UUID
+        in: formData
+        name: category_id
+        required: true
+        type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: City UUID
+        in: formData
+        name: city_id
+        required: true
+        type: string
+      - default: '[{"lang":"en","name":"My Store","description":"Fresh food"},{"lang":"ar","name":"متجري","description":"طعام
+          طازج"}]'
+        description: JSON array of translations [{lang,name,description}]
+        in: formData
+        name: translations
+        required: true
+        type: string
+      - default: "+201001234567"
+        description: Store phone in E.164 format
+        in: formData
+        name: phone
+        required: true
+        type: string
+      - default: 5 Nile Corniche, Garden City
+        description: Physical address
+        in: formData
+        name: address
+        required: true
+        type: string
+      - default: Egypt
+        description: Country name
+        in: formData
+        name: country
+        required: true
+        type: string
+      - default: 15
+        description: Delivery fee (0–1000)
+        in: formData
+        name: delivery_fee
+        type: number
+      - default: 50
+        description: Minimum order amount (0–10000)
+        in: formData
+        name: minimum_order
+        type: number
+      - default: 30
+        description: Estimated delivery time in minutes (10–180)
+        in: formData
+        name: estimated_delivery_time_minutes
+        type: integer
+      - default: Pending
+        description: 'Initial status: Pending or Approved'
+        enum:
+        - Pending
+        - Approved
+        in: formData
+        name: status
+        type: string
+      - default: normal
+        description: 'UI type: normal or quick'
+        enum:
+        - normal
+        - quick
+        in: formData
+        name: store_ui_type
+        type: string
+      - description: Store contact email
+        in: formData
+        name: email
+        type: string
+      - default: Cairo Governorate
+        description: State / governorate
+        in: formData
+        name: state
+        type: string
+      - description: Postal code
+        in: formData
+        name: postal_code
+        type: string
+      - default: 30.05
+        description: Latitude (-90 to 90)
+        in: formData
+        name: latitude
+        type: number
+      - default: 31.23
+        description: Longitude (-180 to 180)
+        in: formData
+        name: longitude
+        type: number
+      - description: Operating hours JSON string
+        in: formData
+        name: operating_hours
+        type: string
+      - description: Store logo image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: logo
+        type: file
+      - description: Store cover image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: cover
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Store created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AdminStoreResponse'
+              type: object
+        "400":
+          description: Invalid request data or validation errors
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: User or category not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "409":
+          description: User already owns a store
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "422":
+          description: User has incompatible role (driver or admin)
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a store with owner assignment (Admin)
+      tags:
+      - stores-admin
   /api/v1/admin/stores/{id}:
     put:
       consumes:
@@ -1830,6 +2076,68 @@ paths:
       security:
       - BearerAuth: []
       summary: Approve a pending store
+      tags:
+      - stores-admin
+  /api/v1/admin/stores/{id}/featured:
+    patch:
+      consumes:
+      - application/json
+      description: Mark or unmark a store as featured. Featured stores appear first
+        in search results when the `featured=true` filter is used. Can be applied
+        to a store in any status.
+      operationId: admin-toggle-store-featured
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Desired featured state
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ToggleFeaturedRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store featured status updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid request data
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Toggle store featured status (Admin)
       tags:
       - stores-admin
   /api/v1/admin/stores/{id}/reject:

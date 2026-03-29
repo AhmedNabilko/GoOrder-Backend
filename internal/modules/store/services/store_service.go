@@ -45,6 +45,7 @@ type StoreService interface {
 	SuspendStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminSuspendRequest, lang string) (*dto.StoreResponse, error)
 	RestoreStore(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	GetAllStores(ctx context.Context, filter repository.StoreFilter) ([]dto.StoreResponse, int64, error)
+	ToggleFeatured(ctx context.Context, storeID uuid.UUID, isFeatured bool, lang string) (*dto.StoreResponse, error)
 }
 
 // storeService is the concrete implementation
@@ -263,6 +264,7 @@ func (s *storeService) CreateAdminStore(ctx context.Context, req *dto.AdminStore
 	db := s.storeRepo.GetDB()
 
 	var createdStore *models.Store
+	var store *models.Store
 
 	err = db.Transaction(func(tx *gorm.DB) error {
 		// Upgrade role if user is customer
@@ -277,7 +279,7 @@ func (s *storeService) CreateAdminStore(ctx context.Context, req *dto.AdminStore
 		}
 
 		// Create store model
-		store := &models.Store{
+		store = &models.Store{
 			OwnerID:               req.OwnerID,
 			CategoryID:            req.CategoryID,
 			CityID:                req.CityID,
@@ -330,17 +332,17 @@ func (s *storeService) CreateAdminStore(ctx context.Context, req *dto.AdminStore
 			return err
 		}
 
-		// Fetch created store
-		createdStore, err = s.storeRepo.GetByID(ctx, store.ID)
-		if err != nil {
-			return err
-		}
-
 		return nil
 	})
 
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to create store", err)
+	}
+
+	// Fetch after transaction commits so the main connection can see the record
+	createdStore, err = s.storeRepo.GetByID(ctx, store.ID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to fetch created store", err)
 	}
 
 	// Build response
@@ -483,6 +485,29 @@ func (s *storeService) AdminUpdateStore(ctx context.Context, storeID uuid.UUID, 
 		store.IsFeatured = *req.IsFeatured
 	}
 
+	if err := s.storeRepo.Update(ctx, store); err != nil {
+		return nil, errors.InternalServerError("Failed to update store", err)
+	}
+
+	updatedStore, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to fetch updated store", err)
+	}
+
+	return s.toStoreResponse(updatedStore, lang, nil), nil
+}
+
+// ToggleFeatured sets the featured status of a store (admin only).
+func (s *storeService) ToggleFeatured(ctx context.Context, storeID uuid.UUID, isFeatured bool, lang string) (*dto.StoreResponse, error) {
+	store, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("Store not found", err)
+		}
+		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+
+	store.IsFeatured = isFeatured
 	if err := s.storeRepo.Update(ctx, store); err != nil {
 		return nil, errors.InternalServerError("Failed to update store", err)
 	}

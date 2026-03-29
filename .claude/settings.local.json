@@ -28,7 +28,9 @@
       "Bash(swag init:*)",
       "Bash(find C:UsersPCDesktopgo-backendGoOrder-Backend -type f -name *migration* -o -name *migrate*)",
       "Bash(docker-compose run:*)",
-      "Bash(docker exec:*)"
+      "Bash(docker exec:*)",
+      "Bash(for module:*)",
+      "Bash(do echo:*)"
     ]
   }
 }

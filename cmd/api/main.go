@@ -494,12 +494,14 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		prefLang,
 		middleware.RequireAdmin(),
 	)
+	adminStore.Get("", adminStoreHandler.ListStores)
 	adminStore.Post("", adminStoreHandler.CreateStore)
 	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
 	adminStore.Put("/:id/approve", adminStoreHandler.ApproveStore)
 	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)
 	adminStore.Put("/:id/suspend", adminStoreHandler.SuspendStore)
 	adminStore.Put("/:id/restore", adminStoreHandler.RestoreStore)
+	adminStore.Patch("/:id/featured", adminStoreHandler.ToggleFeatured)
 
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)
 
