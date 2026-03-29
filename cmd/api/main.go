@@ -394,6 +394,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		prefLang,
 		middleware.RequireAdmin(),
 	)
+	categoriesAdmin.Get("/export", categoryHandler.ExportCSV)
 	categoriesAdmin.Post("", categoryHandler.Create)
 	categoriesAdmin.Put("/:id", categoryHandler.Update)
 	categoriesAdmin.Delete("/:id", categoryHandler.Delete)

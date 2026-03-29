@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"encoding/csv"
+	"io"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -33,6 +35,7 @@ type CategoryService interface {
 	ListTree(ctx context.Context, publishedOnly bool, lang string) ([]dto.CategoryResponse, error)
 	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
+	ExportCSV(ctx context.Context, w io.Writer, publishedOnly bool) error
 }
 
 // categoryService is the concrete implementation.
@@ -335,6 +338,43 @@ func (s *categoryService) Delete(ctx context.Context, id uuid.UUID) error {
 		return apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
 	}
 	return nil
+}
+
+// ExportCSV streams all categories as CSV to the provided writer.
+const exportBatchSize = 500
+
+func (s *categoryService) ExportCSV(ctx context.Context, w io.Writer, publishedOnly bool) error {
+	cw := csv.NewWriter(w)
+
+	if err := cw.Write([]string{"id", "name", "slug"}); err != nil {
+		return err
+	}
+	cw.Flush()
+
+	for offset := 0; ; offset += exportBatchSize {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		rows, err := s.repo.ExportBatch(ctx, publishedOnly, offset, exportBatchSize)
+		if err != nil {
+			return err
+		}
+
+		for _, row := range rows {
+			if err := cw.Write([]string{row.ID.String(), row.Name, row.Slug}); err != nil {
+				return err
+			}
+		}
+
+		cw.Flush()
+
+		if len(rows) < exportBatchSize {
+			break
+		}
+	}
+
+	return cw.Error()
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
