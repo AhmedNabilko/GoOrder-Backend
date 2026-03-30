@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
@@ -42,15 +43,22 @@ type StoreRepository interface {
 
 // StoreFilter defines query parameters for listing stores
 type StoreFilter struct {
-	CategoryID *uuid.UUID
-	CityID     *uuid.UUID
-	Status     *models.StoreStatus
-	IsFeatured *bool
-	IsOpen     *bool
-	Query      *string // Search in translations
-	Lang       string  // Language for translation search
-	Page       int
-	Limit      int
+	CategoryID    *uuid.UUID
+	CityID        *uuid.UUID
+	CityName      *string // Search by city name in city_translations
+	Status        *models.StoreStatus
+	IsFeatured    *bool
+	IsOpen        *bool
+	Query         *string    // Search in store translations
+	Lang          string     // Language for translation search
+	CreatedFrom   *time.Time // Filter stores created on or after this date
+	CreatedTo     *time.Time // Filter stores created before this date (exclusive)
+	DeliveryFeeMax *float64  // Max delivery fee filter
+	HasImages     *bool      // true = has logo AND cover; false = missing either
+	Sort          string     // Sort field: created_at, name (default: created_at)
+	Order         string     // Sort direction: asc, desc (default: desc)
+	Page          int
+	Limit         int
 }
 
 // GORMStoreRepository is the GORM implementation of StoreRepository
@@ -109,6 +117,7 @@ func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 		Preload("Translations").
 		Preload("Category.Translations").
 		Preload("City.Translations").
+		Preload("Owner").
 		First(&store, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -155,13 +164,34 @@ func (r *GORMStoreRepository) List(ctx context.Context, filter StoreFilter) ([]m
 		q = q.Offset(offset).Limit(filter.Limit)
 	}
 
+	// Resolve sort field and order
+	sortOrder := "DESC"
+	if filter.Order == "asc" {
+		sortOrder = "ASC"
+	}
+
+	var orderClause string
+	if filter.Sort == "name" {
+		// Sort by translated store name via correlated subquery (safe: lang is validated to en/ar)
+		lang := "en"
+		if filter.Lang == "ar" {
+			lang = "ar"
+		}
+		orderClause = fmt.Sprintf(
+			"(SELECT value FROM store_translations WHERE store_id = stores.id AND field = 'name' AND lang = '%s' LIMIT 1) %s",
+			lang, sortOrder,
+		)
+	} else {
+		orderClause = "stores.created_at " + sortOrder
+	}
+
 	// Fetch stores with preloads
 	var stores []models.Store
 	err := q.
 		Preload("Translations").
 		Preload("Category.Translations").
 		Preload("City.Translations").
-		Order("created_at DESC").
+		Order(orderClause).
 		Find(&stores).Error
 	if err != nil {
 		return nil, 0, err
@@ -310,26 +340,47 @@ func (r *GORMStoreRepository) OwnerHasStore(ctx context.Context, ownerID uuid.UU
 // applyFilters is a helper to apply common filters to a query
 func (r *GORMStoreRepository) applyFilters(q *gorm.DB, filter StoreFilter) *gorm.DB {
 	if filter.CategoryID != nil {
-		q = q.Where("category_id = ?", *filter.CategoryID)
+		q = q.Where("stores.category_id = ?", *filter.CategoryID)
 	}
 	if filter.CityID != nil {
-		q = q.Where("city_id = ?", *filter.CityID)
+		q = q.Where("stores.city_id = ?", *filter.CityID)
+	}
+	if filter.CityName != nil && *filter.CityName != "" {
+		// Search by city name via city_translations (alias ct_city to avoid conflicts)
+		q = q.Joins("JOIN city_translations ct_city ON ct_city.city_id = stores.city_id AND ct_city.field = 'name'").
+			Where("ct_city.value ILIKE ?", fmt.Sprintf("%%%s%%", *filter.CityName)).
+			Distinct()
 	}
 	if filter.Status != nil {
-		q = q.Where("status = ?", *filter.Status)
+		q = q.Where("stores.status = ?", *filter.Status)
 	}
 	if filter.IsFeatured != nil {
-		q = q.Where("is_featured = ?", *filter.IsFeatured)
+		q = q.Where("stores.is_featured = ?", *filter.IsFeatured)
 	}
 	if filter.IsOpen != nil {
-		q = q.Where("is_open = ?", *filter.IsOpen)
+		q = q.Where("stores.is_open = ?", *filter.IsOpen)
 	}
 	if filter.Query != nil && *filter.Query != "" {
-		// Search in translations - join with store_translations table
-		q = q.Joins("JOIN store_translations ON store_translations.store_id = stores.id").
-			Where("store_translations.lang = ?", filter.Lang).
-			Where("store_translations.value ILIKE ?", fmt.Sprintf("%%%s%%", *filter.Query)).
+		// Search in store name/description translations (alias st_q to avoid conflicts)
+		q = q.Joins("JOIN store_translations st_q ON st_q.store_id = stores.id AND st_q.lang = ? AND st_q.value ILIKE ?",
+			filter.Lang, fmt.Sprintf("%%%s%%", *filter.Query)).
 			Distinct()
+	}
+	if filter.CreatedFrom != nil {
+		q = q.Where("stores.created_at >= ?", *filter.CreatedFrom)
+	}
+	if filter.CreatedTo != nil {
+		q = q.Where("stores.created_at < ?", *filter.CreatedTo)
+	}
+	if filter.DeliveryFeeMax != nil {
+		q = q.Where("stores.delivery_fee <= ?", *filter.DeliveryFeeMax)
+	}
+	if filter.HasImages != nil {
+		if *filter.HasImages {
+			q = q.Where("stores.logo_url IS NOT NULL AND stores.cover_url IS NOT NULL")
+		} else {
+			q = q.Where("stores.logo_url IS NULL OR stores.cover_url IS NULL")
+		}
 	}
 	return q
 }
