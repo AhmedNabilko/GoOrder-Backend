@@ -31,7 +31,8 @@
       "Bash(docker exec:*)",
       "Bash(for module:*)",
       "Bash(do echo:*)",
-      "Bash(swag --version)"
+      "Bash(swag --version)",
+      "Bash(find /c/Users/PC/Desktop/go-backend/GoOrder-Backend/cmd -name *.go)"
     ]
   }
 }

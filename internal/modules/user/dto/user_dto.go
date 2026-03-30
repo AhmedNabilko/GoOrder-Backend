@@ -9,13 +9,20 @@ import (
 )
 
 type UpdateProfileRequest struct {
-	FirstName    *string `json:"first_name,omitempty" form:"first_name" validate:"omitempty,min=2,max=100" example:"Ahmed"`
-	LastName     *string `json:"last_name,omitempty" form:"last_name" validate:"omitempty,min=2,max=100" example:"Hassan"`
-	Phone        *string `json:"phone,omitempty" form:"phone" validate:"omitempty,e164" example:"+201001234567"`
-	DateOfBirth  *string `json:"date_of_birth,omitempty" form:"date_of_birth" validate:"omitempty,datetime=2006-01-02" example:"1990-05-15"`
-	Gender       *string `json:"gender,omitempty" form:"gender" validate:"omitempty,oneof=male female other" example:"male"`
-	Language     *string `json:"language,omitempty" form:"language" validate:"omitempty,oneof=en ar" example:"ar"`
-	RemoveAvatar bool    `json:"remove_avatar,omitempty" form:"remove_avatar" example:"false"`
+	FirstName    *string  `json:"first_name,omitempty" form:"first_name" validate:"omitempty,min=2,max=100" example:"Ahmed"`
+	LastName     *string  `json:"last_name,omitempty" form:"last_name" validate:"omitempty,min=2,max=100" example:"Hassan"`
+	Phone        *string  `json:"phone,omitempty" form:"phone" validate:"omitempty,e164" example:"+201001234567"`
+	DateOfBirth  *string  `json:"date_of_birth,omitempty" form:"date_of_birth" validate:"omitempty,datetime=2006-01-02" example:"1990-05-15"`
+	Gender       *string  `json:"gender,omitempty" form:"gender" validate:"omitempty,oneof=male female" example:"male"`
+	Language     *string  `json:"language,omitempty" form:"language" validate:"omitempty,oneof=en ar" example:"ar"`
+	Street       *string  `json:"street,omitempty" form:"street" validate:"omitempty,max=255" example:"123 Main St"`
+	City         *string  `json:"city,omitempty" form:"city" validate:"omitempty,max=100" example:"Cairo"`
+	State        *string  `json:"state,omitempty" form:"state" validate:"omitempty,max=100" example:"Cairo Governorate"`
+	PostalCode   *string  `json:"postal_code,omitempty" form:"postal_code" validate:"omitempty,max=20" example:"11511"`
+	Country      *string  `json:"country,omitempty" form:"country" validate:"omitempty,max=100" example:"Egypt"`
+	Latitude     *float64 `json:"latitude,omitempty" form:"latitude" validate:"omitempty,min=-90,max=90" example:"30.0444"`
+	Longitude    *float64 `json:"longitude,omitempty" form:"longitude" validate:"omitempty,min=-180,max=180" example:"31.2357"`
+	RemoveAvatar bool     `json:"remove_avatar,omitempty" form:"remove_avatar" example:"false"`
 }
 
 type UserResponse struct {

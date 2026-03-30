@@ -266,6 +266,25 @@ func runtimeCallerZero() (uintptr, string, int, bool) {
 	return runtime.Caller(2)
 }
 
+// webDistDir returns the absolute path to the web/dist directory.
+func webDistDir() string {
+	if _, err := os.Stat("web/dist"); err == nil {
+		abs, _ := filepath.Abs("web/dist")
+		return abs
+	}
+	// Fallback: resolve relative to this source file's location
+	_, filename, _, ok := runtime.Caller(0)
+	if ok {
+		base := filepath.Dir(filepath.Dir(filepath.Dir(filename)))
+		candidate := filepath.Join(base, "web", "dist")
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	abs, _ := filepath.Abs("web/dist")
+	return abs
+}
+
 // setupRoutes configures all application routes
 func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisClient *cache.RedisClient) {
 	// Get database instance
@@ -522,6 +541,14 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	translations.Post("", translationHandler.CreateTranslation)
 	translations.Put("/:key", translationHandler.UpdateTranslation)
 	translations.Delete("/:key", translationHandler.DeleteTranslation)
+
+	// Serve React frontend static files
+	webDistPath := webDistDir()
+	app.Static("/", webDistPath)
+	// SPA fallback: unmatched routes return index.html
+	app.Get("/*", func(c *fiber.Ctx) error {
+		return c.SendFile(filepath.Join(webDistPath, "index.html"))
+	})
 
 	// Background: clean up expired sessions every hour
 	go func() {

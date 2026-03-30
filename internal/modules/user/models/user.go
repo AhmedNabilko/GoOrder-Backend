@@ -129,17 +129,30 @@ func (u *User) IsAdmin() bool {
 
 // PublicUser represents a sanitized user object for public responses
 type PublicUser struct {
-	ID            uuid.UUID  `json:"id" example:"f47ac10b-58cc-4372-a567-0e02b2c3d479"`
-	Email         string     `json:"email" example:"driver@example.com"`
-	Phone         *string    `json:"phone,omitempty" example:"+1234567890"`
-	FirstName     string     `json:"first_name" example:"John"`
-	LastName      string     `json:"last_name" example:"Doe"`
-	Role          UserRole   `json:"role" example:"driver"`
-	Status        UserStatus `json:"status" example:"active"`
-	Avatar        *string    `json:"avatar,omitempty" example:"https://cdn.example.com/profiles/avatar.jpg"`
-	EmailVerified bool       `json:"email_verified" example:"true"`
-	Language      string     `json:"language" example:"en"`
-	CreatedAt     time.Time  `json:"created_at" example:"2026-03-15T10:30:00Z"`
+	ID            uuid.UUID    `json:"id" example:"f47ac10b-58cc-4372-a567-0e02b2c3d479"`
+	Email         string       `json:"email" example:"driver@example.com"`
+	Phone         *string      `json:"phone,omitempty" example:"+1234567890"`
+	FirstName     string       `json:"first_name" example:"John"`
+	LastName      string       `json:"last_name" example:"Doe"`
+	Role          UserRole     `json:"role" example:"driver"`
+	Status        UserStatus   `json:"status" example:"active"`
+	Provider      AuthProvider `json:"provider" example:"local"`
+	Avatar        *string      `json:"avatar,omitempty" example:"https://cdn.example.com/profiles/avatar.jpg"`
+	EmailVerified bool         `json:"email_verified" example:"true"`
+	PhoneVerified bool         `json:"phone_verified" example:"false"`
+	DateOfBirth   *time.Time   `json:"date_of_birth,omitempty" example:"1990-05-15T00:00:00Z"`
+	Gender        *string      `json:"gender,omitempty" example:"male"`
+	Street        *string      `json:"street,omitempty" example:"123 Main St"`
+	City          *string      `json:"city,omitempty" example:"Cairo"`
+	State         *string      `json:"state,omitempty" example:"Cairo Governorate"`
+	PostalCode    *string      `json:"postal_code,omitempty" example:"11511"`
+	Country       *string      `json:"country,omitempty" example:"Egypt"`
+	Latitude      *float64     `json:"latitude,omitempty" example:"30.0444"`
+	Longitude     *float64     `json:"longitude,omitempty" example:"31.2357"`
+	Language      string       `json:"language" example:"en"`
+	LastLoginAt   *time.Time   `json:"last_login_at,omitempty" example:"2026-03-29T08:00:00Z"`
+	CreatedAt     time.Time    `json:"created_at" example:"2026-03-15T10:30:00Z"`
+	UpdatedAt     time.Time    `json:"updated_at" example:"2026-03-29T10:30:00Z"`
 }
 
 // ToPublic converts a User to a PublicUser (removes sensitive data)
@@ -152,9 +165,22 @@ func (u *User) ToPublic() *PublicUser {
 		LastName:      u.LastName,
 		Role:          u.Role,
 		Status:        u.Status,
+		Provider:      u.Provider,
 		Avatar:        u.Avatar,
 		EmailVerified: u.EmailVerified,
+		PhoneVerified: u.PhoneVerified,
+		DateOfBirth:   u.DateOfBirth,
+		Gender:        u.Gender,
+		Street:        u.Street,
+		City:          u.City,
+		State:         u.State,
+		PostalCode:    u.PostalCode,
+		Country:       u.Country,
+		Latitude:      u.Latitude,
+		Longitude:     u.Longitude,
 		Language:      u.Language,
+		LastLoginAt:   u.LastLoginAt,
 		CreatedAt:     u.CreatedAt,
+		UpdatedAt:     u.UpdatedAt,
 	}
 }

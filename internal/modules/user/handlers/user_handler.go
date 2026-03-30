@@ -79,8 +79,15 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 // @Param        last_name formData string false "User's last name (2-100 chars)" default(Hassan)
 // @Param        phone formData string false "Phone number in E.164 format" default(+201001234567)
 // @Param        date_of_birth formData string false "Date of birth (YYYY-MM-DD format)" default(1990-05-15)
-// @Param        gender formData string false "Gender (male, female, or other)" Enums(male, female, other) default(male)
+// @Param        gender formData string false "Gender (male or female only)" Enums(male, female) default(male)
 // @Param        language formData string false "Preferred language (en or ar)" Enums(en, ar) default(ar)
+// @Param        street formData string false "Street address (max 255 chars)"
+// @Param        city formData string false "City name (max 100 chars)"
+// @Param        state formData string false "State or governorate (max 100 chars)"
+// @Param        postal_code formData string false "Postal code (max 20 chars)"
+// @Param        country formData string false "Country name (max 100 chars)"
+// @Param        latitude formData number false "Latitude (-90 to 90)"
+// @Param        longitude formData number false "Longitude (-180 to 180)"
 // @Param        remove_avatar formData boolean false "Set to true to remove current avatar" default(false)
 // @Param        avatar formData file false "New avatar image file (JPEG/PNG, max 5MB)"
 // @Success      200 {object} responses.Response{data=usermodels.PublicUser} "User profile updated successfully"
