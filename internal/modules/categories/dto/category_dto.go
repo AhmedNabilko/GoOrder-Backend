@@ -11,6 +11,7 @@ type TranslationInput struct {
 
 type CreateCategoryRequest struct {
 	ParentID     *string            `json:"parent_id"     validate:"omitempty,uuid4"  example:"550e8400-e29b-41d4-a716-446655440000"`
+	Slug         *string            `json:"slug"          validate:"omitempty,min=1,max=255" example:"electronics"`
 	ImageURL     *string            `json:"image_url"     validate:"omitempty,url"     example:"https://cdn.goorder.com/categories/electronics.webp"`
 	Href         *string            `json:"href"          validate:"omitempty,max=500" example:"/categories/electronics"`
 	Color        *string            `json:"color"         validate:"omitempty,max=50"  example:"#FF5733"`
@@ -37,6 +38,7 @@ type UpdateCategoryRequest struct {
 // CategoryResponse — name/description resolved from EAV rows for the request language
 type CategoryResponse struct {
 	ID           string             `json:"id"                       example:"550e8400-e29b-41d4-a716-446655440000"`
+	Slug         string             `json:"slug"                     example:"electronics"`
 	ParentID     *string            `json:"parent_id,omitempty"      example:"7f3d9c2e-8b4a-4f1e-9d6c-123456789abc"`
 	ImageURL     *string            `json:"image_url,omitempty"      example:"https://cdn.goorder.com/categories/electronics.webp"`
 	Href         *string            `json:"href,omitempty"           example:"/categories/electronics"`
