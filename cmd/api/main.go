@@ -449,7 +449,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(storeSvc, imageStoreSvc, s3Svc)
-	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc)
+	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc, imageStoreSvc)
 
 	menuRepo := menuRepository.NewGORMMenuRepository(db)
 	menuSvc := menuService.NewMenuService(menuRepo, categorySvc, s3Svc)
@@ -471,6 +471,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	)
 	storeOwner.Post("", storeOwnerHandler.CreateStore)
 	storeOwner.Get("/my-store", storeOwnerHandler.GetMyStore)
+	storeOwner.Get("/my-store/status-reason", storeOwnerHandler.GetStatusReason)
 	storeOwner.Put("/:id", storeOwnerHandler.UpdateStore)
 	storeOwner.Patch("/:id/toggle-open", storeOwnerHandler.ToggleOpen)
 	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
@@ -496,12 +497,11 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	)
 	adminStore.Get("", adminStoreHandler.ListStores)
 	adminStore.Post("", adminStoreHandler.CreateStore)
+	adminStore.Get("/:id", adminStoreHandler.AdminGetStore)
 	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
-	adminStore.Put("/:id/approve", adminStoreHandler.ApproveStore)
-	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)
-	adminStore.Put("/:id/suspend", adminStoreHandler.SuspendStore)
-	adminStore.Put("/:id/restore", adminStoreHandler.RestoreStore)
+	adminStore.Patch("/:id/status", adminStoreHandler.UpdateStoreStatus)
 	adminStore.Patch("/:id/featured", adminStoreHandler.ToggleFeatured)
+	adminStore.Get("/:id/status-reason", adminStoreHandler.GetStoreStatusReason)
 
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)
 
