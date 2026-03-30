@@ -255,6 +255,40 @@ func (h *StoreOwnerHandler) GetMyStore(c *fiber.Ctx) error {
 // @Failure 404 {object} responses.ErrorResponse "Store not found"
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{id}/toggle-open [patch]
+
+// GetStatusReason godoc
+// @Summary Get store suspension or rejection reason
+// @Description Returns the reason why the authenticated owner's store was suspended or rejected. Returns 400 if the store is not in a suspended or rejected state.
+// @ID get-store-status-reason
+// @Tags stores-owner
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success 200 {object} responses.Response{data=dto.StoreStatusReasonResponse} "Status reason retrieved successfully"
+// @Failure 400 {object} responses.ErrorResponse "Store is not suspended or rejected"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/my-store/status-reason [get]
+func (h *StoreOwnerHandler) GetStatusReason(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	ownerID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
+	}
+
+	result, err := h.storeService.GetMyStoreStatusReason(c.Context(), ownerID)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store status reason", err), lang)
+	}
+
+	return responses.OK(c, "Store status reason retrieved successfully", result)
+}
+
 func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
