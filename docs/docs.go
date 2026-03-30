@@ -316,7 +316,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieves a paginated list of all stores with filtering by status, city, category, and search query. Returns stores in all statuses (pending, approved, rejected, suspended) and includes summary counts. Default sort: most recent first (created_at desc). Admin-only endpoint.",
+                "description": "Retrieves a paginated list of all stores with filtering by status, city (ID or name), category, featured, open status, date range, branding completeness, and search query. Returns stores in all statuses (pending, approved, rejected, suspended). Default sort: most recent first (created_at desc). Admin-only endpoint.",
                 "consumes": [
                     "application/json"
                 ],
@@ -352,8 +352,15 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "example": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
+                        "description": "Filter by city UUID",
+                        "name": "city_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "example": "Cairo",
-                        "description": "Filter by city name",
+                        "description": "Filter by city name (partial match)",
                         "name": "city",
                         "in": "query"
                     },
@@ -367,8 +374,40 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "example": "pizza",
-                        "description": "Search in store name or owner email",
+                        "description": "Search in store name or description",
                         "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter by featured status",
+                        "name": "is_featured",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter by open/closed status",
+                        "name": "is_open",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "true = has logo AND cover; false = missing either",
+                        "name": "has_images",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-01-01",
+                        "description": "Filter stores created on or after date (YYYY-MM-DD)",
+                        "name": "created_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-12-31",
+                        "description": "Filter stores created before date exclusive (YYYY-MM-DD)",
+                        "name": "created_to",
                         "in": "query"
                     },
                     {
@@ -388,12 +427,11 @@ const docTemplate = `{
                     {
                         "enum": [
                             "created_at",
-                            "name",
-                            "rating"
+                            "name"
                         ],
                         "type": "string",
                         "default": "created_at",
-                        "description": "Sort field: created_at, name, rating",
+                        "description": "Sort field: created_at, name",
                         "name": "sort",
                         "in": "query"
                     },
@@ -559,12 +597,12 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
-                            "Pending",
-                            "Approved"
+                            "pending",
+                            "approved"
                         ],
                         "type": "string",
-                        "default": "Pending",
-                        "description": "Initial status: Pending or Approved",
+                        "default": "pending",
+                        "description": "Initial status: pending or approved",
                         "name": "status",
                         "in": "formData"
                     },
@@ -696,24 +734,21 @@ const docTemplate = `{
             }
         },
         "/api/v1/admin/stores/{id}": {
-            "put": {
+            "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Allows an admin to update a store's operational and location data: category, city, address, coordinates, and featured status. All fields are optional. Store owner updates (name, delivery settings, etc.) use PUT /api/v1/stores/{id}.",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Fetches complete store details for any store regardless of status. Intended for admin review and edit workflows. Returns all fields including owner ID, rejection reason, and internal status.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "stores-admin"
                 ],
-                "summary": "Update store operational data (Admin)",
-                "operationId": "admin-update-store",
+                "summary": "Get full store details by ID (Admin)",
+                "operationId": "admin-get-store",
                 "parameters": [
                     {
                         "type": "string",
@@ -724,24 +759,15 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Store UUID to update",
+                        "description": "Store UUID",
                         "name": "id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "Updatable fields: category_id, city_id, address, state, country, postal_code, latitude, longitude, is_featured",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.AdminUpdateStoreRequest"
-                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Store updated successfully",
+                        "description": "Store details retrieved successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -759,7 +785,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid request data or validation errors",
+                        "description": "Invalid store UUID",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -789,18 +815,16 @@ const docTemplate = `{
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/admin/stores/{id}/approve": {
+            },
             "put": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Approves a store registration, changing its status from 'pending' to 'approved'. This makes the store visible to customers and allows the owner to open it for orders. Only admins can approve stores. Optionally include approval notes.",
+                "description": "Allows an admin to update all store fields via multipart/form-data. All fields are optional. Supports owner reassignment, logo/cover image upload, translations, contact info, delivery settings, location, category, and featured status.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -808,8 +832,8 @@ const docTemplate = `{
                 "tags": [
                     "stores-admin"
                 ],
-                "summary": "Approve a pending store",
-                "operationId": "approve-store",
+                "summary": "Update any store data (Admin)",
+                "operationId": "admin-update-store",
                 "parameters": [
                     {
                         "type": "string",
@@ -820,23 +844,139 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Store UUID to approve",
+                        "description": "Store UUID to update",
                         "name": "id",
                         "in": "path",
                         "required": true
                     },
                     {
-                        "description": "Optional approval notes",
-                        "name": "request",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/dto.AdminApproveRequest"
-                        }
+                        "type": "string",
+                        "description": "New owner user UUID",
+                        "name": "owner_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Category UUID",
+                        "name": "category_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "City UUID",
+                        "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translations [{lang,name,description}]",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Store phone in E.164 format",
+                        "name": "phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Store contact email",
+                        "name": "email",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Physical address (min 5, max 500 chars)",
+                        "name": "address",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "State / governorate",
+                        "name": "state",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country name",
+                        "name": "country",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Postal code",
+                        "name": "postal_code",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Latitude (-90 to 90)",
+                        "name": "latitude",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude (-180 to 180)",
+                        "name": "longitude",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Delivery fee (0–1000)",
+                        "name": "delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Minimum order amount (0–10000)",
+                        "name": "minimum_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Estimated delivery time in minutes (10–180)",
+                        "name": "estimated_delivery_time_minutes",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "normal",
+                            "quick"
+                        ],
+                        "type": "string",
+                        "description": "UI type: normal or quick",
+                        "name": "store_ui_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Operating hours JSON string",
+                        "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Featured status",
+                        "name": "is_featured",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store logo image (JPEG/PNG/WebP, max 5 MB)",
+                        "name": "logo",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store cover image (JPEG/PNG/WebP, max 5 MB)",
+                        "name": "cover",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Store approved successfully - status changed to 'approved'",
+                        "description": "Store updated successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -854,13 +994,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid status transition - store is not in 'pending' status",
+                        "description": "Invalid request data or validation errors",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized - missing or invalid authentication token",
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -982,14 +1122,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/admin/stores/{id}/reject": {
-            "put": {
+        "/api/v1/admin/stores/{id}/status": {
+            "patch": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Rejects a store registration with a required reason, changing status from 'pending' to 'rejected'. The store owner must register a new store to try again. Only admins can reject stores. The rejection reason will be visible to the store owner.",
+                "description": "Changes the status of a store. Use \"approved\" to approve a pending store or restore a suspended one. Use \"rejected\" or \"suspended\" with a required reason (min 10 chars).",
                 "consumes": [
                     "application/json"
                 ],
@@ -999,8 +1139,8 @@ const docTemplate = `{
                 "tags": [
                     "stores-admin"
                 ],
-                "summary": "Reject a pending store",
-                "operationId": "reject-store",
+                "summary": "Update store status (Admin)",
+                "operationId": "admin-update-store-status",
                 "parameters": [
                     {
                         "type": "string",
@@ -1011,24 +1151,24 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Store UUID to reject",
+                        "description": "Store UUID",
                         "name": "id",
                         "in": "path",
                         "required": true
                     },
                     {
-                        "description": "Rejection reason (required, min 10 characters)",
+                        "description": "New status and optional reason",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.AdminRejectRequest"
+                            "$ref": "#/definitions/dto.AdminUpdateStatusRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Store rejected successfully - status changed to 'rejected'",
+                        "description": "Store status updated successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -1046,97 +1186,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid status transition or missing/invalid rejection reason",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - missing or invalid authentication token",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - admin role required",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Store not found",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "422": {
-                        "description": "Validation error - reason must be at least 10 characters",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/admin/stores/{id}/restore": {
-            "put": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Restores a suspended store back to 'approved' status, allowing it to accept orders again. Only previously suspended stores can be restored. The store owner can then reopen the store. Only admins can restore stores.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "stores-admin"
-                ],
-                "summary": "Restore a suspended store",
-                "operationId": "restore-store",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Store UUID to restore",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Store restored successfully - status changed back to 'approved'",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.StoreResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid status transition - store is not suspended",
+                        "description": "Invalid status transition or missing reason",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -1168,25 +1218,22 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/admin/stores/{id}/suspend": {
-            "put": {
+        "/api/v1/admin/stores/{id}/status-reason": {
+            "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Suspends an active store with a required reason, changing status from 'approved' to 'suspended'. This prevents the store from accepting new orders and makes it invisible to customers. Only admins can suspend stores. The suspension reason will be logged and visible to the store owner.",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Returns the reason why a store was suspended or rejected. Returns 400 if the store is not in a suspended or rejected state.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "stores-admin"
                 ],
-                "summary": "Suspend an approved store",
-                "operationId": "suspend-store",
+                "summary": "Get store suspension or rejection reason (Admin)",
+                "operationId": "admin-get-store-status-reason",
                 "parameters": [
                     {
                         "type": "string",
@@ -1197,24 +1244,15 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Store UUID to suspend",
+                        "description": "Store UUID",
                         "name": "id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "Suspension reason (required, min 10 characters)",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.AdminSuspendRequest"
-                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Store suspended successfully - status changed to 'suspended'",
+                        "description": "Status reason retrieved successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -1224,7 +1262,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.StoreResponse"
+                                            "$ref": "#/definitions/dto.StoreStatusReasonResponse"
                                         }
                                     }
                                 }
@@ -1232,13 +1270,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Invalid status transition or missing/invalid suspension reason",
+                        "description": "Store is not suspended or rejected",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized - missing or invalid authentication token",
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -1251,12 +1289,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Store not found",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "422": {
-                        "description": "Validation error - reason must be at least 10 characters",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -3434,7 +3466,7 @@ const docTemplate = `{
         },
         "/api/v1/stores": {
             "get": {
-                "description": "Returns a paginated list of approved, active stores. Supports advanced filtering by category, city, full-text search, proximity-based geospatial search, and featured status. All filters can be combined. Only stores with 'approved' status and 'is_open=true' are returned.",
+                "description": "Returns a paginated list of approved stores. Supports filtering by category, city (UUID or name), full-text search, proximity search, featured status, open status, and max delivery fee. All filters can be combined.",
                 "produces": [
                     "application/json"
                 ],
@@ -3470,6 +3502,13 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "example": "Cairo",
+                        "description": "Filter by city name (partial match)",
+                        "name": "city",
+                        "in": "query"
+                    },
+                    {
                         "maximum": 90,
                         "minimum": -90,
                         "type": "number",
@@ -3497,6 +3536,41 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Filter by featured status",
                         "name": "is_featured",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter by open/closed status (omit to return all approved stores)",
+                        "name": "is_open",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "number",
+                        "description": "Return only stores with delivery fee at or below this value",
+                        "name": "delivery_fee_max",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "name"
+                        ],
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, name",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort order: asc or desc",
+                        "name": "order",
                         "in": "query"
                     },
                     {
@@ -3529,7 +3603,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.StoreListResponse"
+                                            "$ref": "#/definitions/dto.PublicStoreListResponse"
                                         }
                                     }
                                 }
@@ -3843,6 +3917,77 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/stores/my-store/status-reason": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns the reason why the authenticated owner's store was suspended or rejected. Returns 400 if the store is not in a suspended or rejected state.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stores-owner"
+                ],
+                "summary": "Get store suspension or rejection reason",
+                "operationId": "get-store-status-reason",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Status reason retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.StoreStatusReasonResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Store is not suspended or rejected",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Store not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/stores/{id}": {
             "get": {
                 "description": "Fetches detailed information about a specific store by its UUID. Only returns approved stores. Optionally calculates distance from user location if latitude and longitude are provided. Returns localized store name and description based on Accept-Language header.",
@@ -3898,7 +4043,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.StoreResponse"
+                                            "$ref": "#/definitions/dto.PublicStoreResponse"
                                         }
                                     }
                                 }
@@ -4071,105 +4216,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Store not found or already deleted",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/stores/{id}/toggle-open": {
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Opens or closes the store for accepting new orders. Only approved stores can toggle their status. When closed, the store becomes invisible to customers searching for available stores. When opened, the store appears in search results and can accept orders.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "stores-owner"
-                ],
-                "summary": "Toggle store open/closed status",
-                "operationId": "toggle-store-status",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Store UUID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "enum": [
-                            true,
-                            false
-                        ],
-                        "type": "boolean",
-                        "default": true,
-                        "description": "Open status: true=open for orders, false=closed",
-                        "name": "is_open",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Store status updated successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.StoreResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request - missing or invalid is_open parameter",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - missing or invalid authentication token",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - store not approved or not owned by authenticated user",
-                        "schema": {
-                            "$ref": "#/definitions/responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Store not found",
                         "schema": {
                             "$ref": "#/definitions/responses.ErrorResponse"
                         }
@@ -6193,30 +6239,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.AdminApproveRequest": {
-            "type": "object",
-            "properties": {
-                "notes": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "example": "All documents verified, store approved."
-                }
-            }
-        },
-        "dto.AdminRejectRequest": {
-            "type": "object",
-            "required": [
-                "reason"
-            ],
-            "properties": {
-                "reason": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "minLength": 10,
-                    "example": "Incomplete documentation submitted. Please resubmit with valid trade license."
-                }
-            }
-        },
         "dto.AdminStoreListResponse": {
             "type": "object",
             "properties": {
@@ -6245,74 +6267,26 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.AdminSuspendRequest": {
+        "dto.AdminUpdateStatusRequest": {
             "type": "object",
             "required": [
-                "reason"
+                "status"
             ],
             "properties": {
                 "reason": {
                     "type": "string",
                     "maxLength": 500,
                     "minLength": 10,
-                    "example": "Multiple customer complaints received. Store suspended pending review."
-                }
-            }
-        },
-        "dto.AdminUpdateStoreRequest": {
-            "type": "object",
-            "properties": {
-                "address": {
+                    "example": "Incomplete documentation submitted."
+                },
+                "status": {
                     "type": "string",
-                    "maxLength": 500,
-                    "minLength": 5,
-                    "example": "5 Nile Corniche, Garden City"
-                },
-                "category_id": {
-                    "description": "Category",
-                    "type": "string",
-                    "example": "b3e1c2d4-1234-5678-abcd-ef0123456789"
-                },
-                "city_id": {
-                    "description": "Physical Address",
-                    "type": "string",
-                    "example": "a1b2c3d4-5678-90ab-cdef-1234567890ab"
-                },
-                "country": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Egypt"
-                },
-                "is_featured": {
-                    "description": "Featured status",
-                    "type": "boolean",
-                    "example": true
-                },
-                "latitude": {
-                    "description": "Geolocation",
-                    "type": "number",
-                    "maximum": 90,
-                    "minimum": -90,
-                    "example": 30.05
-                },
-                "longitude": {
-                    "type": "number",
-                    "maximum": 180,
-                    "minimum": -180,
-                    "example": 31.23
-                },
-                "postal_code": {
-                    "type": "string",
-                    "maxLength": 20,
-                    "minLength": 2,
-                    "example": "11451"
-                },
-                "state": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Cairo Governorate"
+                    "enum": [
+                        "approved",
+                        "rejected",
+                        "suspended"
+                    ],
+                    "example": "approved"
                 }
             }
         },
@@ -7210,6 +7184,26 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.OwnerResponse": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.PaginatedUserResponse": {
             "type": "object",
             "properties": {
@@ -7312,6 +7306,110 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                }
+            }
+        },
+        "dto.PublicStoreListResponse": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "stores": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicStoreResponse"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.PublicStoreResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "branding": {
+                    "$ref": "#/definitions/dto.BrandingResponse"
+                },
+                "category_id": {
+                    "type": "string"
+                },
+                "category_name": {
+                    "type": "string"
+                },
+                "city_id": {
+                    "type": "string"
+                },
+                "city_name": {
+                    "type": "string"
+                },
+                "country": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "delivery_info": {
+                    "$ref": "#/definitions/internal_modules_store_dto.DeliveryInfoResponse"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "distance_km": {
+                    "type": "number"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_open": {
+                    "type": "boolean"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "operating_hours": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "stats": {
+                    "$ref": "#/definitions/dto.StatsResponse"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "store_ui_type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -7473,26 +7571,17 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.StoreListResponse": {
+        "dto.StoreLangTranslation": {
             "type": "object",
             "properties": {
-                "page": {
-                    "type": "integer"
+                "description": {
+                    "type": "string"
                 },
-                "page_size": {
-                    "type": "integer"
+                "lang": {
+                    "type": "string"
                 },
-                "stores": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.StoreResponse"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                },
-                "total_pages": {
-                    "type": "integer"
+                "name": {
+                    "type": "string"
                 }
             }
         },
@@ -7555,6 +7644,14 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": true
                 },
+                "owner": {
+                    "description": "Owner contains basic owner info. Populated only on admin single-store endpoints.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.OwnerResponse"
+                        }
+                    ]
+                },
                 "owner_id": {
                     "type": "string"
                 },
@@ -7576,6 +7673,13 @@ const docTemplate = `{
                 "store_ui_type": {
                     "type": "string"
                 },
+                "translations": {
+                    "description": "Translations contains all language translations. Populated only on admin single-store endpoints.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.StoreLangTranslation"
+                    }
+                },
                 "updated_at": {
                     "type": "string"
                 }
@@ -7589,6 +7693,17 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.MenuSection"
                     }
+                }
+            }
+        },
+        "dto.StoreStatusReasonResponse": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },

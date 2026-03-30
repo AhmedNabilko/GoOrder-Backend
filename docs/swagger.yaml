@@ -27,24 +27,6 @@ definitions:
       state:
         type: string
     type: object
-  dto.AdminApproveRequest:
-    properties:
-      notes:
-        example: All documents verified, store approved.
-        maxLength: 500
-        type: string
-    type: object
-  dto.AdminRejectRequest:
-    properties:
-      reason:
-        example: Incomplete documentation submitted. Please resubmit with valid trade
-          license.
-        maxLength: 500
-        minLength: 10
-        type: string
-    required:
-    - reason
-    type: object
   dto.AdminStoreListResponse:
     properties:
       pagination:
@@ -63,61 +45,22 @@ definitions:
       meta:
         $ref: '#/definitions/dto.RoleUpgradeMeta'
     type: object
-  dto.AdminSuspendRequest:
+  dto.AdminUpdateStatusRequest:
     properties:
       reason:
-        example: Multiple customer complaints received. Store suspended pending review.
+        example: Incomplete documentation submitted.
         maxLength: 500
         minLength: 10
         type: string
+      status:
+        enum:
+        - approved
+        - rejected
+        - suspended
+        example: approved
+        type: string
     required:
-    - reason
-    type: object
-  dto.AdminUpdateStoreRequest:
-    properties:
-      address:
-        example: 5 Nile Corniche, Garden City
-        maxLength: 500
-        minLength: 5
-        type: string
-      category_id:
-        description: Category
-        example: b3e1c2d4-1234-5678-abcd-ef0123456789
-        type: string
-      city_id:
-        description: Physical Address
-        example: a1b2c3d4-5678-90ab-cdef-1234567890ab
-        type: string
-      country:
-        example: Egypt
-        maxLength: 100
-        minLength: 2
-        type: string
-      is_featured:
-        description: Featured status
-        example: true
-        type: boolean
-      latitude:
-        description: Geolocation
-        example: 30.05
-        maximum: 90
-        minimum: -90
-        type: number
-      longitude:
-        example: 31.23
-        maximum: 180
-        minimum: -180
-        type: number
-      postal_code:
-        example: "11451"
-        maxLength: 20
-        minLength: 2
-        type: string
-      state:
-        example: Cairo Governorate
-        maxLength: 100
-        minLength: 2
-        type: string
+    - status
     type: object
   dto.AuthResponse:
     properties:
@@ -762,6 +705,19 @@ definitions:
     - lang
     - name
     type: object
+  dto.OwnerResponse:
+    properties:
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+      phone:
+        type: string
+    type: object
   dto.PaginatedUserResponse:
     properties:
       metadata:
@@ -832,6 +788,75 @@ definitions:
         allOf:
         - $ref: '#/definitions/usermodels.UserStatus'
         example: active
+    type: object
+  dto.PublicStoreListResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      stores:
+        items:
+          $ref: '#/definitions/dto.PublicStoreResponse'
+        type: array
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  dto.PublicStoreResponse:
+    properties:
+      address:
+        type: string
+      branding:
+        $ref: '#/definitions/dto.BrandingResponse'
+      category_id:
+        type: string
+      category_name:
+        type: string
+      city_id:
+        type: string
+      city_name:
+        type: string
+      country:
+        type: string
+      created_at:
+        type: string
+      delivery_info:
+        $ref: '#/definitions/internal_modules_store_dto.DeliveryInfoResponse'
+      description:
+        type: string
+      distance_km:
+        type: number
+      email:
+        type: string
+      id:
+        type: string
+      is_open:
+        type: boolean
+      latitude:
+        type: number
+      longitude:
+        type: number
+      name:
+        type: string
+      operating_hours:
+        additionalProperties: true
+        type: object
+      phone:
+        type: string
+      postal_code:
+        type: string
+      state:
+        type: string
+      stats:
+        $ref: '#/definitions/dto.StatsResponse'
+      status:
+        type: string
+      store_ui_type:
+        type: string
+      updated_at:
+        type: string
     type: object
   dto.RefreshTokenRequest:
     properties:
@@ -943,20 +968,14 @@ definitions:
         example: online
         type: string
     type: object
-  dto.StoreListResponse:
+  dto.StoreLangTranslation:
     properties:
-      page:
-        type: integer
-      page_size:
-        type: integer
-      stores:
-        items:
-          $ref: '#/definitions/dto.StoreResponse'
-        type: array
-      total:
-        type: integer
-      total_pages:
-        type: integer
+      description:
+        type: string
+      lang:
+        type: string
+      name:
+        type: string
     type: object
   dto.StoreResponse:
     properties:
@@ -998,6 +1017,11 @@ definitions:
       operating_hours:
         additionalProperties: true
         type: object
+      owner:
+        allOf:
+        - $ref: '#/definitions/dto.OwnerResponse'
+        description: Owner contains basic owner info. Populated only on admin single-store
+          endpoints.
       owner_id:
         type: string
       phone:
@@ -1012,6 +1036,12 @@ definitions:
         type: string
       store_ui_type:
         type: string
+      translations:
+        description: Translations contains all language translations. Populated only
+          on admin single-store endpoints.
+        items:
+          $ref: '#/definitions/dto.StoreLangTranslation'
+        type: array
       updated_at:
         type: string
     type: object
@@ -1021,6 +1051,13 @@ definitions:
         items:
           $ref: '#/definitions/dto.MenuSection'
         type: array
+    type: object
+  dto.StoreStatusReasonResponse:
+    properties:
+      reason:
+        type: string
+      status:
+        type: string
     type: object
   dto.StoreStatusSummary:
     properties:
@@ -1688,9 +1725,10 @@ paths:
       consumes:
       - application/json
       description: 'Retrieves a paginated list of all stores with filtering by status,
-        city, category, and search query. Returns stores in all statuses (pending,
-        approved, rejected, suspended) and includes summary counts. Default sort:
-        most recent first (created_at desc). Admin-only endpoint.'
+        city (ID or name), category, featured, open status, date range, branding completeness,
+        and search query. Returns stores in all statuses (pending, approved, rejected,
+        suspended). Default sort: most recent first (created_at desc). Admin-only
+        endpoint.'
       operationId: admin-list-stores
       parameters:
       - default: en
@@ -1709,7 +1747,12 @@ paths:
         in: query
         name: status
         type: string
-      - description: Filter by city name
+      - description: Filter by city UUID
+        example: a1b2c3d4-5678-90ab-cdef-1234567890ab
+        in: query
+        name: city_id
+        type: string
+      - description: Filter by city name (partial match)
         example: Cairo
         in: query
         name: city
@@ -1719,10 +1762,32 @@ paths:
         in: query
         name: category
         type: string
-      - description: Search in store name or owner email
+      - description: Search in store name or description
         example: pizza
         in: query
         name: search
+        type: string
+      - description: Filter by featured status
+        in: query
+        name: is_featured
+        type: boolean
+      - description: Filter by open/closed status
+        in: query
+        name: is_open
+        type: boolean
+      - description: true = has logo AND cover; false = missing either
+        in: query
+        name: has_images
+        type: boolean
+      - description: Filter stores created on or after date (YYYY-MM-DD)
+        example: "2026-01-01"
+        in: query
+        name: created_from
+        type: string
+      - description: Filter stores created before date exclusive (YYYY-MM-DD)
+        example: "2026-12-31"
+        in: query
+        name: created_to
         type: string
       - default: 1
         description: 'Page number (default: 1)'
@@ -1735,11 +1800,10 @@ paths:
         name: limit
         type: integer
       - default: created_at
-        description: 'Sort field: created_at, name, rating'
+        description: 'Sort field: created_at, name'
         enum:
         - created_at
         - name
-        - rating
         in: query
         name: sort
         type: string
@@ -1856,11 +1920,11 @@ paths:
         in: formData
         name: estimated_delivery_time_minutes
         type: integer
-      - default: Pending
-        description: 'Initial status: Pending or Approved'
+      - default: pending
+        description: 'Initial status: pending or approved'
         enum:
-        - Pending
-        - Approved
+        - pending
+        - approved
         in: formData
         name: status
         type: string
@@ -1953,13 +2017,66 @@ paths:
       tags:
       - stores-admin
   /api/v1/admin/stores/{id}:
+    get:
+      description: Fetches complete store details for any store regardless of status.
+        Intended for admin review and edit workflows. Returns all fields including
+        owner ID, rejection reason, and internal status.
+      operationId: admin-get-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store details retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid store UUID
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get full store details by ID (Admin)
+      tags:
+      - stores-admin
     put:
       consumes:
-      - application/json
-      description: 'Allows an admin to update a store''s operational and location
-        data: category, city, address, coordinates, and featured status. All fields
-        are optional. Store owner updates (name, delivery settings, etc.) use PUT
-        /api/v1/stores/{id}.'
+      - multipart/form-data
+      description: Allows an admin to update all store fields via multipart/form-data.
+        All fields are optional. Supports owner reassignment, logo/cover image upload,
+        translations, contact info, delivery settings, location, category, and featured
+        status.
       operationId: admin-update-store
       parameters:
       - default: en
@@ -1972,13 +2089,89 @@ paths:
         name: id
         required: true
         type: string
-      - description: 'Updatable fields: category_id, city_id, address, state, country,
-          postal_code, latitude, longitude, is_featured'
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.AdminUpdateStoreRequest'
+      - description: New owner user UUID
+        in: formData
+        name: owner_id
+        type: string
+      - description: Category UUID
+        in: formData
+        name: category_id
+        type: string
+      - description: City UUID
+        in: formData
+        name: city_id
+        type: string
+      - description: JSON array of translations [{lang,name,description}]
+        in: formData
+        name: translations
+        type: string
+      - description: Store phone in E.164 format
+        in: formData
+        name: phone
+        type: string
+      - description: Store contact email
+        in: formData
+        name: email
+        type: string
+      - description: Physical address (min 5, max 500 chars)
+        in: formData
+        name: address
+        type: string
+      - description: State / governorate
+        in: formData
+        name: state
+        type: string
+      - description: Country name
+        in: formData
+        name: country
+        type: string
+      - description: Postal code
+        in: formData
+        name: postal_code
+        type: string
+      - description: Latitude (-90 to 90)
+        in: formData
+        name: latitude
+        type: number
+      - description: Longitude (-180 to 180)
+        in: formData
+        name: longitude
+        type: number
+      - description: Delivery fee (0–1000)
+        in: formData
+        name: delivery_fee
+        type: number
+      - description: Minimum order amount (0–10000)
+        in: formData
+        name: minimum_order
+        type: number
+      - description: Estimated delivery time in minutes (10–180)
+        in: formData
+        name: estimated_delivery_time_minutes
+        type: integer
+      - description: 'UI type: normal or quick'
+        enum:
+        - normal
+        - quick
+        in: formData
+        name: store_ui_type
+        type: string
+      - description: Operating hours JSON string
+        in: formData
+        name: operating_hours
+        type: string
+      - description: Featured status
+        in: formData
+        name: is_featured
+        type: boolean
+      - description: Store logo image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: logo
+        type: file
+      - description: Store cover image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: cover
+        type: file
       produces:
       - application/json
       responses:
@@ -2013,69 +2206,7 @@ paths:
             $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Update store operational data (Admin)
-      tags:
-      - stores-admin
-  /api/v1/admin/stores/{id}/approve:
-    put:
-      consumes:
-      - application/json
-      description: Approves a store registration, changing its status from 'pending'
-        to 'approved'. This makes the store visible to customers and allows the owner
-        to open it for orders. Only admins can approve stores. Optionally include
-        approval notes.
-      operationId: approve-store
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Store UUID to approve
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Optional approval notes
-        in: body
-        name: request
-        schema:
-          $ref: '#/definitions/dto.AdminApproveRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Store approved successfully - status changed to 'approved'
-          schema:
-            allOf:
-            - $ref: '#/definitions/responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.StoreResponse'
-              type: object
-        "400":
-          description: Invalid status transition - store is not in 'pending' status
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "401":
-          description: Unauthorized - missing or invalid authentication token
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "403":
-          description: Forbidden - admin role required
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "404":
-          description: Store not found
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Approve a pending store
+      summary: Update any store data (Admin)
       tags:
       - stores-admin
   /api/v1/admin/stores/{id}/featured:
@@ -2140,37 +2271,36 @@ paths:
       summary: Toggle store featured status (Admin)
       tags:
       - stores-admin
-  /api/v1/admin/stores/{id}/reject:
-    put:
+  /api/v1/admin/stores/{id}/status:
+    patch:
       consumes:
       - application/json
-      description: Rejects a store registration with a required reason, changing status
-        from 'pending' to 'rejected'. The store owner must register a new store to
-        try again. Only admins can reject stores. The rejection reason will be visible
-        to the store owner.
-      operationId: reject-store
+      description: Changes the status of a store. Use "approved" to approve a pending
+        store or restore a suspended one. Use "rejected" or "suspended" with a required
+        reason (min 10 chars).
+      operationId: admin-update-store-status
       parameters:
       - default: en
         description: Response language (en or ar)
         in: header
         name: Accept-Language
         type: string
-      - description: Store UUID to reject
+      - description: Store UUID
         in: path
         name: id
         required: true
         type: string
-      - description: Rejection reason (required, min 10 characters)
+      - description: New status and optional reason
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.AdminRejectRequest'
+          $ref: '#/definitions/dto.AdminUpdateStatusRequest'
       produces:
       - application/json
       responses:
         "200":
-          description: Store rejected successfully - status changed to 'rejected'
+          description: Store status updated successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
@@ -2179,7 +2309,7 @@ paths:
                   $ref: '#/definitions/dto.StoreResponse'
               type: object
         "400":
-          description: Invalid status transition or missing/invalid rejection reason
+          description: Invalid status transition or missing reason
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "401":
@@ -2194,32 +2324,27 @@ paths:
           description: Store not found
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
-        "422":
-          description: Validation error - reason must be at least 10 characters
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
         "500":
           description: Internal server error
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Reject a pending store
+      summary: Update store status (Admin)
       tags:
       - stores-admin
-  /api/v1/admin/stores/{id}/restore:
-    put:
-      description: Restores a suspended store back to 'approved' status, allowing
-        it to accept orders again. Only previously suspended stores can be restored.
-        The store owner can then reopen the store. Only admins can restore stores.
-      operationId: restore-store
+  /api/v1/admin/stores/{id}/status-reason:
+    get:
+      description: Returns the reason why a store was suspended or rejected. Returns
+        400 if the store is not in a suspended or rejected state.
+      operationId: admin-get-store-status-reason
       parameters:
       - default: en
         description: Response language (en or ar)
         in: header
         name: Accept-Language
         type: string
-      - description: Store UUID to restore
+      - description: Store UUID
         in: path
         name: id
         required: true
@@ -2228,20 +2353,20 @@ paths:
       - application/json
       responses:
         "200":
-          description: Store restored successfully - status changed back to 'approved'
+          description: Status reason retrieved successfully
           schema:
             allOf:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.StoreResponse'
+                  $ref: '#/definitions/dto.StoreStatusReasonResponse'
               type: object
         "400":
-          description: Invalid status transition - store is not suspended
+          description: Store is not suspended or rejected
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "401":
-          description: Unauthorized - missing or invalid authentication token
+          description: Unauthorized
           schema:
             $ref: '#/definitions/responses.ErrorResponse'
         "403":
@@ -2258,74 +2383,7 @@ paths:
             $ref: '#/definitions/responses.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Restore a suspended store
-      tags:
-      - stores-admin
-  /api/v1/admin/stores/{id}/suspend:
-    put:
-      consumes:
-      - application/json
-      description: Suspends an active store with a required reason, changing status
-        from 'approved' to 'suspended'. This prevents the store from accepting new
-        orders and makes it invisible to customers. Only admins can suspend stores.
-        The suspension reason will be logged and visible to the store owner.
-      operationId: suspend-store
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Store UUID to suspend
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Suspension reason (required, min 10 characters)
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.AdminSuspendRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Store suspended successfully - status changed to 'suspended'
-          schema:
-            allOf:
-            - $ref: '#/definitions/responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.StoreResponse'
-              type: object
-        "400":
-          description: Invalid status transition or missing/invalid suspension reason
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "401":
-          description: Unauthorized - missing or invalid authentication token
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "403":
-          description: Forbidden - admin role required
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "404":
-          description: Store not found
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "422":
-          description: Validation error - reason must be at least 10 characters
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Suspend an approved store
+      summary: Get store suspension or rejection reason (Admin)
       tags:
       - stores-admin
   /api/v1/admin/stores/{store_id}/menu-items:
@@ -3780,10 +3838,9 @@ paths:
       - menu-items
   /api/v1/stores:
     get:
-      description: Returns a paginated list of approved, active stores. Supports advanced
-        filtering by category, city, full-text search, proximity-based geospatial
-        search, and featured status. All filters can be combined. Only stores with
-        'approved' status and 'is_open=true' are returned.
+      description: Returns a paginated list of approved stores. Supports filtering
+        by category, city (UUID or name), full-text search, proximity search, featured
+        status, open status, and max delivery fee. All filters can be combined.
       operationId: list-stores
       parameters:
       - default: en
@@ -3802,6 +3859,11 @@ paths:
       - description: Filter by city UUID
         in: query
         name: city_id
+        type: string
+      - description: Filter by city name (partial match)
+        example: Cairo
+        in: query
+        name: city
         type: string
       - description: User latitude for proximity search (requires longitude and radius_km)
         in: query
@@ -3825,6 +3887,31 @@ paths:
         in: query
         name: is_featured
         type: boolean
+      - description: Filter by open/closed status (omit to return all approved stores)
+        in: query
+        name: is_open
+        type: boolean
+      - description: Return only stores with delivery fee at or below this value
+        in: query
+        minimum: 0
+        name: delivery_fee_max
+        type: number
+      - default: created_at
+        description: 'Sort field: created_at, name'
+        enum:
+        - created_at
+        - name
+        in: query
+        name: sort
+        type: string
+      - default: desc
+        description: 'Sort order: asc or desc'
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
       - default: 1
         description: Page number for pagination
         in: query
@@ -3848,7 +3935,7 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.StoreListResponse'
+                  $ref: '#/definitions/dto.PublicStoreListResponse'
               type: object
         "400":
           description: Invalid request parameters or validation errors
@@ -4103,7 +4190,7 @@ paths:
             - $ref: '#/definitions/responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.StoreResponse'
+                  $ref: '#/definitions/dto.PublicStoreResponse'
               type: object
         "404":
           description: Store not found or not approved
@@ -4181,73 +4268,6 @@ paths:
       security:
       - BearerAuth: []
       summary: Update store representational data
-      tags:
-      - stores-owner
-  /api/v1/stores/{id}/toggle-open:
-    patch:
-      consumes:
-      - application/json
-      description: Opens or closes the store for accepting new orders. Only approved
-        stores can toggle their status. When closed, the store becomes invisible to
-        customers searching for available stores. When opened, the store appears in
-        search results and can accept orders.
-      operationId: toggle-store-status
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Store UUID
-        in: path
-        name: id
-        required: true
-        type: string
-      - default: true
-        description: 'Open status: true=open for orders, false=closed'
-        enum:
-        - true
-        - false
-        in: query
-        name: is_open
-        required: true
-        type: boolean
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Store status updated successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.StoreResponse'
-              type: object
-        "400":
-          description: Invalid request - missing or invalid is_open parameter
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "401":
-          description: Unauthorized - missing or invalid authentication token
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "403":
-          description: Forbidden - store not approved or not owned by authenticated
-            user
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "404":
-          description: Store not found
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Toggle store open/closed status
       tags:
       - stores-owner
   /api/v1/stores/{id}/upload-image:
@@ -4740,6 +4760,50 @@ paths:
       security:
       - BearerAuth: []
       summary: Get my store details
+      tags:
+      - stores-owner
+  /api/v1/stores/my-store/status-reason:
+    get:
+      description: Returns the reason why the authenticated owner's store was suspended
+        or rejected. Returns 400 if the store is not in a suspended or rejected state.
+      operationId: get-store-status-reason
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Status reason retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreStatusReasonResponse'
+              type: object
+        "400":
+          description: Store is not suspended or rejected
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get store suspension or rejection reason
       tags:
       - stores-owner
   /api/v1/translations:
