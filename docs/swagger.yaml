@@ -757,8 +757,17 @@ definitions:
       avatar:
         example: https://cdn.example.com/profiles/avatar.jpg
         type: string
+      city:
+        example: Cairo
+        type: string
+      country:
+        example: Egypt
+        type: string
       created_at:
         example: "2026-03-15T10:30:00Z"
+        type: string
+      date_of_birth:
+        example: "1990-05-15T00:00:00Z"
         type: string
       driver_profile:
         $ref: '#/definitions/dto.DriverProfileInfo'
@@ -771,26 +780,57 @@ definitions:
       first_name:
         example: John
         type: string
+      gender:
+        example: male
+        type: string
       id:
         example: f47ac10b-58cc-4372-a567-0e02b2c3d479
         type: string
       language:
         example: en
         type: string
+      last_login_at:
+        example: "2026-03-29T08:00:00Z"
+        type: string
       last_name:
         example: Doe
         type: string
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
       phone:
         example: "+1234567890"
         type: string
+      phone_verified:
+        example: false
+        type: boolean
+      postal_code:
+        example: "11511"
+        type: string
+      provider:
+        allOf:
+        - $ref: '#/definitions/usermodels.AuthProvider'
+        example: local
       role:
         allOf:
         - $ref: '#/definitions/usermodels.UserRole'
         example: driver
+      state:
+        example: Cairo Governorate
+        type: string
       status:
         allOf:
         - $ref: '#/definitions/usermodels.UserStatus'
         example: active
+      street:
+        example: 123 Main St
+        type: string
+      updated_at:
+        example: "2026-03-29T10:30:00Z"
+        type: string
     type: object
   dto.PublicStoreListResponse:
     properties:
@@ -1173,48 +1213,6 @@ definitions:
     required:
     - status
     type: object
-  dto.UpdateStoreRequest:
-    properties:
-      delivery_fee:
-        description: Delivery Settings
-        example: 12.5
-        maximum: 1000
-        minimum: 0
-        type: number
-      email:
-        example: newcontact@store.com
-        type: string
-      estimated_delivery_time_minutes:
-        example: 25
-        maximum: 180
-        minimum: 10
-        type: integer
-      minimum_order:
-        example: 40
-        maximum: 10000
-        minimum: 0
-        type: number
-      operating_hours:
-        additionalProperties: true
-        description: Operating Hours (optional, informational only)
-        type: object
-      phone:
-        description: Contact Information
-        example: "+201009876543"
-        type: string
-      store_ui_type:
-        description: UI Type (normal or quick)
-        enum:
-        - normal
-        - quick
-        example: quick
-        type: string
-      translations:
-        description: Translations (optional, only updated languages need to be provided)
-        items:
-          $ref: '#/definitions/internal_modules_store_dto.TranslationInput'
-        type: array
-    type: object
   dto.UpdateTranslationRequest:
     properties:
       ar:
@@ -1356,29 +1354,6 @@ definitions:
         example: 8
         type: integer
     type: object
-  internal_modules_store_dto.TranslationInput:
-    properties:
-      description:
-        example: Authentic Egyptian grilled meats and sides delivered fast.
-        maxLength: 5000
-        minLength: 10
-        type: string
-      lang:
-        enum:
-        - en
-        - ar
-        example: en
-        type: string
-      name:
-        example: Cairo Grill
-        maxLength: 100
-        minLength: 2
-        type: string
-    required:
-    - description
-    - lang
-    - name
-    type: object
   internal_modules_user_dto.PaginationMeta:
     properties:
       current_page:
@@ -1451,13 +1426,32 @@ definitions:
       success:
         type: boolean
     type: object
+  usermodels.AuthProvider:
+    enum:
+    - local
+    - google
+    - facebook
+    type: string
+    x-enum-varnames:
+    - ProviderLocal
+    - ProviderGoogle
+    - ProviderFacebook
   usermodels.PublicUser:
     properties:
       avatar:
         example: https://cdn.example.com/profiles/avatar.jpg
         type: string
+      city:
+        example: Cairo
+        type: string
+      country:
+        example: Egypt
+        type: string
       created_at:
         example: "2026-03-15T10:30:00Z"
+        type: string
+      date_of_birth:
+        example: "1990-05-15T00:00:00Z"
         type: string
       email:
         example: driver@example.com
@@ -1468,26 +1462,57 @@ definitions:
       first_name:
         example: John
         type: string
+      gender:
+        example: male
+        type: string
       id:
         example: f47ac10b-58cc-4372-a567-0e02b2c3d479
         type: string
       language:
         example: en
         type: string
+      last_login_at:
+        example: "2026-03-29T08:00:00Z"
+        type: string
       last_name:
         example: Doe
         type: string
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
       phone:
         example: "+1234567890"
         type: string
+      phone_verified:
+        example: false
+        type: boolean
+      postal_code:
+        example: "11511"
+        type: string
+      provider:
+        allOf:
+        - $ref: '#/definitions/usermodels.AuthProvider'
+        example: local
       role:
         allOf:
         - $ref: '#/definitions/usermodels.UserRole'
         example: driver
+      state:
+        example: Cairo Governorate
+        type: string
       status:
         allOf:
         - $ref: '#/definitions/usermodels.UserStatus'
         example: active
+      street:
+        example: 123 Main St
+        type: string
+      updated_at:
+        example: "2026-03-29T10:30:00Z"
+        type: string
     type: object
   usermodels.UserRole:
     enum:
@@ -4210,7 +4235,7 @@ paths:
       - stores
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Allows a store owner to update their store's presentational and
         delivery information. All fields are optional. Cannot update rejected stores.
         Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
@@ -4226,13 +4251,49 @@ paths:
         name: id
         required: true
         type: string
-      - description: 'Updatable fields: translations, phone, email, delivery_fee,
-          minimum_order, estimated_delivery_time_minutes, store_ui_type, operating_hours'
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.UpdateStoreRequest'
+      - description: JSON array of translations [{lang, name, description}]
+        in: formData
+        name: translations
+        type: string
+      - description: Phone number (E.164 format)
+        in: formData
+        name: phone
+        type: string
+      - description: Email address
+        in: formData
+        name: email
+        type: string
+      - description: Delivery fee (0-1000)
+        in: formData
+        name: delivery_fee
+        type: number
+      - description: Minimum order amount (0-10000)
+        in: formData
+        name: minimum_order
+        type: number
+      - description: Estimated delivery time in minutes (10-180)
+        in: formData
+        name: estimated_delivery_time_minutes
+        type: integer
+      - description: Store UI type
+        enum:
+        - normal
+        - quick
+        in: formData
+        name: store_ui_type
+        type: string
+      - description: JSON object of operating hours
+        in: formData
+        name: operating_hours
+        type: string
+      - description: Store logo image (JPEG, PNG, WebP, max 5MB)
+        in: formData
+        name: logo
+        type: file
+      - description: Store cover image (JPEG, PNG, WebP, max 5MB)
+        in: formData
+        name: cover
+        type: file
       produces:
       - application/json
       responses:
@@ -4725,8 +4786,10 @@ paths:
   /api/v1/stores/my-store:
     get:
       description: Fetches the authenticated store owner's complete store information
-        including status, settings, branding, and statistics. Returns store data in
-        the requested language.
+        including status, settings, branding, and statistics. Always includes a translations
+        array with all stored language variants (en/ar) so clients can pre-populate
+        edit forms. The top-level name and description fields are a convenience copy
+        in the requested Accept-Language.
       operationId: get-my-store
       parameters:
       - default: en
@@ -5600,11 +5663,10 @@ paths:
         name: date_of_birth
         type: string
       - default: male
-        description: Gender (male, female, or other)
+        description: Gender (male or female only)
         enum:
         - male
         - female
-        - other
         in: formData
         name: gender
         type: string
@@ -5616,6 +5678,34 @@ paths:
         in: formData
         name: language
         type: string
+      - description: Street address (max 255 chars)
+        in: formData
+        name: street
+        type: string
+      - description: City name (max 100 chars)
+        in: formData
+        name: city
+        type: string
+      - description: State or governorate (max 100 chars)
+        in: formData
+        name: state
+        type: string
+      - description: Postal code (max 20 chars)
+        in: formData
+        name: postal_code
+        type: string
+      - description: Country name (max 100 chars)
+        in: formData
+        name: country
+        type: string
+      - description: Latitude (-90 to 90)
+        in: formData
+        name: latitude
+        type: number
+      - description: Longitude (-180 to 180)
+        in: formData
+        name: longitude
+        type: number
       - default: false
         description: Set to true to remove current avatar
         in: formData

@@ -3857,7 +3857,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Fetches the authenticated store owner's complete store information including status, settings, branding, and statistics. Returns store data in the requested language.",
+                "description": "Fetches the authenticated store owner's complete store information including status, settings, branding, and statistics. Always includes a translations array with all stored language variants (en/ar) so clients can pre-populate edit forms. The top-level name and description fields are a convenience copy in the requested Accept-Language.",
                 "produces": [
                     "application/json"
                 ],
@@ -4076,7 +4076,7 @@ const docTemplate = `{
                 ],
                 "description": "Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -4102,13 +4102,68 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Updatable fields: translations, phone, email, delivery_fee, minimum_order, estimated_delivery_time_minutes, store_ui_type, operating_hours",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.UpdateStoreRequest"
-                        }
+                        "type": "string",
+                        "description": "JSON array of translations [{lang, name, description}]",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Phone number (E.164 format)",
+                        "name": "phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Email address",
+                        "name": "email",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Delivery fee (0-1000)",
+                        "name": "delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Minimum order amount (0-10000)",
+                        "name": "minimum_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Estimated delivery time in minutes (10-180)",
+                        "name": "estimated_delivery_time_minutes",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "normal",
+                            "quick"
+                        ],
+                        "type": "string",
+                        "description": "Store UI type",
+                        "name": "store_ui_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON object of operating hours",
+                        "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store logo image (JPEG, PNG, WebP, max 5MB)",
+                        "name": "logo",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store cover image (JPEG, PNG, WebP, max 5MB)",
+                        "name": "cover",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -6031,12 +6086,11 @@ const docTemplate = `{
                     {
                         "enum": [
                             "male",
-                            "female",
-                            "other"
+                            "female"
                         ],
                         "type": "string",
                         "default": "male",
-                        "description": "Gender (male, female, or other)",
+                        "description": "Gender (male or female only)",
                         "name": "gender",
                         "in": "formData"
                     },
@@ -6049,6 +6103,48 @@ const docTemplate = `{
                         "default": "ar",
                         "description": "Preferred language (en or ar)",
                         "name": "language",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Street address (max 255 chars)",
+                        "name": "street",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "City name (max 100 chars)",
+                        "name": "city",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "State or governorate (max 100 chars)",
+                        "name": "state",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Postal code (max 20 chars)",
+                        "name": "postal_code",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Country name (max 100 chars)",
+                        "name": "country",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Latitude (-90 to 90)",
+                        "name": "latitude",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude (-180 to 180)",
+                        "name": "longitude",
                         "in": "formData"
                     },
                     {
@@ -7264,9 +7360,21 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/profiles/avatar.jpg"
                 },
+                "city": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
+                "country": {
+                    "type": "string",
+                    "example": "Egypt"
+                },
                 "created_at": {
                     "type": "string",
                     "example": "2026-03-15T10:30:00Z"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-15T00:00:00Z"
                 },
                 "driver_profile": {
                     "$ref": "#/definitions/dto.DriverProfileInfo"
@@ -7283,6 +7391,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "John"
                 },
+                "gender": {
+                    "type": "string",
+                    "example": "male"
+                },
                 "id": {
                     "type": "string",
                     "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
@@ -7291,13 +7403,41 @@ const docTemplate = `{
                     "type": "string",
                     "example": "en"
                 },
+                "last_login_at": {
+                    "type": "string",
+                    "example": "2026-03-29T08:00:00Z"
+                },
                 "last_name": {
                     "type": "string",
                     "example": "Doe"
                 },
+                "latitude": {
+                    "type": "number",
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "example": 31.2357
+                },
                 "phone": {
                     "type": "string",
                     "example": "+1234567890"
+                },
+                "phone_verified": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "postal_code": {
+                    "type": "string",
+                    "example": "11511"
+                },
+                "provider": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/usermodels.AuthProvider"
+                        }
+                    ],
+                    "example": "local"
                 },
                 "role": {
                     "allOf": [
@@ -7307,6 +7447,10 @@ const docTemplate = `{
                     ],
                     "example": "driver"
                 },
+                "state": {
+                    "type": "string",
+                    "example": "Cairo Governorate"
+                },
                 "status": {
                     "allOf": [
                         {
@@ -7314,6 +7458,14 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                },
+                "street": {
+                    "type": "string",
+                    "example": "123 Main St"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-03-29T10:30:00Z"
                 }
             }
         },
@@ -7876,60 +8028,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.UpdateStoreRequest": {
-            "type": "object",
-            "properties": {
-                "delivery_fee": {
-                    "description": "Delivery Settings",
-                    "type": "number",
-                    "maximum": 1000,
-                    "minimum": 0,
-                    "example": 12.5
-                },
-                "email": {
-                    "type": "string",
-                    "example": "newcontact@store.com"
-                },
-                "estimated_delivery_time_minutes": {
-                    "type": "integer",
-                    "maximum": 180,
-                    "minimum": 10,
-                    "example": 25
-                },
-                "minimum_order": {
-                    "type": "number",
-                    "maximum": 10000,
-                    "minimum": 0,
-                    "example": 40
-                },
-                "operating_hours": {
-                    "description": "Operating Hours (optional, informational only)",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "phone": {
-                    "description": "Contact Information",
-                    "type": "string",
-                    "example": "+201009876543"
-                },
-                "store_ui_type": {
-                    "description": "UI Type (normal or quick)",
-                    "type": "string",
-                    "enum": [
-                        "normal",
-                        "quick"
-                    ],
-                    "example": "quick"
-                },
-                "translations": {
-                    "description": "Translations (optional, only updated languages need to be provided)",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_modules_store_dto.TranslationInput"
-                    }
-                }
-            }
-        },
         "dto.UpdateTranslationRequest": {
             "type": "object",
             "properties": {
@@ -8134,36 +8232,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_modules_store_dto.TranslationInput": {
-            "type": "object",
-            "required": [
-                "description",
-                "lang",
-                "name"
-            ],
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "maxLength": 5000,
-                    "minLength": 10,
-                    "example": "Authentic Egyptian grilled meats and sides delivered fast."
-                },
-                "lang": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ],
-                    "example": "en"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 2,
-                    "example": "Cairo Grill"
-                }
-            }
-        },
         "internal_modules_user_dto.PaginationMeta": {
             "type": "object",
             "properties": {
@@ -8272,6 +8340,19 @@ const docTemplate = `{
                 }
             }
         },
+        "usermodels.AuthProvider": {
+            "type": "string",
+            "enum": [
+                "local",
+                "google",
+                "facebook"
+            ],
+            "x-enum-varnames": [
+                "ProviderLocal",
+                "ProviderGoogle",
+                "ProviderFacebook"
+            ]
+        },
         "usermodels.PublicUser": {
             "type": "object",
             "properties": {
@@ -8279,9 +8360,21 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/profiles/avatar.jpg"
                 },
+                "city": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
+                "country": {
+                    "type": "string",
+                    "example": "Egypt"
+                },
                 "created_at": {
                     "type": "string",
                     "example": "2026-03-15T10:30:00Z"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-15T00:00:00Z"
                 },
                 "email": {
                     "type": "string",
@@ -8295,6 +8388,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "John"
                 },
+                "gender": {
+                    "type": "string",
+                    "example": "male"
+                },
                 "id": {
                     "type": "string",
                     "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
@@ -8303,13 +8400,41 @@ const docTemplate = `{
                     "type": "string",
                     "example": "en"
                 },
+                "last_login_at": {
+                    "type": "string",
+                    "example": "2026-03-29T08:00:00Z"
+                },
                 "last_name": {
                     "type": "string",
                     "example": "Doe"
                 },
+                "latitude": {
+                    "type": "number",
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "example": 31.2357
+                },
                 "phone": {
                     "type": "string",
                     "example": "+1234567890"
+                },
+                "phone_verified": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "postal_code": {
+                    "type": "string",
+                    "example": "11511"
+                },
+                "provider": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/usermodels.AuthProvider"
+                        }
+                    ],
+                    "example": "local"
                 },
                 "role": {
                     "allOf": [
@@ -8319,6 +8444,10 @@ const docTemplate = `{
                     ],
                     "example": "driver"
                 },
+                "state": {
+                    "type": "string",
+                    "example": "Cairo Governorate"
+                },
                 "status": {
                     "allOf": [
                         {
@@ -8326,6 +8455,14 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                },
+                "street": {
+                    "type": "string",
+                    "example": "123 Main St"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-03-29T10:30:00Z"
                 }
             }
         },

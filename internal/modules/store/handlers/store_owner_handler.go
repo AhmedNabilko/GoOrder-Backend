@@ -155,12 +155,21 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
 // @ID update-store
 // @Tags stores-owner
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID to update"
-// @Param request body dto.UpdateStoreRequest true "Updatable fields: translations, phone, email, delivery_fee, minimum_order, estimated_delivery_time_minutes, store_ui_type, operating_hours"
+// @Param translations formData string false "JSON array of translations [{lang, name, description}]"
+// @Param phone formData string false "Phone number (E.164 format)"
+// @Param email formData string false "Email address"
+// @Param delivery_fee formData number false "Delivery fee (0-1000)"
+// @Param minimum_order formData number false "Minimum order amount (0-10000)"
+// @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10-180)"
+// @Param store_ui_type formData string false "Store UI type" Enums(normal, quick)
+// @Param operating_hours formData string false "JSON object of operating hours"
+// @Param logo formData file false "Store logo image (JPEG, PNG, WebP, max 5MB)"
+// @Param cover formData file false "Store cover image (JPEG, PNG, WebP, max 5MB)"
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store updated successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request data or validation errors"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
@@ -172,31 +181,89 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
-	// Get owner ID from context
 	ownerID, err := contextutil.GetUserID(c)
 	if err != nil {
 		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
 	}
 
-	// Parse store ID
 	storeID, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return responses.I18nError(c, apperrors.NotFound("Store not found", err), lang)
 	}
 
-	// Parse and validate request
-	var req dto.UpdateStoreRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
-		return err
+	form, err := c.MultipartForm()
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid form data", err), lang)
 	}
 
-	// Call service
-	store, err := h.storeService.UpdateStore(c.Context(), storeID, &req, ownerID, lang)
+	req, err := h.parseUpdateStoreRequest(c, form)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
+		return responses.I18nError(c, apperrors.BadRequest("Invalid request data", err), lang)
+	}
+
+	// Fetch current branding to delete replaced images later
+	currentStore, err := h.storeService.GetMyStore(c.Context(), ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
+	}
+
+	// Upload logo if provided
+	if logoFiles := form.File["logo"]; len(logoFiles) > 0 && logoFiles[0].Size > 0 {
+		logoURL, uploadErr := h.imageService.UploadStoreImage(c.Context(), logoFiles[0], storeID, "logo")
+		if uploadErr != nil {
+			if appErr, ok := uploadErr.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to upload logo", uploadErr), lang)
+		}
+		req.LogoURL = &logoURL
+	}
+
+	// Upload cover if provided
+	if coverFiles := form.File["cover"]; len(coverFiles) > 0 && coverFiles[0].Size > 0 {
+		coverURL, uploadErr := h.imageService.UploadStoreImage(c.Context(), coverFiles[0], storeID, "cover")
+		if uploadErr != nil {
+			if appErr, ok := uploadErr.(*apperrors.AppError); ok {
+				// Clean up logo if cover fails
+				if req.LogoURL != nil {
+					go func() { _ = h.imageService.DeleteStoreImage(c.Context(), *req.LogoURL) }()
+				}
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to upload cover", uploadErr), lang)
+		}
+		req.CoverURL = &coverURL
+	}
+
+	store, err := h.storeService.UpdateStore(c.Context(), storeID, req, ownerID, lang)
+	if err != nil {
+		// Clean up newly uploaded images on failure
+		if req.LogoURL != nil {
+			go func() { _ = h.imageService.DeleteStoreImage(c.Context(), *req.LogoURL) }()
+		}
+		if req.CoverURL != nil {
+			go func() { _ = h.imageService.DeleteStoreImage(c.Context(), *req.CoverURL) }()
+		}
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
 		return responses.I18nError(c, apperrors.InternalServerError("Failed to update store", err), lang)
+	}
+
+	// Delete replaced images in background
+	if req.LogoURL != nil && currentStore.Branding.LogoURL != nil {
+		old := *currentStore.Branding.LogoURL
+		go func() { _ = h.imageService.DeleteStoreImage(context.Background(), old) }()
+	}
+	if req.CoverURL != nil && currentStore.Branding.CoverURL != nil {
+		old := *currentStore.Branding.CoverURL
+		go func() { _ = h.imageService.DeleteStoreImage(context.Background(), old) }()
 	}
 
 	return responses.OK(c, i18n.T(lang, "store.updated"), store)
@@ -204,7 +271,7 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 
 // GetMyStore godoc
 // @Summary Get my store details
-// @Description Fetches the authenticated store owner's complete store information including status, settings, branding, and statistics. Returns store data in the requested language.
+// @Description Fetches the authenticated store owner's complete store information including status, settings, branding, and statistics. Always includes a translations array with all stored language variants (en/ar) so clients can pre-populate edit forms. The top-level name and description fields are a convenience copy in the requested Accept-Language.
 // @ID get-my-store
 // @Tags stores-owner
 // @Produce json
@@ -577,6 +644,59 @@ func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipar
 	}
 
 	// Validate the request using validator with i18n
+	lang := contextutil.GetLang(c)
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return nil, err
+	}
+
+	return &req, nil
+}
+
+// parseUpdateStoreRequest parses UpdateStoreRequest from multipart form data
+func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipart.Form) (*dto.UpdateStoreRequest, error) {
+	var req dto.UpdateStoreRequest
+
+	if v := c.FormValue("translations"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.Translations); err != nil {
+			return nil, apperrors.BadRequest("Invalid translations format. Expected JSON array", err)
+		}
+	}
+	if v := c.FormValue("phone"); v != "" {
+		req.Phone = &v
+	}
+	if v := c.FormValue("email"); v != "" {
+		req.Email = &v
+	}
+	if v := c.FormValue("delivery_fee"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid delivery_fee format", err)
+		}
+		req.DeliveryFee = &f
+	}
+	if v := c.FormValue("minimum_order"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid minimum_order format", err)
+		}
+		req.MinimumOrder = &f
+	}
+	if v := c.FormValue("estimated_delivery_time_minutes"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid estimated_delivery_time_minutes format", err)
+		}
+		req.EstimatedDeliveryTimeMinutes = &n
+	}
+	if v := c.FormValue("store_ui_type"); v != "" {
+		req.StoreUIType = &v
+	}
+	if v := c.FormValue("operating_hours"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.OperatingHours); err != nil {
+			return nil, apperrors.BadRequest("Invalid operating_hours format. Expected JSON object", err)
+		}
+	}
+
 	lang := contextutil.GetLang(c)
 	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
 		return nil, err

@@ -406,6 +406,12 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 	if req.StoreUIType != nil {
 		store.StoreUIType = models.StoreUIType(*req.StoreUIType)
 	}
+	if req.LogoURL != nil {
+		store.LogoURL = req.LogoURL
+	}
+	if req.CoverURL != nil {
+		store.CoverURL = req.CoverURL
+	}
 	if req.OperatingHours != nil {
 		if err := s.validator.ValidateOperatingHours(req.OperatingHours); err != nil {
 			return nil, err
@@ -433,7 +439,9 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	resp := s.toStoreResponse(updatedStore, lang, nil)
+	resp.Translations = s.getAllTranslations(updatedStore.Translations)
+	return resp, nil
 }
 
 // AdminUpdateStore updates any store data (admin only) via multipart/form-data.
@@ -637,7 +645,9 @@ func (s *storeService) GetMyStore(ctx context.Context, ownerID uuid.UUID, lang s
 		return nil, errors.InternalServerError("Failed to fetch store", err)
 	}
 
-	return s.toStoreResponse(store, lang, nil), nil
+	resp := s.toStoreResponse(store, lang, nil)
+	resp.Translations = s.getAllTranslations(store.Translations)
+	return resp, nil
 }
 
 // GetMyStoreStatusReason returns the suspension or rejection reason for the owner's store.
