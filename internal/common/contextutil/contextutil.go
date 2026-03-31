@@ -5,6 +5,7 @@ import (
 	"github.com/google/uuid"
 
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 // GetLang extracts the resolved language from the Fiber context.
@@ -33,6 +34,17 @@ func GetUserID(c *fiber.Ctx) (uuid.UUID, error) {
 		return id, nil
 	}
 	return uuid.Nil, apperrors.Unauthorized("Invalid user ID type in context", nil)
+}
+
+// GetUserRole extracts the user role stored by AuthMiddleware.
+func GetUserRole(c *fiber.Ctx) usermodels.UserRole {
+	if role, ok := c.Locals("role").(usermodels.UserRole); ok {
+		return role
+	}
+	if str, ok := c.Locals("role").(string); ok {
+		return usermodels.UserRole(str)
+	}
+	return ""
 }
 
 // GetSessionID extracts the session UUID stored by AuthMiddleware.

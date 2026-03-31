@@ -65,6 +65,11 @@ func RequireCustomerOrStoreOwner() fiber.Handler {
 	return RequireRole(usermodels.RoleCustomer, usermodels.RoleStoreOwner)
 }
 
+// RequireAdminOrStoreOwner allows both admin and store_owner roles
+func RequireAdminOrStoreOwner() fiber.Handler {
+	return RequireRole(usermodels.RoleAdmin, usermodels.RoleStoreOwner)
+}
+
 // RequireAnyRole allows any authenticated user (any role)
 func RequireAnyRole() fiber.Handler {
 	return RequireRole(

@@ -490,7 +490,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeOwner.Get("/my-store", storeOwnerHandler.GetMyStore)
 	storeOwner.Get("/my-store/status-reason", storeOwnerHandler.GetStatusReason)
 	storeOwner.Put("/:id", storeOwnerHandler.UpdateStore)
-	storeOwner.Patch("/:id/toggle-open", storeOwnerHandler.ToggleOpen)
 	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
 	storeOwner.Delete("/:id", storeOwnerHandler.DeleteStore)
 
@@ -498,6 +497,14 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeOwner.Post("/:store_id/menu-items", menuHandler.Create)
 	storeOwner.Put("/:store_id/menu-items/:id", menuHandler.Update)
 	storeOwner.Delete("/:store_id/menu-items/:id", menuHandler.Delete)
+
+	// Shared store routes — accessible by both store_owner and admin
+	storeShared := v1.Group("/stores",
+		authMW,
+		prefLang,
+		middleware.RequireAdminOrStoreOwner(),
+	)
+	storeShared.Patch("/:id/toggle-open", storeOwnerHandler.ToggleOpen)
 
 	// Parametric public routes — registered AFTER static owner routes above
 	stores.Get("/:id", publicStoreHandler.GetStoreByID)
@@ -524,7 +531,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
 	adminStore.Patch("/:id/status", adminStoreHandler.UpdateStoreStatus)
 	adminStore.Patch("/:id/featured", adminStoreHandler.ToggleFeatured)
-	adminStore.Patch("/:id/toggle-open", adminStoreHandler.ToggleOpen)
 	adminStore.Get("/:id/status-reason", adminStoreHandler.GetStoreStatusReason)
 
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)

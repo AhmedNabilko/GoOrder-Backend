@@ -306,19 +306,19 @@ func (h *StoreOwnerHandler) GetMyStore(c *fiber.Ctx) error {
 
 // ToggleOpen godoc
 // @Summary Toggle store open/closed status
-// @Description Opens or closes the store for accepting new orders. Only approved stores can toggle their status. When closed, the store becomes invisible to customers searching for available stores. When opened, the store appears in search results and can accept orders.
+// @Description Opens or closes a store. Accessible by store owners (own store only) and admins (any store). Only approved stores can be toggled.
 // @ID toggle-store-status
 // @Tags stores-owner
-// @Accept json
+// @Tags stores-admin
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID"
-// @Param is_open query boolean true "Open status: true=open for orders, false=closed" Enums(true, false) default(true)
+// @Param is_open query boolean true "Open status: true=open, false=closed" Enums(true, false) default(true)
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store status updated successfully"
-// @Failure 400 {object} responses.ErrorResponse "Invalid request - missing or invalid is_open parameter"
-// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
-// @Failure 403 {object} responses.ErrorResponse "Forbidden - store not approved or not owned by authenticated user"
+// @Failure 400 {object} responses.ErrorResponse "Invalid is_open parameter or store not approved"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - must be store owner or admin"
 // @Failure 404 {object} responses.ErrorResponse "Store not found"
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{id}/toggle-open [patch]
@@ -359,19 +359,16 @@ func (h *StoreOwnerHandler) GetStatusReason(c *fiber.Ctx) error {
 func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
-	// Get owner ID from context
-	ownerID, err := contextutil.GetUserID(c)
+	callerID, err := contextutil.GetUserID(c)
 	if err != nil {
 		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
 	}
 
-	// Parse store ID
 	storeID, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return responses.I18nError(c, apperrors.NotFound("Store not found", err), lang)
 	}
 
-	// Parse is_open query param
 	isOpenStr := c.Query("is_open")
 	var isOpen bool
 	if isOpenStr == "true" {
@@ -382,8 +379,12 @@ func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 		return responses.I18nError(c, apperrors.BadRequest("is_open query parameter required (true or false)", nil), lang)
 	}
 
-	// Call service
-	store, err := h.storeService.ToggleOpen(c.Context(), storeID, ownerID, isOpen, lang)
+	var store *dto.StoreResponse
+	if contextutil.GetUserRole(c) == "admin" {
+		store, err = h.storeService.AdminToggleOpen(c.Context(), storeID, isOpen, lang)
+	} else {
+		store, err = h.storeService.ToggleOpen(c.Context(), storeID, callerID, isOpen, lang)
+	}
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
