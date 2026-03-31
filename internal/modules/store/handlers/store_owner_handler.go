@@ -304,25 +304,6 @@ func (h *StoreOwnerHandler) GetMyStore(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "store.fetched"), store)
 }
 
-// ToggleOpen godoc
-// @Summary Toggle store open/closed status
-// @Description Opens or closes a store. Accessible by store owners (own store only) and admins (any store). Only approved stores can be toggled.
-// @ID toggle-store-status
-// @Tags stores-owner
-// @Tags stores-admin
-// @Produce json
-// @Security BearerAuth
-// @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param id path string true "Store UUID"
-// @Param is_open query boolean true "Open status: true=open, false=closed" Enums(true, false) default(true)
-// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store status updated successfully"
-// @Failure 400 {object} responses.ErrorResponse "Invalid is_open parameter or store not approved"
-// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
-// @Failure 403 {object} responses.ErrorResponse "Forbidden - must be store owner or admin"
-// @Failure 404 {object} responses.ErrorResponse "Store not found"
-// @Failure 500 {object} responses.ErrorResponse "Internal server error"
-// @Router /api/v1/stores/{id}/toggle-open [patch]
-
 // GetStatusReason godoc
 // @Summary Get store suspension or rejection reason
 // @Description Returns the reason why the authenticated owner's store was suspended or rejected. Returns 400 if the store is not in a suspended or rejected state.
@@ -356,6 +337,24 @@ func (h *StoreOwnerHandler) GetStatusReason(c *fiber.Ctx) error {
 	return responses.OK(c, "Store status reason retrieved successfully", result)
 }
 
+// ToggleOpen godoc
+// @Summary Toggle store open/closed status
+// @Description Opens or closes a store. Accessible by store owners (own store only) and admins (any store). Only approved stores can be toggled.
+// @ID toggle-store-status
+// @Tags stores-owner
+// @Tags stores-admin
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID"
+// @Param is_open query boolean true "Open status: true=open, false=closed" Enums(true, false) default(true)
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store status updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid is_open parameter or store not approved"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - must be store owner or admin"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/{id}/toggle-open [patch]
 func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
