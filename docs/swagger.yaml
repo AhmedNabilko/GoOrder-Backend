@@ -4336,6 +4336,69 @@ paths:
       summary: Update store representational data
       tags:
       - stores-owner
+  /api/v1/stores/{id}/toggle-open:
+    patch:
+      description: Opens or closes a store. Accessible by store owners (own store
+        only) and admins (any store). Only approved stores can be toggled.
+      operationId: toggle-store-status
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: true
+        description: 'Open status: true=open, false=closed'
+        enum:
+        - true
+        - false
+        in: query
+        name: is_open
+        required: true
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store status updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid is_open parameter or store not approved
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "403":
+          description: Forbidden - must be store owner or admin
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Toggle store open/closed status
+      tags:
+      - stores-owner
+      - stores-admin
   /api/v1/stores/{id}/upload-image:
     post:
       consumes:
