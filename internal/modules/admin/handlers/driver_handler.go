@@ -36,7 +36,7 @@ func NewAdminDriverHandler(driverService *service.DriverService) *AdminDriverHan
 // @Security     BearerAuth
 // @Param        Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param        driverId path string true "Driver's User ID (UUID format)" format(uuid) example(f47ac10b-58cc-4372-a567-0e02b2c3d479)
-// @Success      200 {object} responses.Response{data=dto.DriverProfileResponse} "Driver profile retrieved successfully"
+// @Success      200 {object} responses.Response{data=adminDto.DriverProfileResponse} "Driver profile retrieved successfully"
 // @Failure      400 {object} responses.ErrorResponse "Invalid driver ID format"
 // @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
 // @Failure      403 {object} responses.ErrorResponse "Authenticated user does not have admin role"
@@ -84,7 +84,7 @@ func (h *AdminDriverHandler) GetDriverProfile(c *fiber.Ctx) error {
 // @Param        id_image_front         formData file   false "ID card front image (JPEG/PNG, max 5MB)"
 // @Param        id_image_back          formData file   false "ID card back image (JPEG/PNG, max 5MB)"
 // @Param        driving_licence_image  formData file   false "Driving license image (JPEG/PNG, max 5MB)"
-// @Success      200 {object} responses.Response{data=dto.DriverProfileResponse} "Driver profile configured successfully"
+// @Success      200 {object} responses.Response{data=adminDto.DriverProfileResponse} "Driver profile configured successfully"
 // @Failure      400 {object} responses.ErrorResponse "Invalid driver ID format or invalid file"
 // @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
 // @Failure      403 {object} responses.ErrorResponse "Authenticated user does not have admin role"

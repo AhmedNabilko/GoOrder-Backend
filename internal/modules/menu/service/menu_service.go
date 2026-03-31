@@ -15,9 +15,12 @@ import (
 type MenuService interface {
 	Create(ctx context.Context, storeID uuid.UUID, req *dto.CreateMenuItemRequest, lang string) (*dto.MenuItemResponse, error)
 	GetByID(ctx context.Context, id, storeID uuid.UUID, lang string) (*dto.MenuItemResponse, error)
+	GetByIDForEdit(ctx context.Context, id, storeID uuid.UUID) (*dto.MenuItemEditResponse, error)
 	Delete(ctx context.Context, storeID, id uuid.UUID, lang string) error
 	List(ctx context.Context, storeID uuid.UUID, filter dto.ListMenuItemsFilter, isOwnerOrAdmin bool, lang string) ([]dto.MenuItemListResponse, int64, error)
 	BulkToggle(ctx context.Context, storeID uuid.UUID, req *dto.BulkToggleRequest) (*dto.BulkToggleResponse, error)
+	ToggleItem(ctx context.Context, storeID, id uuid.UUID, req *dto.ToggleMenuItemRequest) (*dto.BulkToggleResponse, error)
+	Reorder(ctx context.Context, storeID uuid.UUID, req *dto.ReorderRequest) (*dto.ReorderResponse, error)
 	Update(ctx context.Context, id, storeID uuid.UUID, req *dto.UpdateMenuItemRequest, lang string) (*dto.MenuItemResponse, error)
 	ListAdmin(ctx context.Context, storeID uuid.UUID, filter dto.AdminListMenuItemsFilter, lang string) ([]dto.MenuItemListResponse, int64, error)
 	HardDelete(ctx context.Context, id uuid.UUID) error
@@ -447,6 +450,11 @@ func (s *menuService) List(ctx context.Context, storeID uuid.UUID, filter dto.Li
 		StoreID:     storeID,
 		IsAvailable: filter.IsAvailable,
 		IsActive:    filter.IsActive,
+		Search:      filter.Search,
+		MinPrice:    filter.MinPrice,
+		MaxPrice:    filter.MaxPrice,
+		SortBy:      filter.SortBy,
+		SortDir:     filter.SortDir,
 		Page:        filter.Page,
 		Limit:       filter.Limit,
 	}
@@ -641,9 +649,23 @@ func (s *menuService) Update(ctx context.Context, id, storeID uuid.UUID, req *dt
 func (s *menuService) ListAdmin(ctx context.Context, storeID uuid.UUID, filter dto.AdminListMenuItemsFilter, lang string) ([]dto.MenuItemListResponse, int64, error) {
 	repoFilter := repository.AdminListFilter{
 		StoreID:        storeID,
+		IsAvailable:    filter.IsAvailable,
+		IsActive:       filter.IsActive,
+		Search:         filter.Search,
+		MinPrice:       filter.MinPrice,
+		MaxPrice:       filter.MaxPrice,
+		SortBy:         filter.SortBy,
+		SortDir:        filter.SortDir,
 		Page:           filter.Page,
 		Limit:          filter.Limit,
 		IncludeDeleted: filter.IncludeDeleted,
+	}
+
+	if filter.CategoryID != nil && *filter.CategoryID != "" {
+		parsed, err := uuid.Parse(*filter.CategoryID)
+		if err == nil {
+			repoFilter.CategoryID = &parsed
+		}
 	}
 
 	items, total, err := s.repo.ListAdmin(ctx, storeID, repoFilter)
@@ -694,6 +716,144 @@ func (s *menuService) ListAdmin(ctx context.Context, storeID uuid.UUID, filter d
 	}
 
 	return responses, total, nil
+}
+
+func (s *menuService) GetByIDForEdit(ctx context.Context, id, storeID uuid.UUID) (*dto.MenuItemEditResponse, error) {
+	item, err := s.repo.GetByID(ctx, id, storeID)
+	if err != nil {
+		return nil, errors.NewAppError("menu_item.not_found", "Menu item not found", 404, err)
+	}
+
+	resp := &dto.MenuItemEditResponse{
+		ID:      item.ID.String(),
+		StoreID: item.StoreID.String(),
+		Price: dto.PriceResponse{
+			Base:      item.BasePrice,
+			CompareAt: item.CompareAtPrice,
+		},
+		IsAvailable:  item.IsAvailable,
+		IsActive:     item.IsActive,
+		SortOrder:    item.SortOrder,
+		CreatedAt:    item.CreatedAt,
+		UpdatedAt:    item.UpdatedAt,
+		Images:       []dto.ImageResponse{},
+		Translations: []dto.MenuItemTranslationData{},
+		Variants:     []dto.OptionGroupEditResponse{},
+		Options:      []dto.OptionGroupEditResponse{},
+	}
+
+	if item.CategoryID != nil {
+		catID := item.CategoryID.String()
+		resp.CategoryID = &catID
+	}
+
+	for _, img := range item.Images {
+		resp.Images = append(resp.Images, dto.ImageResponse{
+			ID:        img.ID.String(),
+			URL:       img.URL,
+			IsPrimary: img.IsPrimary,
+			SortOrder: img.SortOrder,
+		})
+	}
+
+	// Collect all translations grouped by lang
+	transMap := make(map[string]*dto.MenuItemTranslationData)
+	for _, t := range item.Translations {
+		if _, ok := transMap[t.Lang]; !ok {
+			transMap[t.Lang] = &dto.MenuItemTranslationData{Lang: t.Lang}
+		}
+		if t.Field == "name" {
+			transMap[t.Lang].Name = t.Value
+		} else if t.Field == "description" {
+			desc := t.Value
+			transMap[t.Lang].Description = &desc
+		}
+	}
+	for _, td := range transMap {
+		resp.Translations = append(resp.Translations, *td)
+	}
+
+	for _, group := range item.OptionGroups {
+		grpEdit := dto.OptionGroupEditResponse{
+			ID:            group.ID.String(),
+			IsRequired:    group.IsRequired,
+			MinSelections: group.MinSelections,
+			MaxSelections: group.MaxSelections,
+			SortOrder:     group.SortOrder,
+			Translations:  []dto.OptionGroupTranslationData{},
+			Values:        []dto.OptionValueEditResponse{},
+		}
+
+		for _, t := range group.Translations {
+			if t.Field == "name" {
+				grpEdit.Translations = append(grpEdit.Translations, dto.OptionGroupTranslationData{
+					Lang: t.Lang,
+					Name: t.Value,
+				})
+			}
+		}
+
+		for _, val := range group.Values {
+			valEdit := dto.OptionValueEditResponse{
+				ID:              val.ID.String(),
+				PriceAdjustment: val.PriceAdjustment,
+				IsAvailable:     val.IsAvailable,
+				SortOrder:       val.SortOrder,
+				Translations:    []dto.OptionValueTranslationData{},
+			}
+			for _, t := range val.Translations {
+				if t.Field == "name" {
+					valEdit.Translations = append(valEdit.Translations, dto.OptionValueTranslationData{
+						Lang: t.Lang,
+						Name: t.Value,
+					})
+				}
+			}
+			grpEdit.Values = append(grpEdit.Values, valEdit)
+		}
+
+		if group.IsRequired {
+			resp.Variants = append(resp.Variants, grpEdit)
+		} else {
+			resp.Options = append(resp.Options, grpEdit)
+		}
+	}
+
+	return resp, nil
+}
+
+func (s *menuService) ToggleItem(ctx context.Context, storeID, id uuid.UUID, req *dto.ToggleMenuItemRequest) (*dto.BulkToggleResponse, error) {
+	if req.IsAvailable == nil && req.IsActive == nil {
+		return nil, errors.NewAppError("menu_item.bulk_toggle_no_field", "At least one field (is_available or is_active) must be provided", 400, nil)
+	}
+
+	rowsAffected, err := s.repo.BulkToggle(ctx, storeID, []uuid.UUID{id}, req.IsAvailable, req.IsActive)
+	if err != nil {
+		return nil, errors.NewAppError("error.internal", "Failed to toggle menu item", 500, err)
+	}
+	if rowsAffected == 0 {
+		return nil, errors.NewAppError("menu_item.not_found", "Menu item not found", 404, nil)
+	}
+
+	return &dto.BulkToggleResponse{UpdatedCount: int(rowsAffected)}, nil
+}
+
+func (s *menuService) Reorder(ctx context.Context, storeID uuid.UUID, req *dto.ReorderRequest) (*dto.ReorderResponse, error) {
+	repoItems := make([]repository.SortOrderItem, len(req.Items))
+	for i, item := range req.Items {
+		parsed, err := uuid.Parse(item.ID)
+		if err != nil {
+			return nil, errors.NewAppError("error.bad_request", "Invalid UUID in items array", 400, err)
+		}
+		repoItems[i] = repository.SortOrderItem{ID: parsed, SortOrder: item.SortOrder}
+	}
+
+	count, err := s.repo.BulkUpdateSortOrder(ctx, storeID, repoItems)
+	if err != nil {
+		return nil, errors.NewAppError("error.internal", "Failed to reorder menu items", 500, err)
+	}
+
+	return &dto.ReorderResponse{UpdatedCount: int(count)}, nil
 }
 
 func (s *menuService) HardDelete(ctx context.Context, id uuid.UUID) error {

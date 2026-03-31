@@ -342,6 +342,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Convenience alias for auth middleware (used in multiple route groups)
 	authMW := middleware.AuthMiddleware(jwtManager, userRepository, sessionRepository)
+	// Optional auth: populates role/userID from Bearer token if present, but does not reject anonymous requests.
+	// Used on public endpoints that behave differently for authenticated store owners / admins.
+	optionalAuthMW := middleware.OptionalAuthMiddleware(jwtManager, userRepository, sessionRepository)
 
 	// Rate limiters
 	authRateLimit := middleware.RateLimiter(20, time.Minute)  // 20 req/min for auth endpoints
@@ -474,26 +477,37 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	menuSvc := menuService.NewMenuService(menuRepo, categorySvc, s3Svc)
 	menuHandler := menuHandlers.NewMenuHandler(menuSvc, s3Svc)
 
-	// Public store routes — I18nMiddleware already applied globally
+	// In Fiber v2, Group(prefix, handlers...) calls app.Use(prefix, handlers...) internally.
+	// This means any authenticated group on /stores registers its middleware as a Use handler
+	// for ALL subsequent /stores/* requests — including routes added on other groups later.
+	// Fix: register every GET route on the plain `stores` group BEFORE creating any
+	// authenticated group, so those routes are matched before the Use middleware runs.
+	// Static paths (/my-store) must appear before the parametric (/:id) to match first.
 	stores := v1.Group("/stores")
 	stores.Get("", publicStoreHandler.ListStores)
+	stores.Get("/my-store", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetMyStore)
+	stores.Get("/my-store/status-reason", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetStatusReason)
+	stores.Get("/:id", publicStoreHandler.GetStoreByID)
+	stores.Get("/:store_id/menu-items", optionalAuthMW, prefLang, menuHandler.List)
+	stores.Get("/:store_id/menu-items/:id/edit", authMW, prefLang, middleware.RequireStoreOwner(), menuHandler.GetByIDForEdit)
+	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)
+	stores.Get("/:store_id/menu", menuHandler.GetStoreSectionedMenu)
 
-	// Store owner routes (authenticated + store_owner role)
-	// IMPORTANT: must be registered before the public /:id parametric route so that
-	// static paths like /my-store are matched first by Fiber's router.
+	// Store owner routes (authenticated + store_owner role) — non-GET only.
+	// GET routes are handled above to avoid Use-middleware leakage.
 	storeOwner := v1.Group("/stores",
 		authMW,
 		prefLang,
 		middleware.RequireStoreOwner(),
 	)
 	storeOwner.Post("", storeOwnerHandler.CreateStore)
-	storeOwner.Get("/my-store", storeOwnerHandler.GetMyStore)
-	storeOwner.Get("/my-store/status-reason", storeOwnerHandler.GetStatusReason)
 	storeOwner.Put("/:id", storeOwnerHandler.UpdateStore)
 	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
 	storeOwner.Delete("/:id", storeOwnerHandler.DeleteStore)
 
 	storeOwner.Patch("/:store_id/menu-items/bulk-toggle", menuHandler.BulkToggle)
+	storeOwner.Patch("/:store_id/menu-items/reorder", menuHandler.Reorder)
+	storeOwner.Patch("/:store_id/menu-items/:id/toggle", menuHandler.Toggle)
 	storeOwner.Post("/:store_id/menu-items", menuHandler.Create)
 	storeOwner.Put("/:store_id/menu-items/:id", menuHandler.Update)
 	storeOwner.Delete("/:store_id/menu-items/:id", menuHandler.Delete)
@@ -505,12 +519,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		middleware.RequireAdminOrStoreOwner(),
 	)
 	storeShared.Patch("/:id/toggle-open", storeOwnerHandler.ToggleOpen)
-
-	// Parametric public routes — registered AFTER static owner routes above
-	stores.Get("/:id", publicStoreHandler.GetStoreByID)
-	stores.Get("/:store_id/menu-items", menuHandler.List)
-	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)
-	stores.Get("/:store_id/menu", menuHandler.GetStoreSectionedMenu)
 
 	menuItems := v1.Group("/menu-items",
 		authMW,

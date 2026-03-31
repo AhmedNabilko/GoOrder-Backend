@@ -124,11 +124,16 @@ type OptionValueResponse struct {
 }
 
 type ListMenuItemsFilter struct {
-	CategoryID  *string `query:"category_id" validate:"omitempty,uuid4" example:"123e4567-e89b-12d3-a456-426614174000"`
-	IsAvailable *bool   `query:"is_available" example:"true"`
-	IsActive    *bool   `query:"is_active" example:"true"`
-	Page        int     `query:"page" validate:"omitempty,min=1" example:"1"`
-	Limit       int     `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
+	CategoryID  *string  `query:"category_id" validate:"omitempty,uuid4" example:"123e4567-e89b-12d3-a456-426614174000"`
+	IsAvailable *bool    `query:"is_available" example:"true"`
+	IsActive    *bool    `query:"is_active" example:"true"`
+	Search      string   `query:"search" validate:"omitempty,max=200" example:"burger"`
+	MinPrice    *float64 `query:"min_price" validate:"omitempty,min=0" example:"5.00"`
+	MaxPrice    *float64 `query:"max_price" validate:"omitempty,min=0" example:"50.00"`
+	SortBy      string   `query:"sort_by" validate:"omitempty,oneof=price sort_order created_at" example:"price"`
+	SortDir     string   `query:"sort_dir" validate:"omitempty,oneof=asc desc" example:"asc"`
+	Page        int      `query:"page" validate:"omitempty,min=1" example:"1"`
+	Limit       int      `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
 }
 
 type BulkToggleRequest struct {
@@ -154,9 +159,17 @@ type UpdateMenuItemRequest struct {
 }
 
 type AdminListMenuItemsFilter struct {
-	Page           int  `query:"page" validate:"omitempty,min=1" example:"1"`
-	Limit          int  `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
-	IncludeDeleted bool `query:"include_deleted" example:"true"`
+	CategoryID     *string  `query:"category_id" validate:"omitempty,uuid4" example:"123e4567-e89b-12d3-a456-426614174000"`
+	IsAvailable    *bool    `query:"is_available" example:"true"`
+	IsActive       *bool    `query:"is_active" example:"true"`
+	Search         string   `query:"search" validate:"omitempty,max=200" example:"burger"`
+	MinPrice       *float64 `query:"min_price" validate:"omitempty,min=0" example:"5.00"`
+	MaxPrice       *float64 `query:"max_price" validate:"omitempty,min=0" example:"50.00"`
+	SortBy         string   `query:"sort_by" validate:"omitempty,oneof=price sort_order created_at" example:"price"`
+	SortDir        string   `query:"sort_dir" validate:"omitempty,oneof=asc desc" example:"asc"`
+	Page           int      `query:"page" validate:"omitempty,min=1" example:"1"`
+	Limit          int      `query:"limit" validate:"omitempty,min=1,max=100" example:"20"`
+	IncludeDeleted bool     `query:"include_deleted" example:"false"`
 }
 
 // MenuSection groups menu items under a single category for the store menu endpoint
@@ -169,4 +182,78 @@ type MenuSection struct {
 // StoreSectionedMenuResponse is the top-level response for GET /stores/{store_id}/menu
 type StoreSectionedMenuResponse struct {
 	Sections []MenuSection `json:"sections"`
+}
+
+// --- Edit endpoint DTOs (all translations returned for store owner editing) ---
+
+type MenuItemTranslationData struct {
+	Lang        string  `json:"lang" example:"en"`
+	Name        string  `json:"name" example:"Classic Burger"`
+	Description *string `json:"description,omitempty" example:"A delicious classic burger"`
+}
+
+type OptionValueTranslationData struct {
+	Lang string `json:"lang" example:"en"`
+	Name string `json:"name" example:"Large"`
+}
+
+type OptionGroupTranslationData struct {
+	Lang string `json:"lang" example:"en"`
+	Name string `json:"name" example:"Size"`
+}
+
+type OptionValueEditResponse struct {
+	ID              string                       `json:"id" example:"123e4567-e89b-12d3-a456-426614174000"`
+	PriceAdjustment float64                      `json:"price_adjustment" example:"2.50"`
+	IsAvailable     bool                         `json:"is_available" example:"true"`
+	SortOrder       int                          `json:"sort_order" example:"1"`
+	Translations    []OptionValueTranslationData `json:"translations"`
+}
+
+type OptionGroupEditResponse struct {
+	ID            string                       `json:"id" example:"123e4567-e89b-12d3-a456-426614174000"`
+	IsRequired    bool                         `json:"is_required" example:"true"`
+	MinSelections int                          `json:"min_selections" example:"1"`
+	MaxSelections *int                         `json:"max_selections,omitempty" example:"1"`
+	SortOrder     int                          `json:"sort_order" example:"1"`
+	Translations  []OptionGroupTranslationData `json:"translations"`
+	Values        []OptionValueEditResponse    `json:"values"`
+}
+
+type MenuItemEditResponse struct {
+	ID           string                    `json:"id" example:"123e4567-e89b-12d3-a456-426614174000"`
+	StoreID      string                    `json:"store_id" example:"123e4567-e89b-12d3-a456-426614174001"`
+	CategoryID   *string                   `json:"category_id,omitempty" example:"123e4567-e89b-12d3-a456-426614174002"`
+	Price        PriceResponse             `json:"price"`
+	IsAvailable  bool                      `json:"is_available" example:"true"`
+	IsActive     bool                      `json:"is_active" example:"true"`
+	SortOrder    int                       `json:"sort_order" example:"1"`
+	Images       []ImageResponse           `json:"images"`
+	Translations []MenuItemTranslationData `json:"translations"`
+	Variants     []OptionGroupEditResponse `json:"variants"`
+	Options      []OptionGroupEditResponse `json:"options"`
+	CreatedAt    time.Time                 `json:"created_at" example:"2026-03-24T00:00:00Z"`
+	UpdatedAt    time.Time                 `json:"updated_at" example:"2026-03-24T00:00:00Z"`
+}
+
+// --- Reorder DTOs ---
+
+type ReorderItem struct {
+	ID        string `json:"id" validate:"required,uuid4" example:"123e4567-e89b-12d3-a456-426614174000"`
+	SortOrder int    `json:"sort_order" validate:"min=0" example:"1"`
+}
+
+type ReorderRequest struct {
+	Items []ReorderItem `json:"items" validate:"required,min=1,dive"`
+}
+
+type ReorderResponse struct {
+	UpdatedCount int `json:"updated_count" example:"3"`
+}
+
+// --- Single-item toggle DTO ---
+
+type ToggleMenuItemRequest struct {
+	IsAvailable *bool `json:"is_available,omitempty" example:"true"`
+	IsActive    *bool `json:"is_active,omitempty" example:"true"`
 }

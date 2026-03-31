@@ -110,6 +110,7 @@
   "menu_items.fetched": "Menu items fetched successfully",
   "menu_item.image_uploaded": "Image uploaded successfully",
   "menu_item.toggled": "Menu items updated successfully",
+  "menu_items.reordered": "Menu items reordered successfully",
   "menu_item.not_found": "Menu item not found",
   "menu_item.invalid_category": "Category not found or invalid",
   "menu_item.invalid_store": "Store not found",

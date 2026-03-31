@@ -90,7 +90,7 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 // @Param        longitude formData number false "Longitude (-180 to 180)"
 // @Param        remove_avatar formData boolean false "Set to true to remove current avatar" default(false)
 // @Param        avatar formData file false "New avatar image file (JPEG/PNG, max 5MB)"
-// @Success      200 {object} responses.Response{data=usermodels.PublicUser} "User profile updated successfully"
+// @Success      200 {object} responses.Response{data=dto.ProfileResponse} "User profile updated successfully"
 // @Failure      400 {object} responses.ErrorResponse "Invalid request body or file"
 // @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
 // @Failure      422 {object} responses.ErrorResponse "Validation error (e.g. invalid phone format, gender value, unsupported file type, file too large)"
