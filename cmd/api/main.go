@@ -477,12 +477,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Public store routes — I18nMiddleware already applied globally
 	stores := v1.Group("/stores")
 	stores.Get("", publicStoreHandler.ListStores)
-	stores.Get("/:id", publicStoreHandler.GetStoreByID)
-	stores.Get("/:store_id/menu-items", menuHandler.List)
-	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)
-	stores.Get("/:store_id/menu", menuHandler.GetStoreSectionedMenu)
 
 	// Store owner routes (authenticated + store_owner role)
+	// IMPORTANT: must be registered before the public /:id parametric route so that
+	// static paths like /my-store are matched first by Fiber's router.
 	storeOwner := v1.Group("/stores",
 		authMW,
 		prefLang,
@@ -500,6 +498,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeOwner.Post("/:store_id/menu-items", menuHandler.Create)
 	storeOwner.Put("/:store_id/menu-items/:id", menuHandler.Update)
 	storeOwner.Delete("/:store_id/menu-items/:id", menuHandler.Delete)
+
+	// Parametric public routes — registered AFTER static owner routes above
+	stores.Get("/:id", publicStoreHandler.GetStoreByID)
+	stores.Get("/:store_id/menu-items", menuHandler.List)
+	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)
+	stores.Get("/:store_id/menu", menuHandler.GetStoreSectionedMenu)
 
 	menuItems := v1.Group("/menu-items",
 		authMW,
@@ -520,6 +524,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
 	adminStore.Patch("/:id/status", adminStoreHandler.UpdateStoreStatus)
 	adminStore.Patch("/:id/featured", adminStoreHandler.ToggleFeatured)
+	adminStore.Patch("/:id/toggle-open", adminStoreHandler.ToggleOpen)
 	adminStore.Get("/:id/status-reason", adminStoreHandler.GetStoreStatusReason)
 
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)

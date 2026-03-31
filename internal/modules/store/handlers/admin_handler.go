@@ -520,6 +520,52 @@ func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "store.created"), result)
 }
 
+// ToggleOpen godoc
+// @Summary Toggle store open/closed status (Admin)
+// @Description Opens or closes any store. Only approved stores can be toggled. Admins can use this to manually open or close a store regardless of ownership.
+// @ID admin-toggle-store-open
+// @Tags stores-admin
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Store UUID"
+// @Param is_open query boolean true "Open status: true=open, false=closed" Enums(true, false) default(true)
+// @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store open status updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid is_open parameter or store not approved"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/stores/{id}/toggle-open [patch]
+func (h *AdminHandler) ToggleOpen(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	storeID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NotFound("Store not found", err), lang)
+	}
+
+	isOpenStr := c.Query("is_open")
+	var isOpen bool
+	if isOpenStr == "true" {
+		isOpen = true
+	} else if isOpenStr == "false" {
+		isOpen = false
+	} else {
+		return responses.I18nError(c, apperrors.BadRequest("is_open query parameter required (true or false)", nil), lang)
+	}
+
+	store, err := h.storeService.AdminToggleOpen(c.Context(), storeID, isOpen, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to toggle store status", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "store.toggled"), store)
+}
+
 // ToggleFeatured godoc
 // @Summary Toggle store featured status (Admin)
 // @Description Mark or unmark a store as featured. Featured stores appear first in search results when the `featured=true` filter is used. Can be applied to a store in any status.

@@ -28,6 +28,7 @@ type StoreService interface {
 	UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	GetMyStore(ctx context.Context, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
+	AdminToggleOpen(ctx context.Context, storeID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
 	DeleteStore(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID) error
 
 	GetMyStoreStatusReason(ctx context.Context, ownerID uuid.UUID) (*dto.StoreStatusReasonResponse, error)
@@ -698,6 +699,32 @@ func (s *storeService) GetStoreStatusReason(ctx context.Context, storeID uuid.UU
 		Status: string(store.Status),
 		Reason: reason,
 	}, nil
+}
+
+// AdminToggleOpen toggles the is_open status of any store (admin bypass, no ownership check).
+func (s *storeService) AdminToggleOpen(ctx context.Context, storeID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error) {
+	store, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("Store not found", err)
+		}
+		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+
+	if err := s.validator.ValidateToggleOpen(store); err != nil {
+		return nil, err
+	}
+
+	if err := s.storeRepo.ToggleOpen(ctx, storeID, isOpen); err != nil {
+		return nil, errors.InternalServerError("Failed to toggle store status", err)
+	}
+
+	updatedStore, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to fetch updated store", err)
+	}
+
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // ToggleOpen toggles the is_open status of a store
