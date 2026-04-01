@@ -36,11 +36,11 @@ This document breaks down the implementation of the database seeding CLI tool in
 
 **Tasks**:
 
-- [ ] T006 [US1] Implement user seeding function in `internal/seed/users.go` creating 8 demo users (2 customers, 5 store owners, 2 drivers, 1 admin) with hashed passwords using `hash.HashPassword()`
-- [ ] T007 [US1] Implement city seeding function in `internal/seed/cities.go` creating 3 cities (Cairo, Alexandria, Giza) with coordinates and delivery settings
-- [ ] T008 [US1] Implement city translation seeding in `internal/seed/cities.go` creating 6 translations (3 cities × 2 languages for name field)
-- [ ] T009 [US1] Implement category seeding function in `internal/seed/categories.go` creating 9 hierarchical categories (3 parents + 6 children) with bilingual translations
-- [ ] T010 [US1] Implement category translation seeding in `internal/seed/categories.go` creating 36 translations (9 categories × 2 fields × 2 languages)
+- [X] T006 [US1] Implement user seeding function in `internal/seed/users.go` creating 8 demo users (2 customers, 5 store owners, 2 drivers, 1 admin) with hashed passwords using `hash.HashPassword()`
+- [X] T007 [US1] Implement city seeding function in `internal/seed/cities.go` creating 3 cities (Cairo, Alexandria, Giza) with coordinates and delivery settings
+- [X] T008 [US1] Implement city translation seeding in `internal/seed/cities.go` creating 6 translations (3 cities × 2 languages for name field)
+- [X] T009 [US1] Implement category seeding function in `internal/seed/categories.go` creating 9 hierarchical categories (3 parents + 6 children) with bilingual translations
+- [X] T010 [US1] Implement category translation seeding in `internal/seed/categories.go` creating 36 translations (9 categories × 2 fields × 2 languages)
 
 **Independent Test - Phase 2**:
 ```bash

@@ -11,6 +11,11 @@ import (
 	"github.com/robaa12/goorder-backend/internal/seed"
 )
 
+type seedStep struct {
+	name string
+	run  func() (int, error)
+}
+
 func main() {
 	startTime := time.Now()
 
@@ -42,9 +47,35 @@ func main() {
 
 	logger.Info("Starting demo data seeding...")
 
-	// Phase 1: Infrastructure setup complete
-	// Seeding functions will be called here in dependency order in Phase 2+
+	steps := []seedStep{
+		{name: "users", run: func() (int, error) { return seed.SeedUsers(db) }},
+		{name: "cities", run: func() (int, error) { return seed.SeedCities(db) }},
+		{name: "city translations", run: func() (int, error) { return seed.SeedCityTranslations(db) }},
+		{name: "categories", run: func() (int, error) { return seed.SeedCategories(db) }},
+		{name: "category translations", run: func() (int, error) { return seed.SeedCategoryTranslations(db) }},
+	}
+
+	totalCreated := 0
+	hasErrors := false
+
+	for _, step := range steps {
+		count, err := step.run()
+		if err != nil {
+			hasErrors = true
+			logger.Error(err, fmt.Sprintf("Failed to seed %s", step.name))
+			continue
+		}
+
+		totalCreated += count
+		logger.Info(fmt.Sprintf("Seeded %s (created %d)", step.name, count))
+	}
 
 	elapsed := time.Since(startTime)
+	if hasErrors {
+		logger.Info(fmt.Sprintf("Seeding completed with errors in %.2fs", elapsed.Seconds()))
+		os.Exit(1)
+	}
+
+	logger.Info(fmt.Sprintf("Total entities created in this run: %d", totalCreated))
 	logger.Info(fmt.Sprintf("✓ Seeding completed successfully in %.2fs", elapsed.Seconds()))
 }
