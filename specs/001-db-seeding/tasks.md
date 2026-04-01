@@ -20,11 +20,11 @@ This document breaks down the implementation of the database seeding CLI tool in
 
 **Tasks**:
 
-- [ ] T001 Create CLI entry point at `cmd/seed/main.go` with database connection initialization
-- [ ] T002 [P] Create shared demo data constants file at `internal/seed/data.go` (email patterns, shared password constant)
-- [ ] T003 [P] Create idempotency check helper function in `internal/seed/utils.go` (checks for demo-customer@goorder.local)
-- [ ] T004 Add Makefile target `seed` that runs `go run cmd/seed/main.go`
-- [ ] T005 Add Makefile target `seed-reset` that drops database, runs migrations, then seeds
+- [X] T001 Create CLI entry point at `cmd/seed/main.go` with database connection initialization
+- [X] T002 [P] Create shared demo data constants file at `internal/seed/data.go` (email patterns, shared password constant)
+- [X] T003 [P] Create idempotency check helper function in `internal/seed/utils.go` (checks for demo-customer@goorder.local)
+- [X] T004 Add Makefile target `seed` that runs `go run cmd/seed/main.go`
+- [X] T005 Add Makefile target `seed-reset` that drops database, runs migrations, then seeds
 
 **Deliverables**: CLI command structure ready, can run `make seed` without errors (even if no seeding logic yet)
 
