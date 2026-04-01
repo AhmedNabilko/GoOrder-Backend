@@ -14,10 +14,10 @@
 
 **Purpose**: Create update module skeleton and documentation scaffolding.
 
-- [ ] T001 Create update module directories `internal/modules/update/dto/`, `internal/modules/update/models/`, `internal/modules/update/repository/`, `internal/modules/update/service/`, and `internal/modules/update/handlers/`
-- [ ] T002 Create route registration file `internal/modules/update/routes.go`
-- [ ] T003 [P] Create DTO definitions file `internal/modules/update/dto/update_dto.go`
-- [ ] T004 [P] Create model definitions file `internal/modules/update/models/update_configuration.go`
+- [x] T001 Create update module directories `internal/modules/update/dto/`, `internal/modules/update/models/`, `internal/modules/update/repository/`, `internal/modules/update/service/`, and `internal/modules/update/handlers/`
+- [x] T002 Create route registration file `internal/modules/update/routes.go`
+- [x] T003 [P] Create DTO definitions file `internal/modules/update/dto/update_dto.go`
+- [x] T004 [P] Create model definitions file `internal/modules/update/models/update_configuration.go`
 
 ---
 
@@ -27,12 +27,12 @@
 
 **⚠️ CRITICAL**: No user story implementation starts before this phase is complete.
 
-- [ ] T005 Create migration `migrations/<timestamp>_create_update_configurations.sql` for update configuration storage and one-active-config-per-app constraints
-- [ ] T006 Implement repository contract and GORM implementation in `internal/modules/update/repository/update_repository.go`
-- [ ] T007 Implement core service skeleton and semantic version comparison helpers in `internal/modules/update/service/update_service.go`
-- [ ] T008 Implement base handler struct and constructor in `internal/modules/update/handlers/update_handler.go`
-- [ ] T009 Wire update module repositories, service, handlers, and route groups in `cmd/api/main.go`
-- [ ] T010 Register public and admin update routes in `internal/modules/update/routes.go`
+- [x] T005 Create migration `migrations/<timestamp>_create_update_configurations.sql` for update configuration storage and one-active-config-per-app constraints
+- [x] T006 Implement repository contract and GORM implementation in `internal/modules/update/repository/update_repository.go`
+- [x] T007 Implement core service skeleton and semantic version comparison helpers in `internal/modules/update/service/update_service.go`
+- [x] T008 Implement base handler struct and constructor in `internal/modules/update/handlers/update_handler.go`
+- [x] T009 Wire update module repositories, service, handlers, and route groups in `cmd/api/main.go`
+- [x] T010 Register public and admin update routes in `internal/modules/update/routes.go`
 
 **Checkpoint**: Foundation ready; user stories can be implemented and tested independently.
 
@@ -46,15 +46,15 @@
 
 ### Tests for User Story 1
 
-- [ ] T011 [P] [US1] Add table-driven service tests for version comparison and decision logic in `internal/modules/update/service/update_service_test.go`
-- [ ] T012 [P] [US1] Add handler tests for public update-check success and validation errors in `internal/modules/update/handlers/update_handler_test.go`
+- [x] T011 [P] [US1] Add table-driven service tests for version comparison and decision logic in `internal/modules/update/service/update_service_test.go`
+- [x] T012 [P] [US1] Add handler tests for public update-check success and validation errors in `internal/modules/update/handlers/update_handler_test.go`
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] Implement public check request/response DTO validation in `internal/modules/update/dto/update_dto.go`
-- [ ] T014 [US1] Implement public check business flow in `internal/modules/update/service/update_service.go`
-- [ ] T015 [US1] Implement `POST /updates/check` handler using response helpers and AppError handling in `internal/modules/update/handlers/update_handler.go`
-- [ ] T016 [US1] Add public check route mapping in `internal/modules/update/routes.go`
+- [x] T013 [US1] Implement public check request/response DTO validation in `internal/modules/update/dto/update_dto.go`
+- [x] T014 [US1] Implement public check business flow in `internal/modules/update/service/update_service.go`
+- [x] T015 [US1] Implement `POST /updates/check` handler using response helpers and AppError handling in `internal/modules/update/handlers/update_handler.go`
+- [x] T016 [US1] Add public check route mapping in `internal/modules/update/routes.go`
 
 **Checkpoint**: User Story 1 is independently functional and can be shipped as MVP.
 
@@ -68,15 +68,15 @@
 
 ### Tests for User Story 2
 
-- [ ] T017 [P] [US2] Add repository tests for upsert behavior and single-active-config enforcement in `internal/modules/update/repository/update_repository_test.go`
-- [ ] T018 [P] [US2] Add handler auth/authorization tests for admin update endpoint in `internal/modules/update/handlers/update_handler_test.go`
+- [x] T017 [P] [US2] Add repository tests for upsert behavior and single-active-config enforcement in `internal/modules/update/repository/update_repository_test.go`
+- [x] T018 [P] [US2] Add handler auth/authorization tests for admin update endpoint in `internal/modules/update/handlers/update_handler_test.go`
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] Implement admin upsert DTO and enum/semver validation rules in `internal/modules/update/dto/update_dto.go`
-- [ ] T020 [US2] Implement admin configuration upsert service flow with audit timestamps in `internal/modules/update/service/update_service.go`
-- [ ] T021 [US2] Implement admin upsert handler `PUT /admin/updates/:app_key` in `internal/modules/update/handlers/update_handler.go`
-- [ ] T022 [US2] Protect admin configuration routes with auth + admin RBAC middleware in `internal/modules/update/routes.go`
+- [x] T019 [US2] Implement admin upsert DTO and enum/semver validation rules in `internal/modules/update/dto/update_dto.go`
+- [x] T020 [US2] Implement admin configuration upsert service flow with audit timestamps in `internal/modules/update/service/update_service.go`
+- [x] T021 [US2] Implement admin upsert handler `PUT /admin/updates/:app_key` in `internal/modules/update/handlers/update_handler.go`
+- [x] T022 [US2] Protect admin configuration routes with auth + admin RBAC middleware in `internal/modules/update/routes.go`
 
 **Checkpoint**: User Stories 1 and 2 both work independently.
 
@@ -90,15 +90,15 @@
 
 ### Tests for User Story 3
 
-- [ ] T023 [P] [US3] Add service tests for get-one and list-all configuration retrieval in `internal/modules/update/service/update_service_test.go`
-- [ ] T024 [P] [US3] Add handler tests for admin get/list responses and error cases in `internal/modules/update/handlers/update_handler_test.go`
+- [x] T023 [P] [US3] Add service tests for get-one and list-all configuration retrieval in `internal/modules/update/service/update_service_test.go`
+- [x] T024 [P] [US3] Add handler tests for admin get/list responses and error cases in `internal/modules/update/handlers/update_handler_test.go`
 
 ### Implementation for User Story 3
 
-- [ ] T025 [US3] Implement repository read methods for single and bulk configuration retrieval in `internal/modules/update/repository/update_repository.go`
-- [ ] T026 [US3] Implement service methods for get-by-app-key and list-all configurations in `internal/modules/update/service/update_service.go`
-- [ ] T027 [US3] Implement admin handlers `GET /admin/updates/:app_key` and `GET /admin/updates` in `internal/modules/update/handlers/update_handler.go`
-- [ ] T028 [US3] Register admin read routes in `internal/modules/update/routes.go`
+- [x] T025 [US3] Implement repository read methods for single and bulk configuration retrieval in `internal/modules/update/repository/update_repository.go`
+- [x] T026 [US3] Implement service methods for get-by-app-key and list-all configurations in `internal/modules/update/service/update_service.go`
+- [x] T027 [US3] Implement admin handlers `GET /admin/updates/:app_key` and `GET /admin/updates` in `internal/modules/update/handlers/update_handler.go`
+- [x] T028 [US3] Register admin read routes in `internal/modules/update/routes.go`
 
 **Checkpoint**: All user stories are independently functional.
 
@@ -108,10 +108,10 @@
 
 **Purpose**: Finalize docs, quality checks, and contract/spec alignment.
 
-- [ ] T029 [P] Update API contract examples and final response fields in `specs/001-multi-app-updates/contracts/update-api.md`
-- [ ] T030 [P] Update quickstart verification steps based on implemented endpoints in `specs/001-multi-app-updates/quickstart.md`
-- [ ] T031 Execute full test suite and fix regressions using `make test`
-- [ ] T032 Run formatting and lint checks using `make fmt` and `make lint`
+- [x] T029 [P] Update API contract examples and final response fields in `specs/001-multi-app-updates/contracts/update-api.md`
+- [x] T030 [P] Update quickstart verification steps based on implemented endpoints in `specs/001-multi-app-updates/quickstart.md`
+- [x] T031 Execute full test suite and fix regressions using `make test`
+- [x] T032 Run formatting and lint checks using `make fmt` and `make lint`
 
 ---
 

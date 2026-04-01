@@ -8,7 +8,7 @@ Quick reference for writing consistent godoc annotations in GoOrder handlers.
 ## Regenerate docs
 
 ```bash
-swag init -g cmd/api/main.go --output docs
+swag init -g cmd/api/main.go --output docs --parseDependency --parseInternal
 ```
 
 Always hard-refresh Swagger UI (Ctrl+Shift+R) after regenerating.
@@ -53,6 +53,8 @@ Always hard-refresh Swagger UI (Ctrl+Shift+R) after regenerating.
 | `menu-items` | Menu, options, images, translations |
 | `driver` | Driver registration and profile |
 | `translations` | i18n key management |
+| `updates` | Public mobile app update status checks |
+| `updates-admin` | Admin update configuration management |
 
 Tag display order is controlled by `// @tag.name` declarations at the top of `cmd/api/main.go`. Add new tags there in the right position before using them.
 

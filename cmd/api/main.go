@@ -55,6 +55,12 @@
 // @tag.name translations
 // @tag.description Admin-managed i18n translation keys
 
+// @tag.name updates
+// @tag.description Public mobile app update status checks
+
+// @tag.name updates-admin
+// @tag.description Admin update configuration management
+
 package main
 
 import (
@@ -100,6 +106,10 @@ import (
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
+	updateModule "github.com/robaa12/goorder-backend/internal/modules/update"
+	updateHandlers "github.com/robaa12/goorder-backend/internal/modules/update/handlers"
+	updateRepository "github.com/robaa12/goorder-backend/internal/modules/update/repository"
+	updateService "github.com/robaa12/goorder-backend/internal/modules/update/service"
 	"github.com/robaa12/goorder-backend/internal/modules/user"
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
@@ -560,6 +570,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	translations.Post("", translationHandler.CreateTranslation)
 	translations.Put("/:key", translationHandler.UpdateTranslation)
 	translations.Delete("/:key", translationHandler.DeleteTranslation)
+
+	// Update module
+	updateRepo := updateRepository.NewUpdateRepository(db)
+	updateSvc := updateService.NewUpdateService(updateRepo)
+	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
+	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
 
 	// Serve React frontend static files
 	webDistPath := webDistDir()

@@ -7,7 +7,7 @@ Base path: `/api/v1`
 ### Check update status
 - Method: `POST`
 - Path: `/updates/check`
-- Auth: Public
+- Auth: Public (no authentication required)
 
 Request body:
 ```json
@@ -16,6 +16,10 @@ Request body:
   "current_version": "1.4.2"
 }
 ```
+
+Field rules:
+- `app_key` — required, non-empty string identifying the application.
+- `current_version` — required, strict semver `major.minor.patch` (e.g. `1.4.2`). Minimum 5 characters.
 
 Success response (200):
 ```json
@@ -31,11 +35,37 @@ Success response (200):
 }
 ```
 
+No-update response (200):
+```json
+{
+  "success": true,
+  "message": "Update status fetched",
+  "data": {
+    "update_available": false,
+    "update_required": false
+  }
+}
+```
+
 Error responses:
-- `400` invalid payload (missing app_key/current_version, invalid semver format)
-- `404` unknown app key
+- `400` invalid payload — missing `app_key` or `current_version`, or invalid semver format.
+  ```json
+  {
+    "success": false,
+    "message": "Invalid semantic version format, expected major.minor.patch"
+  }
+  ```
+- `404` unknown app key — `app_key` does not match any registered application.
+  ```json
+  {
+    "success": false,
+    "message": "Unknown application key"
+  }
+  ```
 
 ## Admin Endpoints
+
+All admin endpoints require a valid JWT bearer token and the `admin` role.
 
 ### Upsert app update configuration
 - Method: `PUT`
@@ -51,6 +81,12 @@ Request body:
   "update_message": "Critical update required"
 }
 ```
+
+Field rules:
+- `update_enabled` — required boolean.
+- `latest_version` — required, strict semver `major.minor.patch`.
+- `update_type` — required, must be `"optional"` or `"required"`.
+- `update_message` — optional, max 500 characters.
 
 Success response (200):
 ```json
@@ -69,10 +105,10 @@ Success response (200):
 ```
 
 Error responses:
-- `400` invalid semver or invalid enum value
-- `401` unauthenticated
-- `403` non-admin role
-- `404` unknown app key
+- `400` invalid semver or invalid `update_type` enum value.
+- `401` unauthenticated (missing or invalid JWT).
+- `403` non-admin role.
+- `404` unknown app key.
 
 ### Get one app update configuration
 - Method: `GET`
@@ -95,6 +131,11 @@ Success response (200):
 }
 ```
 
+Error responses:
+- `401` unauthenticated.
+- `403` non-admin role.
+- `404` unknown app key or no configuration found.
+
 ### List all app update configurations
 - Method: `GET`
 - Path: `/admin/updates`
@@ -111,6 +152,7 @@ Success response (200):
       "update_enabled": true,
       "latest_version": "1.5.0",
       "update_type": "required",
+      "update_message": "Critical update required",
       "last_updated_at": "2026-04-01T06:00:00Z"
     },
     {
@@ -118,14 +160,20 @@ Success response (200):
       "update_enabled": false,
       "latest_version": "2.1.0",
       "update_type": "optional",
+      "update_message": "",
       "last_updated_at": "2026-03-30T09:10:00Z"
     }
   ]
 }
 ```
 
+Error responses:
+- `401` unauthenticated.
+- `403` non-admin role.
+
 ## Contract Rules
 - `app_key` is canonical for all update reads/writes.
-- `latest_version` and `current_version` must be strict semver (`major.minor.patch`).
-- Only one active configuration is allowed per app key.
-- Responses follow common response envelope (`success`, `message`, `data`).
+- `latest_version` and `current_version` must be strict semver (`major.minor.patch`), no leading zeros on numeric segments.
+- Only one active configuration is allowed per app key (unique constraint on `app_id`).
+- Responses follow the common response envelope: `success` (bool), `message` (string), `data` (object or array).
+- The `target_version` and `message` fields in the check response are omitted when no update is available.
