@@ -518,6 +518,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	adminStore.Post("/:store_id/catalog/import", catalogImportHandler.Import)
 
+	// Template download route (admin only)
+	templateSvc := catalogimportService.NewTemplateService()
+	templateRateLimiter := catalogimportService.NewRateLimiter()
+	templateHandler := catalogimportHandlers.NewTemplateHandler(templateSvc, templateRateLimiter)
+	adminStore.Get("/catalog/import/templates", templateHandler.DownloadTemplates)
+
 	adminMenu := v1.Group("/admin/menu-items",
 		authMW,
 		prefLang,
