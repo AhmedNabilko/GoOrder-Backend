@@ -170,4 +170,3 @@ func (h *PublicHandler) GetStoreByID(c *fiber.Ctx) error {
 
 	return responses.OK(c, i18n.T(lang, "store.fetched"), store)
 }
-

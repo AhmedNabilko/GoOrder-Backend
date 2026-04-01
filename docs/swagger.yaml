@@ -3236,6 +3236,41 @@ paths:
       summary: Get category by ID or slug
       tags:
       - categories
+  /api/v1/categories/export:
+    get:
+      description: Streams all categories as a CSV file (id, name, slug). Pass `published=true`
+        to export only published categories.
+      operationId: export-categories-csv
+      parameters:
+      - default: false
+        description: Export only published categories
+        in: query
+        name: published
+        type: boolean
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: CSV file
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Export categories as CSV
+      tags:
+      - categories
   /api/v1/cities:
     get:
       description: Returns a paginated list of active cities. Pass `q` to search across

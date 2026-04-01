@@ -2326,6 +2326,59 @@
                 }
             }
         },
+        "/api/v1/categories/export": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Streams all categories as a CSV file (id, name, slug). Pass `published=true` to export only published categories.",
+                "produces": [
+                    "text/csv"
+                ],
+                "tags": [
+                    "categories"
+                ],
+                "summary": "Export categories as CSV",
+                "operationId": "export-categories-csv",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Export only published categories",
+                        "name": "published",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "CSV file",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/categories/{identifier}": {
             "get": {
                 "description": "Fetch a single category by its UUID or slug identifier (e.g. \"electronics\"). The system detects the identifier type automatically. The name and description fields are resolved for the requested language.",
