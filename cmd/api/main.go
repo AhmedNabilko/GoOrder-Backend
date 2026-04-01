@@ -82,6 +82,9 @@ import (
 	adminDriverHandlers "github.com/robaa12/goorder-backend/internal/modules/admin/handlers"
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
+	catalogimportHandlers "github.com/robaa12/goorder-backend/internal/modules/catalogimport/handlers"
+	catalogimportRepo "github.com/robaa12/goorder-backend/internal/modules/catalogimport/repository"
+	catalogimportService "github.com/robaa12/goorder-backend/internal/modules/catalogimport/service"
 	categoryHandlers "github.com/robaa12/goorder-backend/internal/modules/categories/handlers"
 	categoryRepository "github.com/robaa12/goorder-backend/internal/modules/categories/repository"
 	categoryService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
@@ -507,6 +510,14 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)
 
+	// Catalog import routes (admin only)
+	catalogImportRepo := catalogimportRepo.NewImportRepository(db)
+	categorySlugLookup := &categorySlugAdapter{repo: categoryRepo}
+	catalogImportSvc := catalogimportService.NewImportService(catalogImportRepo, categorySlugLookup, s3Svc, db)
+	catalogImportHandler := catalogimportHandlers.NewImportHandler(catalogImportSvc)
+
+	adminStore.Post("/:store_id/catalog/import", catalogImportHandler.Import)
+
 	adminMenu := v1.Group("/admin/menu-items",
 		authMW,
 		prefLang,
@@ -564,6 +575,15 @@ func healthCheckHandler(c *fiber.Ctx) error {
 		"timestamp": time.Now().Unix(),
 		"service":   "GoOrder Backend API",
 	})
+}
+
+// categorySlugAdapter wraps CategoryRepository to match the CategoryLookup interface.
+type categorySlugAdapter struct {
+	repo categoryRepository.CategoryRepository
+}
+
+func (a *categorySlugAdapter) SlugExists(ctx context.Context, slug string) (bool, error) {
+	return a.repo.SlugExists(ctx, slug, nil)
 }
 
 // errorHandler is a custom error handler for Fiber
