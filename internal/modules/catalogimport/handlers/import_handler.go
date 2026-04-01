@@ -6,9 +6,11 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
+	"github.com/robaa12/goorder-backend/internal/modules/catalogimport/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/catalogimport/service"
 )
 
@@ -75,6 +77,11 @@ func (h *ImportHandler) Import(c *fiber.Ctx) error {
 		}
 	}
 	if totalSize > maxCombinedFileSize {
+		log.Warn().
+			Str("store_id", storeID.String()).
+			Int64("total_bytes", totalSize).
+			Int64("max_bytes", maxCombinedFileSize).
+			Msg("Import rejected: payload too large")
 		return responses.Error(c, errors.NewAppError(
 			"PAYLOAD_TOO_LARGE",
 			"Combined CSV file size exceeds 15MB limit",
@@ -126,13 +133,8 @@ func (h *ImportHandler) Import(c *fiber.Ctx) error {
 	}
 
 	if validationErrors != nil && len(*validationErrors) > 0 {
-		return c.Status(fiber.StatusBadRequest).JSON(responses.Response{
-			Success: false,
-			Error: &responses.ErrorInfo{
-				Code:    "IMPORT_VALIDATION_FAILED",
-				Message: "Import validation failed",
-				Details: *validationErrors,
-			},
+		return c.Status(fiber.StatusBadRequest).JSON(dto.ImportErrorResponse{
+			Errors: *validationErrors,
 		})
 	}
 
