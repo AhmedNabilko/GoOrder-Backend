@@ -137,12 +137,12 @@ curl -X GET "http://localhost:8080/api/v1/stores" \
 
 ### Tasks
 
-- [ ] T018 [P] [US2] Implement option group seeding in `internal/seed/option_groups.go` creating 50 option groups (2 per menu item: 1 required variant, 1 optional add-on)
-- [ ] T019 [P] [US2] Implement option group translation seeding in `internal/seed/option_groups.go` creating 100 translations (50 groups × 1 field × 2 languages)
-- [ ] T020 [P] [US2] Implement option value seeding in `internal/seed/option_values.go` creating 150 option values (3 per group with positive/negative price adjustments)
-- [ ] T021 [P] [US2] Implement option value translation seeding in `internal/seed/option_values.go` creating 300 translations (150 values × 1 field × 2 languages)
-- [ ] T022 [US2] Update CLI main function in `cmd/seed/main.go` to call option group and value seeding after menu items
-- [ ] T023 [US2] Add batch insert optimization using `CreateInBatches(50)` for option values in `internal/seed/option_values.go`
+- [X] T018 [P] [US2] Implement option group seeding in `internal/seed/option_groups.go` creating 50 option groups (2 per menu item: 1 required variant, 1 optional add-on)
+- [X] T019 [P] [US2] Implement option group translation seeding in `internal/seed/option_groups.go` creating 100 translations (50 groups × 1 field × 2 languages)
+- [X] T020 [P] [US2] Implement option value seeding in `internal/seed/option_values.go` creating 150 option values (3 per group with positive/negative price adjustments)
+- [X] T021 [P] [US2] Implement option value translation seeding in `internal/seed/option_values.go` creating 300 translations (150 values × 1 field × 2 languages)
+- [X] T022 [US2] Update CLI main function in `cmd/seed/main.go` to call option group and value seeding after menu items
+- [X] T023 [US2] Add batch insert optimization using `CreateInBatches(50)` for option values in `internal/seed/option_values.go`
 
 ### Acceptance Tests
 
@@ -207,9 +207,9 @@ curl -X GET "http://localhost:8080/api/v1/menu-items/<margherita-pizza-id>" \
 
 ### Tasks
 
-- [ ] T024 [P] [US3] Implement driver profile seeding in `internal/seed/drivers.go` creating 3 driver profiles assigned across cities (Cairo, Alexandria, Giza)
-- [ ] T025 [P] [US3] Implement user address seeding in `internal/seed/addresses.go` creating 4 addresses (2 per customer user) linked to cities
-- [ ] T026 [US3] Update CLI main function in `cmd/seed/main.go` to call driver and address seeding after stores
+- [X] T024 [P] [US3] Implement driver profile seeding in `internal/seed/drivers.go` creating 3 driver profiles assigned across cities (Cairo, Alexandria, Giza)
+- [X] T025 [P] [US3] Implement user address seeding in `internal/seed/addresses.go` creating 4 addresses (2 per customer user) linked to cities
+- [X] T026 [US3] Update CLI main function in `cmd/seed/main.go` to call driver and address seeding after stores
 
 ### Acceptance Tests
 

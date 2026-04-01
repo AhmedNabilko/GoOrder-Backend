@@ -55,9 +55,15 @@ func main() {
 		{name: "category translations", run: func() (int, error) { return seed.SeedCategoryTranslations(db) }},
 		{name: "stores", run: func() (int, error) { return seed.SeedStores(db) }},
 		{name: "store translations", run: func() (int, error) { return seed.SeedStoreTranslations(db) }},
+		{name: "driver profiles", run: func() (int, error) { return seed.SeedDriverProfiles(db) }},
+		{name: "addresses", run: func() (int, error) { return seed.SeedAddresses(db) }},
 		{name: "menu items", run: func() (int, error) { return seed.SeedMenuItems(db) }},
 		{name: "menu item translations", run: func() (int, error) { return seed.SeedMenuItemTranslations(db) }},
 		{name: "menu item images", run: func() (int, error) { return seed.SeedMenuItemImages(db) }},
+		{name: "option groups", run: func() (int, error) { return seed.SeedOptionGroups(db) }},
+		{name: "option group translations", run: func() (int, error) { return seed.SeedOptionGroupTranslations(db) }},
+		{name: "option values", run: func() (int, error) { return seed.SeedOptionValues(db) }},
+		{name: "option value translations", run: func() (int, error) { return seed.SeedOptionValueTranslations(db) }},
 	}
 
 	totalCreated := 0
