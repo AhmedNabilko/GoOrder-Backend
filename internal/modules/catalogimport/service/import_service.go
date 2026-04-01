@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
 
 	"github.com/robaa12/goorder-backend/internal/common/errors"
@@ -61,29 +62,46 @@ func (s *ImportService) ImportCatalog(
 	valuesReader io.Reader,
 	translationsReader io.Reader,
 ) (*dto.ImportResult, *[]dto.ValidationError, error) {
+	log.Info().Str("store_id", storeID.String()).Msg("Catalog import request received")
+
 	// 1. Check concurrent import lock
 	locked, err := s.repo.TryAcquireLock(ctx, storeID)
 	if err != nil {
+		log.Error().Err(err).Str("store_id", storeID.String()).Msg("Failed to check import lock")
 		return nil, nil, errors.InternalServerError("Failed to check import lock", err)
 	}
 	if !locked {
+		log.Warn().Str("store_id", storeID.String()).Msg("Import rejected: concurrent import in progress")
 		return nil, nil, errors.Conflict("Another import is already in progress for this store", nil)
 	}
 
 	// 2. Parse CSVs
 	parseResult := s.parser.ParseAll(itemsReader, groupsReader, valuesReader, translationsReader)
+	log.Debug().
+		Int("items", len(parseResult.Data.Items)).
+		Int("groups", len(parseResult.Data.Groups)).
+		Int("values", len(parseResult.Data.Values)).
+		Int("translations", len(parseResult.Data.Translations)).
+		Int("structural_errors", len(parseResult.Errors)).
+		Msg("CSV parsing complete")
 	if len(parseResult.Errors) > 0 {
 		return nil, &parseResult.Errors, nil
 	}
 
 	// 3. Relational validation
 	valErrors := s.validator.Validate(ctx, parseResult.Data)
+	log.Debug().Int("validation_errors", len(valErrors)).Msg("Relational validation complete")
 	if len(valErrors) > 0 {
 		return nil, &valErrors, nil
 	}
 
 	// 4. Download images (before transaction)
+	log.Debug().Int("items_with_images", countImageURLs(parseResult.Data.Items)).Msg("Starting image download")
 	imageURLs, failedImages := s.imageProxy.DownloadAndUpload(ctx, storeID, parseResult.Data.Items)
+	log.Debug().
+		Int("downloaded", len(imageURLs)).
+		Int("failed", len(failedImages)).
+		Msg("Image download complete")
 
 	// 5. Resolve handles to UUIDs
 	handleMap := s.resolveHandles(parseResult.Data)
@@ -91,6 +109,7 @@ func (s *ImportService) ImportCatalog(
 	// 6. Check existing handles (append-only)
 	existingHandles, err := s.repo.ExistingHandles(ctx, storeID)
 	if err != nil {
+		log.Error().Err(err).Str("store_id", storeID.String()).Msg("Failed to check existing handles")
 		return nil, nil, errors.InternalServerError("Failed to check existing handles", err)
 	}
 
@@ -101,13 +120,32 @@ func (s *ImportService) ImportCatalog(
 
 	// 8. Bulk insert in atomic transaction
 	if err := s.repo.BulkInsert(ctx, storeID, insertData); err != nil {
+		log.Error().Err(err).Str("store_id", storeID.String()).Msg("Bulk insert transaction failed")
 		return nil, nil, errors.InternalServerError("Failed to import catalog", err)
 	}
+	log.Info().
+		Str("store_id", storeID.String()).
+		Int("items", len(insertData.Items)).
+		Int("groups", len(insertData.Groups)).
+		Int("values", len(insertData.Values)).
+		Int("skipped", len(skippedHandles)).
+		Msg("Catalog import transaction committed")
 
 	// 9. Build success response
 	result := s.buildResponse(insertData, skippedHandles, failedImages)
 
 	return result, nil, nil
+}
+
+// countImageURLs returns the number of items that have a non-empty image URL.
+func countImageURLs(items []dto.ItemRow) int {
+	count := 0
+	for _, item := range items {
+		if strings.TrimSpace(item.ImageURL) != "" {
+			count++
+		}
+	}
+	return count
 }
 
 // resolveHandles generates UUIDs for all handles in the parsed CSV data.
