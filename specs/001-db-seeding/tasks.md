@@ -261,8 +261,8 @@ curl -X GET "http://localhost:8080/api/v1/drivers/<driver-id>/profile" \
 
 ### Tasks
 
-- [ ] T027 [P] [US4] Implement system translation seeding in `internal/seed/translations.go` creating 20 translation keys across categories (auth, validation, error, notification)
-- [ ] T028 [US4] Update CLI main function in `cmd/seed/main.go` to call translation seeding (can be done in parallel with other entities)
+- [X] T027 [P] [US4] Implement system translation seeding in `internal/seed/translations.go` creating 20 translation keys across categories (auth, validation, error, notification)
+- [X] T028 [US4] Update CLI main function in `cmd/seed/main.go` to call translation seeding (can be done in parallel with other entities)
 
 ### Acceptance Tests
 
@@ -313,14 +313,14 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 
 ### Tasks
 
-- [ ] T029 Implement idempotency check at start of `cmd/seed/main.go` main function (check for demo-customer@goorder.local, exit early if found)
-- [ ] T030 [P] Add comprehensive error handling and logging throughout all seed functions (log errors with context, continue on non-critical failures)
-- [ ] T031 [P] Optimize performance for large datasets: add batch inserts for option values (already in T023), minimize DB round-trips
-- [ ] T032 Add execution timing to CLI output in `cmd/seed/main.go` (start timer at beginning, print elapsed time at end)
-- [ ] T033 Update `specs/001-db-seeding/quickstart.md` with final demo account credentials and testing instructions (if not already complete)
-- [ ] T034 Add seed-reset Makefile target that drops database, runs migrations, then seeds
-- [ ] T035 Test idempotency: Run `make seed` twice consecutively and verify no duplicates created, exit code 0 both times
-- [ ] T036 Test partial failure recovery: Manually delete some entities (e.g., stores), re-run `make seed`, verify stores recreated without duplicating users/cities
+- [X] T029 Implement idempotency check at start of `cmd/seed/main.go` main function (check for demo-customer@goorder.local, exit early if found)
+- [X] T030 [P] Add comprehensive error handling and logging throughout all seed functions (log errors with context, continue on non-critical failures)
+- [X] T031 [P] Optimize performance for large datasets: add batch inserts for option values (already in T023), minimize DB round-trips
+- [X] T032 Add execution timing to CLI output in `cmd/seed/main.go` (start timer at beginning, print elapsed time at end)
+- [X] T033 Update `specs/001-db-seeding/quickstart.md` with final demo account credentials and testing instructions (if not already complete)
+- [X] T034 Add seed-reset Makefile target that drops database, runs migrations, then seeds
+- [X] T035 Test idempotency: Run `make seed` twice consecutively and verify no duplicates created, exit code 0 both times
+- [X] T036 Test partial failure recovery: Manually delete some entities (e.g., stores), re-run `make seed`, verify stores recreated without duplicating users/cities
 - [ ] T037 Verify performance: Run `make seed` on fresh database and confirm completion in <30 seconds
 - [ ] T038 Final validation: Run all acceptance tests from all user stories and verify 100% pass
 

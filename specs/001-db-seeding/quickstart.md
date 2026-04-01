@@ -86,6 +86,7 @@ All demo accounts use the password: **`Demo@123`**
 |-------|------|------|---------|----------|
 | `demo-driver@goorder.local` | Khaled Samir | Cairo | Motorcycle | English |
 | `demo-driver2@goorder.local` | ليلى عبدالله | Alexandria | Car | Arabic |
+| `demo-driver3@goorder.local` | Youssef Nabil | Giza | Bicycle | English |
 
 ### Admin
 
@@ -99,7 +100,7 @@ All demo accounts use the password: **`Demo@123`**
 
 | Entity Type | Count | Details |
 |-------------|-------|---------|
-| **Users** | 8 | 2 customers, 3 store owners, 2 drivers, 1 admin |
+| **Users** | 9 | 2 customers, 3 store owners, 3 drivers, 1 admin |
 | **Cities** | 3 | Cairo, Alexandria, Giza (with Arabic names) |
 | **Stores** | 5 | All approved and open for orders |
 | **Menu Items** | 25 | 5 items per store with images |
@@ -219,17 +220,17 @@ make seed-reset
 make seed
 ```
 
-**Note**: The script detects existing demo data by checking for `demo-customer@goorder.local`. If found, it skips all seeding.
+**Note**: The script detects existing demo data by checking for `demo-customer@goorder.local`. If found, it runs idempotent reconciliation and creates only missing records.
 
 ---
 
 ## Troubleshooting
 
-### Issue: "Demo data already exists"
+### Issue: "No new entities created"
 
-**Cause**: Seeding script was already run successfully.
+**Cause**: Seeding script was already run successfully and all expected demo records already exist.
 
-**Solution**: This is normal behavior (idempotency). To reseed:
+**Solution**: This is normal behavior (idempotency). To reseed from scratch:
 ```bash
 # Option 1: Delete demo users manually
 psql goorder_db -c "DELETE FROM users WHERE email LIKE 'demo-%@goorder.local';"

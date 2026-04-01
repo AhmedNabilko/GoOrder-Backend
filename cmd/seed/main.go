@@ -39,13 +39,12 @@ func main() {
 	// Get database instance
 	db := database.GetDB()
 
-	// Check for existing demo data (idempotency)
+	// Check for existing demo data (idempotency marker)
 	if seed.DemoDataExists(db) {
-		logger.Info("Demo data already exists, skipping seeding")
-		os.Exit(0)
+		logger.Info("Demo data marker found; running idempotent reconciliation to fill any missing records")
+	} else {
+		logger.Info("No demo data marker found; running full seed")
 	}
-
-	logger.Info("Starting demo data seeding...")
 
 	steps := []seedStep{
 		{name: "users", run: func() (int, error) { return seed.SeedUsers(db) }},
@@ -64,29 +63,50 @@ func main() {
 		{name: "option group translations", run: func() (int, error) { return seed.SeedOptionGroupTranslations(db) }},
 		{name: "option values", run: func() (int, error) { return seed.SeedOptionValues(db) }},
 		{name: "option value translations", run: func() (int, error) { return seed.SeedOptionValueTranslations(db) }},
+		{name: "system translations", run: func() (int, error) { return seed.SeedSystemTranslations(db) }},
 	}
 
 	totalCreated := 0
 	hasErrors := false
+	successfulSteps := make([]string, 0, len(steps))
+	failedSteps := make([]string, 0)
 
 	for _, step := range steps {
-		count, err := step.run()
+		stepStart := time.Now()
+		count, err := runSeedStep(step)
 		if err != nil {
 			hasErrors = true
+			failedSteps = append(failedSteps, step.name)
 			logger.Error(err, fmt.Sprintf("Failed to seed %s", step.name))
 			continue
 		}
 
 		totalCreated += count
-		logger.Info(fmt.Sprintf("Seeded %s (created %d)", step.name, count))
+		successfulSteps = append(successfulSteps, step.name)
+		logger.Info(fmt.Sprintf("Seeded %s (created %d in %.2fs)", step.name, count, time.Since(stepStart).Seconds()))
 	}
 
 	elapsed := time.Since(startTime)
 	if hasErrors {
+		logger.Info(fmt.Sprintf("Successful steps: %v", successfulSteps))
+		logger.Info(fmt.Sprintf("Failed steps: %v", failedSteps))
 		logger.Info(fmt.Sprintf("Seeding completed with errors in %.2fs", elapsed.Seconds()))
 		os.Exit(1)
 	}
 
+	if totalCreated == 0 {
+		logger.Info("No new entities created; demo data is already up to date")
+	}
 	logger.Info(fmt.Sprintf("Total entities created in this run: %d", totalCreated))
 	logger.Info(fmt.Sprintf("✓ Seeding completed successfully in %.2fs", elapsed.Seconds()))
+}
+
+func runSeedStep(step seedStep) (count int, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("panic in step %s: %v", step.name, r)
+		}
+	}()
+
+	return step.run()
 }
