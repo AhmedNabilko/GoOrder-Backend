@@ -214,6 +214,7 @@ func main() {
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  120 * time.Second,
+		BodyLimit:    20 * 1024 * 1024, // 20MB for multipart file uploads
 	})
 
 	// Middleware
