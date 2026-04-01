@@ -53,6 +53,11 @@ func main() {
 		{name: "city translations", run: func() (int, error) { return seed.SeedCityTranslations(db) }},
 		{name: "categories", run: func() (int, error) { return seed.SeedCategories(db) }},
 		{name: "category translations", run: func() (int, error) { return seed.SeedCategoryTranslations(db) }},
+		{name: "stores", run: func() (int, error) { return seed.SeedStores(db) }},
+		{name: "store translations", run: func() (int, error) { return seed.SeedStoreTranslations(db) }},
+		{name: "menu items", run: func() (int, error) { return seed.SeedMenuItems(db) }},
+		{name: "menu item translations", run: func() (int, error) { return seed.SeedMenuItemTranslations(db) }},
+		{name: "menu item images", run: func() (int, error) { return seed.SeedMenuItemImages(db) }},
 	}
 
 	totalCreated := 0

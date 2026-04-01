@@ -69,13 +69,13 @@ psql goorder_db -c "SELECT COUNT(*) FROM category_translations;" # Expected: 36
 
 ### Tasks
 
-- [ ] T011 [P] [US1] Implement store seeding function in `internal/seed/stores.go` creating 5 approved stores across different categories and cities
-- [ ] T012 [P] [US1] Implement store translation seeding in `internal/seed/stores.go` creating 20 translations (5 stores × 2 fields × 2 languages)
-- [ ] T013 [US1] Implement menu item seeding function in `internal/seed/menu_items.go` creating 25 menu items (5 per store) with base prices
-- [ ] T014 [US1] Implement menu item translation seeding in `internal/seed/menu_items.go` creating 100 translations (25 items × 2 fields × 2 languages)
-- [ ] T015 [US1] Implement menu item image seeding in `internal/seed/menu_items.go` creating 15 images (~60% of items with placeholder URLs)
-- [ ] T016 [US1] Update CLI main function in `cmd/seed/main.go` to call seeding functions in dependency order: users → cities → categories → stores → menu items
-- [ ] T017 [US1] Add structured logging to `cmd/seed/main.go` with entity counts and execution timing
+- [X] T011 [P] [US1] Implement store seeding function in `internal/seed/stores.go` creating 5 approved stores across different categories and cities
+- [X] T012 [P] [US1] Implement store translation seeding in `internal/seed/stores.go` creating 20 translations (5 stores × 2 fields × 2 languages)
+- [X] T013 [US1] Implement menu item seeding function in `internal/seed/menu_items.go` creating 25 menu items (5 per store) with base prices
+- [X] T014 [US1] Implement menu item translation seeding in `internal/seed/menu_items.go` creating 100 translations (25 items × 2 fields × 2 languages)
+- [X] T015 [US1] Implement menu item image seeding in `internal/seed/menu_items.go` creating 15 images (~60% of items with placeholder URLs)
+- [X] T016 [US1] Update CLI main function in `cmd/seed/main.go` to call seeding functions in dependency order: users → cities → categories → stores → menu items
+- [X] T017 [US1] Add structured logging to `cmd/seed/main.go` with entity counts and execution timing
 
 ### Acceptance Tests
 
