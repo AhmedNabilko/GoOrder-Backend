@@ -26,7 +26,27 @@ func NewImportHandler(svc *service.ImportService) *ImportHandler {
 	return &ImportHandler{service: svc}
 }
 
-// Import handles POST /api/v1/admin/stores/:store_id/catalog/import
+// Import godoc
+// @Summary      Import store catalog from CSV
+// @Description  Imports products, options, and variations from four CSV files (file_items, file_groups, file_values, file_translations). Each file must contain required headers matching the template. Supports partial imports - existing items are updated, new items are created.
+// @ID           import-store-catalog
+// @Tags         admin
+// @Accept       multipart/form-data
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        store_id path string true "Store UUID"
+// @Param        file_items formData file true "CSV file with products"
+// @Param        file_groups formData file true "CSV file with option groups"
+// @Param        file_values formData file true "CSV file with option values"
+// @Param        file_translations formData file true "CSV file with translations"
+// @Success      201 {object} responses.Response{data=dto.ImportResult} "Catalog imported successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid file format or data"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      404 {object} responses.Response "Store not found"
+// @Failure      413 {object} responses.Response "Payload too large - combined file size exceeds 15MB"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/stores/{store_id}/catalog/import [post]
 func (h *ImportHandler) Import(c *fiber.Ctx) error {
 	// Parse store_id from path
 	storeIDStr := c.Params("store_id")

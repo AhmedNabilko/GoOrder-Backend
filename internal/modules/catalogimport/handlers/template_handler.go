@@ -25,7 +25,19 @@ func NewTemplateHandler(svc *service.TemplateService, rl *service.RateLimiter) *
 	}
 }
 
-// DownloadTemplates handles GET /api/v1/admin/catalog/import/templates
+// DownloadTemplates godoc
+// @Summary      Download catalog import templates
+// @Description  Downloads ZIP archive containing CSV templates for importing store catalog (products, options, variations). Templates include required headers and sample data.
+// @ID           download-catalog-templates
+// @Tags         admin
+// @Produce      application/zip
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Success      200 {string} string "ZIP file"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      429 {object} responses.Response "Too many requests"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/stores/catalog/import/templates [get]
 func (h *TemplateHandler) DownloadTemplates(c *fiber.Ctx) error {
 	userID, err := contextutil.GetUserID(c)
 	if err != nil {
