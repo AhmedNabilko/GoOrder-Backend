@@ -36,10 +36,10 @@
 
 **Independent Test**: Upload CSV files with known errors and verify response includes specific file, row, handle, and issue details for each error.
 
-- [ ] T014 [US2] Implement structural validation in csv_parser.go (required fields, types, ranges: price_base >= 0, sort_order >= 0, modifier_type ∈ {Variant, Option}, max_select >= min_select)
-- [ ] T015 [US2] Implement relational validation errors in validator.go (category_slug not found, group_handle missing, item_handle missing, missing en translation)
-- [ ] T016 [US2] Implement error accumulation in validator.go (collect all errors before returning, never fail-fast, format per API contract)
-- [ ] T017 [US2] Implement duplicate handle detection in csv_parser.go (track handles per file, report duplicates with file/row/handle details)
+- [X] T014 [US2] Implement structural validation in csv_parser.go (required fields, types, ranges: price_base >= 0, sort_order >= 0, modifier_type ∈ {Variant, Option}, max_select >= min_select)
+- [X] T015 [US2] Implement relational validation errors in validator.go (category_slug not found, group_handle missing, item_handle missing, missing en translation)
+- [X] T016 [US2] Implement error accumulation in validator.go (collect all errors before returning, never fail-fast, format per API contract)
+- [X] T017 [US2] Implement duplicate handle detection in csv_parser.go (track handles per file, report duplicates with file/row/handle details)
 
 ## Phase 5: User Story 3 — Admin Upload Fails Due to Authorization (P2)
 
@@ -47,8 +47,8 @@
 
 **Independent Test**: Attempt import with non-admin token and verify 403 Forbidden response.
 
-- [ ] T018 [US3] Add admin-only middleware to import route in `cmd/api/main.go` (use existing RBAC middleware, restrict to admin role)
-- [ ] T019 [US3] Verify import handler is not accessible by store_owner, driver, or customer roles
+- [X] T018 [US3] Add admin-only middleware to import route in `cmd/api/main.go` (use existing RBAC middleware, restrict to admin role)
+- [X] T019 [US3] Verify import handler is not accessible by store_owner, driver, or customer roles
 
 ## Phase 6: User Story 4 — Admin Receives Payload Too Large Error (P2)
 
@@ -56,16 +56,16 @@
 
 **Independent Test**: Upload CSV files exceeding size limit and verify 413 Payload Too Large response.
 
-- [ ] T020 [US4] Implement combined file size check in import handler (sum file sizes from multipart headers before reading content, reject if > 15MB)
-- [ ] T021 [US4] Implement store existence check in import handler (verify store_id exists before processing, return 404 if not found)
+- [X] T020 [US4] Implement combined file size check in import handler (sum file sizes from multipart headers before reading content, reject if > 15MB)
+- [X] T021 [US4] Implement store existence check in import handler (verify store_id exists before processing, return 404 if not found)
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T022 [P] Add logging throughout import flow in service files (zerolog: request received, parse complete, validation complete, image download progress, transaction commit)
-- [ ] T023 [P] Implement concurrent import lock check in import service (pg_try_advisory_xact_lock, return 409 Conflict if lock held)
-- [ ] T024 [P] Add input validation for store_id path param in import handler (valid UUID format)
-- [ ] T025 Verify error responses match API contract (400/401/403/404/409/413/500 status codes and message formats)
-- [ ] T026 Run `make fmt && make lint` to ensure code quality
+- [X] T022 [P] Add logging throughout import flow in service files (zerolog: request received, parse complete, validation complete, image download progress, transaction commit)
+- [X] T023 [P] Implement concurrent import lock check in import service (pg_try_advisory_xact_lock, return 409 Conflict if lock held)
+- [X] T024 [P] Add input validation for store_id path param in import handler (valid UUID format)
+- [X] T025 Verify error responses match API contract (400/401/403/404/409/413/500 status codes and message formats)
+- [X] T026 Run `make fmt && make lint` to ensure code quality
 
 ---
 
