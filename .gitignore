@@ -33,6 +33,8 @@ vendor/
 *.swo
 *~
 .DS_Store
+Thumbs.db
+*.tmp
 
 # Log files
 *.log
