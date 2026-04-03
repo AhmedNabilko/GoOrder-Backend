@@ -1613,6 +1613,205 @@
                 }
             }
         },
+        "/api/v1/admin/updates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "List update configurations for all apps",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "List all update configurations",
+                "operationId": "list-update-configurations",
+                "responses": {
+                    "200": {
+                        "description": "Update configurations fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/updates/{app_key}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get the update configuration for a specific app",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "Get update configuration",
+                "operationId": "get-update-configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application key",
+                        "name": "app_key",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update configuration fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "No update configuration found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create or update the update configuration for an app",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "Upsert update configuration",
+                "operationId": "upsert-update-configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application key",
+                        "name": "app_key",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update configuration payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update configuration saved",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid semver or update_type",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown application key",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/auth/change-password": {
             "post": {
                 "security": [
@@ -5944,6 +6143,65 @@
                 }
             }
         },
+        "/api/v1/updates/check": {
+            "post": {
+                "description": "Mobile apps check whether an update is available",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates"
+                ],
+                "summary": "Check update status",
+                "operationId": "check-update-status",
+                "parameters": [
+                    {
+                        "description": "Update check payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update status fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid payload or semver format",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown application key",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users": {
             "get": {
                 "security": [
@@ -8943,6 +9201,106 @@
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest": {
+            "type": "object",
+            "required": [
+                "app_key",
+                "current_version"
+            ],
+            "properties": {
+                "app_key": {
+                    "type": "string",
+                    "example": "customer-app"
+                },
+                "current_version": {
+                    "type": "string",
+                    "minLength": 5,
+                    "example": "1.4.2"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "New version available"
+                },
+                "target_version": {
+                    "type": "string",
+                    "example": "1.5.0"
+                },
+                "update_available": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_required": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse": {
+            "type": "object",
+            "properties": {
+                "app_key": {
+                    "type": "string",
+                    "example": "customer-app"
+                },
+                "last_updated_at": {
+                    "type": "string",
+                    "example": "2026-04-01T06:00:00Z"
+                },
+                "latest_version": {
+                    "type": "string",
+                    "example": "1.5.0"
+                },
+                "update_enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_message": {
+                    "type": "string",
+                    "example": "Critical update required"
+                },
+                "update_type": {
+                    "type": "string",
+                    "example": "required"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest": {
+            "type": "object",
+            "required": [
+                "latest_version",
+                "update_enabled",
+                "update_type"
+            ],
+            "properties": {
+                "latest_version": {
+                    "type": "string",
+                    "minLength": 5,
+                    "example": "1.5.0"
+                },
+                "update_enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_message": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Critical update required"
+                },
+                "update_type": {
+                    "type": "string",
+                    "enum": [
+                        "optional",
+                        "required"
+                    ],
+                    "example": "required"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse": {
             "type": "object",
             "properties": {
@@ -9540,6 +9898,14 @@
         {
             "description": "Admin-managed i18n translation keys",
             "name": "translations"
+        },
+        {
+            "description": "Public mobile app update status checks",
+            "name": "updates"
+        },
+        {
+            "description": "Admin update configuration management",
+            "name": "updates-admin"
         }
     ]
 }
