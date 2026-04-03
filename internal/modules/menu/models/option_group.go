@@ -11,7 +11,7 @@ type MenuItemOptionGroup struct {
 	MenuItemID    uuid.UUID `gorm:"type:uuid;not null;index"`
 	IsRequired    bool      `gorm:"not null;default:false"` // true = variant, false = option
 	MinSelections int       `gorm:"not null;default:0"`
-	MaxSelections *int      `gorm:"type:integer"`           // NULL = unlimited
+	MaxSelections *int      `gorm:"type:integer"` // NULL = unlimited
 	SortOrder     int       `gorm:"not null;default:0"`
 
 	// Relationships

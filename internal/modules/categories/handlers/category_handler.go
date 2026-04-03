@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -19,6 +21,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/rs/zerolog/log"
 )
 
 const maxCategoryImageSize = 5 * 1024 * 1024 // 5 MB
@@ -295,6 +298,35 @@ func (h *CategoryHandler) Delete(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "category.deleted"), nil)
+}
+
+// ExportCSV godoc
+// @Summary      Export categories as CSV
+// @Description  Streams all categories as a CSV file (id, name, slug). Pass `published=true` to export only published categories.
+// @ID           export-categories-csv
+// @Tags         categories
+// @Produce      text/csv
+// @Security     BearerAuth
+// @Param        published query bool false "Export only published categories" default(false)
+// @Success      200 {string} string "CSV file"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      403 {object} responses.Response "Forbidden"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/categories/export [get]
+func (h *CategoryHandler) ExportCSV(c *fiber.Ctx) error {
+	publishedOnly := c.Query("published") == "true"
+
+	filename := fmt.Sprintf("categories_export_%s.csv", time.Now().Format("20060102_1504"))
+	c.Set("Content-Type", "text/csv; charset=utf-8")
+	c.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+
+	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+		if err := h.svc.ExportCSV(c.Context(), w, publishedOnly); err != nil {
+			log.Error().Err(err).Msg("Failed to export categories CSV")
+		}
+	})
+
+	return nil
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────

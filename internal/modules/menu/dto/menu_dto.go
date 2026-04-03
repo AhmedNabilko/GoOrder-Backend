@@ -147,15 +147,15 @@ type BulkToggleResponse struct {
 }
 
 type UpdateMenuItemRequest struct {
-	CategoryID   *string             `json:"category_id,omitempty" validate:"omitempty,uuid4" example:"123e4567-e89b-12d3-a456-426614174000"`
-	Price        *PriceInput         `json:"price,omitempty" validate:"omitempty"`
-	IsAvailable  *bool               `json:"is_available,omitempty" example:"true"`
-	IsActive     *bool               `json:"is_active,omitempty" example:"true"`
-	SortOrder    *int                `json:"sort_order,omitempty" validate:"omitempty,min=0" example:"1"`
-	Translations []TranslationInput  `json:"translations,omitempty" validate:"omitempty,dive"`
-	Images       []ImageInput        `json:"images,omitempty" validate:"omitempty,dive"`
-	Variants     []OptionGroupInput  `json:"variants,omitempty" validate:"omitempty,dive"`
-	Options      []OptionGroupInput  `json:"options,omitempty" validate:"omitempty,dive"`
+	CategoryID   *string            `json:"category_id,omitempty" validate:"omitempty,uuid4" example:"123e4567-e89b-12d3-a456-426614174000"`
+	Price        *PriceInput        `json:"price,omitempty" validate:"omitempty"`
+	IsAvailable  *bool              `json:"is_available,omitempty" example:"true"`
+	IsActive     *bool              `json:"is_active,omitempty" example:"true"`
+	SortOrder    *int               `json:"sort_order,omitempty" validate:"omitempty,min=0" example:"1"`
+	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
+	Images       []ImageInput       `json:"images,omitempty" validate:"omitempty,dive"`
+	Variants     []OptionGroupInput `json:"variants,omitempty" validate:"omitempty,dive"`
+	Options      []OptionGroupInput `json:"options,omitempty" validate:"omitempty,dive"`
 }
 
 type AdminListMenuItemsFilter struct {
@@ -174,8 +174,8 @@ type AdminListMenuItemsFilter struct {
 
 // MenuSection groups menu items under a single category for the store menu endpoint
 type MenuSection struct {
-	CategoryID   *string              `json:"category_id"`
-	CategoryName string               `json:"category_name"`
+	CategoryID   *string                `json:"category_id"`
+	CategoryName string                 `json:"category_name"`
 	Items        []MenuItemListResponse `json:"items"`
 }
 
