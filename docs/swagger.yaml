@@ -423,6 +423,28 @@ definitions:
     - en
     - key
     type: object
+  dto.CreatedSummary:
+    properties:
+      groups:
+        type: integer
+      images:
+        type: integer
+      items:
+        type: integer
+      translations:
+        type: integer
+      values:
+        type: integer
+    type: object
+  dto.DeliveryCheckResponse:
+    properties:
+      city:
+        $ref: '#/definitions/internal_modules_cities_dto.DeliveryInfoResponse'
+      is_available:
+        example: true
+        type: boolean
+    type: object
+  dto.DriverProfileInfo:
   github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse:
     properties:
       ar:
@@ -492,6 +514,16 @@ definitions:
       user_id:
         type: string
     type: object
+  dto.FailedImage:
+    properties:
+      item_handle:
+        type: string
+      reason:
+        type: string
+      url:
+        type: string
+    type: object
+  dto.GeoPointInput:
   github_com_robaa12_goorder-backend_internal_modules_menu_dto.BulkToggleRequest:
     properties:
       ids:
@@ -586,6 +618,20 @@ definitions:
         example: https://example.com/image.jpg
         type: string
     type: object
+  dto.ImportResult:
+    properties:
+      created:
+        $ref: '#/definitions/dto.CreatedSummary'
+      failed_images:
+        items:
+          $ref: '#/definitions/dto.FailedImage'
+        type: array
+      skipped_handles:
+        items:
+          type: string
+        type: array
+    type: object
+  dto.LoginRequest:
   github_com_robaa12_goorder-backend_internal_modules_menu_dto.MenuItemEditResponse:
     properties:
       category_id:
@@ -2571,6 +2617,83 @@ paths:
       summary: Get store suspension or rejection reason (Admin)
       tags:
       - stores-admin
+  /api/v1/admin/stores/{store_id}/catalog/import:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Imports products, options, and variations from four CSV files (file_items,
+        file_groups, file_values, file_translations). Each file must contain required
+        headers matching the template. Supports partial imports - existing items are
+        updated, new items are created.
+      operationId: import-store-catalog
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: CSV file with products
+        in: formData
+        name: file_items
+        required: true
+        type: file
+      - description: CSV file with option groups
+        in: formData
+        name: file_groups
+        required: true
+        type: file
+      - description: CSV file with option values
+        in: formData
+        name: file_values
+        required: true
+        type: file
+      - description: CSV file with translations
+        in: formData
+        name: file_translations
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Catalog imported successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ImportResult'
+              type: object
+        "400":
+          description: Bad request - invalid file format or data
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "413":
+          description: Payload too large - combined file size exceeds 15MB
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Import store catalog from CSV
+      tags:
+      - admin
   /api/v1/admin/stores/{store_id}/menu-items:
     get:
       description: Admin endpoint to list all menu items for a store, with full filtering
@@ -2662,6 +2785,42 @@ paths:
       summary: List menu items across stores (Admin)
       tags:
       - menu-items
+  /api/v1/admin/stores/catalog/import/templates:
+    get:
+      description: Downloads ZIP archive containing CSV templates for importing store
+        catalog (products, options, variations). Templates include required headers
+        and sample data.
+      operationId: download-catalog-templates
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/zip
+      responses:
+        "200":
+          description: ZIP file
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "429":
+          description: Too many requests
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Download catalog import templates
+      tags:
+      - admin
   /api/v1/auth/change-password:
     post:
       consumes:
@@ -3515,6 +3674,41 @@ paths:
           schema:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
       summary: Get category by ID or slug
+      tags:
+      - categories
+  /api/v1/categories/export:
+    get:
+      description: Streams all categories as a CSV file (id, name, slug). Pass `published=true`
+        to export only published categories.
+      operationId: export-categories-csv
+      parameters:
+      - default: false
+        description: Export only published categories
+        in: query
+        name: published
+        type: boolean
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: CSV file
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Export categories as CSV
       tags:
       - categories
   /api/v1/cities:
