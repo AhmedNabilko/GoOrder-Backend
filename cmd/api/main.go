@@ -76,9 +76,6 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
-	fiberSwagger "github.com/swaggo/fiber-swagger"
-
-	_ "github.com/robaa12/goorder-backend/docs"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -378,8 +375,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// API v1 routes
 	v1 := app.Group("/api/v1")
 
-	// Swagger UI
-	app.Get("/swagger/*", fiberSwagger.WrapHandler)
+	// Swagger UI (conditionally compiled via build tags)
+	setupSwagger(app)
 
 	// Health check endpoint
 	v1.Get("/health", healthCheckHandler)
