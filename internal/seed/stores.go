@@ -1,0 +1,353 @@
+package seed
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"gorm.io/datatypes"
+	"gorm.io/gorm"
+
+	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
+	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
+	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+)
+
+type storeSeed struct {
+	Phone                 string
+	OwnerEmail            string
+	CategorySlug          string
+	CityNameEn            string
+	Status                storemodels.StoreStatus
+	IsOpen                bool
+	Email                 string
+	Address               string
+	Country               string
+	Latitude              float64
+	Longitude             float64
+	DeliveryFee           float64
+	MinimumOrder          float64
+	EstimatedDeliveryTime int
+	StoreUIType           storemodels.StoreUIType
+	LogoURL               string
+	CoverURL              string
+	Rating                float64
+	TotalReviews          int
+	TotalOrders           int
+	IsFeatured            bool
+	OperatingHours        datatypes.JSON
+	NameEn                string
+	NameAr                string
+	DescriptionEn         string
+	DescriptionAr         string
+}
+
+var demoStores = []storeSeed{
+	{
+		Phone:                 "+20223334444",
+		OwnerEmail:            DemoOwnerEmail,
+		CategorySlug:          "pizza",
+		CityNameEn:            "Cairo",
+		Status:                storemodels.StatusApproved,
+		IsOpen:                true,
+		Email:                 "contact@pizzaparadise.local",
+		Address:               "15 Tahrir Square, Downtown Cairo",
+		Country:               "Egypt",
+		Latitude:              30.0444,
+		Longitude:             31.2357,
+		DeliveryFee:           15,
+		MinimumOrder:          50,
+		EstimatedDeliveryTime: 30,
+		StoreUIType:           storemodels.StoreUITypeNormal,
+		LogoURL:               "https://via.placeholder.com/200x200?text=Pizza+Paradise",
+		CoverURL:              "https://via.placeholder.com/800x400?text=Pizza+Paradise+Cover",
+		Rating:                4.5,
+		TotalReviews:          120,
+		TotalOrders:           350,
+		IsFeatured:            true,
+		OperatingHours:        mustJSON(weekdayHours("10:00", "23:00", "12:00", "01:00", "10:00", "22:00")),
+		NameEn:                "Pizza Paradise",
+		NameAr:                "جنة البيتزا",
+		DescriptionEn:         "Authentic Italian pizzas with fresh ingredients",
+		DescriptionAr:         "بيتزا إيطالية أصلية بمكونات طازجة",
+	},
+	{
+		Phone:                 "+20335556666",
+		OwnerEmail:            DemoOwner2Email,
+		CategorySlug:          "burgers",
+		CityNameEn:            "Alexandria",
+		Status:                storemodels.StatusApproved,
+		IsOpen:                true,
+		Email:                 "contact@quickbites.local",
+		Address:               "22 Corniche Road, Alexandria",
+		Country:               "Egypt",
+		Latitude:              31.2001,
+		Longitude:             29.9187,
+		DeliveryFee:           20,
+		MinimumOrder:          30,
+		EstimatedDeliveryTime: 25,
+		StoreUIType:           storemodels.StoreUITypeQuick,
+		LogoURL:               "https://via.placeholder.com/200x200?text=Quick+Bites",
+		CoverURL:              "https://via.placeholder.com/800x400?text=Quick+Bites+Cover",
+		Rating:                4.2,
+		TotalReviews:          85,
+		TotalOrders:           210,
+		IsFeatured:            false,
+		OperatingHours:        mustJSON(weekdayHours("08:00", "20:00", "09:00", "21:00", "09:00", "19:00")),
+		NameEn:                "Quick Bites Cafe",
+		NameAr:                "مقهى اللقيمات السريعة",
+		DescriptionEn:         "Cozy cafe with sandwiches and coffee",
+		DescriptionAr:         "مقهى مريح مع سندويشات وقهوة",
+	},
+	{
+		Phone:                 "+20226667777",
+		OwnerEmail:            DemoOwner3Email,
+		CategorySlug:          "fresh-produce",
+		CityNameEn:            "Giza",
+		Status:                storemodels.StatusApproved,
+		IsOpen:                true,
+		Email:                 "contact@freshmarket.local",
+		Address:               "10 Pyramids Road, Giza",
+		Country:               "Egypt",
+		Latitude:              30.0131,
+		Longitude:             31.2089,
+		DeliveryFee:           10,
+		MinimumOrder:          100,
+		EstimatedDeliveryTime: 40,
+		StoreUIType:           storemodels.StoreUITypeNormal,
+		LogoURL:               "https://via.placeholder.com/200x200?text=Fresh+Market",
+		CoverURL:              "https://via.placeholder.com/800x400?text=Fresh+Market+Cover",
+		Rating:                4.7,
+		TotalReviews:          200,
+		TotalOrders:           580,
+		IsFeatured:            true,
+		OperatingHours:        mustJSON(weekdayHours("07:00", "22:00", "08:00", "23:00", "08:00", "21:00")),
+		NameEn:                "Fresh Market",
+		NameAr:                "السوق الطازج",
+		DescriptionEn:         "Fresh groceries and daily essentials",
+		DescriptionAr:         "بقالة طازجة ومستلزمات يومية",
+	},
+	{
+		Phone:                 "+20227778888",
+		OwnerEmail:            DemoAdminEmail,
+		CategorySlug:          "medicines",
+		CityNameEn:            "Cairo",
+		Status:                storemodels.StatusApproved,
+		IsOpen:                true,
+		Email:                 "contact@healthplus.local",
+		Address:               "5 Heliopolis Avenue, Cairo",
+		Country:               "Egypt",
+		Latitude:              30.0876,
+		Longitude:             31.3250,
+		DeliveryFee:           5,
+		MinimumOrder:          20,
+		EstimatedDeliveryTime: 20,
+		StoreUIType:           storemodels.StoreUITypeNormal,
+		LogoURL:               "https://via.placeholder.com/200x200?text=HealthPlus",
+		CoverURL:              "https://via.placeholder.com/800x400?text=HealthPlus+Cover",
+		Rating:                4.8,
+		TotalReviews:          150,
+		TotalOrders:           420,
+		IsFeatured:            false,
+		OperatingHours:        mustJSON(weekdayHours("08:00", "23:00", "09:00", "22:00", "09:00", "22:00")),
+		NameEn:                "HealthPlus Pharmacy",
+		NameAr:                "صيدلية هيلث بلس",
+		DescriptionEn:         "Your trusted pharmacy for all health needs",
+		DescriptionAr:         "صيدليتك الموثوقة لجميع احتياجاتك الصحية",
+	},
+	{
+		Phone:                 "+20228889999",
+		OwnerEmail:            DemoDriverEmail,
+		CategorySlug:          "desserts",
+		CityNameEn:            "Giza",
+		Status:                storemodels.StatusApproved,
+		IsOpen:                true,
+		Email:                 "contact@sweetdelights.local",
+		Address:               "30 Dokki Street, Giza",
+		Country:               "Egypt",
+		Latitude:              30.0389,
+		Longitude:             31.2121,
+		DeliveryFee:           8,
+		MinimumOrder:          40,
+		EstimatedDeliveryTime: 35,
+		StoreUIType:           storemodels.StoreUITypeNormal,
+		LogoURL:               "https://via.placeholder.com/200x200?text=Sweet+Delights",
+		CoverURL:              "https://via.placeholder.com/800x400?text=Sweet+Delights+Cover",
+		Rating:                4.6,
+		TotalReviews:          95,
+		TotalOrders:           280,
+		IsFeatured:            true,
+		OperatingHours:        mustJSON(weekdayHours("06:00", "20:00", "07:00", "21:00", "07:00", "19:00")),
+		NameEn:                "Sweet Delights Bakery",
+		NameAr:                "مخبز الحلويات الشهية",
+		DescriptionEn:         "Freshly baked bread and pastries daily",
+		DescriptionAr:         "خبز ومعجنات طازجة يوميا",
+	},
+}
+
+func SeedStores(db *gorm.DB) (int, error) {
+	created := 0
+
+	for _, storeData := range demoStores {
+		var existing storemodels.Store
+		err := db.Where("phone = ?", storeData.Phone).First(&existing).Error
+		if err == nil {
+			continue
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return created, fmt.Errorf("failed checking store %s: %w", storeData.Phone, err)
+		}
+
+		ownerID, err := findUserIDByEmail(db, storeData.OwnerEmail)
+		if err != nil {
+			return created, err
+		}
+
+		cityID, err := findCityIDByEnglishName(db, storeData.CityNameEn)
+		if err != nil {
+			return created, err
+		}
+
+		categoryID, err := findCategoryIDBySlug(db, storeData.CategorySlug)
+		if err != nil {
+			return created, err
+		}
+
+		email := storeData.Email
+		logoURL := storeData.LogoURL
+		coverURL := storeData.CoverURL
+		latitude := storeData.Latitude
+		longitude := storeData.Longitude
+
+		store := storemodels.Store{
+			OwnerID:               ownerID,
+			CategoryID:            categoryID,
+			CityID:                cityID,
+			Status:                storeData.Status,
+			IsOpen:                storeData.IsOpen,
+			Phone:                 storeData.Phone,
+			Email:                 &email,
+			Address:               storeData.Address,
+			Country:               storeData.Country,
+			Latitude:              &latitude,
+			Longitude:             &longitude,
+			DeliveryFee:           storeData.DeliveryFee,
+			MinimumOrder:          storeData.MinimumOrder,
+			EstimatedDeliveryTime: storeData.EstimatedDeliveryTime,
+			StoreUIType:           storeData.StoreUIType,
+			OperatingHours:        storeData.OperatingHours,
+			LogoURL:               &logoURL,
+			CoverURL:              &coverURL,
+			Rating:                storeData.Rating,
+			TotalReviews:          storeData.TotalReviews,
+			TotalOrders:           storeData.TotalOrders,
+			IsFeatured:            storeData.IsFeatured,
+		}
+
+		if err := db.Create(&store).Error; err != nil {
+			return created, fmt.Errorf("failed creating store %s: %w", storeData.Phone, err)
+		}
+
+		created++
+	}
+
+	return created, nil
+}
+
+func SeedStoreTranslations(db *gorm.DB) (int, error) {
+	created := 0
+
+	for _, storeData := range demoStores {
+		var store storemodels.Store
+		if err := db.Where("phone = ?", storeData.Phone).First(&store).Error; err != nil {
+			return created, fmt.Errorf("failed loading store %s for translations: %w", storeData.Phone, err)
+		}
+
+		translationSpecs := []struct {
+			Field string
+			Lang  string
+			Value string
+		}{
+			{Field: "name", Lang: "en", Value: storeData.NameEn},
+			{Field: "name", Lang: "ar", Value: storeData.NameAr},
+			{Field: "description", Lang: "en", Value: storeData.DescriptionEn},
+			{Field: "description", Lang: "ar", Value: storeData.DescriptionAr},
+		}
+
+		for _, spec := range translationSpecs {
+			var translation storemodels.StoreTranslation
+			err := db.Where("store_id = ? AND field = ? AND lang = ?", store.ID, spec.Field, spec.Lang).First(&translation).Error
+			if err == nil {
+				continue
+			}
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return created, fmt.Errorf("failed checking store %s translation (%s/%s): %w", storeData.Phone, spec.Field, spec.Lang, err)
+			}
+
+			translation = storemodels.StoreTranslation{
+				StoreID: store.ID,
+				Field:   spec.Field,
+				Lang:    spec.Lang,
+				Value:   spec.Value,
+			}
+
+			if err := db.Create(&translation).Error; err != nil {
+				return created, fmt.Errorf("failed creating store %s translation (%s/%s): %w", storeData.Phone, spec.Field, spec.Lang, err)
+			}
+
+			created++
+		}
+	}
+
+	return created, nil
+}
+
+func findUserIDByEmail(db *gorm.DB, email string) (uuid.UUID, error) {
+	var user usermodels.User
+	if err := db.Where("email = ?", email).First(&user).Error; err != nil {
+		return uuid.Nil, fmt.Errorf("failed finding user %s: %w", email, err)
+	}
+
+	return user.ID, nil
+}
+
+func findCityIDByEnglishName(db *gorm.DB, cityName string) (uuid.UUID, error) {
+	var translation citymodels.CityTranslation
+	if err := db.Where("field = ? AND lang = ? AND value = ?", "name", "en", cityName).First(&translation).Error; err != nil {
+		return uuid.Nil, fmt.Errorf("failed finding city %s: %w", cityName, err)
+	}
+
+	return translation.CityID, nil
+}
+
+func findCategoryIDBySlug(db *gorm.DB, slug string) (uuid.UUID, error) {
+	var category categorymodels.Category
+	if err := db.Where("slug = ?", slug).First(&category).Error; err != nil {
+		return uuid.Nil, fmt.Errorf("failed finding category %s: %w", slug, err)
+	}
+
+	return category.ID, nil
+}
+
+func mustJSON(v interface{}) datatypes.JSON {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+
+	return datatypes.JSON(raw)
+}
+
+func weekdayHours(weekdayOpen, weekdayClose, fridayOpen, fridayClose, sundayOpen, sundayClose string) map[string]map[string]interface{} {
+	return map[string]map[string]interface{}{
+		"monday":    {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
+		"tuesday":   {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
+		"wednesday": {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
+		"thursday":  {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
+		"friday":    {"open": fridayOpen, "close": fridayClose, "is_closed": false},
+		"saturday":  {"open": fridayOpen, "close": fridayClose, "is_closed": false},
+		"sunday":    {"open": sundayOpen, "close": sundayClose, "is_closed": false},
+	}
+}

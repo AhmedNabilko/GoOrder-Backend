@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Go Orders Dashboard</title>
+    <script>
+      // Set initial direction and language from localStorage
+      // NOTE: This script must stay in sync with src/i18n/languages.config.ts
+      // Language configuration is centralized in languages.config.ts
+      (function() {
+        const DEFAULT_LANGUAGE = 'en';
+        
+        // Language direction mapping - keep in sync with languages.config.ts
+        const LANGUAGE_DIRECTIONS = {
+          'en': 'ltr',
+          'ar': 'rtl',
+        };
+        
+        const savedLang = localStorage.getItem('language') || DEFAULT_LANGUAGE;
+        const direction = LANGUAGE_DIRECTIONS[savedLang] || LANGUAGE_DIRECTIONS[DEFAULT_LANGUAGE];
+        
+        document.documentElement.setAttribute('lang', savedLang);
+        document.documentElement.setAttribute('dir', direction);
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-DwUdvlJl.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CMEJ00S1.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

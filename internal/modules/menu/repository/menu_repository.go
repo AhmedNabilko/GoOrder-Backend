@@ -14,15 +14,33 @@ type ListFilter struct {
 	CategoryID  *uuid.UUID
 	IsAvailable *bool
 	IsActive    *bool
+	Search      string
+	MinPrice    *float64
+	MaxPrice    *float64
+	SortBy      string // "price" | "sort_order" | "created_at"
+	SortDir     string // "asc" | "desc"
 	Page        int
 	Limit       int
 }
 
 type AdminListFilter struct {
 	StoreID        uuid.UUID
+	CategoryID     *uuid.UUID
+	IsAvailable    *bool
+	IsActive       *bool
+	Search         string
+	MinPrice       *float64
+	MaxPrice       *float64
+	SortBy         string
+	SortDir        string
 	Page           int
 	Limit          int
 	IncludeDeleted bool
+}
+
+type SortOrderItem struct {
+	ID        uuid.UUID
+	SortOrder int
 }
 
 type MenuRepository interface {
@@ -32,6 +50,7 @@ type MenuRepository interface {
 	Delete(ctx context.Context, id, storeID uuid.UUID) error
 	List(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error)
 	BulkToggle(ctx context.Context, storeID uuid.UUID, ids []uuid.UUID, isAvailable *bool, isActive *bool) (int64, error)
+	BulkUpdateSortOrder(ctx context.Context, storeID uuid.UUID, items []SortOrderItem) (int64, error)
 	Update(ctx context.Context, id, storeID uuid.UUID, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error
 	ListAdmin(ctx context.Context, storeID uuid.UUID, filter AdminListFilter) ([]models.MenuItem, int64, error)
 	HardDelete(ctx context.Context, id uuid.UUID) error
@@ -162,6 +181,21 @@ func (r *gormMenuRepository) Delete(ctx context.Context, id, storeID uuid.UUID) 
 	return r.db.WithContext(ctx).Delete(&item).Error
 }
 
+func buildOrderClause(sortBy, sortDir string) string {
+	col := "sort_order"
+	switch sortBy {
+	case "price":
+		col = "base_price"
+	case "created_at":
+		col = "created_at"
+	}
+	dir := "ASC"
+	if sortDir == "desc" {
+		dir = "DESC"
+	}
+	return col + " " + dir
+}
+
 func (r *gormMenuRepository) List(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error) {
 	var items []models.MenuItem
 	var total int64
@@ -177,6 +211,19 @@ func (r *gormMenuRepository) List(ctx context.Context, filter ListFilter) ([]mod
 	}
 	if filter.IsActive != nil {
 		query = query.Where("is_active = ?", *filter.IsActive)
+	}
+	if filter.Search != "" {
+		search := "%" + filter.Search + "%"
+		query = query.Where(
+			"id IN (SELECT menu_item_id FROM menu_item_translations WHERE (field = 'name' OR field = 'description') AND value ILIKE ?)",
+			search,
+		)
+	}
+	if filter.MinPrice != nil {
+		query = query.Where("base_price >= ?", *filter.MinPrice)
+	}
+	if filter.MaxPrice != nil {
+		query = query.Where("base_price <= ?", *filter.MaxPrice)
 	}
 
 	if err := query.Count(&total).Error; err != nil {
@@ -194,7 +241,7 @@ func (r *gormMenuRepository) List(ctx context.Context, filter ListFilter) ([]mod
 	err := query.
 		Preload("Translations").
 		Preload("Images").
-		Order("sort_order ASC").
+		Order(buildOrderClause(filter.SortBy, filter.SortDir)).
 		Offset(offset).Limit(filter.Limit).
 		Find(&items).Error
 
@@ -265,12 +312,12 @@ func (r *gormMenuRepository) Update(ctx context.Context, id, storeID uuid.UUID, 
 
 				if g.ID != uuid.Nil {
 					submittedGroupIDs[g.ID] = true
-					if err := tx.Save(g).Error; err != nil {
+					if err := tx.Omit(clause.Associations).Save(g).Error; err != nil {
 						return err
 					}
 				} else {
 					g.ID = uuid.New()
-					if err := tx.Create(g).Error; err != nil {
+					if err := tx.Omit(clause.Associations).Create(g).Error; err != nil {
 						return err
 					}
 				}
@@ -299,12 +346,12 @@ func (r *gormMenuRepository) Update(ctx context.Context, id, storeID uuid.UUID, 
 
 					if v.ID != uuid.Nil {
 						submittedValIDs[v.ID] = true
-						if err := tx.Save(v).Error; err != nil {
+						if err := tx.Omit(clause.Associations).Save(v).Error; err != nil {
 							return err
 						}
 					} else {
 						v.ID = uuid.New()
-						if err := tx.Create(v).Error; err != nil {
+						if err := tx.Omit(clause.Associations).Create(v).Error; err != nil {
 							return err
 						}
 					}
@@ -356,6 +403,29 @@ func (r *gormMenuRepository) ListAdmin(ctx context.Context, storeID uuid.UUID, f
 		query = query.Where("deleted_at IS NULL")
 	}
 
+	if filter.CategoryID != nil {
+		query = query.Where("category_id = ?", *filter.CategoryID)
+	}
+	if filter.IsAvailable != nil {
+		query = query.Where("is_available = ?", *filter.IsAvailable)
+	}
+	if filter.IsActive != nil {
+		query = query.Where("is_active = ?", *filter.IsActive)
+	}
+	if filter.Search != "" {
+		search := "%" + filter.Search + "%"
+		query = query.Where(
+			"id IN (SELECT menu_item_id FROM menu_item_translations WHERE (field = 'name' OR field = 'description') AND value ILIKE ?)",
+			search,
+		)
+	}
+	if filter.MinPrice != nil {
+		query = query.Where("base_price >= ?", *filter.MinPrice)
+	}
+	if filter.MaxPrice != nil {
+		query = query.Where("base_price <= ?", *filter.MaxPrice)
+	}
+
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
@@ -371,7 +441,7 @@ func (r *gormMenuRepository) ListAdmin(ctx context.Context, storeID uuid.UUID, f
 	err := query.
 		Preload("Translations").
 		Preload("Images").
-		Order("sort_order ASC").
+		Order(buildOrderClause(filter.SortBy, filter.SortDir)).
 		Offset(offset).Limit(filter.Limit).
 		Find(&items).Error
 
@@ -379,6 +449,26 @@ func (r *gormMenuRepository) ListAdmin(ctx context.Context, storeID uuid.UUID, f
 		return nil, 0, err
 	}
 	return items, total, nil
+}
+
+func (r *gormMenuRepository) BulkUpdateSortOrder(ctx context.Context, storeID uuid.UUID, items []SortOrderItem) (int64, error) {
+	if len(items) == 0 {
+		return 0, nil
+	}
+	var count int64
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, item := range items {
+			result := tx.Model(&models.MenuItem{}).
+				Where("id = ? AND store_id = ? AND deleted_at IS NULL", item.ID, storeID).
+				Update("sort_order", item.SortOrder)
+			if result.Error != nil {
+				return result.Error
+			}
+			count += result.RowsAffected
+		}
+		return nil
+	})
+	return count, err
 }
 
 func (r *gormMenuRepository) HardDelete(ctx context.Context, id uuid.UUID) error {

@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
@@ -27,7 +28,11 @@ type StoreService interface {
 	UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	GetMyStore(ctx context.Context, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
+	AdminToggleOpen(ctx context.Context, storeID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
 	DeleteStore(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID) error
+
+	GetMyStoreStatusReason(ctx context.Context, ownerID uuid.UUID) (*dto.StoreStatusReasonResponse, error)
+	GetStoreStatusReason(ctx context.Context, storeID uuid.UUID) (*dto.StoreStatusReasonResponse, error)
 
 	// Admin store update
 	AdminUpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminUpdateStoreRequest, lang string) (*dto.StoreResponse, error)
@@ -40,6 +45,7 @@ type StoreService interface {
 	ListStores(ctx context.Context, req *dto.StoreSearchRequest) (*dto.StoreListResponse, error)
 
 	// Admin operations
+	AdminGetStoreByID(ctx context.Context, id uuid.UUID, lang string) (*dto.StoreResponse, error)
 	ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest, lang string) (*dto.StoreResponse, error)
 	RejectStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminRejectRequest, lang string) (*dto.StoreResponse, error)
 	SuspendStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminSuspendRequest, lang string) (*dto.StoreResponse, error)
@@ -231,7 +237,7 @@ func (s *storeService) CreateAdminStore(ctx context.Context, req *dto.AdminStore
 	// Determine status - default to approved for admin
 	status := models.StatusApproved
 	if req.Status != "" {
-		status = models.StoreStatus(req.Status)
+		status = models.StoreStatus(strings.ToLower(req.Status))
 	}
 
 	// Validate category exists
@@ -401,6 +407,12 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 	if req.StoreUIType != nil {
 		store.StoreUIType = models.StoreUIType(*req.StoreUIType)
 	}
+	if req.LogoURL != nil {
+		store.LogoURL = req.LogoURL
+	}
+	if req.CoverURL != nil {
+		store.CoverURL = req.CoverURL
+	}
 	if req.OperatingHours != nil {
 		if err := s.validator.ValidateOperatingHours(req.OperatingHours); err != nil {
 			return nil, err
@@ -428,11 +440,13 @@ func (s *storeService) UpdateStore(ctx context.Context, storeID uuid.UUID, req *
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	resp := s.toStoreResponse(updatedStore, lang, nil)
+	resp.Translations = s.getAllTranslations(updatedStore.Translations)
+	return resp, nil
 }
 
-// AdminUpdateStore updates operational store data (admin only).
-// Admins can update: category, city, address, coordinates, featured status.
+// AdminUpdateStore updates any store data (admin only) via multipart/form-data.
+// Admins can update all fields including owner, images, translations, contact info, delivery settings, location, and category.
 func (s *storeService) AdminUpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminUpdateStoreRequest, lang string) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
@@ -440,6 +454,36 @@ func (s *storeService) AdminUpdateStore(ctx context.Context, storeID uuid.UUID, 
 			return nil, errors.NotFound("Store not found", err)
 		}
 		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+
+	// Owner reassignment
+	if req.OwnerID != nil && *req.OwnerID != store.OwnerID {
+		newOwner, err := s.userService.GetUserByID(ctx, *req.OwnerID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, errors.NotFound("New owner user not found", nil)
+			}
+			return nil, errors.InternalServerError("Failed to fetch new owner", err)
+		}
+		if newOwner.Role == usermodels.RoleDriver || newOwner.Role == usermodels.RoleAdmin {
+			return nil, errors.UnprocessableEntity("User with driver or admin role cannot be assigned as store owner", nil)
+		}
+		// Check new owner doesn't already own a different store
+		hasStore, err := s.storeRepo.OwnerHasStore(ctx, *req.OwnerID)
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to check existing store", err)
+		}
+		if hasStore {
+			return nil, errors.Conflict("New owner already owns a store", nil)
+		}
+		// Upgrade role if customer
+		if newOwner.Role == usermodels.RoleCustomer {
+			db := s.storeRepo.GetDB()
+			if err := s.userService.UpdateUserRoleAndIncrementToken(ctx, db, *req.OwnerID, usermodels.RoleStoreOwner); err != nil {
+				return nil, errors.InternalServerError("Failed to upgrade owner role", err)
+			}
+		}
+		store.OwnerID = *req.OwnerID
 	}
 
 	if req.CategoryID != nil {
@@ -462,6 +506,12 @@ func (s *storeService) AdminUpdateStore(ctx context.Context, storeID uuid.UUID, 
 		}
 		store.CityID = *req.CityID
 	}
+	if req.Phone != nil {
+		store.Phone = *req.Phone
+	}
+	if req.Email != nil {
+		store.Email = req.Email
+	}
 	if req.Address != nil {
 		store.Address = *req.Address
 	}
@@ -481,12 +531,78 @@ func (s *storeService) AdminUpdateStore(ctx context.Context, storeID uuid.UUID, 
 		store.Latitude = req.Latitude
 		store.Longitude = req.Longitude
 	}
+	if req.DeliveryFee != nil {
+		store.DeliveryFee = *req.DeliveryFee
+	}
+	if req.MinimumOrder != nil {
+		store.MinimumOrder = *req.MinimumOrder
+	}
+	if req.EstimatedDeliveryTimeMinutes != nil {
+		store.EstimatedDeliveryTime = *req.EstimatedDeliveryTimeMinutes
+	}
+	if req.StoreUIType != nil {
+		store.StoreUIType = models.StoreUIType(*req.StoreUIType)
+	}
+	if req.OperatingHours != "" {
+		var oh map[string]interface{}
+		if err := json.Unmarshal([]byte(req.OperatingHours), &oh); err != nil {
+			return nil, errors.BadRequest("Invalid operating_hours JSON format", err)
+		}
+		if err := s.validator.ValidateOperatingHours(oh); err != nil {
+			return nil, err
+		}
+		store.OperatingHours = datatypes.JSON([]byte(req.OperatingHours))
+	}
 	if req.IsFeatured != nil {
 		store.IsFeatured = *req.IsFeatured
 	}
 
+	// Image uploads — upload first, then save URLs
+	if req.Logo != nil {
+		if err := s.imageSvc.ValidateImage(req.Logo); err != nil {
+			return nil, err
+		}
+		oldLogoURL := store.LogoURL
+		logoURL, err := s.imageSvc.UploadImage(ctx, req.Logo, "store/logos")
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to upload logo", err)
+		}
+		store.LogoURL = &logoURL
+		if oldLogoURL != nil {
+			go func() { _ = s.imageSvc.DeleteStoreImage(context.Background(), *oldLogoURL) }()
+		}
+	}
+	if req.Cover != nil {
+		if err := s.imageSvc.ValidateImage(req.Cover); err != nil {
+			return nil, err
+		}
+		oldCoverURL := store.CoverURL
+		coverURL, err := s.imageSvc.UploadImage(ctx, req.Cover, "store/covers")
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to upload cover", err)
+		}
+		store.CoverURL = &coverURL
+		if oldCoverURL != nil {
+			go func() { _ = s.imageSvc.DeleteStoreImage(context.Background(), *oldCoverURL) }()
+		}
+	}
+
 	if err := s.storeRepo.Update(ctx, store); err != nil {
 		return nil, errors.InternalServerError("Failed to update store", err)
+	}
+
+	// Upsert translations if provided
+	if req.Translations != "" {
+		var translations []dto.TranslationInput
+		if err := json.Unmarshal([]byte(req.Translations), &translations); err != nil {
+			return nil, errors.BadRequest("Invalid translations JSON format", err)
+		}
+		if len(translations) > 0 {
+			rows := inputToRows(storeID, translations)
+			if err := s.storeRepo.UpsertTranslations(ctx, rows); err != nil {
+				return nil, errors.InternalServerError("Failed to update translations", err)
+			}
+		}
 	}
 
 	updatedStore, err := s.storeRepo.GetByID(ctx, storeID)
@@ -494,7 +610,7 @@ func (s *storeService) AdminUpdateStore(ctx context.Context, storeID uuid.UUID, 
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	return s.toAdminStoreResponse(updatedStore, lang, nil), nil
 }
 
 // ToggleFeatured sets the featured status of a store (admin only).
@@ -517,7 +633,7 @@ func (s *storeService) ToggleFeatured(ctx context.Context, storeID uuid.UUID, is
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	return s.toAdminStoreResponse(updatedStore, lang, nil), nil
 }
 
 // GetMyStore fetches the authenticated owner's store
@@ -530,7 +646,85 @@ func (s *storeService) GetMyStore(ctx context.Context, ownerID uuid.UUID, lang s
 		return nil, errors.InternalServerError("Failed to fetch store", err)
 	}
 
-	return s.toStoreResponse(store, lang, nil), nil
+	resp := s.toStoreResponse(store, lang, nil)
+	resp.Translations = s.getAllTranslations(store.Translations)
+	return resp, nil
+}
+
+// GetMyStoreStatusReason returns the suspension or rejection reason for the owner's store.
+func (s *storeService) GetMyStoreStatusReason(ctx context.Context, ownerID uuid.UUID) (*dto.StoreStatusReasonResponse, error) {
+	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("You do not have a registered store", err)
+		}
+		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+
+	if store.Status != models.StatusSuspended && store.Status != models.StatusRejected {
+		return nil, errors.BadRequest("Store is not suspended or rejected", nil)
+	}
+
+	reason := ""
+	if store.RejectionReason != nil {
+		reason = *store.RejectionReason
+	}
+
+	return &dto.StoreStatusReasonResponse{
+		Status: string(store.Status),
+		Reason: reason,
+	}, nil
+}
+
+// GetStoreStatusReason returns the suspension or rejection reason for any store by ID (admin).
+func (s *storeService) GetStoreStatusReason(ctx context.Context, storeID uuid.UUID) (*dto.StoreStatusReasonResponse, error) {
+	store, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("Store not found", err)
+		}
+		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+
+	if store.Status != models.StatusSuspended && store.Status != models.StatusRejected {
+		return nil, errors.BadRequest("Store is not suspended or rejected", nil)
+	}
+
+	reason := ""
+	if store.RejectionReason != nil {
+		reason = *store.RejectionReason
+	}
+
+	return &dto.StoreStatusReasonResponse{
+		Status: string(store.Status),
+		Reason: reason,
+	}, nil
+}
+
+// AdminToggleOpen toggles the is_open status of any store (admin bypass, no ownership check).
+func (s *storeService) AdminToggleOpen(ctx context.Context, storeID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error) {
+	store, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("Store not found", err)
+		}
+		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+
+	if err := s.validator.ValidateToggleOpen(store); err != nil {
+		return nil, err
+	}
+
+	if err := s.storeRepo.ToggleOpen(ctx, storeID, isOpen); err != nil {
+		return nil, errors.InternalServerError("Failed to toggle store status", err)
+	}
+
+	updatedStore, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to fetch updated store", err)
+	}
+
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // ToggleOpen toggles the is_open status of a store
@@ -638,32 +832,27 @@ func (s *storeService) ListStores(ctx context.Context, req *dto.StoreSearchReque
 		req.PageSize = 100
 	}
 
+	baseFilter := repository.StoreFilter{
+		CategoryID:     req.CategoryID,
+		CityID:         req.CityID,
+		CityName:       req.CityName,
+		Status:         statusPtr(models.StatusApproved),
+		IsFeatured:     req.IsFeatured,
+		IsOpen:         req.IsOpen,
+		DeliveryFeeMax: req.DeliveryFeeMax,
+		Query:          req.Query,
+		Lang:           req.Lang,
+		Sort:           req.Sort,
+		Order:          req.Order,
+		Page:           req.Page,
+		Limit:          req.PageSize,
+	}
+
 	// Proximity search
 	if req.Latitude != nil && req.Longitude != nil && req.RadiusKM != nil {
-		filter := repository.StoreFilter{
-			CategoryID: req.CategoryID,
-			CityID:     req.CityID,
-			Status:     statusPtr(models.StatusApproved),
-			IsFeatured: req.IsFeatured,
-			Query:      req.Query,
-			Lang:       req.Lang,
-			Page:       req.Page,
-			Limit:      req.PageSize,
-		}
-		stores, total, err = s.storeRepo.SearchByLocation(ctx, *req.Latitude, *req.Longitude, *req.RadiusKM, filter)
+		stores, total, err = s.storeRepo.SearchByLocation(ctx, *req.Latitude, *req.Longitude, *req.RadiusKM, baseFilter)
 	} else {
-		// Regular list
-		filter := repository.StoreFilter{
-			CategoryID: req.CategoryID,
-			CityID:     req.CityID,
-			Status:     statusPtr(models.StatusApproved),
-			IsFeatured: req.IsFeatured,
-			Query:      req.Query,
-			Lang:       req.Lang,
-			Page:       req.Page,
-			Limit:      req.PageSize,
-		}
-		stores, total, err = s.storeRepo.List(ctx, filter)
+		stores, total, err = s.storeRepo.List(ctx, baseFilter)
 	}
 
 	if err != nil {
@@ -699,6 +888,18 @@ func (s *storeService) ListStores(ctx context.Context, req *dto.StoreSearchReque
 // Admin Operations
 // ──────────────────────────────────────────────────────────────────────────────
 
+// AdminGetStoreByID fetches any store by ID regardless of status (admin)
+func (s *storeService) AdminGetStoreByID(ctx context.Context, id uuid.UUID, lang string) (*dto.StoreResponse, error) {
+	store, err := s.storeRepo.GetByID(ctx, id)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, errors.NotFound("Store not found", err)
+		}
+		return nil, errors.InternalServerError("Failed to fetch store", err)
+	}
+	return s.toAdminStoreResponse(store, lang, nil), nil
+}
+
 // ApproveStore approves a pending store (admin)
 func (s *storeService) ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest, lang string) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, storeID)
@@ -725,7 +926,7 @@ func (s *storeService) ApproveStore(ctx context.Context, storeID uuid.UUID, req 
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	return s.toAdminStoreResponse(updatedStore, lang, nil), nil
 }
 
 // RejectStore rejects a pending store (admin)
@@ -743,9 +944,12 @@ func (s *storeService) RejectStore(ctx context.Context, storeID uuid.UUID, req *
 		return nil, err
 	}
 
-	// Update status with reason
+	// Update status with reason and force store closed
 	if err := s.storeRepo.UpdateStatus(ctx, storeID, models.StatusRejected, &req.Reason); err != nil {
 		return nil, errors.InternalServerError("Failed to reject store", err)
+	}
+	if err := s.storeRepo.ToggleOpen(ctx, storeID, false); err != nil {
+		return nil, errors.InternalServerError("Failed to close store", err)
 	}
 
 	// Fetch updated store
@@ -754,7 +958,7 @@ func (s *storeService) RejectStore(ctx context.Context, storeID uuid.UUID, req *
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	return s.toAdminStoreResponse(updatedStore, lang, nil), nil
 }
 
 // SuspendStore suspends an approved store (admin)
@@ -772,9 +976,12 @@ func (s *storeService) SuspendStore(ctx context.Context, storeID uuid.UUID, req 
 		return nil, err
 	}
 
-	// Update status with reason
+	// Update status with reason and force store closed
 	if err := s.storeRepo.UpdateStatus(ctx, storeID, models.StatusSuspended, &req.Reason); err != nil {
 		return nil, errors.InternalServerError("Failed to suspend store", err)
+	}
+	if err := s.storeRepo.ToggleOpen(ctx, storeID, false); err != nil {
+		return nil, errors.InternalServerError("Failed to close store", err)
 	}
 
 	// Fetch updated store
@@ -783,7 +990,7 @@ func (s *storeService) SuspendStore(ctx context.Context, storeID uuid.UUID, req 
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	return s.toAdminStoreResponse(updatedStore, lang, nil), nil
 }
 
 // RestoreStore restores a suspended store (admin)
@@ -812,7 +1019,7 @@ func (s *storeService) RestoreStore(ctx context.Context, storeID uuid.UUID, lang
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	return s.toStoreResponse(updatedStore, lang, nil), nil
+	return s.toAdminStoreResponse(updatedStore, lang, nil), nil
 }
 
 // GetAllStores fetches all stores with admin filter (admin)
@@ -946,6 +1153,44 @@ func (s *storeService) toStoreResponse(store *models.Store, lang string, distanc
 		CreatedAt:      store.CreatedAt,
 		UpdatedAt:      store.UpdatedAt,
 	}
+}
+
+// toAdminStoreResponse builds a StoreResponse that includes all language translations and owner data.
+// Use this for admin single-store endpoints so admins can see and edit every language.
+func (s *storeService) toAdminStoreResponse(store *models.Store, lang string, distance *float64) *dto.StoreResponse {
+	resp := s.toStoreResponse(store, lang, distance)
+	resp.Translations = s.getAllTranslations(store.Translations)
+	if store.Owner != nil {
+		resp.Owner = &dto.OwnerResponse{
+			ID:        store.Owner.ID,
+			FirstName: store.Owner.FirstName,
+			LastName:  store.Owner.LastName,
+			Email:     store.Owner.Email,
+			Phone:     store.Owner.Phone,
+		}
+	}
+	return resp
+}
+
+// getAllTranslations groups EAV translation rows into StoreLangTranslation per language.
+func (s *storeService) getAllTranslations(rows []models.StoreTranslation) []dto.StoreLangTranslation {
+	byLang := make(map[string]*dto.StoreLangTranslation)
+	for _, t := range rows {
+		if _, ok := byLang[t.Lang]; !ok {
+			byLang[t.Lang] = &dto.StoreLangTranslation{Lang: t.Lang}
+		}
+		switch t.Field {
+		case "name":
+			byLang[t.Lang].Name = t.Value
+		case "description":
+			byLang[t.Lang].Description = t.Value
+		}
+	}
+	result := make([]dto.StoreLangTranslation, 0, len(byLang))
+	for _, tr := range byLang {
+		result = append(result, *tr)
+	}
+	return result
 }
 
 // getTranslation extracts translation value for a field and language

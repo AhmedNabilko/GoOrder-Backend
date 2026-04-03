@@ -270,6 +270,25 @@ func runtimeCallerZero() (uintptr, string, int, bool) {
 	return runtime.Caller(2)
 }
 
+// webDistDir returns the absolute path to the web/dist directory.
+func webDistDir() string {
+	if _, err := os.Stat("web/dist"); err == nil {
+		abs, _ := filepath.Abs("web/dist")
+		return abs
+	}
+	// Fallback: resolve relative to this source file's location
+	_, filename, _, ok := runtime.Caller(0)
+	if ok {
+		base := filepath.Dir(filepath.Dir(filepath.Dir(filename)))
+		candidate := filepath.Join(base, "web", "dist")
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	abs, _ := filepath.Abs("web/dist")
+	return abs
+}
+
 // setupRoutes configures all application routes
 func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisClient *cache.RedisClient) {
 	// Get database instance
@@ -327,6 +346,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Convenience alias for auth middleware (used in multiple route groups)
 	authMW := middleware.AuthMiddleware(jwtManager, userRepository, sessionRepository)
+	// Optional auth: populates role/userID from Bearer token if present, but does not reject anonymous requests.
+	// Used on public endpoints that behave differently for authenticated store owners / admins.
+	optionalAuthMW := middleware.OptionalAuthMiddleware(jwtManager, userRepository, sessionRepository)
 
 	// Rate limiters
 	authRateLimit := middleware.RateLimiter(20, time.Minute)  // 20 req/min for auth endpoints
@@ -455,37 +477,54 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(storeSvc, imageStoreSvc, s3Svc)
-	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc)
+	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc, imageStoreSvc)
 
 	menuRepo := menuRepository.NewGORMMenuRepository(db)
 	menuSvc := menuService.NewMenuService(menuRepo, categorySvc, s3Svc)
 	menuHandler := menuHandlers.NewMenuHandler(menuSvc, s3Svc)
 
-	// Public store routes — I18nMiddleware already applied globally
+	// In Fiber v2, Group(prefix, handlers...) calls app.Use(prefix, handlers...) internally.
+	// This means any authenticated group on /stores registers its middleware as a Use handler
+	// for ALL subsequent /stores/* requests — including routes added on other groups later.
+	// Fix: register every GET route on the plain `stores` group BEFORE creating any
+	// authenticated group, so those routes are matched before the Use middleware runs.
+	// Static paths (/my-store) must appear before the parametric (/:id) to match first.
 	stores := v1.Group("/stores")
 	stores.Get("", publicStoreHandler.ListStores)
+	stores.Get("/my-store", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetMyStore)
+	stores.Get("/my-store/status-reason", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetStatusReason)
 	stores.Get("/:id", publicStoreHandler.GetStoreByID)
-	stores.Get("/:store_id/menu-items", menuHandler.List)
+	stores.Get("/:store_id/menu-items", optionalAuthMW, prefLang, menuHandler.List)
+	stores.Get("/:store_id/menu-items/:id/edit", authMW, prefLang, middleware.RequireStoreOwner(), menuHandler.GetByIDForEdit)
 	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)
 	stores.Get("/:store_id/menu", menuHandler.GetStoreSectionedMenu)
 
-	// Store owner routes (authenticated + store_owner role)
+	// Store owner routes (authenticated + store_owner role) — non-GET only.
+	// GET routes are handled above to avoid Use-middleware leakage.
 	storeOwner := v1.Group("/stores",
 		authMW,
 		prefLang,
 		middleware.RequireStoreOwner(),
 	)
 	storeOwner.Post("", storeOwnerHandler.CreateStore)
-	storeOwner.Get("/my-store", storeOwnerHandler.GetMyStore)
 	storeOwner.Put("/:id", storeOwnerHandler.UpdateStore)
-	storeOwner.Patch("/:id/toggle-open", storeOwnerHandler.ToggleOpen)
 	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
 	storeOwner.Delete("/:id", storeOwnerHandler.DeleteStore)
 
 	storeOwner.Patch("/:store_id/menu-items/bulk-toggle", menuHandler.BulkToggle)
+	storeOwner.Patch("/:store_id/menu-items/reorder", menuHandler.Reorder)
+	storeOwner.Patch("/:store_id/menu-items/:id/toggle", menuHandler.Toggle)
 	storeOwner.Post("/:store_id/menu-items", menuHandler.Create)
 	storeOwner.Put("/:store_id/menu-items/:id", menuHandler.Update)
 	storeOwner.Delete("/:store_id/menu-items/:id", menuHandler.Delete)
+
+	// Shared store routes — accessible by both store_owner and admin
+	storeShared := v1.Group("/stores",
+		authMW,
+		prefLang,
+		middleware.RequireAdminOrStoreOwner(),
+	)
+	storeShared.Patch("/:id/toggle-open", storeOwnerHandler.ToggleOpen)
 
 	menuItems := v1.Group("/menu-items",
 		authMW,
@@ -502,12 +541,11 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	)
 	adminStore.Get("", adminStoreHandler.ListStores)
 	adminStore.Post("", adminStoreHandler.CreateStore)
+	adminStore.Get("/:id", adminStoreHandler.AdminGetStore)
 	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
-	adminStore.Put("/:id/approve", adminStoreHandler.ApproveStore)
-	adminStore.Put("/:id/reject", adminStoreHandler.RejectStore)
-	adminStore.Put("/:id/suspend", adminStoreHandler.SuspendStore)
-	adminStore.Put("/:id/restore", adminStoreHandler.RestoreStore)
+	adminStore.Patch("/:id/status", adminStoreHandler.UpdateStoreStatus)
 	adminStore.Patch("/:id/featured", adminStoreHandler.ToggleFeatured)
+	adminStore.Get("/:id/status-reason", adminStoreHandler.GetStoreStatusReason)
 
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)
 
@@ -542,6 +580,14 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	translations.Post("", translationHandler.CreateTranslation)
 	translations.Put("/:key", translationHandler.UpdateTranslation)
 	translations.Delete("/:key", translationHandler.DeleteTranslation)
+
+	// Serve React frontend static files
+	webDistPath := webDistDir()
+	app.Static("/", webDistPath)
+	// SPA fallback: unmatched routes return index.html
+	app.Get("/*", func(c *fiber.Ctx) error {
+		return c.SendFile(filepath.Join(webDistPath, "index.html"))
+	})
 
 	// Background: clean up expired sessions every hour
 	go func() {

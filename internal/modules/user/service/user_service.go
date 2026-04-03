@@ -144,6 +144,47 @@ func (s *UserService) UpdateProfileWithAvatar(userID uuid.UUID, req *dto.UpdateP
 	if req.Language != nil {
 		updates["language"] = *req.Language
 	}
+	if req.Street != nil {
+		if *req.Street == "" {
+			updates["street"] = nil
+		} else {
+			updates["street"] = *req.Street
+		}
+	}
+	if req.City != nil {
+		if *req.City == "" {
+			updates["city"] = nil
+		} else {
+			updates["city"] = *req.City
+		}
+	}
+	if req.State != nil {
+		if *req.State == "" {
+			updates["state"] = nil
+		} else {
+			updates["state"] = *req.State
+		}
+	}
+	if req.PostalCode != nil {
+		if *req.PostalCode == "" {
+			updates["postal_code"] = nil
+		} else {
+			updates["postal_code"] = *req.PostalCode
+		}
+	}
+	if req.Country != nil {
+		if *req.Country == "" {
+			updates["country"] = nil
+		} else {
+			updates["country"] = *req.Country
+		}
+	}
+	if req.Latitude != nil {
+		updates["latitude"] = *req.Latitude
+	}
+	if req.Longitude != nil {
+		updates["longitude"] = *req.Longitude
+	}
 
 	// Handle avatar removal
 	if req.RemoveAvatar {

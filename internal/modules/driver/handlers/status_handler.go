@@ -36,8 +36,8 @@ func NewDriverStatusHandler(driverService *service.DriverService) *DriverStatusH
 // @Produce      json
 // @Security     BearerAuth
 // @Param        Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param        request body dto.UpdateStatusRequest true "New availability status"
-// @Success      200 {object} responses.Response{data=dto.StatusResponse} "Driver status updated successfully"
+// @Param        request body driverDto.UpdateStatusRequest true "New availability status"
+// @Success      200 {object} responses.Response{data=driverDto.StatusResponse} "Driver status updated successfully"
 // @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
 // @Failure      403 {object} responses.ErrorResponse "Authenticated user does not have the driver role"
 // @Failure      404 {object} responses.ErrorResponse "Driver profile not found — admin must configure the profile first"

@@ -81,27 +81,56 @@ type UpdateStoreRequest struct {
 
 	// Operating Hours (optional, informational only)
 	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
+
+	// Image URLs — set internally by handler after S3 upload, not from form input
+	LogoURL  *string `json:"-"`
+	CoverURL *string `json:"-"`
 }
 
-// AdminUpdateStoreRequest represents an admin's request to update operational store data.
-// Admins can update location, category, and featured status.
+// AdminUpdateStoreRequest represents an admin's multipart/form-data request to update any store data.
+// All fields are optional. Admins can update all store fields including owner, images, translations, and delivery settings.
 type AdminUpdateStoreRequest struct {
+	// Owner reassignment
+	OwnerID *uuid.UUID `form:"owner_id"`
+
 	// Category
-	CategoryID *uuid.UUID `json:"category_id,omitempty" validate:"omitempty,uuid" example:"b3e1c2d4-1234-5678-abcd-ef0123456789"`
+	CategoryID *uuid.UUID `form:"category_id"`
+
+	// Translations as JSON string: [{"lang":"en","name":"...","description":"..."}]
+	Translations string `form:"translations"`
+
+	// Contact Information
+	Phone *string `form:"phone" validate:"omitempty,e164"`
+	Email *string `form:"email" validate:"omitempty,email"`
 
 	// Physical Address
-	CityID     *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid" example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
-	Address    *string    `json:"address,omitempty" validate:"omitempty,min=5,max=500" example:"5 Nile Corniche, Garden City"`
-	State      *string    `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
-	Country    *string    `json:"country,omitempty" validate:"omitempty,min=2,max=100" example:"Egypt"`
-	PostalCode *string    `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11451"`
+	CityID     *uuid.UUID `form:"city_id"`
+	Address    *string    `form:"address" validate:"omitempty,min=5,max=500"`
+	State      *string    `form:"state" validate:"omitempty,min=2,max=100"`
+	Country    *string    `form:"country" validate:"omitempty,min=2,max=100"`
+	PostalCode *string    `form:"postal_code" validate:"omitempty,min=2,max=20"`
 
 	// Geolocation
-	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0500"`
-	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2300"`
+	Latitude  *float64 `form:"latitude" validate:"omitempty,min=-90,max=90"`
+	Longitude *float64 `form:"longitude" validate:"omitempty,min=-180,max=180"`
+
+	// Delivery Settings
+	DeliveryFee                  *float64 `form:"delivery_fee" validate:"omitempty,min=0,max=1000"`
+	MinimumOrder                 *float64 `form:"minimum_order" validate:"omitempty,min=0,max=10000"`
+	EstimatedDeliveryTimeMinutes *int     `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
+
+	// UI Type
+	StoreUIType *string `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
+
+	// Operating Hours as JSON string
+	OperatingHours string `form:"operating_hours"`
 
 	// Featured status
-	IsFeatured *bool `json:"is_featured,omitempty" example:"true"`
+	IsFeatured *bool `form:"is_featured"`
+
+	// Image uploads (handled separately in handler, not parsed from form tags)
+	Logo  *multipart.FileHeader `form:"-"`
+	Cover *multipart.FileHeader `form:"-"`
 }
 
 // StoreSearchRequest represents the request for searching stores
@@ -112,8 +141,11 @@ type StoreSearchRequest struct {
 	// Filter by category
 	CategoryID *uuid.UUID `json:"category_id,omitempty" validate:"omitempty,uuid"`
 
-	// Filter by city
+	// Filter by city UUID
 	CityID *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
+
+	// Filter by city name (partial match)
+	CityName *string `json:"city,omitempty" validate:"omitempty,min=1,max=100"`
 
 	// Proximity search (requires all three fields)
 	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90"`
@@ -122,6 +154,16 @@ type StoreSearchRequest struct {
 
 	// Filter by featured status
 	IsFeatured *bool `json:"is_featured,omitempty"`
+
+	// Filter by open status (defaults to true in public endpoint)
+	IsOpen *bool `json:"is_open,omitempty"`
+
+	// Max delivery fee filter
+	DeliveryFeeMax *float64 `json:"delivery_fee_max,omitempty" validate:"omitempty,min=0"`
+
+	// Sorting
+	Sort  string `json:"sort,omitempty" validate:"omitempty,oneof=created_at name"`
+	Order string `json:"order,omitempty" validate:"omitempty,oneof=asc desc"`
 
 	// Pagination
 	Page     int `json:"page" validate:"min=1"`
@@ -151,16 +193,30 @@ type AdminSuspendRequest struct {
 	Reason string `json:"reason" validate:"required,min=10,max=500" example:"Multiple customer complaints received. Store suspended pending review."`
 }
 
+// AdminUpdateStatusRequest represents the unified admin status update request.
+// Use status="approved" to approve a pending store or restore a suspended one.
+// reason is optional for approved, required (min 10 chars) for rejected and suspended.
+type AdminUpdateStatusRequest struct {
+	Status string  `json:"status" validate:"required,oneof=approved rejected suspended" example:"approved"`
+	Reason *string `json:"reason,omitempty" validate:"omitempty,min=10,max=500" example:"Incomplete documentation submitted."`
+}
+
 // AdminStoreListRequest represents query parameters for admin store listing
 type AdminStoreListRequest struct {
-	Status     *string    `query:"status" validate:"omitempty,oneof=pending approved rejected suspended all" example:"pending"`
-	City       *string    `query:"city" validate:"omitempty,min=2,max=100" example:"Cairo"`
-	CategoryID *uuid.UUID `query:"category" validate:"omitempty,uuid"`
-	Search     *string    `query:"search" validate:"omitempty,min=1,max=100" example:"pizza"`
-	Page       int        `query:"page" validate:"min=1" example:"1"`
-	Limit      int        `query:"limit" validate:"min=1,max=100" example:"20"`
-	Sort       string     `query:"sort" validate:"omitempty,oneof=created_at name rating" example:"created_at"`
-	Order      string     `query:"order" validate:"omitempty,oneof=asc desc" example:"desc"`
+	Status      *string    `query:"status"       validate:"omitempty,oneof=pending approved rejected suspended all" example:"pending"`
+	CityID      *uuid.UUID `query:"city_id"      validate:"omitempty,uuid"                                         example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
+	CityName    *string    `query:"city"         validate:"omitempty,min=1,max=100"                                example:"Cairo"`
+	CategoryID  *uuid.UUID `query:"category"     validate:"omitempty,uuid"`
+	Search      *string    `query:"search"       validate:"omitempty,min=1,max=100"                                example:"pizza"`
+	IsFeatured  *bool      `query:"is_featured"  validate:"omitempty"`
+	IsOpen      *bool      `query:"is_open"      validate:"omitempty"`
+	HasImages   *bool      `query:"has_images"   validate:"omitempty"`
+	CreatedFrom *string    `query:"created_from" validate:"omitempty"                                              example:"2026-01-01"`
+	CreatedTo   *string    `query:"created_to"   validate:"omitempty"                                              example:"2026-12-31"`
+	Page        int        `query:"page"         validate:"min=1"                                                  example:"1"`
+	Limit       int        `query:"limit"        validate:"min=1,max=100"                                          example:"20"`
+	Sort        string     `query:"sort"         validate:"omitempty,oneof=created_at name"                        example:"created_at"`
+	Order       string     `query:"order"        validate:"omitempty,oneof=asc desc"                               example:"desc"`
 }
 
 // AdminStoreListResponse represents paginated admin store list with summary
@@ -191,6 +247,28 @@ type UploadImageRequest struct {
 	ImageType string `json:"image_type" validate:"required,oneof=logo cover" example:"logo"`
 }
 
+// StoreStatusReasonResponse is returned when a store is suspended or rejected
+type StoreStatusReasonResponse struct {
+	Status string `json:"status"`
+	Reason string `json:"reason"`
+}
+
+// StoreLangTranslation holds a store's name and description for a single language
+type StoreLangTranslation struct {
+	Lang        string `json:"lang"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+// OwnerResponse holds basic owner info returned on admin store endpoints
+type OwnerResponse struct {
+	ID        uuid.UUID `json:"id"`
+	FirstName string    `json:"first_name"`
+	LastName  string    `json:"last_name"`
+	Email     string    `json:"email"`
+	Phone     *string   `json:"phone,omitempty"`
+}
+
 // StoreResponse represents a store in API responses
 type StoreResponse struct {
 	ID             uuid.UUID              `json:"id"`
@@ -200,6 +278,10 @@ type StoreResponse struct {
 	Status         string                 `json:"status"`
 	StoreUIType    string                 `json:"store_ui_type"`
 	IsOpen         bool                   `json:"is_open"`
+	// Translations contains all language translations. Populated only on admin single-store endpoints.
+	Translations   []StoreLangTranslation  `json:"translations,omitempty"`
+	// Owner contains basic owner info. Populated only on admin single-store endpoints.
+	Owner          *OwnerResponse         `json:"owner,omitempty"`
 	Name           string                 `json:"name"`
 	Description    string                 `json:"description"`
 	Phone          string                 `json:"phone"`
@@ -261,11 +343,49 @@ type StoreListResponse struct {
 	TotalPages int             `json:"total_pages"`
 }
 
+// PublicStoreResponse is the public-facing store response with no sensitive fields.
+type PublicStoreResponse struct {
+	ID             uuid.UUID              `json:"id"`
+	CategoryID     uuid.UUID              `json:"category_id"`
+	CategoryName   string                 `json:"category_name"`
+	Status         string                 `json:"status"`
+	StoreUIType    string                 `json:"store_ui_type"`
+	IsOpen         bool                   `json:"is_open"`
+	Name           string                 `json:"name"`
+	Description    string                 `json:"description"`
+	Phone          string                 `json:"phone"`
+	Email          *string                `json:"email,omitempty"`
+	CityID         uuid.UUID              `json:"city_id"`
+	CityName       string                 `json:"city_name"`
+	Address        string                 `json:"address"`
+	State          *string                `json:"state,omitempty"`
+	Country        string                 `json:"country"`
+	PostalCode     *string                `json:"postal_code,omitempty"`
+	Latitude       *float64               `json:"latitude,omitempty"`
+	Longitude      *float64               `json:"longitude,omitempty"`
+	Distance       *float64               `json:"distance_km,omitempty"`
+	DeliveryInfo   DeliveryInfoResponse   `json:"delivery_info"`
+	Branding       BrandingResponse       `json:"branding"`
+	Stats          StatsResponse          `json:"stats"`
+	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
+	CreatedAt      time.Time              `json:"created_at"`
+	UpdatedAt      time.Time              `json:"updated_at"`
+}
+
+// PublicStoreListResponse represents a paginated public list of stores.
+type PublicStoreListResponse struct {
+	Stores     []PublicStoreResponse `json:"stores"`
+	Total      int64                 `json:"total"`
+	Page       int                   `json:"page"`
+	PageSize   int                   `json:"page_size"`
+	TotalPages int                   `json:"total_pages"`
+}
+
 // AdminStoreCreateRequest represents admin creating a store with owner assignment (multipart form)
 type AdminStoreCreateRequest struct {
 	// Form fields with form tags for multipart parsing
 	OwnerID                      uuid.UUID `form:"owner_id" validate:"required,uuid"`
-	Status                       string    `form:"status" validate:"omitempty,oneof=Pending Approved"`
+	Status                       string    `form:"status" validate:"omitempty,oneof=pending approved Pending Approved"`
 	CategoryID                   uuid.UUID `form:"category_id" validate:"required,uuid"`
 	Translations                 string    `form:"translations" validate:"required"`
 	CityID                       uuid.UUID `form:"city_id" validate:"required,uuid"`

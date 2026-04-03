@@ -110,6 +110,7 @@
   "menu_items.fetched": "تم جلب عناصر القائمة بنجاح",
   "menu_item.image_uploaded": "تم رفع الصورة بنجاح",
   "menu_item.toggled": "تم تحديث عناصر القائمة بنجاح",
+  "menu_items.reordered": "تم إعادة ترتيب عناصر القائمة بنجاح",
   "menu_item.not_found": "عنصر القائمة غير موجود",
   "menu_item.invalid_category": "الفئة غير موجودة أو غير صالحة",
   "menu_item.invalid_store": "المتجر غير موجود",
