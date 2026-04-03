@@ -82,6 +82,15 @@ Use `default(value)` in `@Param` — this actually pre-fills the input box.
 ### Query params
 Add `example:` struct tags on the DTO query struct fields (same as JSON body).
 
+## Streaming / non-JSON responses
+
+For endpoints that return a file (CSV, binary, etc.) use `@Produce` for the content type and `{string}` for the response body:
+
+```go
+// @Produce      text/csv
+// @Success      200 {string} string "CSV file"
+```
+
 ## Pagination responses
 
 ```go
