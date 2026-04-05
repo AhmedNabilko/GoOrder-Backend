@@ -8,16 +8,17 @@ import (
 )
 
 type Config struct {
-	Server   ServerConfig
-	Database DatabaseConfig
-	JWT      JWTConfig
-	Redis    RedisConfig
-	AWS      AWSConfig
-	PayMob   PayMobConfig
-	OAuth    OAuthConfig
-	FCM      FCMConfig
-	Email    EmailConfig
-	App      AppConfig
+	Server     ServerConfig
+	Database   DatabaseConfig
+	JWT        JWTConfig
+	Redis      RedisConfig
+	AWS        AWSConfig
+	PayMob     PayMobConfig
+	OAuth      OAuthConfig
+	FCM        FCMConfig
+	Email      EmailConfig
+	Promotions PromotionsConfig
+	App        AppConfig
 }
 
 type ServerConfig struct {
@@ -99,6 +100,12 @@ type AppConfig struct {
 	BackendURL  string
 }
 
+type PromotionsConfig struct {
+	EvaluationTimeoutMs       int
+	AbuseWindowMinutes        int
+	DefaultMaxInvalidAttempts int
+}
+
 func LoadConfig() (*Config, error) {
 	viper.SetConfigName(".env")
 	viper.SetConfigType("env")
@@ -120,6 +127,9 @@ func LoadConfig() (*Config, error) {
 	viper.SetDefault("REDIS_HOST", "localhost")
 	viper.SetDefault("REDIS_PORT", "6379")
 	viper.SetDefault("REDIS_DB", 0)
+	viper.SetDefault("PROMOTIONS_EVALUATION_TIMEOUT_MS", 300)
+	viper.SetDefault("PROMOTIONS_ABUSE_WINDOW_MINUTES", 60)
+	viper.SetDefault("PROMOTIONS_DEFAULT_MAX_INVALID_ATTEMPTS", 10)
 
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
@@ -194,6 +204,11 @@ func LoadConfig() (*Config, error) {
 			SMTPPassword: viper.GetString("SMTP_PASSWORD"),
 			FromEmail:    viper.GetString("SMTP_FROM_EMAIL"),
 			FromName:     viper.GetString("SMTP_FROM_NAME"),
+		},
+		Promotions: PromotionsConfig{
+			EvaluationTimeoutMs:       viper.GetInt("PROMOTIONS_EVALUATION_TIMEOUT_MS"),
+			AbuseWindowMinutes:        viper.GetInt("PROMOTIONS_ABUSE_WINDOW_MINUTES"),
+			DefaultMaxInvalidAttempts: viper.GetInt("PROMOTIONS_DEFAULT_MAX_INVALID_ATTEMPTS"),
 		},
 		App: AppConfig{
 			Name:        viper.GetString("APP_NAME"),
