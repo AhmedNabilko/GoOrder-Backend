@@ -423,6 +423,28 @@ definitions:
     - en
     - key
     type: object
+  dto.CreatedSummary:
+    properties:
+      groups:
+        type: integer
+      images:
+        type: integer
+      items:
+        type: integer
+      translations:
+        type: integer
+      values:
+        type: integer
+    type: object
+  dto.DeliveryCheckResponse:
+    properties:
+      city:
+        $ref: '#/definitions/internal_modules_cities_dto.DeliveryInfoResponse'
+      is_available:
+        example: true
+        type: boolean
+    type: object
+  dto.DriverProfileInfo:
   github_com_robaa12_goorder-backend_internal_modules_i18n_dto.TranslationResponse:
     properties:
       ar:
@@ -492,6 +514,16 @@ definitions:
       user_id:
         type: string
     type: object
+  dto.FailedImage:
+    properties:
+      item_handle:
+        type: string
+      reason:
+        type: string
+      url:
+        type: string
+    type: object
+  dto.GeoPointInput:
   github_com_robaa12_goorder-backend_internal_modules_menu_dto.BulkToggleRequest:
     properties:
       ids:
@@ -586,6 +618,20 @@ definitions:
         example: https://example.com/image.jpg
         type: string
     type: object
+  dto.ImportResult:
+    properties:
+      created:
+        $ref: '#/definitions/dto.CreatedSummary'
+      failed_images:
+        items:
+          $ref: '#/definitions/dto.FailedImage'
+        type: array
+      skipped_handles:
+        items:
+          type: string
+        type: array
+    type: object
+  dto.LoginRequest:
   github_com_robaa12_goorder-backend_internal_modules_menu_dto.MenuItemEditResponse:
     properties:
       category_id:
@@ -1321,6 +1367,79 @@ definitions:
       is_featured:
         example: true
         type: boolean
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest:
+    properties:
+      app_key:
+        example: customer-app
+        type: string
+      current_version:
+        example: 1.4.2
+        minLength: 5
+        type: string
+    required:
+    - app_key
+    - current_version
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse:
+    properties:
+      message:
+        example: New version available
+        type: string
+      target_version:
+        example: 1.5.0
+        type: string
+      update_available:
+        example: true
+        type: boolean
+      update_required:
+        example: false
+        type: boolean
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse:
+    properties:
+      app_key:
+        example: customer-app
+        type: string
+      last_updated_at:
+        example: "2026-04-01T06:00:00Z"
+        type: string
+      latest_version:
+        example: 1.5.0
+        type: string
+      update_enabled:
+        example: true
+        type: boolean
+      update_message:
+        example: Critical update required
+        type: string
+      update_type:
+        example: required
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest:
+    properties:
+      latest_version:
+        example: 1.5.0
+        minLength: 5
+        type: string
+      update_enabled:
+        example: true
+        type: boolean
+      update_message:
+        example: Critical update required
+        maxLength: 500
+        type: string
+      update_type:
+        enum:
+        - optional
+        - required
+        example: required
+        type: string
+    required:
+    - latest_version
+    - update_enabled
+    - update_type
     type: object
   github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse:
     properties:
@@ -2571,6 +2690,83 @@ paths:
       summary: Get store suspension or rejection reason (Admin)
       tags:
       - stores-admin
+  /api/v1/admin/stores/{store_id}/catalog/import:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Imports products, options, and variations from four CSV files (file_items,
+        file_groups, file_values, file_translations). Each file must contain required
+        headers matching the template. Supports partial imports - existing items are
+        updated, new items are created.
+      operationId: import-store-catalog
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: CSV file with products
+        in: formData
+        name: file_items
+        required: true
+        type: file
+      - description: CSV file with option groups
+        in: formData
+        name: file_groups
+        required: true
+        type: file
+      - description: CSV file with option values
+        in: formData
+        name: file_values
+        required: true
+        type: file
+      - description: CSV file with translations
+        in: formData
+        name: file_translations
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Catalog imported successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ImportResult'
+              type: object
+        "400":
+          description: Bad request - invalid file format or data
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "413":
+          description: Payload too large - combined file size exceeds 15MB
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Import store catalog from CSV
+      tags:
+      - admin
   /api/v1/admin/stores/{store_id}/menu-items:
     get:
       description: Admin endpoint to list all menu items for a store, with full filtering
@@ -2662,6 +2858,162 @@ paths:
       summary: List menu items across stores (Admin)
       tags:
       - menu-items
+  /api/v1/admin/updates:
+    get:
+      description: List update configurations for all apps
+      operationId: list-update-configurations
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Update configurations fetched
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthenticated
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Non-admin role
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List all update configurations
+      tags:
+      - updates-admin
+  /api/v1/admin/updates/{app_key}:
+    get:
+      description: Get the update configuration for a specific app
+      operationId: get-update-configuration
+      parameters:
+      - description: Application key
+        in: path
+        name: app_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Update configuration fetched
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse'
+              type: object
+        "401":
+          description: Unauthenticated
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Non-admin role
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: No update configuration found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get update configuration
+      tags:
+      - updates-admin
+    put:
+      consumes:
+      - application/json
+      description: Create or update the update configuration for an app
+      operationId: upsert-update-configuration
+      parameters:
+      - description: Application key
+        in: path
+        name: app_key
+        required: true
+        type: string
+      - description: Update configuration payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Update configuration saved
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse'
+              type: object
+        "400":
+          description: Invalid semver or update_type
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthenticated
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Non-admin role
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Unknown application key
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Upsert update configuration
+      tags:
+      - updates-admin
+  /api/v1/admin/stores/catalog/import/templates:
+    get:
+      description: Downloads ZIP archive containing CSV templates for importing store
+        catalog (products, options, variations). Templates include required headers
+        and sample data.
+      operationId: download-catalog-templates
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/zip
+      responses:
+        "200":
+          description: ZIP file
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "429":
+          description: Too many requests
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Download catalog import templates
+      tags:
+      - admin
   /api/v1/auth/change-password:
     post:
       consumes:
@@ -3515,6 +3867,41 @@ paths:
           schema:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
       summary: Get category by ID or slug
+      tags:
+      - categories
+  /api/v1/categories/export:
+    get:
+      description: Streams all categories as a CSV file (id, name, slug). Pass `published=true`
+        to export only published categories.
+      operationId: export-categories-csv
+      parameters:
+      - default: false
+        description: Export only published categories
+        in: query
+        name: published
+        type: boolean
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: CSV file
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Export categories as CSV
       tags:
       - categories
   /api/v1/cities:
@@ -5524,6 +5911,42 @@ paths:
       summary: Update a translation key
       tags:
       - translations
+  /api/v1/updates/check:
+    post:
+      consumes:
+      - application/json
+      description: Mobile apps check whether an update is available
+      operationId: check-update-status
+      parameters:
+      - description: Update check payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Update status fetched
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse'
+              type: object
+        "400":
+          description: Invalid payload or semver format
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Unknown application key
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Check update status
+      tags:
+      - updates
   /api/v1/users:
     get:
       description: |-
@@ -6239,3 +6662,7 @@ tags:
   name: driver
 - description: Admin-managed i18n translation keys
   name: translations
+- description: Public mobile app update status checks
+  name: updates
+- description: Admin update configuration management
+  name: updates-admin

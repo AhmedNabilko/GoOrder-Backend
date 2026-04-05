@@ -42,10 +42,17 @@ func (m *mockUserFinder) FindByID(id uuid.UUID) (*userModels.User, error) {
 	return m.findByIDFn(id)
 }
 
+// ─── Mock City Finder ────────────────────────────────────────────────────────
+
+type mockCityFinder struct{}
+
+func (m *mockCityFinder) FindCityNameByID(_ uuid.UUID, _ string) (string, error) {
+	return "Test City", nil
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 func ptrFloat(v float64) *float64 { return &v }
-func ptrStr(v string) *string     { return &v }
 
 func driverUser(id uuid.UUID) *userModels.User {
 	return &userModels.User{
@@ -100,9 +107,9 @@ func TestUpdateDriverProfile(t *testing.T) {
 			req: &adminDto.UpdateDriverProfileRequest{
 				AssignedCityID:      cityID,
 				MaxConcurrentOrders: 3,
-				PlatformCommission:  9.5,
+				PlatformCommission:  10.0,
 				VehicleType:         "car",
-				LicensePlate:        "XYZ-9876",
+				LicensePlate:        "XYZ-5678",
 			},
 			user: driverUser(driverID),
 			existingProfile: &models.DriverProfile{
@@ -118,9 +125,9 @@ func TestUpdateDriverProfile(t *testing.T) {
 			req: &adminDto.UpdateDriverProfileRequest{
 				AssignedCityID:      cityID,
 				MaxConcurrentOrders: 5,
-				PlatformCommission:  10,
+				PlatformCommission:  10.0,
 				VehicleType:         "car",
-				LicensePlate:        "PART-111",
+				LicensePlate:        "ABC-1234",
 			},
 			user: driverUser(driverID),
 			existingProfile: &models.DriverProfile{
@@ -135,14 +142,14 @@ func TestUpdateDriverProfile(t *testing.T) {
 		},
 		{
 			name:        "error - user not found",
-			req:         &adminDto.UpdateDriverProfileRequest{AssignedCityID: cityID, MaxConcurrentOrders: 1, PlatformCommission: 5, VehicleType: "bike", LicensePlate: "NF-001"},
+			req:         &adminDto.UpdateDriverProfileRequest{MaxConcurrentOrders: 1},
 			user:        nil,
 			wantErr:     true,
 			wantErrCode: "driver.not_found",
 		},
 		{
 			name: "error - user is not a driver",
-			req:  &adminDto.UpdateDriverProfileRequest{AssignedCityID: cityID, MaxConcurrentOrders: 1, PlatformCommission: 5, VehicleType: "bike", LicensePlate: "NF-002"},
+			req:  &adminDto.UpdateDriverProfileRequest{MaxConcurrentOrders: 1},
 			user: &userModels.User{
 				BaseModel: commonModels.BaseModel{ID: driverID},
 				Role:      userModels.RoleCustomer,
@@ -152,14 +159,14 @@ func TestUpdateDriverProfile(t *testing.T) {
 		},
 		{
 			name:        "error - user lookup fails",
-			req:         &adminDto.UpdateDriverProfileRequest{AssignedCityID: cityID, MaxConcurrentOrders: 1, PlatformCommission: 5, VehicleType: "bike", LicensePlate: "NF-003"},
+			req:         &adminDto.UpdateDriverProfileRequest{MaxConcurrentOrders: 1},
 			userErr:     apperrors.InternalServerError("db error", nil),
 			wantErr:     true,
 			wantErrCode: "INTERNAL_SERVER_ERROR",
 		},
 		{
 			name: "error - upsert fails",
-			req:  &adminDto.UpdateDriverProfileRequest{AssignedCityID: cityID, MaxConcurrentOrders: 1, PlatformCommission: 5, VehicleType: "bike", LicensePlate: "NF-004"},
+			req:  &adminDto.UpdateDriverProfileRequest{MaxConcurrentOrders: 1},
 			user: driverUser(driverID),
 			existingProfile: &models.DriverProfile{
 				BaseModel: commonModels.BaseModel{ID: profileID},
@@ -193,7 +200,7 @@ func TestUpdateDriverProfile(t *testing.T) {
 				},
 			}
 
-			svc := NewDriverService(driverRepo, userFinder, nil, nil)
+			svc := NewDriverService(driverRepo, userFinder, &mockCityFinder{}, nil)
 			result, err := svc.UpdateDriverProfile(context.Background(), driverID, tc.req)
 
 			if tc.wantErr {
@@ -261,7 +268,7 @@ func TestGetDriverProfile(t *testing.T) {
 				},
 			}
 
-			svc := NewDriverService(driverRepo, &mockUserFinder{}, nil, nil)
+			svc := NewDriverService(driverRepo, &mockUserFinder{}, &mockCityFinder{}, nil)
 			result, err := svc.GetDriverProfile(context.Background(), driverID, "en")
 
 			if tc.wantErr {
@@ -341,7 +348,7 @@ func TestUpdateStatus(t *testing.T) {
 				updateStatusFn: tc.updateStatusFn,
 			}
 
-			svc := NewDriverService(driverRepo, &mockUserFinder{}, nil, nil)
+			svc := NewDriverService(driverRepo, &mockUserFinder{}, &mockCityFinder{}, nil)
 			result, err := svc.UpdateStatus(context.Background(), driverID, tc.req)
 
 			if tc.wantErr {

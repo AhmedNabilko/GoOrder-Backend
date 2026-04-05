@@ -733,6 +733,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/admin/stores/catalog/import/templates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Downloads ZIP archive containing CSV templates for importing store catalog (products, options, variations). Templates include required headers and sample data.",
+                "produces": [
+                    "application/zip"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Download catalog import templates",
+                "operationId": "download-catalog-templates",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ZIP file",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/stores/{id}": {
             "get": {
                 "security": [
@@ -1363,6 +1416,133 @@ const docTemplate = `{
                         "name": "min_price",
                         "in": "query"
                     },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/stores/{store_id}/catalog/import": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Imports products, options, and variations from four CSV files (file_items, file_groups, file_values, file_translations). Each file must contain required headers matching the template. Supports partial imports - existing items are updated, new items are created.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Import store catalog from CSV",
+                "operationId": "import-store-catalog",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Store UUID",
+                        "name": "store_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with products",
+                        "name": "file_items",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with option groups",
+                        "name": "file_groups",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with option values",
+                        "name": "file_values",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with translations",
+                        "name": "file_translations",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Catalog imported successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ImportResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - invalid file format or data",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Store not found",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Payload too large - combined file size exceeds 15MB",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/stores/{store_id}/menu-items": {
+            "get": {
+                "security": [
                     {
                         "type": "number",
                         "description": "Maximum base price (inclusive)",
@@ -1434,6 +1614,205 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/updates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "List update configurations for all apps",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "List all update configurations",
+                "operationId": "list-update-configurations",
+                "responses": {
+                    "200": {
+                        "description": "Update configurations fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/updates/{app_key}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get the update configuration for a specific app",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "Get update configuration",
+                "operationId": "get-update-configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application key",
+                        "name": "app_key",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update configuration fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "No update configuration found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create or update the update configuration for an app",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "Upsert update configuration",
+                "operationId": "upsert-update-configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application key",
+                        "name": "app_key",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update configuration payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update configuration saved",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid semver or update_type",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown application key",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2418,6 +2797,59 @@ const docTemplate = `{
                         "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/categories/export": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Streams all categories as a CSV file (id, name, slug). Pass ` + "`" + `published=true` + "`" + ` to export only published categories.",
+                "produces": [
+                    "text/csv"
+                ],
+                "tags": [
+                    "categories"
+                ],
+                "summary": "Export categories as CSV",
+                "operationId": "export-categories-csv",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Export only published categories",
+                        "name": "published",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "CSV file",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/responses.Response"
                         }
                     }
                 }
@@ -5717,6 +6149,65 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/updates/check": {
+            "post": {
+                "description": "Mobile apps check whether an update is available",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates"
+                ],
+                "summary": "Check update status",
+                "operationId": "check-update-status",
+                "parameters": [
+                    {
+                        "description": "Update check payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update status fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid payload or semver format",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown application key",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users": {
             "get": {
                 "security": [
@@ -7446,6 +7937,27 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CreatedSummary": {
+            "type": "object",
+            "properties": {
+                "groups": {
+                    "type": "integer"
+                },
+                "images": {
+                    "type": "integer"
+                },
+                "items": {
+                    "type": "integer"
+                },
+                "translations": {
+                    "type": "integer"
+                },
+                "values": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.DeliveryCheckResponse": {
         "github_com_robaa12_goorder-backend_internal_modules_menu_dto.BulkToggleRequest": {
             "type": "object",
             "required": [
@@ -7520,6 +8032,38 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 1
                 },
+                "vehicle_type": {
+                    "type": "string",
+                    "example": "motorcycle"
+                }
+            }
+        },
+        "dto.FailedImage": {
+            "type": "object",
+            "properties": {
+                "item_handle": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.GeoPointInput": {
+            "type": "object",
+            "required": [
+                "lat",
+                "lng"
+            ],
+            "properties": {
+                "lat": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "example": 30.0444
                 "translations": {
                     "type": "array",
                     "minItems": 1,
@@ -7581,6 +8125,27 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ImportResult": {
+            "type": "object",
+            "properties": {
+                "created": {
+                    "$ref": "#/definitions/dto.CreatedSummary"
+                },
+                "failed_images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.FailedImage"
+                    }
+                },
+                "skipped_handles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.LoginRequest": {
         "github_com_robaa12_goorder-backend_internal_modules_menu_dto.MenuItemEditResponse": {
             "type": "object",
             "properties": {
@@ -8642,6 +9207,106 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest": {
+            "type": "object",
+            "required": [
+                "app_key",
+                "current_version"
+            ],
+            "properties": {
+                "app_key": {
+                    "type": "string",
+                    "example": "customer-app"
+                },
+                "current_version": {
+                    "type": "string",
+                    "minLength": 5,
+                    "example": "1.4.2"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "New version available"
+                },
+                "target_version": {
+                    "type": "string",
+                    "example": "1.5.0"
+                },
+                "update_available": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_required": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse": {
+            "type": "object",
+            "properties": {
+                "app_key": {
+                    "type": "string",
+                    "example": "customer-app"
+                },
+                "last_updated_at": {
+                    "type": "string",
+                    "example": "2026-04-01T06:00:00Z"
+                },
+                "latest_version": {
+                    "type": "string",
+                    "example": "1.5.0"
+                },
+                "update_enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_message": {
+                    "type": "string",
+                    "example": "Critical update required"
+                },
+                "update_type": {
+                    "type": "string",
+                    "example": "required"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest": {
+            "type": "object",
+            "required": [
+                "latest_version",
+                "update_enabled",
+                "update_type"
+            ],
+            "properties": {
+                "latest_version": {
+                    "type": "string",
+                    "minLength": 5,
+                    "example": "1.5.0"
+                },
+                "update_enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_message": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Critical update required"
+                },
+                "update_type": {
+                    "type": "string",
+                    "enum": [
+                        "optional",
+                        "required"
+                    ],
+                    "example": "required"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_user_dto.AddressResponse": {
             "type": "object",
             "properties": {
@@ -9239,6 +9904,14 @@ const docTemplate = `{
         {
             "description": "Admin-managed i18n translation keys",
             "name": "translations"
+        },
+        {
+            "description": "Public mobile app update status checks",
+            "name": "updates"
+        },
+        {
+            "description": "Admin update configuration management",
+            "name": "updates-admin"
         }
     ]
 }`
