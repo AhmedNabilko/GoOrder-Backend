@@ -631,6 +631,15 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	promotionCommitHandler := promotionsHandlers.NewCheckoutCommitHandler(promotionCommitService)
 	promotionPerformanceHandler := promotionsHandlers.NewPerformanceHandler(promotionPerformanceService)
 
+	// Update module
+	// Register public update routes before any empty-prefix authenticated groups.
+	// In Fiber, Group("", handlers...) behaves like Use and can affect subsequently
+	// registered routes.
+	updateRepo := updateRepository.NewUpdateRepository(db)
+	updateSvc := updateService.NewUpdateService(updateRepo)
+	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
+	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
+
 	promotionsAdmin := v1.Group("",
 		authMW,
 		prefLang,
@@ -644,11 +653,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		promotionCommitHandler,
 		promotionPerformanceHandler,
 	)
-	// Update module
-	updateRepo := updateRepository.NewUpdateRepository(db)
-	updateSvc := updateService.NewUpdateService(updateRepo)
-	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
-	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
 
 	// Serve React frontend static files
 	webDistPath := webDistDir()

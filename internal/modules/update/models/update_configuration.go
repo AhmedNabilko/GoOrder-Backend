@@ -19,7 +19,7 @@ const (
 type UpdateConfiguration struct {
 	commonModels.BaseModel
 	AppID         uuid.UUID  `gorm:"type:uuid;not null;uniqueIndex" json:"app_id"`
-	AppKey        string     `gorm:"-"                               json:"app_key,omitempty"`
+	AppKey        string     `gorm:"column:app_key;->;-:migration"   json:"app_key,omitempty"`
 	LatestVersion string     `gorm:"type:varchar(50);not null"       json:"latest_version"`
 	UpdateEnabled bool       `gorm:"not null;default:false"           json:"update_enabled"`
 	UpdateType    UpdateType `gorm:"type:varchar(20);not null"       json:"update_type"`

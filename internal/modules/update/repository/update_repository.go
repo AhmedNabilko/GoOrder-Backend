@@ -12,6 +12,7 @@ import (
 // UpdateRepository defines the database operations for update configurations.
 type UpdateRepository interface {
 	GetAppByKey(ctx context.Context, appKey string) (*models.Application, error)
+	GetOrCreateAppByKey(ctx context.Context, appKey string) (*models.Application, error)
 	GetConfigByAppID(ctx context.Context, appID uuid.UUID) (*models.UpdateConfiguration, error)
 	GetConfigByAppKey(ctx context.Context, appKey string) (*models.UpdateConfiguration, error)
 	UpsertConfig(ctx context.Context, cfg *models.UpdateConfiguration) error
@@ -40,6 +41,31 @@ func (r *GORMUpdateRepository) GetAppByKey(ctx context.Context, appKey string) (
 		}
 		return nil, err
 	}
+	return &app, nil
+}
+
+// GetOrCreateAppByKey returns an existing non-deleted app by key, or creates it when missing.
+func (r *GORMUpdateRepository) GetOrCreateAppByKey(ctx context.Context, appKey string) (*models.Application, error) {
+	var app models.Application
+	err := r.db.WithContext(ctx).
+		Where("app_key = ? AND deleted_at IS NULL", appKey).
+		First(&app).Error
+	if err == nil {
+		return &app, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	app = models.Application{
+		AppKey:      appKey,
+		DisplayName: appKey,
+		IsActive:    true,
+	}
+	if err := r.db.WithContext(ctx).Create(&app).Error; err != nil {
+		return nil, err
+	}
+
 	return &app, nil
 }
 

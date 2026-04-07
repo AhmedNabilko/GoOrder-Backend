@@ -18,16 +18,18 @@ func NewCheckoutCommitHandler(svc service.RedemptionCommitService) *CheckoutComm
 }
 
 // Commit godoc
-// @Summary Commit promotion redemption
-// @Description Finalize promotion redemption after successful order confirmation
-// @Tags promotions
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Param request body dto.CommitRedemptionRequest true "Commit redemption request"
-// @Success 200 {object} responses.Response
-// @Failure 400 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Summary Commit promotion redemptions after payment
+// @Description Finalize and permanently record promotion redemptions after successful payment. This consumes redemption limits, marks vouchers as used, updates performance metrics, creates audit trail, and triggers abuse detection. Idempotent using idempotency_key to prevent double-redemption. CRITICAL: Call only once per order after payment confirmation, not before payment or on failed orders.
+// @ID           commit-checkout-promotions
+// @Tags         promotions
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        request body dto.CommitRedemptionRequest true "Order details with order_id, customer_id, store_id, idempotency_key, and applied_campaign_ids"
+// @Success      200 {object} responses.Response{data=dto.CommitRedemptionResponse} "Redemptions committed successfully"
+// @Failure 400 {object} responses.Response "Invalid request parameters"
+// @Failure 500 {object} responses.Response "Internal server error - commit failed"
 // @Router /api/v1/promotions/checkout/commit [post]
 func (h *CheckoutCommitHandler) Commit(c *fiber.Ctx) error {
 	var req dto.CommitRedemptionRequest

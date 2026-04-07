@@ -19,18 +19,20 @@ func NewCampaignManagementHandler(svc service.CampaignManagementService) *Campai
 }
 
 // Create godoc
-// @Summary Create promotion campaign
-// @Description Create a new promotion campaign in draft state
-// @Tags promotions
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Param request body dto.CampaignCreateRequest true "Create campaign request"
-// @Success 201 {object} responses.Response
-// @Failure 400 {object} responses.Response
-// @Failure 401 {object} responses.Response
-// @Failure 403 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Summary Create a new promotion campaign
+// @Description Create a new promotion campaign (offer/bundle/voucher) in draft state. Must be activated before applying to checkouts. Campaign types: offer (percentage/fixed discounts), bundle (product bundles), voucher (promo codes). Owner: system_admin (platform-wide) or store_owner (store-specific). Scope: application_wide (all stores) or store_scoped (single store).
+// @ID           create-promotion-campaign
+// @Tags         promotions
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        request body dto.CampaignCreateRequest true "Campaign configuration including type, owner, scope, name, dates, and stacking rules"
+// @Success      201 {object} responses.Response{data=dto.CampaignResponse} "Campaign created in draft state"
+// @Failure 400 {object} responses.Response "Invalid request parameters"
+// @Failure 401 {object} responses.Response "Unauthorized"
+// @Failure 403 {object} responses.Response "Forbidden"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/promotions/campaigns [post]
 func (h *CampaignManagementHandler) Create(c *fiber.Ctx) error {
 	var req dto.CampaignCreateRequest
@@ -59,13 +61,20 @@ func (h *CampaignManagementHandler) Create(c *fiber.Ctx) error {
 }
 
 // List godoc
-// @Summary List promotion campaigns
-// @Description List campaigns with optional filters
-// @Tags promotions
-// @Produce json
-// @Security BearerAuth
-// @Success 200 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Summary List all promotion campaigns
+// @Description Retrieve campaigns with optional filters. Returns campaigns visible to authenticated user based on role and permissions. Useful for management dashboards. Filters: status (draft/active/paused/expired/retired/capped), owner_type (system_admin/store_owner), scope_type (application_wide/store_scoped), campaign_type (offer/bundle/voucher), search (name matching).
+// @ID           list-promotion-campaigns
+// @Tags         promotions
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        status query string false "Filter by status: draft, active, paused, expired, retired, capped"
+// @Param        owner_type query string false "Filter by owner: system_admin or store_owner"
+// @Param        scope_type query string false "Filter by scope: application_wide or store_scoped"
+// @Param        campaign_type query string false "Filter by type: offer, bundle, or voucher"
+// @Param        search query string false "Search by campaign name (partial match)"
+// @Success      200 {object} responses.Response{data=[]dto.CampaignResponse} "List of matching campaigns"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/promotions/campaigns [get]
 func (h *CampaignManagementHandler) List(c *fiber.Ctx) error {
 	filters := map[string]interface{}{}
@@ -98,16 +107,18 @@ func (h *CampaignManagementHandler) List(c *fiber.Ctx) error {
 }
 
 // GetByID godoc
-// @Summary Get promotion campaign by ID
-// @Description Get campaign details by ID
-// @Tags promotions
-// @Produce json
-// @Security BearerAuth
-// @Param campaignId path string true "Campaign UUID"
-// @Success 200 {object} responses.Response
-// @Failure 400 {object} responses.Response
-// @Failure 404 {object} responses.Response
-// @Failure 500 {object} responses.Response
+// @Summary Get campaign details by ID
+// @Description Retrieve detailed information about a specific promotion campaign including type, status, ownership, scope, scheduling, and configuration. Use to view campaign details before editing or to display information to store owners/administrators.
+// @ID           get-promotion-campaign
+// @Tags         promotions
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        campaignId path string true "Campaign UUID"
+// @Success      200 {object} responses.Response{data=dto.CampaignResponse} "Campaign details retrieved"
+// @Failure 400 {object} responses.Response "Invalid campaign ID format"
+// @Failure 404 {object} responses.Response "Campaign not found"
+// @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/promotions/campaigns/{campaignId} [get]
 func (h *CampaignManagementHandler) GetByID(c *fiber.Ctx) error {
 	campaignID, err := uuid.Parse(c.Params("campaignId"))

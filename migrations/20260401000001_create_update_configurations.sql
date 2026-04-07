@@ -37,11 +37,17 @@ ALTER TABLE update_configurations
     ADD CONSTRAINT fk_update_configurations_app_id
     FOREIGN KEY (app_id) REFERENCES applications (id) ON DELETE CASCADE;
 
+-- +goose StatementEnd
+
+-- +goose StatementBegin
 -- Seed default applications for existing mobile apps
-INSERT INTO applications (app_key, display_name, is_active) VALUES
-    ('customer-app', 'Customer App', TRUE),
-    ('driver-app', 'Driver App', TRUE)
-ON CONFLICT (app_key) DO NOTHING;
+INSERT INTO applications (app_key, display_name, is_active)
+SELECT 'customer-app', 'Customer App', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM applications WHERE app_key = 'customer-app' AND deleted_at IS NULL);
+
+INSERT INTO applications (app_key, display_name, is_active)
+SELECT 'driver-app', 'Driver App', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM applications WHERE app_key = 'driver-app' AND deleted_at IS NULL);
 
 -- +goose StatementEnd
 

@@ -40,6 +40,16 @@ func (m *mockRepo) GetAppByKey(_ context.Context, appKey string) (*models.Applic
 	return app, nil
 }
 
+func (m *mockRepo) GetOrCreateAppByKey(_ context.Context, appKey string) (*models.Application, error) {
+	if app, ok := m.apps[appKey]; ok {
+		return app, nil
+	}
+
+	app := makeApp(appKey)
+	m.apps[appKey] = app
+	return app, nil
+}
+
 func (m *mockRepo) GetConfigByAppID(_ context.Context, appID uuid.UUID) (*models.UpdateConfiguration, error) {
 	cfg, ok := m.configs[appID]
 	if !ok {

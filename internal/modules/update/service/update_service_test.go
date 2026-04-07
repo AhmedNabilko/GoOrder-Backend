@@ -16,16 +16,20 @@ import (
 // ─── Mock Repository ─────────────────────────────────────────────────────────
 
 type mockUpdateRepo struct {
-	getAppByKeyFn       func(ctx context.Context, appKey string) (*models.Application, error)
-	getConfigByAppIDFn  func(ctx context.Context, appID uuid.UUID) (*models.UpdateConfiguration, error)
-	getConfigByAppKeyFn func(ctx context.Context, appKey string) (*models.UpdateConfiguration, error)
-	upsertConfigFn      func(ctx context.Context, cfg *models.UpdateConfiguration) error
-	getAllConfigsFn     func(ctx context.Context) ([]models.UpdateConfiguration, error)
-	getAppByIDFn        func(ctx context.Context, id uuid.UUID) (*models.Application, error)
+	getAppByKeyFn         func(ctx context.Context, appKey string) (*models.Application, error)
+	getOrCreateAppByKeyFn func(ctx context.Context, appKey string) (*models.Application, error)
+	getConfigByAppIDFn    func(ctx context.Context, appID uuid.UUID) (*models.UpdateConfiguration, error)
+	getConfigByAppKeyFn   func(ctx context.Context, appKey string) (*models.UpdateConfiguration, error)
+	upsertConfigFn        func(ctx context.Context, cfg *models.UpdateConfiguration) error
+	getAllConfigsFn       func(ctx context.Context) ([]models.UpdateConfiguration, error)
+	getAppByIDFn          func(ctx context.Context, id uuid.UUID) (*models.Application, error)
 }
 
 func (m *mockUpdateRepo) GetAppByKey(ctx context.Context, appKey string) (*models.Application, error) {
 	return m.getAppByKeyFn(ctx, appKey)
+}
+func (m *mockUpdateRepo) GetOrCreateAppByKey(ctx context.Context, appKey string) (*models.Application, error) {
+	return m.getOrCreateAppByKeyFn(ctx, appKey)
 }
 func (m *mockUpdateRepo) GetConfigByAppID(ctx context.Context, appID uuid.UUID) (*models.UpdateConfiguration, error) {
 	return m.getConfigByAppIDFn(ctx, appID)
@@ -58,6 +62,10 @@ func appWithID(appKey string, id uuid.UUID) *models.Application {
 		DisplayName: appKey,
 		IsActive:    true,
 	}
+}
+
+func boolPtr(v bool) *bool {
+	return &v
 }
 
 func enabledConfig(appID uuid.UUID, version string, updateType models.UpdateType) *models.UpdateConfiguration {
@@ -437,7 +445,7 @@ func TestUpsertConfiguration(t *testing.T) {
 			name:   "success creating new config",
 			appKey: "customer-app",
 			req: &dto.UpsertUpdateConfigRequest{
-				UpdateEnabled: true,
+				UpdateEnabled: boolPtr(true),
 				LatestVersion: "2.0.0",
 				UpdateType:    "required",
 				UpdateMessage: "Critical update",
@@ -445,22 +453,20 @@ func TestUpsertConfiguration(t *testing.T) {
 			app: appWithID("customer-app", appID),
 		},
 		{
-			name:   "error when app not found",
-			appKey: "unknown-app",
+			name:   "success creating config for new app key",
+			appKey: "new-app-key",
 			req: &dto.UpsertUpdateConfigRequest{
-				UpdateEnabled: true,
+				UpdateEnabled: boolPtr(true),
 				LatestVersion: "2.0.0",
 				UpdateType:    "required",
 			},
-			appErr:      gorm.ErrRecordNotFound,
-			wantErr:     true,
-			wantErrCode: "NOT_FOUND",
+			app: appWithID("new-app-key", appID),
 		},
 		{
 			name:   "error when invalid semver",
 			appKey: "customer-app",
 			req: &dto.UpsertUpdateConfigRequest{
-				UpdateEnabled: true,
+				UpdateEnabled: boolPtr(true),
 				LatestVersion: "invalid",
 				UpdateType:    "required",
 			},
@@ -471,7 +477,7 @@ func TestUpsertConfiguration(t *testing.T) {
 			name:   "error when invalid update type",
 			appKey: "customer-app",
 			req: &dto.UpsertUpdateConfigRequest{
-				UpdateEnabled: true,
+				UpdateEnabled: boolPtr(true),
 				LatestVersion: "2.0.0",
 				UpdateType:    "invalid",
 			},
@@ -483,7 +489,7 @@ func TestUpsertConfiguration(t *testing.T) {
 			name:   "error when upsert fails",
 			appKey: "customer-app",
 			req: &dto.UpsertUpdateConfigRequest{
-				UpdateEnabled: true,
+				UpdateEnabled: boolPtr(true),
 				LatestVersion: "2.0.0",
 				UpdateType:    "optional",
 			},
@@ -497,7 +503,7 @@ func TestUpsertConfiguration(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := &mockUpdateRepo{
-				getAppByKeyFn: func(_ context.Context, _ string) (*models.Application, error) {
+				getOrCreateAppByKeyFn: func(_ context.Context, _ string) (*models.Application, error) {
 					if tc.appErr != nil {
 						return nil, tc.appErr
 					}
@@ -510,7 +516,7 @@ func TestUpsertConfiguration(t *testing.T) {
 					return &models.UpdateConfiguration{
 						AppID:         appID,
 						LatestVersion: tc.req.LatestVersion,
-						UpdateEnabled: tc.req.UpdateEnabled,
+						UpdateEnabled: *tc.req.UpdateEnabled,
 						UpdateType:    models.UpdateType(tc.req.UpdateType),
 						UpdateMessage: tc.req.UpdateMessage,
 						LastUpdatedAt: time.Now().UTC(),

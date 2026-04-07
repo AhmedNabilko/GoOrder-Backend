@@ -101,17 +101,17 @@ func (s *updateService) UpsertConfiguration(ctx context.Context, appKey string, 
 		return nil, apperrors.BadRequest("update_type must be 'optional' or 'required'", nil)
 	}
 
-	// Look up application
-	app, err := s.repo.GetAppByKey(ctx, appKey)
+	// Get or create application by key so admin upsert supports any app key string.
+	app, err := s.repo.GetOrCreateAppByKey(ctx, appKey)
 	if err != nil {
-		return nil, apperrors.NotFound("Unknown application key", err)
+		return nil, apperrors.InternalServerError("Failed to resolve application key", err)
 	}
 
 	now := time.Now().UTC()
 	cfg := &models.UpdateConfiguration{
 		AppID:         app.ID,
 		LatestVersion: req.LatestVersion,
-		UpdateEnabled: req.UpdateEnabled,
+		UpdateEnabled: *req.UpdateEnabled,
 		UpdateType:    models.UpdateType(req.UpdateType),
 		UpdateMessage: req.UpdateMessage,
 		LastUpdatedAt: now,

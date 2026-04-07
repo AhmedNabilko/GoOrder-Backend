@@ -3,12 +3,16 @@
 # Variables
 APP_NAME=goorder-backend
 DOCKER_IMAGE=$(APP_NAME):latest
-MAIN_PATH=./cmd/api/main.go
+MAIN_PATH=./cmd/api
 BASE_URL ?= http://localhost:8080/api/v1
 API_LANG ?= en
 TOKEN_FILE ?= .dev-access-token
 
 # Help command
+swagger: ## Generate swagger documentation
+	@echo "Generating swagger..."
+	@swag init -d "cmd/api,internal" -g main.go --parseDependency --parseInternal
+
 help: ## Show this help message
 	@echo "Usage: make [target]"
 	@echo ""

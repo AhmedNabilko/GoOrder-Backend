@@ -16,9 +16,7 @@ func RegisterPromotionRoutes(
 	campaigns.Get("", management.List)
 	campaigns.Get("/:campaignId", management.GetByID)
 	campaigns.Post("", management.Create)
-	campaigns.Post("/:campaignId/activate", lifecycle.Activate)
-	campaigns.Post("/:campaignId/pause", lifecycle.Pause)
-	campaigns.Post("/:campaignId/retire", lifecycle.Retire)
+	campaigns.Post("/:campaignId/status", lifecycle.UpdateStatus)
 
 	checkout := promotions.Group("/checkout")
 	checkout.Post("/evaluate", evaluation.Evaluate)
