@@ -5,8 +5,10 @@ import (
 	"crypto/rand"
 	"regexp"
 	"strings"
+
 	"unicode"
 
+	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
 	"golang.org/x/text/unicode/norm"
 )
@@ -53,7 +55,7 @@ func Generate(text string) string {
 
 	// Step 1: Unicode normalization - decompose and strip combining marks
 	// This converts "Café" to "Cafe" by removing accent marks
-	t := transform.Chain(norm.NFD, transform.RemoveFunc(isMn), norm.NFC)
+	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
 	result, _, err := transform.String(t, text)
 	if err != nil {
 		// Fallback: use original text if transform fails
@@ -114,9 +116,6 @@ func CollisionSuffix() string {
 
 // isMn reports whether the rune is a non-spacing mark (Unicode category Mn).
 // Used to strip accent marks during Unicode normalization.
-func isMn(r rune) bool {
-	return unicode.Is(unicode.Mn, r)
-}
 
 // truncateAtHyphen truncates s to maxLen characters at the nearest hyphen boundary.
 // If no hyphen is found within a reasonable range, it performs a hard truncation.

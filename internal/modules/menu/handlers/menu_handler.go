@@ -18,13 +18,18 @@ import (
 )
 
 type MenuHandler struct {
-	svc   service.MenuService
+	adminSvc  service.AdminMenuService
+	ownerSvc  service.OwnerMenuService
+	publicSvc service.PublicMenuService
+
 	s3Svc *s3.S3Service
 }
 
-func NewMenuHandler(svc service.MenuService, s3Svc *s3.S3Service) *MenuHandler {
+func NewMenuHandler(adminSvc service.AdminMenuService, ownerSvc service.OwnerMenuService, publicSvc service.PublicMenuService, s3Svc *s3.S3Service) *MenuHandler {
 	return &MenuHandler{
-		svc:   svc,
+		adminSvc:  adminSvc,
+		ownerSvc:  ownerSvc,
+		publicSvc: publicSvc,
 		s3Svc: s3Svc,
 	}
 }
@@ -118,7 +123,7 @@ func (h *MenuHandler) Create(c *fiber.Ctx) error {
 		return err
 	}
 
-	result, err := h.svc.Create(c.Context(), storeID, &req, lang)
+	result, err := h.ownerSvc.Create(c.Context(), storeID, &req, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -156,7 +161,7 @@ func (h *MenuHandler) GetByID(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
 	}
 
-	result, err := h.svc.GetByID(c.Context(), id, storeID, lang)
+	result, err := h.publicSvc.GetByID(c.Context(), id, storeID, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -219,7 +224,7 @@ func (h *MenuHandler) List(c *fiber.Ctx) error {
 	role := contextutil.GetUserRole(c)
 	isOwnerOrAdmin := role == "admin" || role == "store_owner"
 
-	items, total, err := h.svc.List(c.Context(), storeID, filter, isOwnerOrAdmin, lang)
+	items, total, err := h.publicSvc.List(c.Context(), storeID, filter, isOwnerOrAdmin, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -261,7 +266,7 @@ func (h *MenuHandler) Delete(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
 	}
 
-	err = h.svc.Delete(c.Context(), storeID, id, lang)
+	err = h.ownerSvc.Delete(c.Context(), storeID, id, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -306,7 +311,7 @@ func (h *MenuHandler) BulkToggle(c *fiber.Ctx) error {
 		return err
 	}
 
-	result, err := h.svc.BulkToggle(c.Context(), storeID, &req)
+	result, err := h.ownerSvc.BulkToggle(c.Context(), storeID, &req)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -359,7 +364,7 @@ func (h *MenuHandler) Update(c *fiber.Ctx) error {
 		return err
 	}
 
-	result, err := h.svc.Update(c.Context(), id, storeID, &req, lang)
+	result, err := h.ownerSvc.Update(c.Context(), id, storeID, &req, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -419,7 +424,7 @@ func (h *MenuHandler) AdminList(c *fiber.Ctx) error {
 		filter.Limit = 100
 	}
 
-	items, total, err := h.svc.ListAdmin(c.Context(), storeID, filter, lang)
+	items, total, err := h.adminSvc.ListAdmin(c.Context(), storeID, filter, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -452,7 +457,7 @@ func (h *MenuHandler) GetStoreSectionedMenu(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid store ID format", fiber.StatusBadRequest, err))
 	}
 
-	result, err := h.svc.GetStoreSectionedMenu(c.Context(), storeID, lang)
+	result, err := h.publicSvc.GetStoreSectionedMenu(c.Context(), storeID, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -493,7 +498,7 @@ func (h *MenuHandler) GetByIDForEdit(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
 	}
 
-	result, err := h.svc.GetByIDForEdit(c.Context(), id, storeID)
+	result, err := h.ownerSvc.GetByIDForEdit(c.Context(), id, storeID)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -538,7 +543,7 @@ func (h *MenuHandler) Reorder(c *fiber.Ctx) error {
 		return err
 	}
 
-	result, err := h.svc.Reorder(c.Context(), storeID, &req)
+	result, err := h.ownerSvc.Reorder(c.Context(), storeID, &req)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -587,7 +592,7 @@ func (h *MenuHandler) Toggle(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("menu_item.invalid_json", "Invalid JSON format", fiber.StatusBadRequest, err))
 	}
 
-	result, err := h.svc.ToggleItem(c.Context(), storeID, id, &req)
+	result, err := h.ownerSvc.ToggleItem(c.Context(), storeID, id, &req)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -618,7 +623,7 @@ func (h *MenuHandler) AdminDelete(c *fiber.Ctx) error {
 		return responses.Error(c, errors.NewAppError("error.bad_request", "Invalid item ID format", fiber.StatusBadRequest, err))
 	}
 
-	err = h.svc.HardDelete(c.Context(), id)
+	err = h.adminSvc.HardDelete(c.Context(), id)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)

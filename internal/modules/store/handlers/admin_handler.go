@@ -20,12 +20,12 @@ import (
 
 // AdminHandler handles admin store management endpoints
 type AdminHandler struct {
-	storeService services.StoreService
+	storeService services.AdminStoreService
 	imageService *services.ImageService
 }
 
 // NewAdminHandler creates a new AdminHandler
-func NewAdminHandler(storeService services.StoreService, imageService *services.ImageService) *AdminHandler {
+func NewAdminHandler(storeService services.AdminStoreService, imageService *services.ImageService) *AdminHandler {
 	return &AdminHandler{
 		storeService: storeService,
 		imageService: imageService,
@@ -561,7 +561,6 @@ func (h *AdminHandler) ToggleFeatured(c *fiber.Ctx) error {
 
 	return responses.OK(c, i18n.T(lang, "store.featured_updated"), store)
 }
-
 
 // GetStoreStatusReason godoc
 // @Summary Get store suspension or rejection reason (Admin)

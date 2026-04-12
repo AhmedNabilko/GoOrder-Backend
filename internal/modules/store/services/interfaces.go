@@ -1,0 +1,41 @@
+package services
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
+)
+
+// AdminStoreService defines operations allowed for store admins
+type AdminStoreService interface {
+	AdminUpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminUpdateStoreRequest, lang string) (*dto.StoreResponse, error)
+	CreateAdminStore(ctx context.Context, req *dto.AdminStoreCreateRequest, lang string) (*dto.AdminStoreResponse, error)
+	AdminGetStoreByID(ctx context.Context, id uuid.UUID, lang string) (*dto.StoreResponse, error)
+	ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest, lang string) (*dto.StoreResponse, error)
+	RejectStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminRejectRequest, lang string) (*dto.StoreResponse, error)
+	SuspendStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminSuspendRequest, lang string) (*dto.StoreResponse, error)
+	RestoreStore(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreResponse, error)
+	GetAllStores(ctx context.Context, filter repository.StoreFilter) ([]dto.StoreResponse, int64, error)
+	ToggleFeatured(ctx context.Context, storeID uuid.UUID, isFeatured bool, lang string) (*dto.StoreResponse, error)
+	AdminToggleOpen(ctx context.Context, storeID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
+	GetStoreStatusReason(ctx context.Context, storeID uuid.UUID) (*dto.StoreStatusReasonResponse, error)
+}
+
+// OwnerStoreService defines operations allowed for store owners
+type OwnerStoreService interface {
+	CreateStore(ctx context.Context, req *dto.CreateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
+	UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
+	GetMyStore(ctx context.Context, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
+	ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
+	AdminToggleOpen(ctx context.Context, storeID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
+	DeleteStore(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID) error
+	GetMyStoreStatusReason(ctx context.Context, ownerID uuid.UUID) (*dto.StoreStatusReasonResponse, error)
+}
+
+// PublicStoreService defines operations allowed for public users
+type PublicStoreService interface {
+	GetStoreByID(ctx context.Context, id uuid.UUID, lang string, userLat, userLng *float64) (*dto.StoreResponse, error)
+	ListStores(ctx context.Context, req *dto.StoreSearchRequest) (*dto.StoreListResponse, error)
+}

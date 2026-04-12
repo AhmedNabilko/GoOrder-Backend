@@ -14,7 +14,6 @@ import (
 )
 
 // supportedLanguages defines the languages every city must be translated into.
-var supportedLanguages = []string{"en", "ar"}
 
 // ListParams carries query parameters for the List endpoint.
 type ListParams struct {

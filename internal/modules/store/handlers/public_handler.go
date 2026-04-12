@@ -15,11 +15,11 @@ import (
 
 // PublicHandler handles public store endpoints
 type PublicHandler struct {
-	storeService services.StoreService
+	storeService services.PublicStoreService
 }
 
 // NewPublicHandler creates a new PublicHandler
-func NewPublicHandler(storeService services.StoreService) *PublicHandler {
+func NewPublicHandler(storeService services.PublicStoreService) *PublicHandler {
 	return &PublicHandler{
 		storeService: storeService,
 	}

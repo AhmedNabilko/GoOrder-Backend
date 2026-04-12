@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"time"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
@@ -10,7 +12,6 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/auth/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/auth/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
-	"time"
 )
 
 // AuthHandler handles HTTP requests for authentication
