@@ -120,6 +120,40 @@ func (h *OAuthHandler) LinkProvider(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "auth.oauth_provider_linked"), nil)
 }
 
+// VerifyGoogleMobile godoc
+// @Summary Verify Google ID Token from Mobile App
+// @Description Validates a Google ID token obtained natively on a mobile device and signs the user in or registers them.
+// @ID           google-mobile-verify
+// @Tags oauth
+// @Accept json
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.GoogleVerifyRequest true "Google ID token"
+// @Success 200 {object} responses.Response{data=dto.AuthResponse} "OAuth login successful"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body or token"
+// @Failure 401 {object} responses.ErrorResponse "Token validation failed"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/auth/oauth/google/verify [post]
+func (h *OAuthHandler) VerifyGoogleMobile(c *fiber.Ctx) error {
+	lang := getLang(c)
+	var req dto.GoogleVerifyRequest
+
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	meta := extractSessionMetadata(c)
+	result, err := h.oauthService.VerifyGoogleMobile(c.Context(), &req, meta)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Google mobile verification failed", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "auth.oauth_login_success"), result)
+}
+
 // --- shared helpers ---
 
 func (h *OAuthHandler) initiateOAuth(c *fiber.Ctx, provider string) error {

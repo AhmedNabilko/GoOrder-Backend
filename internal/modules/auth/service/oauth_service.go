@@ -15,6 +15,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
+	"google.golang.org/api/idtoken"
 )
 
 const (
@@ -30,6 +31,7 @@ type OAuthService struct {
 	redisClient   *cache.RedisClient
 	googleOAuth   oauth.Provider
 	facebookOAuth oauth.Provider
+	googleClient  string
 }
 
 // NewOAuthService creates a new OAuth service
@@ -40,6 +42,7 @@ func NewOAuthService(
 	redisClient *cache.RedisClient,
 	googleOAuth oauth.Provider,
 	facebookOAuth oauth.Provider,
+	googleClient string,
 ) *OAuthService {
 	return &OAuthService{
 		userRepo:      userRepo,
@@ -48,6 +51,7 @@ func NewOAuthService(
 		redisClient:   redisClient,
 		googleOAuth:   googleOAuth,
 		facebookOAuth: facebookOAuth,
+		googleClient:  googleClient,
 	}
 }
 
@@ -162,6 +166,48 @@ func (s *OAuthService) LinkProvider(userID uuid.UUID, req *dto.OAuthLinkRequest)
 	return s.upsertOAuthProvider(userID, req.Provider, userInfo.ID, oauthToken)
 }
 
+// VerifyGoogleMobile validates a Google ID token from a mobile app and returns an AuthResponse
+func (s *OAuthService) VerifyGoogleMobile(ctx context.Context, req *dto.GoogleVerifyRequest, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
+	payload, err := idtoken.Validate(ctx, req.IDToken, s.googleClient)
+	if err != nil {
+		return nil, errors.Unauthorized("Invalid Google token", err)
+	}
+
+	email, ok := payload.Claims["email"].(string)
+	if !ok || email == "" {
+		return nil, errors.BadRequest("Google token does not contain an email", nil)
+	}
+
+	emailVerified, _ := payload.Claims["email_verified"].(bool)
+	firstName, _ := payload.Claims["given_name"].(string)
+	lastName, _ := payload.Claims["family_name"].(string)
+	picture, _ := payload.Claims["picture"].(string)
+
+	userInfo := &oauth.UserInfo{
+		ID:            payload.Subject,
+		Email:         email,
+		EmailVerified: emailVerified,
+		FirstName:     firstName,
+		LastName:      lastName,
+		Picture:       picture,
+		Provider:      oauth.ProviderGoogle,
+	}
+
+	user, err := s.findOrCreateUser(oauth.ProviderGoogle, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	// For mobile, we don't have an OAuth code to exchange for access/refresh tokens.
+	// We just link the provider using the ID as verification.
+	emptyToken := &oauth.Token{}
+	if err := s.upsertOAuthProvider(user.ID, oauth.ProviderGoogle, userInfo.ID, emptyToken); err != nil {
+		return nil, err
+	}
+
+	return s.authService.CreateSessionAndTokens(user, meta)
+}
+
 // --- private helpers ---
 
 func (s *OAuthService) resolveProvider(provider string) (oauth.Provider, error) {
@@ -263,14 +309,20 @@ func (s *OAuthService) upsertOAuthProvider(userID uuid.UUID, provider, providerU
 		UserID:         userID,
 		Provider:       provider,
 		ProviderUserID: providerUserID,
-		AccessToken:    &token.AccessToken,
 	}
-	if token.RefreshToken != "" {
-		op.RefreshToken = &token.RefreshToken
+
+	if token != nil {
+		if token.AccessToken != "" {
+			op.AccessToken = &token.AccessToken
+		}
+		if token.RefreshToken != "" {
+			op.RefreshToken = &token.RefreshToken
+		}
+		if !token.ExpiresAt.IsZero() {
+			op.ExpiresAt = &token.ExpiresAt
+		}
 	}
-	if !token.ExpiresAt.IsZero() {
-		op.ExpiresAt = &token.ExpiresAt
-	}
+
 	if err := s.oauthRepo.Upsert(op); err != nil {
 		return errors.InternalServerError("Failed to save OAuth provider link", err)
 	}

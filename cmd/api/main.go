@@ -334,6 +334,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		redisClient,
 		googleProvider,
 		facebookProvider,
+		cfg.OAuth.Google.ClientID,
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
 	translationSvc := i18nService.NewTranslationService(translationRepository)
@@ -388,6 +389,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	oauthGroup.Get("/google/callback", oauthHandler.GoogleCallback)
 	oauthGroup.Get("/facebook", oauthHandler.FacebookAuth)
 	oauthGroup.Get("/facebook/callback", oauthHandler.FacebookCallback)
+	oauthGroup.Post("/google/verify", oauthHandler.VerifyGoogleMobile)
 
 	// OAuth link (protected)
 	oauthProtected := auth.Group("/oauth", authMW, prefLang)
