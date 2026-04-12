@@ -106,6 +106,11 @@ type OAuthLinkRequest struct {
 	Code     string `json:"code" validate:"required" example:"4/0AX4XfWj..."`
 }
 
+// GoogleVerifyRequest represents the payload from mobile apps to verify a Google ID token
+type GoogleVerifyRequest struct {
+	IDToken string `json:"id_token" validate:"required"`
+}
+
 // SessionMetadata holds device/client info extracted from the HTTP request
 type SessionMetadata struct {
 	IPAddress  string
