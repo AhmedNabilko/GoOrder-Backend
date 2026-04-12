@@ -122,6 +122,13 @@ definitions:
     - current_password
     - new_password
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_auth_dto.GoogleVerifyRequest:
+    properties:
+      id_token:
+        type: string
+    required:
+    - id_token
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_auth_dto.LoginRequest:
     properties:
       email:
@@ -1048,6 +1055,92 @@ definitions:
         items:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.OptionGroupInput'
         type: array
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignCreateRequest:
+    properties:
+      campaign_type:
+        enum:
+        - offer
+        - bundle
+        - voucher
+        type: string
+      description:
+        type: string
+      ends_at:
+        type: string
+      is_first_order_only:
+        type: boolean
+      is_stackable:
+        type: boolean
+      name:
+        maxLength: 120
+        minLength: 3
+        type: string
+      owner_id:
+        type: string
+      owner_type:
+        enum:
+        - system_admin
+        - store_owner
+        type: string
+      scope_type:
+        enum:
+        - application_wide
+        - store_scoped
+        type: string
+      starts_at:
+        type: string
+    required:
+    - campaign_type
+    - ends_at
+    - name
+    - owner_type
+    - scope_type
+    - starts_at
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationRequest:
+    properties:
+      customer_id:
+        type: string
+      delivery_fee:
+        minimum: 0
+        type: number
+      store_id:
+        type: string
+      subtotal:
+        minimum: 0
+        type: number
+      voucher_codes:
+        items:
+          type: string
+        type: array
+    required:
+    - customer_id
+    - store_id
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionRequest:
+    properties:
+      applied_campaign_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      campaign_version_hint:
+        type: string
+      customer_id:
+        type: string
+      idempotency_key:
+        type: string
+      order_id:
+        type: string
+      store_id:
+        type: string
+    required:
+    - applied_campaign_ids
+    - customer_id
+    - idempotency_key
+    - order_id
+    - store_id
     type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.AdminStoreListResponse:
     properties:
@@ -2927,6 +3020,51 @@ paths:
       summary: Handle Google OAuth2 callback
       tags:
       - oauth
+  /api/v1/auth/oauth/google/verify:
+    post:
+      consumes:
+      - application/json
+      description: Validates a Google ID token obtained natively on a mobile device
+        and signs the user in or registers them.
+      operationId: google-mobile-verify
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Google ID token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.GoogleVerifyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OAuth login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+              type: object
+        "400":
+          description: Invalid request body or token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Token validation failed
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Verify Google ID Token from Mobile App
+      tags:
+      - oauth
   /api/v1/auth/oauth/link:
     post:
       consumes:
@@ -4064,6 +4202,272 @@ paths:
       summary: Upload a menu item image
       tags:
       - menu-items
+  /api/v1/promotions/campaigns:
+    get:
+      description: List campaigns with optional filters
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List promotion campaigns
+      tags:
+      - promotions
+    post:
+      consumes:
+      - application/json
+      description: Create a new promotion campaign in draft state
+      parameters:
+      - description: Create campaign request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create promotion campaign
+      tags:
+      - promotions
+  /api/v1/promotions/campaigns/{campaignId}:
+    get:
+      description: Get campaign details by ID
+      parameters:
+      - description: Campaign UUID
+        in: path
+        name: campaignId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get promotion campaign by ID
+      tags:
+      - promotions
+  /api/v1/promotions/campaigns/{campaignId}/activate:
+    post:
+      description: Activate a campaign from draft or paused state
+      parameters:
+      - description: Campaign UUID
+        in: path
+        name: campaignId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Activate promotion campaign
+      tags:
+      - promotions
+  /api/v1/promotions/campaigns/{campaignId}/pause:
+    post:
+      description: Pause an active campaign
+      parameters:
+      - description: Campaign UUID
+        in: path
+        name: campaignId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Pause promotion campaign
+      tags:
+      - promotions
+  /api/v1/promotions/campaigns/{campaignId}/retire:
+    post:
+      description: Retire a campaign and block new redemptions
+      parameters:
+      - description: Campaign UUID
+        in: path
+        name: campaignId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Retire promotion campaign
+      tags:
+      - promotions
+  /api/v1/promotions/checkout/commit:
+    post:
+      consumes:
+      - application/json
+      description: Finalize promotion redemption after successful order confirmation
+      parameters:
+      - description: Commit redemption request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Commit promotion redemption
+      tags:
+      - promotions
+  /api/v1/promotions/checkout/evaluate:
+    post:
+      consumes:
+      - application/json
+      description: Evaluate eligible offers, bundles, and vouchers for checkout
+      parameters:
+      - description: Checkout evaluation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Evaluate checkout promotions
+      tags:
+      - promotions
+  /api/v1/promotions/performance:
+    get:
+      description: Return promotion performance metrics by campaign and date ordering
+      parameters:
+      - description: Campaign UUID
+        in: query
+        name: campaign_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List promotion performance snapshots
+      tags:
+      - promotions
   /api/v1/stores:
     get:
       description: Returns a paginated list of approved stores. Supports filtering
@@ -6239,3 +6643,5 @@ tags:
   name: driver
 - description: Admin-managed i18n translation keys
   name: translations
+- description: Offers, bundles, vouchers lifecycle and checkout evaluation
+  name: promotions
