@@ -727,6 +727,59 @@
                 }
             }
         },
+        "/api/v1/admin/stores/catalog/import/templates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Downloads ZIP archive containing CSV templates for importing store catalog (products, options, variations). Templates include required headers and sample data.",
+                "produces": [
+                    "application/zip"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Download catalog import templates",
+                "operationId": "download-catalog-templates",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ZIP file",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/stores/{id}": {
             "get": {
                 "security": [
@@ -1296,6 +1349,121 @@
                 }
             }
         },
+        "/api/v1/admin/stores/{store_id}/catalog/import": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Imports products, options, and variations from four CSV files (file_items, file_groups, file_values, file_translations). Each file must contain required headers matching the template. Supports partial imports - existing items are updated, new items are created.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Import store catalog from CSV",
+                "operationId": "import-store-catalog",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Store UUID",
+                        "name": "store_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with products",
+                        "name": "file_items",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with option groups",
+                        "name": "file_groups",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with option values",
+                        "name": "file_values",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file with translations",
+                        "name": "file_translations",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Catalog imported successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.ImportResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - invalid file format or data",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Store not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Payload too large - combined file size exceeds 15MB",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/stores/{store_id}/menu-items": {
             "get": {
                 "security": [
@@ -1428,6 +1596,252 @@
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/updates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Admin endpoint that lists all active update configurations with their app keys.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "List all update configurations",
+                "operationId": "list-update-configurations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update configurations fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Failed to list configurations",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/updates/{app_key}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Admin endpoint that returns the saved update configuration for the given app key.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "Get update configuration",
+                "operationId": "get-update-configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application key",
+                        "name": "app_key",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update configuration fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Missing app_key",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "No update configuration found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Failed to fetch configuration",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Admin endpoint to create or update one app's update policy. The app key is path-only and immutable in this request (not accepted in the body). Any non-empty app key is accepted; missing keys are auto-created as active applications before configuration is saved.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates-admin"
+                ],
+                "summary": "Upsert update configuration",
+                "operationId": "upsert-update-configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Application key (path-only, immutable in this request; any non-empty string)",
+                        "name": "app_key",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update configuration payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update configuration saved",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid semver or update_type",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Non-admin role",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Failed to resolve application key or save configuration",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     }
                 }
@@ -2475,6 +2889,59 @@
                     },
                     "422": {
                         "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/categories/export": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Streams all categories as a CSV file (id, name, slug). Pass `published=true` to export only published categories.",
+                "produces": [
+                    "text/csv"
+                ],
+                "tags": [
+                    "categories"
+                ],
+                "summary": "Export categories as CSV",
+                "operationId": "export-categories-csv",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Export only published categories",
+                        "name": "published",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "CSV file",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3599,23 +4066,78 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "List campaigns with optional filters",
+                "description": "Retrieve campaigns with optional filters. Returns campaigns visible to authenticated user based on role and permissions. Useful for management dashboards. Filters: status (draft/active/paused/expired/retired/capped), owner_type (system_admin/store_owner), scope_type (application_wide/store_scoped), campaign_type (offer/bundle/voucher), search (name matching).",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "promotions"
                 ],
-                "summary": "List promotion campaigns",
+                "summary": "List all promotion campaigns",
+                "operationId": "list-promotion-campaigns",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status: draft, active, paused, expired, retired, capped",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by owner: system_admin or store_owner",
+                        "name": "owner_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by scope: application_wide or store_scoped",
+                        "name": "scope_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by type: offer, bundle, or voucher",
+                        "name": "campaign_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search by campaign name (partial match)",
+                        "name": "search",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "List of matching campaigns",
                         "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3628,7 +4150,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create a new promotion campaign in draft state",
+                "description": "Create a new promotion campaign (offer/bundle/voucher) in draft state. Must be activated before applying to checkouts. Campaign types: offer (percentage/fixed discounts), bundle (product bundles), voucher (promo codes). Owner: system_admin (platform-wide) or store_owner (store-specific). Scope: application_wide (all stores) or store_scoped (single store).",
                 "consumes": [
                     "application/json"
                 ],
@@ -3638,10 +4160,18 @@
                 "tags": [
                     "promotions"
                 ],
-                "summary": "Create promotion campaign",
+                "summary": "Create a new promotion campaign",
+                "operationId": "create-promotion-campaign",
                 "parameters": [
                     {
-                        "description": "Create campaign request",
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Campaign configuration including type, owner, scope, name, dates, and stacking rules",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -3652,13 +4182,25 @@
                 ],
                 "responses": {
                     "201": {
-                        "description": "Created",
+                        "description": "Campaign created in draft state",
                         "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3676,7 +4218,7 @@
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3691,15 +4233,23 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Get campaign details by ID",
+                "description": "Retrieve detailed information about a specific promotion campaign including type, status, ownership, scope, scheduling, and configuration. Use to view campaign details before editing or to display information to store owners/administrators.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "promotions"
                 ],
-                "summary": "Get promotion campaign by ID",
+                "summary": "Get campaign details by ID",
+                "operationId": "get-promotion-campaign",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "Campaign UUID",
@@ -3710,25 +4260,37 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Campaign details retrieved",
                         "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid campaign ID format",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "Campaign not found",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3736,137 +4298,83 @@
                 }
             }
         },
-        "/api/v1/promotions/campaigns/{campaignId}/activate": {
+        "/api/v1/promotions/campaigns/{campaignId}/status": {
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Activate a campaign from draft or paused state",
+                "description": "Update campaign status to active, paused, or retired. Status transitions: draft/paused to active (makes campaign live), active to paused (temporarily suspend), any to retired (permanently end). Active campaigns are evaluated during checkout. Paused campaigns can be reactivated. Retired is final and cannot be reversed.",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "promotions"
                 ],
-                "summary": "Activate promotion campaign",
+                "summary": "Update campaign status",
+                "operationId": "update-campaign-status",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "Campaign UUID",
                         "name": "campaignId",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "Status update request with status (active/paused/retired) and optional reason",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.UpdateCampaignStatusRequest"
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Campaign status updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignLifecycleResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request or invalid status transition",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
-                    "400": {
-                        "description": "Bad Request",
+                    "404": {
+                        "description": "Campaign not found",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/promotions/campaigns/{campaignId}/pause": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Pause an active campaign",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "promotions"
-                ],
-                "summary": "Pause promotion campaign",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Campaign UUID",
-                        "name": "campaignId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/promotions/campaigns/{campaignId}/retire": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retire a campaign and block new redemptions",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "promotions"
-                ],
-                "summary": "Retire promotion campaign",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Campaign UUID",
-                        "name": "campaignId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3881,7 +4389,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Finalize promotion redemption after successful order confirmation",
+                "description": "Finalize and permanently record promotion redemptions after successful payment. This consumes redemption limits, marks vouchers as used, updates performance metrics, creates audit trail, and triggers abuse detection. Idempotent using idempotency_key to prevent double-redemption. CRITICAL: Call only once per order after payment confirmation, not before payment or on failed orders.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3891,10 +4399,18 @@
                 "tags": [
                     "promotions"
                 ],
-                "summary": "Commit promotion redemption",
+                "summary": "Commit promotion redemptions after payment",
+                "operationId": "commit-checkout-promotions",
                 "parameters": [
                     {
-                        "description": "Commit redemption request",
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Order details with order_id, customer_id, store_id, idempotency_key, and applied_campaign_ids",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -3905,19 +4421,31 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Redemptions committed successfully",
                         "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error - commit failed",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3932,7 +4460,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Evaluate eligible offers, bundles, and vouchers for checkout",
+                "description": "Calculate all applicable offers, bundles, and vouchers for checkout. Read-only preview that does NOT commit changes. Returns applied promotions with discounts, rejected promotions with reasons, total discount, and final total. Handles eligibility checks, redemption caps, conflict resolution, voucher validation, and abuse detection automatically. Use when displaying checkout summary to customers.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3942,10 +4470,18 @@
                 "tags": [
                     "promotions"
                 ],
-                "summary": "Evaluate checkout promotions",
+                "summary": "Evaluate promotions for checkout (preview only)",
+                "operationId": "evaluate-checkout-promotions",
                 "parameters": [
                     {
-                        "description": "Checkout evaluation request",
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Checkout details with customer_id, store_id, optional voucher_codes, subtotal, and delivery_fee",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -3956,19 +4492,31 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Successfully evaluated promotions",
                         "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -3983,31 +4531,39 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Return promotion performance metrics by campaign and date ordering",
+                "description": "Retrieve campaign performance analytics over time including total redemptions, unique customers, discount amounts, revenue impact, and trends. Use for ROI analysis and optimization decisions. Data is captured when redemptions are committed. Filter by campaign_id for specific campaign or omit for all campaigns. Results ordered by date (newest first).",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "promotions"
                 ],
-                "summary": "List promotion performance snapshots",
+                "summary": "View campaign performance metrics",
+                "operationId": "list-promotion-performance",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Campaign UUID",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by campaign UUID (omit for all campaigns)",
                         "name": "campaign_id",
                         "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Performance snapshots with metrics and campaign data",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -6205,6 +6761,84 @@
                 }
             }
         },
+        "/api/v1/updates/check": {
+            "post": {
+                "description": "Public endpoint used by mobile clients to evaluate update policy for their app/version. Returns whether an update is available, whether it is mandatory, and the target version/message when applicable.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates"
+                ],
+                "summary": "Check update status",
+                "operationId": "check-update-status",
+                "parameters": [
+                    {
+                        "description": "Update check payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Update status fetched",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid semantic version format",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown application key",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Update check failed",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users": {
             "get": {
                 "security": [
@@ -7583,6 +8217,60 @@
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.CreatedSummary": {
+            "type": "object",
+            "properties": {
+                "groups": {
+                    "type": "integer"
+                },
+                "images": {
+                    "type": "integer"
+                },
+                "items": {
+                    "type": "integer"
+                },
+                "translations": {
+                    "type": "integer"
+                },
+                "values": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.FailedImage": {
+            "type": "object",
+            "properties": {
+                "item_handle": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.ImportResult": {
+            "type": "object",
+            "properties": {
+                "created": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.CreatedSummary"
+                },
+                "failed_images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.FailedImage"
+                    }
+                },
+                "skipped_handles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse": {
             "type": "object",
             "properties": {
@@ -8734,6 +9422,26 @@
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.AppliedPromotion": {
+            "type": "object",
+            "properties": {
+                "applied_discount": {
+                    "type": "number"
+                },
+                "campaign_id": {
+                    "type": "string"
+                },
+                "campaign_type": {
+                    "type": "string"
+                },
+                "owner_type": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignCreateRequest": {
             "type": "object",
             "required": [
@@ -8792,6 +9500,40 @@
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignLifecycleResponse": {
+            "type": "object",
+            "properties": {
+                "campaign_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse": {
+            "type": "object",
+            "properties": {
+                "campaign_type": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner_type": {
+                    "type": "string"
+                },
+                "scope_type": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationRequest": {
             "type": "object",
             "required": [
@@ -8818,6 +9560,29 @@
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationResponse": {
+            "type": "object",
+            "properties": {
+                "applied_promotions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.AppliedPromotion"
+                    }
+                },
+                "final_total": {
+                    "type": "number"
+                },
+                "rejected_promotions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.RejectedPromotion"
+                    }
+                },
+                "total_discount": {
+                    "type": "number"
                 }
             }
         },
@@ -8852,6 +9617,50 @@
                 },
                 "store_id": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionResponse": {
+            "type": "object",
+            "properties": {
+                "committed_count": {
+                    "type": "integer"
+                },
+                "order_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.RejectedPromotion": {
+            "type": "object",
+            "properties": {
+                "campaign_id": {
+                    "type": "string"
+                },
+                "reason_code": {
+                    "type": "string"
+                },
+                "reason_message": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotions_dto.UpdateCampaignStatusRequest": {
+            "type": "object",
+            "required": [
+                "status"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "active",
+                        "paused",
+                        "retired"
+                    ]
                 }
             }
         },
@@ -9259,6 +10068,106 @@
                 "is_featured": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateRequest": {
+            "type": "object",
+            "required": [
+                "app_key",
+                "current_version"
+            ],
+            "properties": {
+                "app_key": {
+                    "type": "string",
+                    "example": "customer-app"
+                },
+                "current_version": {
+                    "type": "string",
+                    "minLength": 5,
+                    "example": "1.4.2"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.CheckUpdateResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "New version available"
+                },
+                "target_version": {
+                    "type": "string",
+                    "example": "1.5.0"
+                },
+                "update_available": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_required": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.UpdateConfigResponse": {
+            "type": "object",
+            "properties": {
+                "app_key": {
+                    "type": "string",
+                    "example": "customer-app"
+                },
+                "last_updated_at": {
+                    "type": "string",
+                    "example": "2026-04-01T06:00:00Z"
+                },
+                "latest_version": {
+                    "type": "string",
+                    "example": "1.5.0"
+                },
+                "update_enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_message": {
+                    "type": "string",
+                    "example": "Critical update required"
+                },
+                "update_type": {
+                    "type": "string",
+                    "example": "required"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_update_dto.UpsertUpdateConfigRequest": {
+            "type": "object",
+            "required": [
+                "latest_version",
+                "update_enabled",
+                "update_type"
+            ],
+            "properties": {
+                "latest_version": {
+                    "type": "string",
+                    "minLength": 5,
+                    "example": "1.5.0"
+                },
+                "update_enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "update_message": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Critical update required"
+                },
+                "update_type": {
+                    "type": "string",
+                    "enum": [
+                        "optional",
+                        "required"
+                    ],
+                    "example": "required"
                 }
             }
         },
@@ -9863,6 +10772,14 @@
         {
             "description": "Offers, bundles, vouchers lifecycle and checkout evaluation",
             "name": "promotions"
+        },
+        {
+            "description": "Public mobile app update status checks",
+            "name": "updates"
+        },
+        {
+            "description": "Admin update configuration management",
+            "name": "updates-admin"
         }
     ]
 }

@@ -1,14 +1,18 @@
-.PHONY: help build run test clean docker-build docker-up docker-down migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get
+.PHONY: help build run test clean docker-build docker-up docker-down migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get seed seed-reset
 
 # Variables
 APP_NAME=goorder-backend
 DOCKER_IMAGE=$(APP_NAME):latest
-MAIN_PATH=./cmd/api/main.go
+MAIN_PATH=./cmd/api
 BASE_URL ?= http://localhost:8080/api/v1
 API_LANG ?= en
 TOKEN_FILE ?= .dev-access-token
 
 # Help command
+swagger: ## Generate swagger documentation
+	@echo "Generating swagger..."
+	@swag init -d "cmd/api,internal" -g main.go --parseDependency --parseInternal
+
 help: ## Show this help message
 	@echo "Usage: make [target]"
 	@echo ""
@@ -214,3 +218,20 @@ api-get: ## Send authenticated GET request (usage: make api-get API_PATH=/auth/p
 	curl -sS -X GET "$(BASE_URL)$(API_PATH)" \
 		-H "Authorization: Bearer $$access_token" \
 		-H "Accept-Language: $(API_LANG)"
+
+# Seed database with demo data
+seed: ## Seed database with demo data
+	@echo "Seeding database with demo data..."
+	@go run cmd/seed/main.go
+
+# Reset database and seed with demo data
+seed-reset: ## Drop database, run migrations, then seed with demo data
+	@echo "Resetting database and seeding with demo data..."
+	@docker compose down postgres -v
+	@docker compose up -d postgres
+	@echo "Waiting for PostgreSQL to start..."
+	@sleep 3
+	@$(MAKE) migrate-docker-up
+	@echo "Running seeding script..."
+	@go run cmd/seed/main.go
+	@echo "Database reset and seeding complete"

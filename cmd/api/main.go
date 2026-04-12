@@ -57,6 +57,11 @@
 
 // @tag.name promotions
 // @tag.description Offers, bundles, vouchers lifecycle and checkout evaluation
+// @tag.name updates
+// @tag.description Public mobile app update status checks
+
+// @tag.name updates-admin
+// @tag.description Admin update configuration management
 
 package main
 
@@ -73,9 +78,6 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
-	fiberSwagger "github.com/swaggo/fiber-swagger"
-
-	_ "github.com/robaa12/goorder-backend/docs"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -85,6 +87,9 @@ import (
 	adminDriverHandlers "github.com/robaa12/goorder-backend/internal/modules/admin/handlers"
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
+	catalogimportHandlers "github.com/robaa12/goorder-backend/internal/modules/catalogimport/handlers"
+	catalogimportRepo "github.com/robaa12/goorder-backend/internal/modules/catalogimport/repository"
+	catalogimportService "github.com/robaa12/goorder-backend/internal/modules/catalogimport/service"
 	categoryHandlers "github.com/robaa12/goorder-backend/internal/modules/categories/handlers"
 	categoryRepository "github.com/robaa12/goorder-backend/internal/modules/categories/repository"
 	categoryService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
@@ -106,6 +111,10 @@ import (
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
+	updateModule "github.com/robaa12/goorder-backend/internal/modules/update"
+	updateHandlers "github.com/robaa12/goorder-backend/internal/modules/update/handlers"
+	updateRepository "github.com/robaa12/goorder-backend/internal/modules/update/repository"
+	updateService "github.com/robaa12/goorder-backend/internal/modules/update/service"
 	"github.com/robaa12/goorder-backend/internal/modules/user"
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
@@ -217,6 +226,7 @@ func main() {
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  120 * time.Second,
+		BodyLimit:    20 * 1024 * 1024, // 20MB for multipart file uploads
 	})
 
 	// Middleware
@@ -371,8 +381,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// API v1 routes
 	v1 := app.Group("/api/v1")
 
-	// Swagger UI
-	app.Get("/swagger/*", fiberSwagger.WrapHandler)
+	// Swagger UI (conditionally compiled via build tags)
+	setupSwagger(app)
 
 	// Health check endpoint
 	v1.Get("/health", healthCheckHandler)
@@ -416,6 +426,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Public category routes — I18nMiddleware already applied globally
 	categories := v1.Group("/categories")
 	categories.Get("", categoryHandler.List)
+	// Export must be registered BEFORE /:identifier to prevent route collision
+	categories.Get("/export", authMW, prefLang, middleware.RequireAdmin(), categoryHandler.ExportCSV)
 	categories.Get("/:identifier", categoryHandler.GetByID)
 
 	// Admin-only category routes
@@ -551,6 +563,20 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	adminStore.Get("/:store_id/menu-items", menuHandler.AdminList)
 
+	// Catalog import routes (admin only)
+	catalogImportRepo := catalogimportRepo.NewImportRepository(db)
+	categorySlugLookup := &categorySlugAdapter{repo: categoryRepo}
+	catalogImportSvc := catalogimportService.NewImportService(catalogImportRepo, categorySlugLookup, s3Svc, db)
+	catalogImportHandler := catalogimportHandlers.NewImportHandler(catalogImportSvc)
+
+	adminStore.Post("/:store_id/catalog/import", catalogImportHandler.Import)
+
+	// Template download route (admin only)
+	templateSvc := catalogimportService.NewTemplateService()
+	templateRateLimiter := catalogimportService.NewRateLimiter()
+	templateHandler := catalogimportHandlers.NewTemplateHandler(templateSvc, templateRateLimiter)
+	adminStore.Get("/catalog/import/templates", templateHandler.DownloadTemplates)
+
 	adminMenu := v1.Group("/admin/menu-items",
 		authMW,
 		prefLang,
@@ -606,6 +632,15 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	promotionEvaluationHandler := promotionsHandlers.NewCheckoutEvaluationHandler(promotionEvaluationService)
 	promotionCommitHandler := promotionsHandlers.NewCheckoutCommitHandler(promotionCommitService)
 	promotionPerformanceHandler := promotionsHandlers.NewPerformanceHandler(promotionPerformanceService)
+
+	// Update module
+	// Register public update routes before any empty-prefix authenticated groups.
+	// In Fiber, Group("", handlers...) behaves like Use and can affect subsequently
+	// registered routes.
+	updateRepo := updateRepository.NewUpdateRepository(db)
+	updateSvc := updateService.NewUpdateService(updateRepo)
+	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
+	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
 
 	promotionsAdmin := v1.Group("",
 		authMW,
@@ -668,6 +703,15 @@ func healthCheckHandler(c *fiber.Ctx) error {
 		"timestamp": time.Now().Unix(),
 		"service":   "GoOrder Backend API",
 	})
+}
+
+// categorySlugAdapter wraps CategoryRepository to match the CategoryLookup interface.
+type categorySlugAdapter struct {
+	repo categoryRepository.CategoryRepository
+}
+
+func (a *categorySlugAdapter) SlugExists(ctx context.Context, slug string) (bool, error) {
+	return a.repo.SlugExists(ctx, slug, nil)
 }
 
 // errorHandler is a custom error handler for Fiber

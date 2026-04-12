@@ -20,6 +20,13 @@ type ListFilter struct {
 	Limit         int
 }
 
+// ExportRow represents a single row in the CSV export.
+type ExportRow struct {
+	ID   uuid.UUID
+	Name string
+	Slug string
+}
+
 // CategoryRepository defines the database operations for categories.
 type CategoryRepository interface {
 	Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation) error
@@ -34,6 +41,7 @@ type CategoryRepository interface {
 	NameExists(ctx context.Context, lang, name string, excludeID *uuid.UUID) (bool, error)
 	SlugExists(ctx context.Context, slug string, excludeID *uuid.UUID) (bool, error)
 	IsAncestor(ctx context.Context, ancestorID, descendantID uuid.UUID) (bool, error)
+	ExportBatch(ctx context.Context, publishedOnly bool, offset, limit int) ([]ExportRow, error)
 }
 
 // GORMCategoryRepository is the GORM implementation of CategoryRepository.
@@ -280,4 +288,25 @@ func (r *GORMCategoryRepository) IsAncestor(ctx context.Context, ancestorID, des
 		}
 		current = *cat.ParentID
 	}
+}
+
+// ExportBatch fetches a batch of categories with their English name for CSV export.
+func (r *GORMCategoryRepository) ExportBatch(ctx context.Context, publishedOnly bool, offset, limit int) ([]ExportRow, error) {
+	var rows []ExportRow
+	q := r.db.WithContext(ctx).
+		Raw(`SELECT c.id, COALESCE(ct.value, '') AS name, c.slug
+FROM categories c
+LEFT JOIN category_translations ct
+  ON ct.category_id = c.id
+  AND ct.field = 'name'
+  AND ct.lang = 'en'
+WHERE c.deleted_at IS NULL
+  AND (? = false OR c.is_published = true)
+ORDER BY c.sort_order ASC
+LIMIT ? OFFSET ?`, publishedOnly, limit, offset)
+
+	if err := q.Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
 }

@@ -8,7 +8,7 @@ Quick reference for writing consistent godoc annotations in GoOrder handlers.
 ## Regenerate docs
 
 ```bash
-swag init -g cmd/api/main.go --output docs
+swag init -g cmd/api/main.go --output docs --parseDependency --parseInternal
 ```
 
 Always hard-refresh Swagger UI (Ctrl+Shift+R) after regenerating.
@@ -53,6 +53,8 @@ Always hard-refresh Swagger UI (Ctrl+Shift+R) after regenerating.
 | `menu-items` | Menu, options, images, translations |
 | `driver` | Driver registration and profile |
 | `translations` | i18n key management |
+| `updates` | Public mobile app update status checks |
+| `updates-admin` | Admin update configuration management |
 
 Tag display order is controlled by `// @tag.name` declarations at the top of `cmd/api/main.go`. Add new tags there in the right position before using them.
 
@@ -82,6 +84,15 @@ Use `default(value)` in `@Param` — this actually pre-fills the input box.
 ### Query params
 Add `example:` struct tags on the DTO query struct fields (same as JSON body).
 
+## Streaming / non-JSON responses
+
+For endpoints that return a file (CSV, binary, etc.) use `@Produce` for the content type and `{string}` for the response body:
+
+```go
+// @Produce      text/csv
+// @Success      200 {string} string "CSV file"
+```
+
 ## Pagination responses
 
 ```go
@@ -92,4 +103,46 @@ With meta:
 
 ```go
 // @Success 200 {object} responses.ResponseWithMeta{data=[]dto.ItemResponse} "..."
+```
+
+## Catalog Import Endpoints
+
+### Download Templates
+
+```go
+// DownloadTemplates godoc
+// @Summary      Download catalog import templates
+// @Description  Downloads CSV templates for importing store catalog (products, options, variations). Templates include required headers and sample data.
+// @ID           download-catalog-templates
+// @Tags         admin
+// @Produce      text/csv
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Success      200 {string} string "CSV file"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/stores/catalog/import/templates [get]
+```
+
+### Import Catalog
+
+```go
+// Import godoc
+// @Summary      Import store catalog from CSV
+// @Description  Imports products, options, and variations from a CSV file. The file must contain required headers matching the template. Supports partial imports - existing items are updated, new items are created.
+// @ID           import-store-catalog
+// @Tags         admin
+// @Accept       multipart/form-data
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        store_id path string true "Store UUID"
+// @Param        file formData file true "CSV file with catalog data"
+// @Success      200 {object} responses.Response{data=dto.ImportResultResponse} "Catalog imported successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid file format or data"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      404 {object} responses.Response "Store not found"
+// @Failure      422 {object} responses.Response "Validation error - missing required columns"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/stores/{store_id}/catalog/import [post]
 ```
