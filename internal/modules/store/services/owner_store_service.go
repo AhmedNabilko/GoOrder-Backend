@@ -289,6 +289,3 @@ func (s *storeServiceBase) DeleteStore(ctx context.Context, storeID uuid.UUID, o
 
 	return nil
 }
-
-// ──────────────────────────────────────────────────────────────────────────────
-

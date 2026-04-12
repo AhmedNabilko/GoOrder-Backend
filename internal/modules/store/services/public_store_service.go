@@ -104,5 +104,3 @@ func (s *storeServiceBase) ListStores(ctx context.Context, req *dto.StoreSearchR
 		TotalPages: totalPages,
 	}, nil
 }
-
-// ──────────────────────────────────────────────────────────────────────────────
