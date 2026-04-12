@@ -3,11 +3,8 @@ package handlers
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"mime/multipart"
-	"path/filepath"
 	"strconv"
-	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -21,18 +18,16 @@ import (
 	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
 )
 
-const maxStoreImageSize = 5 * 1024 * 1024 // 5 MB
-
 // StoreOwnerHandler handles store owner endpoints
 type StoreOwnerHandler struct {
-	storeService services.StoreService
+	storeService services.OwnerStoreService
 	imageService *services.ImageService
 	s3Service    *s3pkg.S3Service
 }
 
 // NewStoreOwnerHandler creates a new StoreOwnerHandler
 func NewStoreOwnerHandler(
-	storeService services.StoreService,
+	storeService services.OwnerStoreService,
 	imageService *services.ImageService,
 	s3Service *s3pkg.S3Service,
 ) *StoreOwnerHandler {
@@ -706,44 +701,3 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 }
 
 // Helper function to upload and validate store image
-func (h *StoreOwnerHandler) uploadStoreImage(ctx context.Context, fileHeader *multipart.FileHeader) (string, *apperrors.AppError) {
-	// Validate file size
-	if fileHeader.Size > maxStoreImageSize {
-		return "", apperrors.BadRequest("Image file too large (max 5 MB)", nil)
-	}
-
-	// Validate content type
-	contentType := strings.TrimSpace(fileHeader.Header.Get("Content-Type"))
-	if contentType != "image/jpeg" && contentType != "image/png" && contentType != "image/webp" {
-		return "", apperrors.BadRequest("Unsupported image format. Use JPEG, PNG, or WebP", nil)
-	}
-
-	// Determine extension
-	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
-	switch {
-	case contentType == "image/jpeg" && (ext == "" || ext == ".jpeg"):
-		ext = ".jpg"
-	case contentType == "image/png" && ext == "":
-		ext = ".png"
-	case contentType == "image/webp" && ext == "":
-		ext = ".webp"
-	}
-
-	// Open file
-	file, err := fileHeader.Open()
-	if err != nil {
-		return "", apperrors.InternalServerError("Failed to open image file", err)
-	}
-	defer file.Close()
-
-	// Generate unique key
-	key := fmt.Sprintf("stores/%s%s", uuid.New().String(), ext)
-
-	// Upload to S3
-	url, err := h.s3Service.UploadFile(ctx, key, file, contentType)
-	if err != nil {
-		return "", apperrors.InternalServerError("Failed to upload store image", err)
-	}
-
-	return url, nil
-}

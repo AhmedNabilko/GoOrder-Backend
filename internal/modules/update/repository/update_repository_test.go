@@ -339,8 +339,8 @@ func TestGetAllConfigs_ReturnsAllWithAppKey(t *testing.T) {
 	repo.apps["customer-app"] = app1
 	repo.apps["driver-app"] = app2
 
-	repo.UpsertConfig(context.Background(), makeConfig(app1.ID, "1.0.0", true, models.UpdateTypeOptional))
-	repo.UpsertConfig(context.Background(), makeConfig(app2.ID, "2.0.0", false, models.UpdateTypeRequired))
+	_ = repo.UpsertConfig(context.Background(), makeConfig(app1.ID, "1.0.0", true, models.UpdateTypeOptional))
+	_ = repo.UpsertConfig(context.Background(), makeConfig(app2.ID, "2.0.0", false, models.UpdateTypeRequired))
 
 	configs, err := repo.GetAllConfigs(context.Background())
 	if err != nil {
@@ -381,7 +381,7 @@ func TestGetConfigByAppKey_Success(t *testing.T) {
 	repo.apps["customer-app"] = app
 
 	cfg := makeConfig(app.ID, "1.5.0", true, models.UpdateTypeRequired)
-	repo.UpsertConfig(context.Background(), cfg)
+	_ = repo.UpsertConfig(context.Background(), cfg)
 
 	got, err := repo.GetConfigByAppKey(context.Background(), "customer-app")
 	if err != nil {

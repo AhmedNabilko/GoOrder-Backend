@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"mime/multipart"
-	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -162,7 +161,3 @@ func (h *ImportHandler) Import(c *fiber.Ctx) error {
 }
 
 // validateFileType checks that a file appears to be a CSV.
-func validateFileType(filename string) bool {
-	lower := strings.ToLower(filename)
-	return strings.HasSuffix(lower, ".csv") || strings.HasSuffix(lower, ".csv\"")
-}

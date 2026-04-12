@@ -43,22 +43,22 @@ type StoreRepository interface {
 
 // StoreFilter defines query parameters for listing stores
 type StoreFilter struct {
-	CategoryID    *uuid.UUID
-	CityID        *uuid.UUID
-	CityName      *string // Search by city name in city_translations
-	Status        *models.StoreStatus
-	IsFeatured    *bool
-	IsOpen        *bool
-	Query         *string    // Search in store translations
-	Lang          string     // Language for translation search
-	CreatedFrom   *time.Time // Filter stores created on or after this date
-	CreatedTo     *time.Time // Filter stores created before this date (exclusive)
-	DeliveryFeeMax *float64  // Max delivery fee filter
-	HasImages     *bool      // true = has logo AND cover; false = missing either
-	Sort          string     // Sort field: created_at, name (default: created_at)
-	Order         string     // Sort direction: asc, desc (default: desc)
-	Page          int
-	Limit         int
+	CategoryID     *uuid.UUID
+	CityID         *uuid.UUID
+	CityName       *string // Search by city name in city_translations
+	Status         *models.StoreStatus
+	IsFeatured     *bool
+	IsOpen         *bool
+	Query          *string    // Search in store translations
+	Lang           string     // Language for translation search
+	CreatedFrom    *time.Time // Filter stores created on or after this date
+	CreatedTo      *time.Time // Filter stores created before this date (exclusive)
+	DeliveryFeeMax *float64   // Max delivery fee filter
+	HasImages      *bool      // true = has logo AND cover; false = missing either
+	Sort           string     // Sort field: created_at, name (default: created_at)
+	Order          string     // Sort direction: asc, desc (default: desc)
+	Page           int
+	Limit          int
 }
 
 // GORMStoreRepository is the GORM implementation of StoreRepository

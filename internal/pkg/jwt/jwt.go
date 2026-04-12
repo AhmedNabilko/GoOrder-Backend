@@ -8,7 +8,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/config"
-	"github.com/robaa12/goorder-backend/internal/modules/user/models"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 // TokenType represents the type of token

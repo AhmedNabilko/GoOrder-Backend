@@ -271,15 +271,15 @@ type OwnerResponse struct {
 
 // StoreResponse represents a store in API responses
 type StoreResponse struct {
-	ID             uuid.UUID              `json:"id"`
-	OwnerID        uuid.UUID              `json:"owner_id"`
-	CategoryID     uuid.UUID              `json:"category_id"`
-	CategoryName   string                 `json:"category_name"`
-	Status         string                 `json:"status"`
-	StoreUIType    string                 `json:"store_ui_type"`
-	IsOpen         bool                   `json:"is_open"`
+	ID           uuid.UUID `json:"id"`
+	OwnerID      uuid.UUID `json:"owner_id"`
+	CategoryID   uuid.UUID `json:"category_id"`
+	CategoryName string    `json:"category_name"`
+	Status       string    `json:"status"`
+	StoreUIType  string    `json:"store_ui_type"`
+	IsOpen       bool      `json:"is_open"`
 	// Translations contains all language translations. Populated only on admin single-store endpoints.
-	Translations   []StoreLangTranslation  `json:"translations,omitempty"`
+	Translations []StoreLangTranslation `json:"translations,omitempty"`
 	// Owner contains basic owner info. Populated only on admin single-store endpoints.
 	Owner          *OwnerResponse         `json:"owner,omitempty"`
 	Name           string                 `json:"name"`

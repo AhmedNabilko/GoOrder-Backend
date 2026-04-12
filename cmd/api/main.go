@@ -487,15 +487,20 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeRepo := storeRepository.NewStoreRepository(db)
 	userServiceAdapter := storeService.NewUserServiceAdapter(userRepository)
 	imageStoreSvc := storeService.NewImageService(s3Svc)
-	storeSvc := storeService.NewStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
+	adminStoreSvc := storeService.NewAdminStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
+	ownerStoreSvc := storeService.NewOwnerStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
+	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
 
-	publicStoreHandler := storeHandlers.NewPublicHandler(storeSvc)
-	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(storeSvc, imageStoreSvc, s3Svc)
-	adminStoreHandler := storeHandlers.NewAdminHandler(storeSvc, imageStoreSvc)
+	publicStoreHandler := storeHandlers.NewPublicHandler(publicStoreSvc)
+	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc, s3Svc)
+	adminStoreHandler := storeHandlers.NewAdminHandler(adminStoreSvc, imageStoreSvc)
 
 	menuRepo := menuRepository.NewGORMMenuRepository(db)
-	menuSvc := menuService.NewMenuService(menuRepo, categorySvc, s3Svc)
-	menuHandler := menuHandlers.NewMenuHandler(menuSvc, s3Svc)
+	menuBaseSvc := menuService.NewMenuServiceBase(menuRepo, categorySvc, s3Svc)
+	adminMenuSvc := menuService.NewAdminMenuService(menuBaseSvc)
+	ownerMenuSvc := menuService.NewOwnerMenuService(menuBaseSvc)
+	publicMenuSvc := menuService.NewPublicMenuService(menuBaseSvc)
+	menuHandler := menuHandlers.NewMenuHandler(adminMenuSvc, ownerMenuSvc, publicMenuSvc, s3Svc)
 
 	// In Fiber v2, Group(prefix, handlers...) calls app.Use(prefix, handlers...) internally.
 	// This means any authenticated group on /stores registers its middleware as a Use handler

@@ -115,9 +115,6 @@ func (r *GORMCategoryRepository) List(ctx context.Context, filter ListFilter) ([
 	}
 	if filter.ParentID != nil {
 		q = q.Where("parent_id = ?", filter.ParentID)
-	} else {
-		// Default: only root categories when parent_id not specified
-		// (no — the service decides this; just pass the filter through)
 	}
 
 	// Search in translations (name or description) in all languages
