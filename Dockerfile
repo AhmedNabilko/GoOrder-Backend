@@ -16,8 +16,12 @@ RUN go mod download
 # Copy source code
 COPY . .
 
+# Install swag and generate swagger docs
+RUN go install github.com/swaggo/swag/cmd/swag@v1.16.2 && \
+    swag init -d "cmd/api,internal" -g main.go --parseDependency --parseInternal
+
 # Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -tags production -a -installsuffix cgo -o main ./cmd/api
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main ./cmd/api
 
 # Runtime stage
 FROM alpine:latest
@@ -36,6 +40,9 @@ COPY --from=builder /app/main .
 
 # Copy locale files for i18n seeding on startup
 COPY --from=builder /app/internal/modules/i18n/locales ./internal/modules/i18n/locales
+
+# Copy React frontend static files
+COPY --from=builder /app/web/dist ./web/dist
 
 # Change ownership
 RUN chown -R appuser:appgroup /app
