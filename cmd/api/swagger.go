@@ -13,4 +13,9 @@ import (
 func setupSwagger(app *fiber.App) {
 	// Serve Swagger UI locally
 	app.Get("/swagger/*", fiberSwagger.WrapHandler)
+	
+	// Add redirect for bare /swagger path
+	app.Get("/swagger", func(c *fiber.Ctx) error {
+		return c.Redirect("/swagger/index.html", fiber.StatusMovedPermanently)
+	})
 }
