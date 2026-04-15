@@ -106,14 +106,14 @@ func SeedUsers(db *gorm.DB) (int, error) {
 		if err == nil {
 			continue
 		}
-		if err != nil && err != gorm.ErrRecordNotFound {
+		if err != gorm.ErrRecordNotFound {
 			return created, fmt.Errorf("failed to check existing user %s: %w", demoUser.Email, err)
 		}
 
 		phone := demoUser.Phone
 		user := usermodels.User{
 			Email:         demoUser.Email,
-			Phone:         &phone,
+			Phone:         phone,
 			PasswordHash:  hashedPassword,
 			FirstName:     demoUser.FirstName,
 			LastName:      demoUser.LastName,

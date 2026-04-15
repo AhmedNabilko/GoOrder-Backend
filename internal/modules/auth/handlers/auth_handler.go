@@ -28,15 +28,14 @@ func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 
 // Register godoc
 // @Summary Register a new user
-// @Description Register a new user account with email/password. Returns JWT access and refresh tokens along with the user profile. A customer role is assigned by default. All fields are validated and an optional Accept-Language header (en|ar) can be provided to set the user's preferred language. For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead of being returned in the response body.
+// @Description Register a new user account with email/password. Sends a verification OTP to the email. The account must be activated via OTP verification before login.
 // @ID           register
 // @Tags auth
 // @Accept json
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
-// @Param X-Client-Type header string false "Client type: web or mobile (default: mobile)"
 // @Param request body dto.RegisterRequest true "Registration details"
-// @Success 201 {object} responses.Response{data=dto.AuthResponse} "User successfully registered"
+// @Success 201 {object} responses.Response{data=dto.MessageResponse} "User successfully registered, please activate your account"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request body"
 // @Failure 409 {object} responses.ErrorResponse "Email already exists"
 // @Failure 422 {object} responses.ErrorResponse "Validation error"
@@ -59,17 +58,12 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		return responses.I18nError(c, errors.InternalServerError("Registration failed", err), lang)
 	}
 
-	if getClientType(c) == "web" {
-		setRefreshCookie(c, result.RefreshToken, int(h.authService.GetRefreshExpiry().Seconds()))
-		result.RefreshToken = ""
-	}
-
 	return responses.Created(c, i18n.T(lang, "auth.register_success"), result)
 }
 
 // Login godoc
 // @Summary Login user
-// @Description Authenticate user with email and password. Returns JWT access and refresh tokens along with the user profile. Each login creates a new session, allowing simultaneous logins from multiple devices. An optional Accept-Language header (en|ar) can be provided for response translations. For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead of being returned in the response body.
+// @Description Authenticate user with email or phone and password. Returns JWT access and refresh tokens along with the user profile. Each login creates a new session, allowing simultaneous logins from multiple devices. An optional Accept-Language header (en|ar) can be provided for response translations. For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead of being returned in the response body.
 // @ID           login
 // @Tags auth
 // @Accept json
@@ -106,6 +100,139 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "auth.login_success"), result)
+}
+
+// VerifyOTP godoc
+// @Summary Verify OTP
+// @Description Verify a 6-digit OTP sent to email or phone. Upon successful verification, the account is activated and ready for login.
+// @ID           verify-otp
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.VerifyOTPRequest true "OTP verification details"
+// @Success 200 {object} responses.Response{data=dto.MessageResponse} "OTP verified successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 422 {object} responses.ErrorResponse "Validation error"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/auth/verify-otp [post]
+func (h *AuthHandler) VerifyOTP(c *fiber.Ctx) error {
+	lang := getLang(c)
+	var req dto.VerifyOTPRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.authService.VerifyOTP(&req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("OTP verification failed", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "auth.verify_otp_success"), result)
+}
+
+// ResendOTP godoc
+// @Summary Resend OTP
+// @Description Resend a verification OTP by email or phone SMS. Either email or phone must be provided.
+// @ID           resend-otp
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.ResendOTPRequest true "OTP resend details"
+// @Success 200 {object} responses.Response{data=dto.MessageResponse} "OTP resend request accepted"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure 404 {object} responses.ErrorResponse "User not found"
+// @Failure 422 {object} responses.ErrorResponse "Validation error"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/auth/resend-otp [post]
+func (h *AuthHandler) ResendOTP(c *fiber.Ctx) error {
+	lang := getLang(c)
+	var req dto.ResendOTPRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.authService.ResendOTP(&req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("OTP resend failed", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "auth.resend_otp_success"), result)
+}
+
+// ForgotPassword godoc
+// @Summary Send password reset OTP
+// @Description Send a password reset OTP to the user's email or phone. Either email or phone must be provided.
+// @ID           forgot-password
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.ForgotPasswordRequest true "Forgot password request"
+// @Success 200 {object} responses.Response{data=dto.MessageResponse} "Password reset OTP sent"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure 404 {object} responses.ErrorResponse "User not found"
+// @Failure 422 {object} responses.ErrorResponse "Validation error"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/auth/forgot-password [post]
+func (h *AuthHandler) ForgotPassword(c *fiber.Ctx) error {
+	lang := getLang(c)
+	var req dto.ForgotPasswordRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.authService.ForgotPassword(&req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Password reset request failed", err), lang)
+	}
+
+	return responses.OK(c, result.Message, result)
+}
+
+// ResetPassword godoc
+// @Summary Reset password
+// @Description Reset the user password using a password reset OTP. Either email or phone must be provided.
+// @ID           reset-password
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.ResetPasswordRequest true "Reset password request"
+// @Success 200 {object} responses.Response{data=dto.MessageResponse} "Password reset successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 404 {object} responses.ErrorResponse "User not found"
+// @Failure 422 {object} responses.ErrorResponse "Validation error"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/auth/reset-password [post]
+func (h *AuthHandler) ResetPassword(c *fiber.Ctx) error {
+	lang := getLang(c)
+	var req dto.ResetPasswordRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.authService.ResetPassword(&req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Password reset failed", err), lang)
+	}
+
+	return responses.OK(c, result.Message, result)
 }
 
 // RefreshToken godoc

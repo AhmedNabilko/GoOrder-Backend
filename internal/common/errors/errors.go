@@ -89,9 +89,11 @@ var (
 	ErrDatabaseError           = NewAppError("error.internal", "Database error", http.StatusInternalServerError, nil)
 	ErrTranslationNotFound     = NewAppError("error.not_found", "Translation not found", http.StatusNotFound, nil)
 	ErrTranslationKeyExists    = NewAppError("error.conflict", "Translation key already exists", http.StatusConflict, nil)
+	ErrOtpInvalid              = NewAppError("auth.otp_invalid", "Invalid OTP code", http.StatusBadRequest, nil)
 
 	// Auth-specific errors
 	ErrAccountNotActive    = NewAppError("auth.account_not_active", "Account is not active", http.StatusForbidden, nil)
+	ErrAccountNotVerified  = NewAppError("auth.account_not_verified", "Account is not verified", http.StatusForbidden, nil)
 	ErrOAuthLoginRequired  = NewAppError("auth.oauth_login_required", "This account uses OAuth sign-in. Please log in with your OAuth provider.", http.StatusBadRequest, nil)
 	ErrIncorrectPassword   = NewAppError("auth.incorrect_password", "Current password is incorrect", http.StatusBadRequest, nil)
 	ErrMissingRefreshToken = NewAppError("auth.missing_refresh_token", "Missing refresh token", http.StatusUnauthorized, nil)

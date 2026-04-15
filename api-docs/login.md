@@ -1,7 +1,7 @@
 # Login Endpoint
 
 ## Overview
-The login endpoint authenticates users with email and password credentials. Upon successful authentication, it returns JWT access and refresh tokens along with the user's profile information.
+The login endpoint authenticates users with email or phone and password credentials. Upon successful authentication, it returns JWT access and refresh tokens along with the user's profile information.
 
 ## Endpoint Details
 
@@ -20,7 +20,7 @@ The login endpoint authenticates users with email and password credentials. Upon
 
 ```json
 {
-  "email": "ahmed.hassan@example.com",
+  "phone": "+201001234567",
   "password": "SecurePassword123"
 }
 ```
@@ -29,7 +29,8 @@ The login endpoint authenticates users with email and password credentials. Upon
 
 | Field | Type | Required | Validation | Example |
 |-------|------|----------|------------|---------|
-| `email` | string | **Yes** | Valid email format | `ahmed.hassan@example.com` |
+| `email` | string | **Conditionally** required | Valid email format; required when `phone` is absent | `ahmed.hassan@example.com` |
+| `phone` | string | **Conditionally** required | E.164 phone format; required when `email` is absent | `+201001234567` |
 | `password` | string | **Yes** | Required (no minimum length on login) | `SecurePassword123` |
 
 ## Response
@@ -204,7 +205,8 @@ When the user account is inactive, suspended, or pending:
 ### JavaScript/TypeScript (Axios)
 ```typescript
 interface LoginRequest {
-  email: string;
+  email?: string;
+  phone?: string;
   password: string;
 }
 

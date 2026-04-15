@@ -19,6 +19,8 @@ type Config struct {
 	Email      EmailConfig
 	Promotions PromotionsConfig
 	App        AppConfig
+	SMS        SMSConfig
+	Bunny      BunnyConfig
 }
 
 type ServerConfig struct {
@@ -87,11 +89,9 @@ type FCMConfig struct {
 
 type EmailConfig struct {
 	SMTPHost     string
-	SMTPPort     string
+	SMTPPort     int
 	SMTPUser     string
 	SMTPPassword string
-	FromEmail    string
-	FromName     string
 }
 
 type AppConfig struct {
@@ -104,6 +104,22 @@ type PromotionsConfig struct {
 	EvaluationTimeoutMs       int
 	AbuseWindowMinutes        int
 	DefaultMaxInvalidAttempts int
+}
+
+type SMSConfig struct {
+	ApiUrl      string
+	ApiKey      string
+	ApiEmail    string
+	ApiPassword string
+	SenderID    string
+	Timeout     time.Duration
+}
+
+type BunnyConfig struct {
+	StorageKey  string
+	StorageZone string
+	APIKey      string
+	Timeout     time.Duration
 }
 
 func LoadConfig() (*Config, error) {
@@ -130,6 +146,8 @@ func LoadConfig() (*Config, error) {
 	viper.SetDefault("PROMOTIONS_EVALUATION_TIMEOUT_MS", 300)
 	viper.SetDefault("PROMOTIONS_ABUSE_WINDOW_MINUTES", 60)
 	viper.SetDefault("PROMOTIONS_DEFAULT_MAX_INVALID_ATTEMPTS", 10)
+	viper.SetDefault("SMS_TIMEOUT", 10)
+	viper.SetDefault("BUNNY_TIMEOUT", 60)
 
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
@@ -199,11 +217,9 @@ func LoadConfig() (*Config, error) {
 		},
 		Email: EmailConfig{
 			SMTPHost:     viper.GetString("SMTP_HOST"),
-			SMTPPort:     viper.GetString("SMTP_PORT"),
+			SMTPPort:     viper.GetInt("SMTP_PORT"),
 			SMTPUser:     viper.GetString("SMTP_USER"),
 			SMTPPassword: viper.GetString("SMTP_PASSWORD"),
-			FromEmail:    viper.GetString("SMTP_FROM_EMAIL"),
-			FromName:     viper.GetString("SMTP_FROM_NAME"),
 		},
 		Promotions: PromotionsConfig{
 			EvaluationTimeoutMs:       viper.GetInt("PROMOTIONS_EVALUATION_TIMEOUT_MS"),
@@ -214,6 +230,20 @@ func LoadConfig() (*Config, error) {
 			Name:        viper.GetString("APP_NAME"),
 			FrontendURL: viper.GetString("FRONTEND_URL"),
 			BackendURL:  viper.GetString("BACKEND_URL"),
+		},
+		SMS: SMSConfig{
+			ApiUrl:      viper.GetString("SMS_API_URL"),
+			ApiKey:      viper.GetString("SMS_API_KEY"),
+			ApiEmail:    viper.GetString("SMS_API_EMAIL"),
+			ApiPassword: viper.GetString("SMS_API_PASSWORD"),
+			SenderID:    viper.GetString("SMS_SENDER_ID"),
+			Timeout:     viper.GetDuration("SMS_TIMEOUT") * time.Second,
+		},
+		Bunny: BunnyConfig{
+			StorageKey:  viper.GetString("BUNNY_STORAGE_KEY"),
+			StorageZone: viper.GetString("BUNNY_STORAGE_ZONE"),
+			APIKey:      viper.GetString("BUNNY_API_KEY"),
+			Timeout:     viper.GetDuration("BUNNY_TIMEOUT") * time.Second,
 		},
 	}
 

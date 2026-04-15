@@ -7,8 +7,8 @@ on:
     branches: [ "main" ]
 
 jobs:
-  build-and-test:
-    name: Build and Test
+  build:
+    name: Build
     runs-on: ubuntu-latest
 
     steps:
@@ -21,17 +21,83 @@ jobs:
         go-version-file: 'go.mod'
         cache: true
 
-    - name: Install Dependencies
+    - name: Install dependencies
       run: make deps
 
-    - name: Build
+    - name: Build binary
       run: make build
 
-    - name: Test
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: 'go.mod'
+        cache: true
+
+    - name: Install dependencies
+      run: make deps
+
+    - name: Run tests
       run: make test
 
-    - name: Run Linter
-      uses: golangci/golangci-lint-action@v4
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
       with:
-        version: v1.63.4
-        args: --timeout=5m
+        go-version-file: 'go.mod'
+        cache: true
+
+    - name: Install golangci-lint
+      run: |
+        go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+
+    - name: Run golangci-lint
+      run: |
+        $(go env GOPATH)/bin/golangci-lint run --out-format=colored-line-number --timeout=5m
+
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    needs: [build, test, lint]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+    - name: Prepare SSH
+      run: |
+        mkdir -p ~/.ssh
+        printf "%s\n" "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        if [ -n "${{ secrets.VPS_SSH_PORT }}" ]; then PORT="-p ${{ secrets.VPS_SSH_PORT }}"; else PORT=""; fi
+        ssh-keyscan $PORT -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+    - name: Deploy repository and run app
+      env:
+        DEPLOY_DIR: ${{ secrets.VPS_DEPLOY_DIR }}
+      run: |
+        if [ -n "${{ secrets.VPS_SSH_PORT }}" ]; then PORT="-p ${{ secrets.VPS_SSH_PORT }}"; else PORT=""; fi
+        REPO_URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+        ENV_B64=$(printf "%s" "${{ secrets.APP_ENV_FILE }}" | base64 -w0)
+        ssh $PORT -i ~/.ssh/id_rsa "${{ secrets.VPS_USER }}"@"${{ secrets.VPS_HOST }}" "mkdir -p '${{ secrets.VPS_DEPLOY_DIR }}' && \
+          if [ -d '${{ secrets.VPS_DEPLOY_DIR }}/.git' ]; then \
+            cd '${{ secrets.VPS_DEPLOY_DIR }}' && git remote set-url origin '$REPO_URL' && git pull --rebase origin main; \
+          else \
+            git clone '$REPO_URL' '${{ secrets.VPS_DEPLOY_DIR }}'; \
+          fi && \
+          cd '${{ secrets.VPS_DEPLOY_DIR }}' && printf '%s' '$ENV_B64' | base64 -d > .env && chmod 600 .env && \
+          cd '${{ secrets.VPS_DEPLOY_DIR }}' && make dev-infra && make migrate-docker-up && docker compose up -d --build app"

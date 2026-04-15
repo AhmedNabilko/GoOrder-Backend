@@ -5,6 +5,7 @@
   "auth.insufficient_permissions": "صلاحيات غير كافية",
   "auth.register_success": "تم تسجيل المستخدم بنجاح",
   "auth.login_success": "تم تسجيل الدخول بنجاح",
+  "auth.verify_otp_success": "تم التحقق من رمز التحقق بنجاح",
   "auth.token_refreshed": "تم تحديث الرمز بنجاح",
   "auth.logout_success": "تم تسجيل الخروج بنجاح",
   "auth.password_changed": "تم تغيير كلمة المرور بنجاح",

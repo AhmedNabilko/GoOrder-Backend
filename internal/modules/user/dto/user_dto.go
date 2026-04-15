@@ -30,7 +30,7 @@ type UserResponse struct {
 	Email            string    `json:"email"`
 	FirstName        string    `json:"first_name"`
 	LastName         string    `json:"last_name"`
-	Phone            *string   `json:"phone,omitempty"`
+	Phone            string    `json:"phone,omitempty"`
 	Role             string    `json:"role"`
 	Status           string    `json:"status"`
 	EmailVerified    bool      `json:"email_verified"`

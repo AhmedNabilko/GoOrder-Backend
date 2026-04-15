@@ -24,6 +24,8 @@ X-Client-Type: web
 Content-Type: application/json
 
 { "email": "user@example.com", "password": "password123" }
+
+> You can also log in with `phone` instead of `email`, for example: `{ "phone": "+201001234567", "password": "password123" }`
 ```
 
 **Response:**
@@ -46,11 +48,11 @@ Content-Type: application/json
 ```js
 let accessToken = null;
 
-async function login(email, password) {
+async function login(credentials) {
   const res = await fetch('/api/v1/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Client-Type': 'web' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(credentials),
     credentials: 'include', // required so the cookie is saved
   });
   const { data } = await res.json();
@@ -112,7 +114,9 @@ The server clears the cookie. The user is fully logged out.
 POST /api/v1/auth/login
 Content-Type: application/json
 
-{ "email": "user@example.com", "password": "password123" }
+{ "phone": "+201001234567", "password": "password123" }
+
+> You can also send `email` instead of `phone`, for example: `{ "email": "user@example.com", "password": "password123" }`
 ```
 
 **Response:**

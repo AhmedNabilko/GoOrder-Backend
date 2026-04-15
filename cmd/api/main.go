@@ -86,6 +86,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/middleware"
 	adminDriverHandlers "github.com/robaa12/goorder-backend/internal/modules/admin/handlers"
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
+	authRepo "github.com/robaa12/goorder-backend/internal/modules/auth/repository"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
 	catalogimportHandlers "github.com/robaa12/goorder-backend/internal/modules/catalogimport/handlers"
 	catalogimportRepo "github.com/robaa12/goorder-backend/internal/modules/catalogimport/repository"
@@ -120,10 +121,12 @@ import (
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
+	"github.com/robaa12/goorder-backend/internal/pkg/email"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
+	"github.com/robaa12/goorder-backend/internal/pkg/sms"
 	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
 	"github.com/robaa12/goorder-backend/internal/seed"
 )
@@ -313,7 +316,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	}
 
 	// Initialize repositories
-	userRepository := userRepo.NewUserRepository(db)
+	verificationRepository := authRepo.NewVerificationRepository(db)
+	userRepository := userRepo.NewUserRepository(db, verificationRepository)
 	sessionRepository := userRepo.NewSessionRepository(db)
 	oauthRepository := userRepo.NewOAuthRepository(db)
 	preferenceRepository := i18nRepo.NewPreferenceRepository(db)
@@ -336,7 +340,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	)
 
 	// Initialize services
-	authSvc := authService.NewAuthService(userRepository, sessionRepository, jwtManager)
+	emailService := email.NewEmailService(&cfg.Email)
+	smsService := sms.NewSMSService(&cfg.SMS)
+	authSvc := authService.NewAuthService(userRepository, sessionRepository, verificationRepository, jwtManager, emailService, smsService)
 	oauthSvc := authService.NewOAuthService(
 		userRepository,
 		oauthRepository,
@@ -391,6 +397,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	auth := v1.Group("/auth", authRateLimit)
 	auth.Post("/register", authHandler.Register)
 	auth.Post("/login", authHandler.Login)
+	auth.Post("/forgot-password", authHandler.ForgotPassword)
+	auth.Post("/reset-password", authHandler.ResetPassword)
+	auth.Post("/verify-otp", authHandler.VerifyOTP)
+	auth.Post("/resend-otp", authHandler.ResendOTP)
 	auth.Post("/refresh", authHandler.RefreshToken)
 
 	// OAuth routes (public) — rate limited

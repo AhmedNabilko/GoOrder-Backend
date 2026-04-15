@@ -6,6 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	authmodels "github.com/robaa12/goorder-backend/internal/modules/auth/models"
+	authRepo "github.com/robaa12/goorder-backend/internal/modules/auth/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/gorm"
@@ -13,12 +15,16 @@ import (
 
 // UserRepository handles database operations for users
 type UserRepository struct {
-	db *gorm.DB
+	db               *gorm.DB
+	verificationRepo *authRepo.VerificationRepository
 }
 
 // NewUserRepository creates a new user repository
-func NewUserRepository(db *gorm.DB) *UserRepository {
-	return &UserRepository{db: db}
+func NewUserRepository(db *gorm.DB, verificationRepo *authRepo.VerificationRepository) *UserRepository {
+	return &UserRepository{
+		db:               db,
+		verificationRepo: verificationRepo,
+	}
 }
 
 // Create creates a new user in the database
@@ -149,6 +155,60 @@ func (r *UserRepository) ExistsByPhone(phone string) (bool, error) {
 		return false, apperrors.InternalServerError("Failed to check phone existence", err)
 	}
 	return count > 0, nil
+}
+
+// CreateWithTx creates a new user using the provided transaction.
+func (r *UserRepository) CreateWithTx(tx *gorm.DB, user *usermodels.User) error {
+	if err := tx.Create(user).Error; err != nil {
+		return apperrors.InternalServerError("Failed to create user", err)
+	}
+	return nil
+}
+
+// RegisterWithOTP registers a user with OTP in a transaction, including email sending.
+func (r *UserRepository) RegisterWithOTP(user *usermodels.User, otp *authmodels.UserOTP, sendEmail func() error) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := r.CreateWithTx(tx, user); err != nil {
+			return err
+		}
+
+		otp.UserID = user.ID
+
+		if err := r.verificationRepo.ExpireAllByUserIDWithTx(tx, user.ID); err != nil {
+			return err
+		}
+
+		if err := r.verificationRepo.CreateWithTx(tx, otp); err != nil {
+			return err
+		}
+
+		if err := sendEmail(); err != nil {
+			return apperrors.InternalServerError("Failed to send verification email", err)
+		}
+
+		return nil
+	})
+}
+
+// ResendVerificationOTP creates a new verification OTP and sends it in a transaction.
+func (r *UserRepository) ResendVerificationOTP(user *usermodels.User, otp *authmodels.UserOTP, sendFn func() error) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		otp.UserID = user.ID
+
+		if err := r.verificationRepo.ExpireAllByUserIDWithTx(tx, user.ID); err != nil {
+			return err
+		}
+
+		if err := r.verificationRepo.CreateWithTx(tx, otp); err != nil {
+			return err
+		}
+
+		if err := sendFn(); err != nil {
+			return apperrors.InternalServerError("Failed to send verification code", err)
+		}
+
+		return nil
+	})
 }
 
 // UpdateLastLogin updates the last login timestamp

@@ -23,6 +23,7 @@ const (
 type Claims struct {
 	UserID       uuid.UUID           `json:"user_id"`
 	Email        string              `json:"email"`
+	Phone        string              `json:"phone"`
 	Role         usermodels.UserRole `json:"role"`
 	TokenVersion int                 `json:"token_version"`
 	SessionID    uuid.UUID           `json:"session_id"`
@@ -51,10 +52,11 @@ func NewJWTManager(cfg *config.JWTConfig) (*JWTManager, error) {
 }
 
 // GenerateAccessToken generates a new access token
-func (m *JWTManager) GenerateAccessToken(userID uuid.UUID, email string, role usermodels.UserRole, tokenVersion int, sessionID uuid.UUID) (string, error) {
+func (m *JWTManager) GenerateAccessToken(userID uuid.UUID, email string, phone string, role usermodels.UserRole, tokenVersion int, sessionID uuid.UUID) (string, error) {
 	claims := Claims{
 		UserID:       userID,
 		Email:        email,
+		Phone:        phone,
 		Role:         role,
 		TokenVersion: tokenVersion,
 		SessionID:    sessionID,
@@ -71,10 +73,11 @@ func (m *JWTManager) GenerateAccessToken(userID uuid.UUID, email string, role us
 }
 
 // GenerateRefreshToken generates a new refresh token
-func (m *JWTManager) GenerateRefreshToken(userID uuid.UUID, email string, role usermodels.UserRole, tokenVersion int, sessionID uuid.UUID) (string, error) {
+func (m *JWTManager) GenerateRefreshToken(userID uuid.UUID, email string, phone string, role usermodels.UserRole, tokenVersion int, sessionID uuid.UUID) (string, error) {
 	claims := Claims{
 		UserID:       userID,
 		Email:        email,
+		Phone:        phone,
 		Role:         role,
 		TokenVersion: tokenVersion,
 		SessionID:    sessionID,
@@ -91,13 +94,13 @@ func (m *JWTManager) GenerateRefreshToken(userID uuid.UUID, email string, role u
 }
 
 // GenerateTokenPair generates both access and refresh tokens
-func (m *JWTManager) GenerateTokenPair(userID uuid.UUID, email string, role usermodels.UserRole, tokenVersion int, sessionID uuid.UUID) (accessToken, refreshToken string, err error) {
-	accessToken, err = m.GenerateAccessToken(userID, email, role, tokenVersion, sessionID)
+func (m *JWTManager) GenerateTokenPair(userID uuid.UUID, email string, phone string, role usermodels.UserRole, tokenVersion int, sessionID uuid.UUID) (accessToken, refreshToken string, err error) {
+	accessToken, err = m.GenerateAccessToken(userID, email, phone, role, tokenVersion, sessionID)
 	if err != nil {
 		return "", "", err
 	}
 
-	refreshToken, err = m.GenerateRefreshToken(userID, email, role, tokenVersion, sessionID)
+	refreshToken, err = m.GenerateRefreshToken(userID, email, phone, role, tokenVersion, sessionID)
 	if err != nil {
 		return "", "", err
 	}

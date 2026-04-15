@@ -5,6 +5,7 @@
   "auth.insufficient_permissions": "Insufficient permissions",
   "auth.register_success": "User registered successfully",
   "auth.login_success": "Login successful",
+  "auth.verify_otp_success": "OTP verified successfully",
   "auth.token_refreshed": "Token refreshed successfully",
   "auth.logout_success": "Logged out successfully",
   "auth.password_changed": "Password changed successfully",

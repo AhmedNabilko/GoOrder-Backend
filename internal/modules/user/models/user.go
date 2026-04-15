@@ -41,11 +41,11 @@ type User struct {
 	models.BaseModel
 
 	// Basic Information
-	Email        string  `gorm:"uniqueIndex;not null;size:255" json:"email"`
-	Phone        *string `gorm:"uniqueIndex;size:20" json:"phone,omitempty"`
-	PasswordHash string  `gorm:"not null;size:255" json:"-"`
-	FirstName    string  `gorm:"not null;size:100" json:"first_name"`
-	LastName     string  `gorm:"not null;size:100" json:"last_name"`
+	Email        string `gorm:"uniqueIndex;not null;size:255" json:"email"`
+	Phone        string `gorm:"uniqueIndex;size:20;not null" json:"phone"`
+	PasswordHash string `gorm:"not null;size:255" json:"-"`
+	FirstName    string `gorm:"not null;size:100" json:"first_name"`
+	LastName     string `gorm:"not null;size:100" json:"last_name"`
 
 	// Role and Status
 	Role   UserRole   `gorm:"type:varchar(20);not null;index" json:"role"`
@@ -131,7 +131,7 @@ func (u *User) IsAdmin() bool {
 type PublicUser struct {
 	ID            uuid.UUID    `json:"id" example:"f47ac10b-58cc-4372-a567-0e02b2c3d479"`
 	Email         string       `json:"email" example:"driver@example.com"`
-	Phone         *string      `json:"phone,omitempty" example:"+1234567890"`
+	Phone         string       `json:"phone,omitempty" example:"+1234567890"`
 	FirstName     string       `json:"first_name" example:"John"`
 	LastName      string       `json:"last_name" example:"Doe"`
 	Role          UserRole     `json:"role" example:"driver"`

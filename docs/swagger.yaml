@@ -122,6 +122,15 @@ definitions:
     - current_password
     - new_password
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_auth_dto.ForgotPasswordRequest:
+    properties:
+      email:
+        example: ahmed.hassan@example.com
+        type: string
+      phone:
+        example: "+201001234567"
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_auth_dto.GoogleVerifyRequest:
     properties:
       id_token:
@@ -137,9 +146,16 @@ definitions:
       password:
         example: SecurePassword123
         type: string
+      phone:
+        example: "+201001234567"
+        type: string
     required:
-    - email
     - password
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_auth_dto.MessageResponse:
+    properties:
+      message:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_auth_dto.OAuthLinkRequest:
     properties:
@@ -197,6 +213,35 @@ definitions:
     - first_name
     - last_name
     - password
+    - phone
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_auth_dto.ResendOTPRequest:
+    properties:
+      email:
+        example: ahmed.hassan@example.com
+        type: string
+      phone:
+        example: "+201001234567"
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_auth_dto.ResetPasswordRequest:
+    properties:
+      email:
+        example: ahmed.hassan@example.com
+        type: string
+      new_password:
+        example: NewSecurePassword456
+        minLength: 8
+        type: string
+      otp:
+        example: "123456"
+        type: string
+      phone:
+        example: "+201001234567"
+        type: string
+    required:
+    - new_password
+    - otp
     type: object
   github_com_robaa12_goorder-backend_internal_modules_auth_dto.SessionListResponse:
     properties:
@@ -237,6 +282,20 @@ definitions:
         type: string
       token_type:
         type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_auth_dto.VerifyOTPRequest:
+    properties:
+      email:
+        example: ahmed.hassan@example.com
+        type: string
+      otp:
+        example: "123456"
+        type: string
+      phone:
+        example: "+201001234567"
+        type: string
+    required:
+    - otp
     type: object
   github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.CreatedSummary:
     properties:
@@ -3260,16 +3319,65 @@ paths:
       summary: Change password
       tags:
       - auth
+  /api/v1/auth/forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Send a password reset OTP to the user's email or phone. Either
+        email or phone must be provided.
+      operationId: forgot-password
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Forgot password request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.ForgotPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Password reset OTP sent
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.MessageResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Send password reset OTP
+      tags:
+      - auth
   /api/v1/auth/login:
     post:
       consumes:
       - application/json
-      description: 'Authenticate user with email and password. Returns JWT access
-        and refresh tokens along with the user profile. Each login creates a new session,
-        allowing simultaneous logins from multiple devices. An optional Accept-Language
-        header (en|ar) can be provided for response translations. For web clients
-        (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
-        of being returned in the response body.'
+      description: 'Authenticate user with email or phone and password. Returns JWT
+        access and refresh tokens along with the user profile. Each login creates
+        a new session, allowing simultaneous logins from multiple devices. An optional
+        Accept-Language header (en|ar) can be provided for response translations.
+        For web clients (X-Client-Type: web), the refresh token is set as an HttpOnly
+        cookie instead of being returned in the response body.'
       operationId: login
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
@@ -3628,21 +3736,14 @@ paths:
     post:
       consumes:
       - application/json
-      description: 'Register a new user account with email/password. Returns JWT access
-        and refresh tokens along with the user profile. A customer role is assigned
-        by default. All fields are validated and an optional Accept-Language header
-        (en|ar) can be provided to set the user''s preferred language. For web clients
-        (X-Client-Type: web), the refresh token is set as an HttpOnly cookie instead
-        of being returned in the response body.'
+      description: Register a new user account with email/password. Sends a verification
+        OTP to the email. The account must be activated via OTP verification before
+        login.
       operationId: register
       parameters:
       - description: 'Preferred language (en or ar). Default: en'
         in: header
         name: Accept-Language
-        type: string
-      - description: 'Client type: web or mobile (default: mobile)'
-        in: header
-        name: X-Client-Type
         type: string
       - description: Registration details
         in: body
@@ -3654,13 +3755,13 @@ paths:
       - application/json
       responses:
         "201":
-          description: User successfully registered
+          description: User successfully registered, please activate your account
           schema:
             allOf:
             - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.MessageResponse'
               type: object
         "400":
           description: Invalid request body
@@ -3679,6 +3780,108 @@ paths:
           schema:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
       summary: Register a new user
+      tags:
+      - auth
+  /api/v1/auth/resend-otp:
+    post:
+      consumes:
+      - application/json
+      description: Resend a verification OTP by email or phone SMS. Either email or
+        phone must be provided.
+      operationId: resend-otp
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: OTP resend details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.ResendOTPRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP resend request accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.MessageResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Resend OTP
+      tags:
+      - auth
+  /api/v1/auth/reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Reset the user password using a password reset OTP. Either email
+        or phone must be provided.
+      operationId: reset-password
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Reset password request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.ResetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Password reset successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.MessageResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Reset password
       tags:
       - auth
   /api/v1/auth/sessions:
@@ -3753,6 +3956,55 @@ paths:
       security:
       - BearerAuth: []
       summary: Revoke a specific session
+      tags:
+      - auth
+  /api/v1/auth/verify-otp:
+    post:
+      consumes:
+      - application/json
+      description: Verify a 6-digit OTP sent to email or phone. Upon successful verification,
+        the account is activated and ready for login.
+      operationId: verify-otp
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: OTP verification details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.VerifyOTPRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP verified successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.MessageResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Verify OTP
       tags:
       - auth
   /api/v1/categories:

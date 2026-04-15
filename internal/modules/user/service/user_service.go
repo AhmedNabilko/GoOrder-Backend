@@ -520,7 +520,7 @@ func (s *UserService) UpgradeUserRole(targetUserID uuid.UUID, req *dto.UpgradeRo
 		return nil, errors.InternalServerError("Failed to create session", err)
 	}
 
-	accessToken, _, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Role, user.TokenVersion, sessionID)
+	accessToken, _, err := s.jwtManager.GenerateTokenPair(user.ID, user.Email, user.Phone, user.Role, user.TokenVersion, sessionID)
 	if err != nil {
 		return nil, errors.InternalServerError("Failed to generate tokens", err)
 	}
