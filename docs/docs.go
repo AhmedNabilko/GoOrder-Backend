@@ -10368,6 +10368,9 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "has_delivery": {
+                    "type": "boolean"
+                },
                 "id": {
                     "type": "string"
                 },
