@@ -164,6 +164,7 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 		Latitude:     store.Latitude,
 		Longitude:    store.Longitude,
 		Distance:     distance,
+		HasDelivery:  store.HasDelivery,
 		DeliveryInfo: dto.DeliveryInfoResponse{
 			Fee:                          store.DeliveryFee,
 			MinimumOrder:                 store.MinimumOrder,
