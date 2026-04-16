@@ -103,39 +103,9 @@ func (s *storeServiceBase) AdminUpdateStore(ctx context.Context, storeID uuid.UU
 		store.Longitude = req.Longitude
 	}
 
-	// Delivery settings handling
-	if req.HasDelivery != nil {
-		if !*req.HasDelivery {
-			// Turn off delivery and clear fields
-			store.HasDelivery = false
-			store.DeliveryFee = nil
-			store.MinimumOrder = nil
-			store.EstimatedDeliveryTime = nil
-		} else {
-			// Enable delivery: require all three fields to be provided
-			if req.DeliveryFee == nil || req.MinimumOrder == nil || req.EstimatedDeliveryTimeMinutes == nil {
-				return nil, errors.BadRequest("When has_delivery=true, delivery_fee, minimum_order and estimated_delivery_time_minutes must be provided", nil)
-			}
-			// basic range validation
-			if *req.DeliveryFee < 0 || *req.MinimumOrder < 0 || *req.EstimatedDeliveryTimeMinutes <= 0 {
-				return nil, errors.BadRequest("Invalid delivery settings values", nil)
-			}
-			store.HasDelivery = true
-			store.DeliveryFee = req.DeliveryFee
-			store.MinimumOrder = req.MinimumOrder
-			store.EstimatedDeliveryTime = req.EstimatedDeliveryTimeMinutes
-		}
-	} else {
-		// HasDelivery not provided in request: apply provided delivery fields if present
-		if req.DeliveryFee != nil {
-			store.DeliveryFee = req.DeliveryFee
-		}
-		if req.MinimumOrder != nil {
-			store.MinimumOrder = req.MinimumOrder
-		}
-		if req.EstimatedDeliveryTimeMinutes != nil {
-			store.EstimatedDeliveryTime = req.EstimatedDeliveryTimeMinutes
-		}
+	// Delivery settings handling (centralized)
+	if err := s.applyDeliverySettingsToStore(store, req.HasDelivery, req.DeliveryFee, req.MinimumOrder, req.EstimatedDeliveryTimeMinutes); err != nil {
+		return nil, err
 	}
 
 	if req.StoreUIType != nil {
@@ -529,47 +499,23 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 		}
 
 		// Create store model
-		// Validate and prepare delivery fields based on HasDelivery flag
-		var df *float64
-		var mo *float64
-		var edt *int
-		if req.HasDelivery {
-			// require all fields
-			if req.DeliveryFee == nil || req.MinimumOrder == nil || req.EstimatedDeliveryTimeMinutes == nil {
-				return errors.BadRequest("when has_delivery=true, delivery_fee, minimum_order and estimated_delivery_time_minutes must be provided", nil)
-			}
-			if *req.DeliveryFee < 0 || *req.MinimumOrder < 0 || *req.EstimatedDeliveryTimeMinutes <= 0 {
-				return errors.BadRequest("invalid delivery settings values", nil)
-			}
-			df = req.DeliveryFee
-			mo = req.MinimumOrder
-			edt = req.EstimatedDeliveryTimeMinutes
-		} else {
-			// explicitly nil fields when has_delivery is false
-			df = nil
-			mo = nil
-			edt = nil
-		}
-
+		// Create base store (delivery fields will be set below)
 		store = &models.Store{
-			OwnerID:               req.OwnerID,
-			CategoryID:            req.CategoryID,
-			CityID:                req.CityID,
-			Status:                status,
-			IsOpen:                false,
-			Phone:                 req.Phone,
-			Email:                 req.Email,
-			Address:               req.Address,
-			State:                 req.State,
-			Country:               req.Country,
-			PostalCode:            req.PostalCode,
-			Latitude:              req.Latitude,
-			Longitude:             req.Longitude,
-			StoreUIType:           models.StoreUIType(req.StoreUIType),
-			HasDelivery:           req.HasDelivery,
-			DeliveryFee:           df,
-			MinimumOrder:          mo,
-			EstimatedDeliveryTime: edt,
+			OwnerID:     req.OwnerID,
+			CategoryID:  req.CategoryID,
+			CityID:      req.CityID,
+			Status:      status,
+			IsOpen:      false,
+			Phone:       req.Phone,
+			Email:       req.Email,
+			Address:     req.Address,
+			State:       req.State,
+			Country:     req.Country,
+			PostalCode:  req.PostalCode,
+			Latitude:    req.Latitude,
+			Longitude:   req.Longitude,
+			StoreUIType: models.StoreUIType(req.StoreUIType),
+			// HasDelivery and delivery fields set after store creation using helper
 		}
 
 		// Handle file uploads if provided
@@ -599,6 +545,11 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 
 		// Build translations
 		translationsRows := inputToRows(uuid.Nil, translations)
+
+		// Apply delivery settings according to request
+		if err := s.applyDeliverySettingsToStore(store, &req.HasDelivery, req.DeliveryFee, req.MinimumOrder, req.EstimatedDeliveryTimeMinutes); err != nil {
+			return err
+		}
 
 		// Create store with translations
 		if err := s.storeRepo.CreateWithTx(ctx, tx, store, translationsRows); err != nil {

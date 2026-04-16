@@ -74,28 +74,33 @@ func (s *storeServiceBase) CreateStore(ctx context.Context, req *dto.CreateStore
 		uiType = models.StoreUIType(req.StoreUIType)
 	}
 
-	// Create store model
+	// Create base store (delivery fields handled via helper)
 	store := &models.Store{
-		OwnerID:               ownerID,
-		CategoryID:            req.CategoryID,
-		CityID:                req.CityID,
-		Status:                models.StatusPending,
-		IsOpen:                false,
-		Phone:                 req.Phone,
-		Email:                 req.Email,
-		Address:               req.Address,
-		State:                 req.State,
-		Country:               req.Country,
-		PostalCode:            req.PostalCode,
-		Latitude:              req.Latitude,
-		Longitude:             req.Longitude,
-		StoreUIType:           uiType,
-		DeliveryFee:           req.DeliveryFee,
-		MinimumOrder:          req.MinimumOrder,
-		EstimatedDeliveryTime: req.EstimatedDeliveryTimeMinutes,
-		OperatingHours:        operatingHoursJSON,
-		LogoURL:               req.LogoURL,
-		CoverURL:              req.CoverURL,
+		OwnerID:        ownerID,
+		CategoryID:     req.CategoryID,
+		CityID:         req.CityID,
+		Status:         models.StatusPending,
+		IsOpen:         false,
+		Phone:          req.Phone,
+		Email:          req.Email,
+		Address:        req.Address,
+		State:          req.State,
+		Country:        req.Country,
+		PostalCode:     req.PostalCode,
+		Latitude:       req.Latitude,
+		Longitude:      req.Longitude,
+		StoreUIType:    uiType,
+		OperatingHours: operatingHoursJSON,
+		LogoURL:        req.LogoURL,
+		CoverURL:       req.CoverURL,
+	}
+
+	// Apply delivery settings (owner create uses non-pointer values)
+	df := &req.DeliveryFee
+	mo := &req.MinimumOrder
+	edt := &req.EstimatedDeliveryTimeMinutes
+	if err := s.applyDeliverySettingsToStore(store, &req.HasDelivery, df, mo, edt); err != nil {
+		return nil, err
 	}
 
 	// Build EAV translation rows from input
@@ -141,14 +146,9 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 	if req.Email != nil {
 		store.Email = req.Email
 	}
-	if req.DeliveryFee != nil {
-		store.DeliveryFee = *req.DeliveryFee
-	}
-	if req.MinimumOrder != nil {
-		store.MinimumOrder = *req.MinimumOrder
-	}
-	if req.EstimatedDeliveryTimeMinutes != nil {
-		store.EstimatedDeliveryTime = *req.EstimatedDeliveryTimeMinutes
+	// Apply delivery settings for owner update
+	if err := s.applyDeliverySettingsToStore(store, req.HasDelivery, req.DeliveryFee, req.MinimumOrder, req.EstimatedDeliveryTimeMinutes); err != nil {
+		return nil, err
 	}
 	if req.StoreUIType != nil {
 		store.StoreUIType = models.StoreUIType(*req.StoreUIType)
