@@ -221,6 +221,10 @@ func SeedStores(db *gorm.DB) (int, error) {
 		latitude := storeData.Latitude
 		longitude := storeData.Longitude
 
+		df := storeData.DeliveryFee
+		mo := storeData.MinimumOrder
+		et := storeData.EstimatedDeliveryTime
+
 		store := storemodels.Store{
 			OwnerID:               ownerID,
 			CategoryID:            categoryID,
@@ -233,9 +237,10 @@ func SeedStores(db *gorm.DB) (int, error) {
 			Country:               storeData.Country,
 			Latitude:              &latitude,
 			Longitude:             &longitude,
-			DeliveryFee:           storeData.DeliveryFee,
-			MinimumOrder:          storeData.MinimumOrder,
-			EstimatedDeliveryTime: storeData.EstimatedDeliveryTime,
+			HasDelivery:           true,
+			DeliveryFee:           &df,
+			MinimumOrder:          &mo,
+			EstimatedDeliveryTime: &et,
 			StoreUIType:           storeData.StoreUIType,
 			OperatingHours:        storeData.OperatingHours,
 			LogoURL:               &logoURL,

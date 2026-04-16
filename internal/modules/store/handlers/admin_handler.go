@@ -267,6 +267,10 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 			req.Longitude = &f
 		}
 	}
+	if v := c.FormValue("has_delivery"); v != "" {
+		b := v == "true" || v == "1"
+		req.HasDelivery = &b
+	}
 	if v := c.FormValue("delivery_fee"); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil {
 			req.DeliveryFee = &f
@@ -423,12 +427,9 @@ func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
 	}
 
 	req := dto.AdminStoreCreateRequest{
-		Phone:                        c.FormValue("phone"),
-		Address:                      c.FormValue("address"),
-		Country:                      c.FormValue("country"),
-		DeliveryFee:                  0,
-		MinimumOrder:                 0,
-		EstimatedDeliveryTimeMinutes: 0,
+		Phone:   c.FormValue("phone"),
+		Address: c.FormValue("address"),
+		Country: c.FormValue("country"),
 	}
 
 	if ownerIDStr := c.FormValue("owner_id"); ownerIDStr != "" {
@@ -464,18 +465,25 @@ func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
 	}
 	if deliveryFeeStr := c.FormValue("delivery_fee"); deliveryFeeStr != "" {
 		if deliveryFee, err := strconv.ParseFloat(deliveryFeeStr, 64); err == nil {
-			req.DeliveryFee = deliveryFee
+			df := deliveryFee
+			req.DeliveryFee = &df
 		}
 	}
 	if minOrderStr := c.FormValue("minimum_order"); minOrderStr != "" {
 		if minOrder, err := strconv.ParseFloat(minOrderStr, 64); err == nil {
-			req.MinimumOrder = minOrder
+			mo := minOrder
+			req.MinimumOrder = &mo
 		}
 	}
 	if estTimeStr := c.FormValue("estimated_delivery_time_minutes"); estTimeStr != "" {
 		if estTime, err := strconv.Atoi(estTimeStr); err == nil {
-			req.EstimatedDeliveryTimeMinutes = estTime
+			et := estTime
+			req.EstimatedDeliveryTimeMinutes = &et
 		}
+	}
+	if v := c.FormValue("has_delivery"); v != "" {
+		b := v == "true" || v == "1"
+		req.HasDelivery = b
 	}
 
 	if emailStr := c.FormValue("email"); emailStr != "" {
