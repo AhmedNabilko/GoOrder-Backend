@@ -560,6 +560,11 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 	})
 
 	if err != nil {
+		// If the transaction returned an AppError (validation/bad request), return it
+		// directly so the original message and status code are preserved.
+		if appErr, ok := err.(*errors.AppError); ok {
+			return nil, appErr
+		}
 		return nil, errors.InternalServerError("Failed to create store", err)
 	}
 

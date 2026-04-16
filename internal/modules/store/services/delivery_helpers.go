@@ -10,6 +10,7 @@ import (
 // true all three values must be non-nil and valid.
 func (s *storeServiceBase) applyDeliverySettingsToStore(store *models.Store, hasDelivery *bool, deliveryFee *float64, minimumOrder *float64, estimatedDeliveryTimeMinutes *int) error {
 	if hasDelivery != nil {
+
 		if !*hasDelivery {
 			store.HasDelivery = false
 			store.DeliveryFee = nil
@@ -36,6 +37,7 @@ func (s *storeServiceBase) applyDeliverySettingsToStore(store *models.Store, has
 			return errors.BadRequest("estimated_delivery_time_minutes must be > 0", nil)
 		}
 
+		store.HasDelivery = true
 		store.DeliveryFee = deliveryFee
 		store.MinimumOrder = minimumOrder
 		store.EstimatedDeliveryTime = estimatedDeliveryTimeMinutes
