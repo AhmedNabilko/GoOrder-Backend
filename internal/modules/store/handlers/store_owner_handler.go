@@ -59,9 +59,10 @@ func NewStoreOwnerHandler(
 // @Param latitude formData number false "Latitude (-90 to 90)" default(30.0444)
 // @Param longitude formData number false "Longitude (-180 to 180)" default(31.2357)
 // @Param store_ui_type formData string false "Store UI type" Enums(normal, quick) default(normal)
-// @Param delivery_fee formData number true "Delivery fee (0-1000)" default(15.00)
-// @Param minimum_order formData number true "Minimum order amount (0-10000)" default(50.00)
-// @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)" default(30)
+// @Param has_delivery formData boolean false "Whether the store offers delivery"
+// @Param delivery_fee formData number false "Delivery fee (0-1000)" default(15.00)
+// @Param minimum_order formData number false "Minimum order amount (0-10000)" default(50.00)
+// @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10-180)" default(30)
 // @Param operating_hours formData string false "JSON object of operating hours" default({"monday":{"open":"09:00","close":"22:00"},"friday":{"open":"14:00","close":"23:00"}})
 // @Param logo formData file false "Store logo image (JPG, PNG, WEBP, max 5MB)"
 // @Param cover formData file false "Store cover image (JPG, PNG, WEBP, max 5MB)"
@@ -158,6 +159,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Param translations formData string false "JSON array of translations [{lang, name, description}]"
 // @Param phone formData string false "Phone number (E.164 format)"
 // @Param email formData string false "Email address"
+// @Param has_delivery formData boolean false "Whether the store offers delivery"
 // @Param delivery_fee formData number false "Delivery fee (0-1000)"
 // @Param minimum_order formData number false "Minimum order amount (0-10000)"
 // @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10-180)"

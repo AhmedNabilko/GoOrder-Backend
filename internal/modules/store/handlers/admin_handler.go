@@ -186,6 +186,7 @@ func (h *AdminHandler) AdminGetStore(c *fiber.Ctx) error {
 // @Param latitude formData number false "Latitude (-90 to 90)"
 // @Param longitude formData number false "Longitude (-180 to 180)"
 // @Param delivery_fee formData number false "Delivery fee (0–1000)"
+// @Param has_delivery formData boolean false "Whether the store offers delivery"
 // @Param minimum_order formData number false "Minimum order amount (0–10000)"
 // @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10–180)"
 // @Param store_ui_type formData string false "UI type: normal or quick" Enums(normal,quick)
@@ -396,6 +397,7 @@ func (h *AdminHandler) UpdateStoreStatus(c *fiber.Ctx) error {
 // @Param phone                   formData string  true  "Store phone in E.164 format"                        default(+201001234567)
 // @Param address                 formData string  true  "Physical address"                                   default(5 Nile Corniche, Garden City)
 // @Param country                 formData string  true  "Country name"                                       default(Egypt)
+// @Param has_delivery            formData boolean false "Whether the store offers delivery"
 // @Param delivery_fee            formData number  false "Delivery fee (0–1000)"                              default(15)
 // @Param minimum_order           formData number  false "Minimum order amount (0–10000)"                     default(50)
 // @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10–180)" default(30)

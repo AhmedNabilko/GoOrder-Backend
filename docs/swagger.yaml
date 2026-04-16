@@ -2431,6 +2431,10 @@ paths:
         name: country
         required: true
         type: string
+      - description: Whether the store offers delivery
+        in: formData
+        name: has_delivery
+        type: boolean
       - default: 15
         description: Delivery fee (0–1000)
         in: formData
@@ -2667,6 +2671,10 @@ paths:
         in: formData
         name: delivery_fee
         type: number
+      - description: Whether the store offers delivery
+        in: formData
+        name: has_delivery
+        type: boolean
       - description: Minimum order amount (0–10000)
         in: formData
         name: minimum_order
@@ -5493,23 +5501,24 @@ paths:
         in: formData
         name: store_ui_type
         type: string
+      - description: Whether the store offers delivery
+        in: formData
+        name: has_delivery
+        type: boolean
       - default: 15
         description: Delivery fee (0-1000)
         in: formData
         name: delivery_fee
-        required: true
         type: number
       - default: 50
         description: Minimum order amount (0-10000)
         in: formData
         name: minimum_order
-        required: true
         type: number
       - default: 30
         description: Estimated delivery time in minutes (10-180)
         in: formData
         name: estimated_delivery_time_minutes
-        required: true
         type: integer
       - default: '{"monday":{"open":"09:00","close":"22:00"},"friday":{"open":"14:00","close":"23:00"}}'
         description: JSON object of operating hours
@@ -5693,6 +5702,10 @@ paths:
         in: formData
         name: email
         type: string
+      - description: Whether the store offers delivery
+        in: formData
+        name: has_delivery
+        type: boolean
       - description: Delivery fee (0-1000)
         in: formData
         name: delivery_fee

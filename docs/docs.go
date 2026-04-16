@@ -575,6 +575,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
+                        "type": "boolean",
+                        "description": "Whether the store offers delivery",
+                        "name": "has_delivery",
+                        "in": "formData"
+                    },
+                    {
                         "type": "number",
                         "default": 15,
                         "description": "Delivery fee (0–1000)",
@@ -978,6 +984,12 @@ const docTemplate = `{
                         "type": "number",
                         "description": "Delivery fee (0–1000)",
                         "name": "delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Whether the store offers delivery",
+                        "name": "has_delivery",
                         "in": "formData"
                     },
                     {
@@ -5166,28 +5178,31 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Whether the store offers delivery",
+                        "name": "has_delivery",
+                        "in": "formData"
+                    },
+                    {
                         "type": "number",
                         "default": 15,
                         "description": "Delivery fee (0-1000)",
                         "name": "delivery_fee",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "number",
                         "default": 50,
                         "description": "Minimum order amount (0-10000)",
                         "name": "minimum_order",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "integer",
                         "default": 30,
                         "description": "Estimated delivery time in minutes (10-180)",
                         "name": "estimated_delivery_time_minutes",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -5534,6 +5549,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Email address",
                         "name": "email",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Whether the store offers delivery",
+                        "name": "has_delivery",
                         "in": "formData"
                     },
                     {
