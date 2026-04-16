@@ -115,6 +115,7 @@ type AdminUpdateStoreRequest struct {
 	Longitude *float64 `form:"longitude" validate:"omitempty,min=-180,max=180"`
 
 	// Delivery Settings
+	HasDelivery                  *bool    `form:"has_delivery"`
 	DeliveryFee                  *float64 `form:"delivery_fee" validate:"omitempty,min=0,max=1000"`
 	MinimumOrder                 *float64 `form:"minimum_order" validate:"omitempty,min=0,max=10000"`
 	EstimatedDeliveryTimeMinutes *int     `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
@@ -398,9 +399,10 @@ type AdminStoreCreateRequest struct {
 	Latitude                     *float64  `form:"latitude" validate:"omitempty,min=-90,max=90"`
 	Longitude                    *float64  `form:"longitude" validate:"omitempty,min=-180,max=180"`
 	StoreUIType                  string    `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
-	DeliveryFee                  float64   `form:"delivery_fee" validate:"gte=0,lte=1000"`
-	MinimumOrder                 float64   `form:"minimum_order" validate:"gte=0,lte=10000"`
-	EstimatedDeliveryTimeMinutes int       `form:"estimated_delivery_time_minutes" validate:"min=10,max=180"`
+	HasDelivery                  bool      `form:"has_delivery"`
+	DeliveryFee                  *float64  `form:"delivery_fee" validate:"omitempty,gte=0,lte=1000"`
+	MinimumOrder                 *float64  `form:"minimum_order" validate:"omitempty,gte=0,lte=10000"`
+	EstimatedDeliveryTimeMinutes *int      `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
 	OperatingHours               string    `form:"operating_hours"`
 
 	// File uploads (handled separately in handler)

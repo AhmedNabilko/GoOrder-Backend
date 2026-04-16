@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"strings"
+
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
@@ -12,7 +14,6 @@ import (
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
-	"strings"
 )
 
 // AdminUpdateStore updates any store data (admin only) via multipart/form-data.
@@ -101,15 +102,42 @@ func (s *storeServiceBase) AdminUpdateStore(ctx context.Context, storeID uuid.UU
 		store.Latitude = req.Latitude
 		store.Longitude = req.Longitude
 	}
-	if req.DeliveryFee != nil {
-		store.DeliveryFee = *req.DeliveryFee
+
+	// Delivery settings handling
+	if req.HasDelivery != nil {
+		if !*req.HasDelivery {
+			// Turn off delivery and clear fields
+			store.HasDelivery = false
+			store.DeliveryFee = nil
+			store.MinimumOrder = nil
+			store.EstimatedDeliveryTime = nil
+		} else {
+			// Enable delivery: require all three fields to be provided
+			if req.DeliveryFee == nil || req.MinimumOrder == nil || req.EstimatedDeliveryTimeMinutes == nil {
+				return nil, errors.BadRequest("When has_delivery=true, delivery_fee, minimum_order and estimated_delivery_time_minutes must be provided", nil)
+			}
+			// basic range validation
+			if *req.DeliveryFee < 0 || *req.MinimumOrder < 0 || *req.EstimatedDeliveryTimeMinutes <= 0 {
+				return nil, errors.BadRequest("Invalid delivery settings values", nil)
+			}
+			store.HasDelivery = true
+			store.DeliveryFee = req.DeliveryFee
+			store.MinimumOrder = req.MinimumOrder
+			store.EstimatedDeliveryTime = req.EstimatedDeliveryTimeMinutes
+		}
+	} else {
+		// HasDelivery not provided in request: apply provided delivery fields if present
+		if req.DeliveryFee != nil {
+			store.DeliveryFee = req.DeliveryFee
+		}
+		if req.MinimumOrder != nil {
+			store.MinimumOrder = req.MinimumOrder
+		}
+		if req.EstimatedDeliveryTimeMinutes != nil {
+			store.EstimatedDeliveryTime = req.EstimatedDeliveryTimeMinutes
+		}
 	}
-	if req.MinimumOrder != nil {
-		store.MinimumOrder = *req.MinimumOrder
-	}
-	if req.EstimatedDeliveryTimeMinutes != nil {
-		store.EstimatedDeliveryTime = *req.EstimatedDeliveryTimeMinutes
-	}
+
 	if req.StoreUIType != nil {
 		store.StoreUIType = models.StoreUIType(*req.StoreUIType)
 	}
@@ -501,6 +529,28 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 		}
 
 		// Create store model
+		// Validate and prepare delivery fields based on HasDelivery flag
+		var df *float64
+		var mo *float64
+		var edt *int
+		if req.HasDelivery {
+			// require all fields
+			if req.DeliveryFee == nil || req.MinimumOrder == nil || req.EstimatedDeliveryTimeMinutes == nil {
+				return errors.BadRequest("when has_delivery=true, delivery_fee, minimum_order and estimated_delivery_time_minutes must be provided", nil)
+			}
+			if *req.DeliveryFee < 0 || *req.MinimumOrder < 0 || *req.EstimatedDeliveryTimeMinutes <= 0 {
+				return errors.BadRequest("invalid delivery settings values", nil)
+			}
+			df = req.DeliveryFee
+			mo = req.MinimumOrder
+			edt = req.EstimatedDeliveryTimeMinutes
+		} else {
+			// explicitly nil fields when has_delivery is false
+			df = nil
+			mo = nil
+			edt = nil
+		}
+
 		store = &models.Store{
 			OwnerID:               req.OwnerID,
 			CategoryID:            req.CategoryID,
@@ -516,9 +566,10 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 			Latitude:              req.Latitude,
 			Longitude:             req.Longitude,
 			StoreUIType:           models.StoreUIType(req.StoreUIType),
-			DeliveryFee:           req.DeliveryFee,
-			MinimumOrder:          req.MinimumOrder,
-			EstimatedDeliveryTime: req.EstimatedDeliveryTimeMinutes,
+			HasDelivery:           req.HasDelivery,
+			DeliveryFee:           df,
+			MinimumOrder:          mo,
+			EstimatedDeliveryTime: edt,
 		}
 
 		// Handle file uploads if provided

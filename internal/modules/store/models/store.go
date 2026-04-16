@@ -52,7 +52,7 @@ type Store struct {
 
 	// Delivery Settings
 	// HasDelivery indicates whether the store offers delivery service.
-	HasDelivery *bool `gorm:"not null;default:false;index" json:"has_delivery" example:"false"`
+	HasDelivery bool `gorm:"not null;default:false;index" json:"has_delivery" example:"false"`
 
 	// Delivery fields are nullable: when HasDelivery is false they should be NULL.
 	DeliveryFee           *float64 `gorm:"type:decimal(10,2)" json:"delivery_fee,omitempty" example:"15"`
