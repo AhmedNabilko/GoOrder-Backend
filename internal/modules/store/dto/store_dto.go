@@ -45,6 +45,7 @@ type CreateStoreRequest struct {
 	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2357"`
 
 	// Delivery Settings
+	HasDelivery                  bool    `json:"has_delivery" example:"false"`
 	DeliveryFee                  float64 `json:"delivery_fee" validate:"required,min=0,max=1000" example:"15.00"`
 	MinimumOrder                 float64 `json:"minimum_order" validate:"required,min=0,max=10000" example:"50.00"`
 	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180" example:"30"`
@@ -72,6 +73,7 @@ type UpdateStoreRequest struct {
 	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
 
 	// Delivery Settings
+	HasDelivery                  *bool    `json:"has_delivery,omitempty" form:"has_delivery"`
 	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000" example:"12.50"`
 	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000" example:"40.00"`
 	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180" example:"25"`
@@ -296,6 +298,7 @@ type StoreResponse struct {
 	Latitude       *float64               `json:"latitude,omitempty"`
 	Longitude      *float64               `json:"longitude,omitempty"`
 	Distance       *float64               `json:"distance_km,omitempty"` // Only included in proximity search
+	HasDelivery    bool                   `json:"has_delivery"`
 	DeliveryInfo   DeliveryInfoResponse   `json:"delivery_info"`
 	Branding       BrandingResponse       `json:"branding"`
 	Stats          StatsResponse          `json:"stats"`
@@ -306,9 +309,9 @@ type StoreResponse struct {
 
 // DeliveryInfoResponse contains delivery-related information
 type DeliveryInfoResponse struct {
-	Fee                          float64 `json:"fee"`
-	MinimumOrder                 float64 `json:"minimum_order"`
-	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes"`
+	Fee                          *float64 `json:"fee,omitempty"`
+	MinimumOrder                 *float64 `json:"minimum_order,omitempty"`
+	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty"`
 }
 
 // BrandingResponse contains branding-related information
