@@ -51,9 +51,13 @@ type Store struct {
 	Longitude *float64 `gorm:"type:decimal(11,8);index" json:"longitude,omitempty" example:"31.2357"`
 
 	// Delivery Settings
-	DeliveryFee           float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"delivery_fee" example:"15"`
-	MinimumOrder          float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"minimum_order" example:"50"`
-	EstimatedDeliveryTime int     `gorm:"column:estimated_delivery_time_minutes;not null;default:30" json:"estimated_delivery_time_minutes" example:"30"`
+	// HasDelivery indicates whether the store offers delivery service.
+	HasDelivery *bool `gorm:"not null;default:false;index" json:"has_delivery" example:"false"`
+
+	// Delivery fields are nullable: when HasDelivery is false they should be NULL.
+	DeliveryFee           *float64 `gorm:"type:decimal(10,2)" json:"delivery_fee,omitempty" example:"15"`
+	MinimumOrder          *float64 `gorm:"type:decimal(10,2)" json:"minimum_order,omitempty" example:"50"`
+	EstimatedDeliveryTime *int     `gorm:"column:estimated_delivery_time_minutes" json:"estimated_delivery_time_minutes,omitempty" example:"30"`
 
 	// UI Type
 	StoreUIType StoreUIType `gorm:"type:varchar(10);not null;default:'normal'" json:"store_ui_type" example:"normal" enums:"normal,quick"`
