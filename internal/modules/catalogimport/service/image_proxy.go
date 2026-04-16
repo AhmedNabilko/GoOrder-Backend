@@ -13,19 +13,19 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/robaa12/goorder-backend/internal/modules/catalogimport/dto"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
-// ImageProxy downloads product images from URLs and uploads them to S3.
+// ImageProxy downloads product images from URLs and uploads them to object storage.
 type ImageProxy struct {
-	s3Service  *s3pkg.S3Service
+	storage    storage.StorageBackend
 	maxWorkers int
 }
 
 // NewImageProxy creates a new ImageProxy.
-func NewImageProxy(s3Service *s3pkg.S3Service) *ImageProxy {
+func NewImageProxy(storageBackend storage.StorageBackend) *ImageProxy {
 	return &ImageProxy{
-		s3Service:  s3Service,
+		storage:    storageBackend,
 		maxWorkers: 10,
 	}
 }
@@ -38,8 +38,8 @@ type ImageResult struct {
 	Err         error
 }
 
-// DownloadAndUpload concurrently downloads images from item rows and uploads to S3.
-// Returns a map of handle -> S3 URL and a list of failed images.
+// DownloadAndUpload concurrently downloads images from item rows and uploads to object storage.
+// Returns a map of handle -> storage URL and a list of failed images.
 // Failed images are collected, not fatal.
 func (p *ImageProxy) DownloadAndUpload(ctx context.Context, storeID uuid.UUID, items []dto.ItemRow) (map[string]string, []dto.FailedImage) {
 	type imageJob struct {
@@ -105,7 +105,7 @@ func (p *ImageProxy) DownloadAndUpload(ctx context.Context, storeID uuid.UUID, i
 	return succeeded, failed
 }
 
-// processImage downloads a single image and uploads it to S3.
+// processImage downloads a single image and uploads it to storage.
 func (p *ImageProxy) processImage(ctx context.Context, storeID uuid.UUID, handle, imageURL string) (string, error) {
 	// Download image
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, imageURL, nil)
@@ -144,8 +144,8 @@ func (p *ImageProxy) processImage(ctx context.Context, storeID uuid.UUID, handle
 	// Generate S3 key
 	filename := fmt.Sprintf("catalog-import/%s/%s%s", storeID, uuid.New().String(), ext)
 
-	// Upload to S3
-	url, err := p.s3Service.UploadFile(ctx, filename, resp.Body, contentType)
+	// Upload to storage backend
+	url, err := p.storage.UploadFile(ctx, filename, resp.Body, contentType)
 	if err != nil {
 		return "", fmt.Errorf("S3 upload failed: %w", err)
 	}

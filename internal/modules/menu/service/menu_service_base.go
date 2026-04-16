@@ -9,20 +9,20 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/menu/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/models"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/repository"
-	"github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
 type menuServiceBase struct {
 	repo        repository.MenuRepository
 	categorySvc categoryService.CategoryService
-	s3Svc       *s3.S3Service
+	storage     storage.StorageBackend
 }
 
-func NewMenuServiceBase(repo repository.MenuRepository, categorySvc categoryService.CategoryService, s3Svc *s3.S3Service) *menuServiceBase {
+func NewMenuServiceBase(repo repository.MenuRepository, categorySvc categoryService.CategoryService, storageBackend storage.StorageBackend) *menuServiceBase {
 	return &menuServiceBase{
 		repo:        repo,
 		categorySvc: categorySvc,
-		s3Svc:       s3Svc,
+		storage:     storageBackend,
 	}
 }
 

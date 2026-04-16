@@ -13,28 +13,25 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/services"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
 )
 
 // StoreOwnerHandler handles store owner endpoints
 type StoreOwnerHandler struct {
 	storeService services.OwnerStoreService
 	imageService *services.ImageService
-	s3Service    *s3pkg.S3Service
 }
 
 // NewStoreOwnerHandler creates a new StoreOwnerHandler
 func NewStoreOwnerHandler(
 	storeService services.OwnerStoreService,
 	imageService *services.ImageService,
-	s3Service *s3pkg.S3Service,
 ) *StoreOwnerHandler {
 	return &StoreOwnerHandler{
 		storeService: storeService,
 		imageService: imageService,
-		s3Service:    s3Service,
 	}
 }
 
@@ -62,7 +59,7 @@ func NewStoreOwnerHandler(
 // @Param delivery_fee formData number true "Delivery fee (0-1000)" default(15.00)
 // @Param minimum_order formData number true "Minimum order amount (0-10000)" default(50.00)
 // @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)" default(30)
-// @Param operating_hours formData string false "JSON object of operating hours" default({"monday":{"open":"09:00","close":"22:00"},"friday":{"open":"14:00","close":"23:00"}})
+// @Param operating_hours formData string false "JSON object of operating hours" default({"monday":{"open":"09:00","close":"22:00","closed":false},"friday":{"open":"14:00","close":"23:00","closed":false}})
 // @Param logo formData file false "Store logo image (JPG, PNG, WEBP, max 5MB)"
 // @Param cover formData file false "Store cover image (JPG, PNG, WEBP, max 5MB)"
 // @Success 201 {object} responses.Response{data=dto.StoreResponse} "Store registered successfully - awaiting admin approval"
@@ -103,7 +100,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 
 	// Handle optional logo upload
 	if logoFiles := form.File["logo"]; len(logoFiles) > 0 && logoFiles[0].Size > 0 {
-		logoURL, err := h.imageService.UploadStoreImage(c.Context(), logoFiles[0], uuid.Nil, "logo")
+		logoURL, err := h.imageService.UploadStoreImage(c.Context(), logoFiles[0])
 		if err != nil {
 			if appErr, ok := err.(*apperrors.AppError); ok {
 				return responses.I18nError(c, appErr, lang)
@@ -115,7 +112,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 
 	// Handle optional cover upload
 	if coverFiles := form.File["cover"]; len(coverFiles) > 0 && coverFiles[0].Size > 0 {
-		coverURL, err := h.imageService.UploadStoreImage(c.Context(), coverFiles[0], uuid.Nil, "cover")
+		coverURL, err := h.imageService.UploadStoreImage(c.Context(), coverFiles[0])
 		if err != nil {
 			if appErr, ok := err.(*apperrors.AppError); ok {
 				return responses.I18nError(c, appErr, lang)
@@ -158,6 +155,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Param translations formData string false "JSON array of translations [{lang, name, description}]"
 // @Param phone formData string false "Phone number (E.164 format)"
 // @Param email formData string false "Email address"
+// @Param has_delivery formData boolean false "Whether the store offers delivery"
 // @Param delivery_fee formData number false "Delivery fee (0-1000)"
 // @Param minimum_order formData number false "Minimum order amount (0-10000)"
 // @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10-180)"
@@ -210,7 +208,7 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 
 	// Upload logo if provided
 	if logoFiles := form.File["logo"]; len(logoFiles) > 0 && logoFiles[0].Size > 0 {
-		logoURL, uploadErr := h.imageService.UploadStoreImage(c.Context(), logoFiles[0], storeID, "logo")
+		logoURL, uploadErr := h.imageService.UploadStoreImage(c.Context(), logoFiles[0])
 		if uploadErr != nil {
 			if appErr, ok := uploadErr.(*apperrors.AppError); ok {
 				return responses.I18nError(c, appErr, lang)
@@ -222,7 +220,7 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 
 	// Upload cover if provided
 	if coverFiles := form.File["cover"]; len(coverFiles) > 0 && coverFiles[0].Size > 0 {
-		coverURL, uploadErr := h.imageService.UploadStoreImage(c.Context(), coverFiles[0], storeID, "cover")
+		coverURL, uploadErr := h.imageService.UploadStoreImage(c.Context(), coverFiles[0])
 		if uploadErr != nil {
 			if appErr, ok := uploadErr.(*apperrors.AppError); ok {
 				// Clean up logo if cover fails
@@ -391,7 +389,7 @@ func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 
 // UploadImage godoc
 // @Summary Upload store logo or cover image
-// @Description Uploads and replaces store logo or cover image to AWS S3. Old image is automatically deleted. Supported formats: JPEG, PNG, WebP. Maximum file size: 5MB. The authenticated user must be the store owner.
+// @Description Uploads and replaces store logo or cover image using Bunny storage. Old image is automatically deleted. Supported formats: JPEG, PNG, WebP. Maximum file size: 5MB. The authenticated user must be the store owner.
 // @ID upload-store-image
 // @Tags stores-owner
 // @Accept multipart/form-data
@@ -401,12 +399,12 @@ func (h *StoreOwnerHandler) ToggleOpen(c *fiber.Ctx) error {
 // @Param id path string true "Store UUID"
 // @Param image_type formData string true "Image type" Enums(logo, cover) default(logo)
 // @Param image formData file true "Image file (JPEG, PNG, WebP, max 5MB)"
-// @Success 200 {object} responses.Response{data=object{url=string}} "Image uploaded successfully - returns S3 URL"
+// @Success 200 {object} responses.Response{data=object{url=string}} "Image uploaded successfully - returns file URL"
 // @Failure 400 {object} responses.ErrorResponse "Invalid image format, size exceeds 5MB, or invalid image_type"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
 // @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
 // @Failure 404 {object} responses.ErrorResponse "Store not found"
-// @Failure 500 {object} responses.ErrorResponse "Internal server error or S3 upload failure"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{id}/upload-image [post]
 func (h *StoreOwnerHandler) UploadImage(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
@@ -449,7 +447,7 @@ func (h *StoreOwnerHandler) UploadImage(c *fiber.Ctx) error {
 	}
 
 	// Upload image
-	imageURL, err := h.imageService.UploadStoreImage(c.Context(), fileHeader, storeID, imageType)
+	imageURL, err := h.imageService.UploadStoreImage(c.Context(), fileHeader)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -476,6 +474,326 @@ func (h *StoreOwnerHandler) UploadImage(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "store.image_uploaded"), map[string]string{
 		"url": imageURL,
 	})
+}
+
+// UploadGalleryImage godoc
+// @Summary Upload a store gallery image
+// @Description Uploads a single gallery image for the authenticated store owner. Maximum 20 gallery images per store. Supported formats: JPEG, PNG, WebP. Maximum file size: 5MB.
+// @ID upload-store-gallery-image
+// @Tags stores-owner
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param gallery_image formData file true "Gallery image file (JPEG, PNG, WebP, max 5MB)"
+// @Success 201 {object} responses.Response{data=dto.GalleryImageResponse} "Gallery image uploaded successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid image format, too many gallery images, or file too large"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/gallery-images [post]
+func (h *StoreOwnerHandler) UploadGalleryImage(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	ownerID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
+	}
+
+	// Get the owner's store
+	store, err := h.storeService.GetMyStore(c.Context(), ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
+	}
+
+	fileHeader, err := c.FormFile("gallery_image")
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Gallery image file required", err), lang)
+	}
+
+	result, err := h.storeService.AddStoreGalleryImage(c.Context(), store.ID, fileHeader, ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to upload gallery image", err), lang)
+	}
+
+	return responses.Created(c, "Gallery image uploaded successfully", result)
+}
+
+// DeleteGalleryImage godoc
+// @Summary Delete a store gallery image
+// @Description Deletes a gallery image from the authenticated owner's store. The image URL is also deleted from storage in the background.
+// @ID delete-store-gallery-image
+// @Tags stores-owner
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param image_id path string true "Gallery image UUID"
+// @Success 200 {object} responses.Response "Gallery image deleted successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store or gallery image not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/gallery-images/{image_id} [delete]
+func (h *StoreOwnerHandler) DeleteGalleryImage(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	ownerID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
+	}
+
+	// Get the owner's store
+	store, err := h.storeService.GetMyStore(c.Context(), ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
+	}
+
+	imageID, err := uuid.Parse(c.Params("image_id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NotFound("Gallery image not found", err), lang)
+	}
+
+	if err := h.storeService.DeleteStoreGalleryImage(c.Context(), store.ID, imageID, ownerID, lang); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to delete gallery image", err), lang)
+	}
+
+	return responses.OK(c, "Gallery image deleted successfully", nil)
+}
+
+// UpdateGalleryImageSortOrder godoc
+// @Summary Update gallery image sort order
+// @Description Updates the sort order of a gallery image. If the new sort order conflicts with another image, their sort orders will be swapped.
+// @ID update-gallery-image-sort-order
+// @Tags stores-owner
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param image_id path string true "Gallery image UUID"
+// @Param request body dto.UpdateGalleryImageSortOrderRequest true "Sort order update request"
+// @Success 200 {object} responses.Response "Gallery image sort order updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store or gallery image not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/gallery-images/{image_id}/sort-order [patch]
+func (h *StoreOwnerHandler) UpdateGalleryImageSortOrder(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	ownerID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
+	}
+
+	// Get the owner's store
+	store, err := h.storeService.GetMyStore(c.Context(), ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
+	}
+
+	imageID, err := uuid.Parse(c.Params("image_id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NotFound("Gallery image not found", err), lang)
+	}
+
+	var req dto.UpdateGalleryImageSortOrderRequest
+	if err := c.BodyParser(&req); err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid request body", err), lang)
+	}
+
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	if err := h.storeService.UpdateGalleryImageSortOrder(c.Context(), store.ID, imageID, req.SortOrder, ownerID, lang); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to update gallery image sort order", err), lang)
+	}
+
+	return responses.OK(c, "Gallery image sort order updated successfully", nil)
+}
+
+// CreateSocialLink godoc
+// @Summary Create a social link for the store
+// @Description Creates a new social media link for the authenticated owner's store
+// @ID create-store-social-link
+// @Tags stores-owner
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param request body dto.CreateSocialLinkRequest true "Social link creation request"
+// @Success 201 {object} responses.Response{data=dto.SocialLinkResponse} "Social link created successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/social-links [post]
+func (h *StoreOwnerHandler) CreateSocialLink(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	ownerID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
+	}
+
+	// Get the owner's store
+	store, err := h.storeService.GetMyStore(c.Context(), ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
+	}
+
+	var req dto.CreateSocialLinkRequest
+	if err := c.BodyParser(&req); err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid request body", err), lang)
+	}
+
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	linkType := models.SocialLinkType(req.Type)
+	result, err := h.storeService.CreateSocialLink(c.Context(), store.ID, linkType, req.Value, req.CustomName, ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to create social link", err), lang)
+	}
+
+	return responses.Created(c, "Social link created successfully", result)
+}
+
+// UpdateSocialLink godoc
+// @Summary Update a social link
+// @Description Updates an existing social link for the authenticated owner's store
+// @ID update-store-social-link
+// @Tags stores-owner
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param link_id path string true "Social link UUID"
+// @Param request body dto.UpdateSocialLinkRequest true "Social link update request"
+// @Success 200 {object} responses.Response "Social link updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store or social link not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/social-links/{link_id} [put]
+func (h *StoreOwnerHandler) UpdateSocialLink(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	ownerID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
+	}
+
+	// Get the owner's store
+	store, err := h.storeService.GetMyStore(c.Context(), ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
+	}
+
+	linkID, err := uuid.Parse(c.Params("link_id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NotFound("Social link not found", err), lang)
+	}
+
+	var req dto.UpdateSocialLinkRequest
+	if err := c.BodyParser(&req); err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid request body", err), lang)
+	}
+
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	linkType := models.SocialLinkType(req.Type)
+	if err := h.storeService.UpdateSocialLink(c.Context(), store.ID, linkID, linkType, req.Value, req.CustomName, ownerID, lang); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to update social link", err), lang)
+	}
+
+	return responses.OK(c, "Social link updated successfully", nil)
+}
+
+// DeleteSocialLink godoc
+// @Summary Delete a social link
+// @Description Deletes a social link from the authenticated owner's store
+// @ID delete-store-social-link
+// @Tags stores-owner
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param link_id path string true "Social link UUID"
+// @Success 200 {object} responses.Response "Social link deleted successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request data"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - not the store owner"
+// @Failure 404 {object} responses.ErrorResponse "Store or social link not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/stores/social-links/{link_id} [delete]
+func (h *StoreOwnerHandler) DeleteSocialLink(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	ownerID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
+	}
+
+	// Get the owner's store
+	store, err := h.storeService.GetMyStore(c.Context(), ownerID, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
+	}
+
+	linkID, err := uuid.Parse(c.Params("link_id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NotFound("Social link not found", err), lang)
+	}
+
+	if err := h.storeService.DeleteSocialLink(c.Context(), store.ID, linkID, ownerID, lang); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to delete social link", err), lang)
+	}
+
+	return responses.OK(c, "Social link deleted successfully", nil)
 }
 
 // DeleteStore godoc

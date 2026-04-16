@@ -14,7 +14,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/menu/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
-	"github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
 type MenuHandler struct {
@@ -22,21 +22,21 @@ type MenuHandler struct {
 	ownerSvc  service.OwnerMenuService
 	publicSvc service.PublicMenuService
 
-	s3Svc *s3.S3Service
+	storage storage.StorageBackend
 }
 
-func NewMenuHandler(adminSvc service.AdminMenuService, ownerSvc service.OwnerMenuService, publicSvc service.PublicMenuService, s3Svc *s3.S3Service) *MenuHandler {
+func NewMenuHandler(adminSvc service.AdminMenuService, ownerSvc service.OwnerMenuService, publicSvc service.PublicMenuService, storageBackend storage.StorageBackend) *MenuHandler {
 	return &MenuHandler{
 		adminSvc:  adminSvc,
 		ownerSvc:  ownerSvc,
 		publicSvc: publicSvc,
-		s3Svc: s3Svc,
+		storage:   storageBackend,
 	}
 }
 
 // UploadImage godoc
 // @Summary      Upload a menu item image
-// @Description  Upload a single image (JPEG, PNG, or WebP, max 5 MB) to S3. Returns the public URL to use in create/update requests.
+// @Description  Upload a single image (JPEG, PNG, or WebP, max 5 MB) to storage. Returns the public URL to use in create/update requests.
 // @ID           upload-menu-item-image
 // @Tags         menu-items
 // @Accept       multipart/form-data
@@ -80,7 +80,7 @@ func (h *MenuHandler) UploadImage(c *fiber.Ctx) error {
 	defer file.Close()
 
 	key := fmt.Sprintf("menu-items/%s%s", uuid.New().String(), ext)
-	url, err := h.s3Svc.UploadFile(c.Context(), key, file, contentType)
+	url, err := h.storage.UploadFile(c.Context(), key, file, contentType)
 	if err != nil {
 		return responses.Error(c, errors.NewAppError("error.internal", "Failed to upload image", fiber.StatusInternalServerError, err))
 	}

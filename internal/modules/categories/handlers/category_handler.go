@@ -20,7 +20,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/categories/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 	"github.com/rs/zerolog/log"
 )
 
@@ -28,13 +28,13 @@ const maxCategoryImageSize = 5 * 1024 * 1024 // 5 MB
 
 // CategoryHandler handles HTTP requests for the categories module.
 type CategoryHandler struct {
-	svc service.CategoryService
-	s3  *s3pkg.S3Service
+	svc     service.CategoryService
+	storage storage.StorageBackend
 }
 
 // NewCategoryHandler creates a new CategoryHandler.
-func NewCategoryHandler(svc service.CategoryService, s3 *s3pkg.S3Service) *CategoryHandler {
-	return &CategoryHandler{svc: svc, s3: s3}
+func NewCategoryHandler(svc service.CategoryService, storageBackend storage.StorageBackend) *CategoryHandler {
+	return &CategoryHandler{svc: svc, storage: storageBackend}
 }
 
 // List godoc
@@ -331,7 +331,7 @@ func (h *CategoryHandler) ExportCSV(c *fiber.Ctx) error {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-// uploadCategoryImage validates and uploads a category image to S3, returning the public URL.
+// uploadCategoryImage validates and uploads a category image to storage, returning the public URL.
 func (h *CategoryHandler) uploadCategoryImage(ctx context.Context, fileHeader *multipart.FileHeader) (string, *apperrors.AppError) {
 	if fileHeader.Size > maxCategoryImageSize {
 		return "", apperrors.NewAppError("category.image_too_large", "Image file too large (max 5 MB)", fiber.StatusBadRequest, nil)
@@ -359,7 +359,7 @@ func (h *CategoryHandler) uploadCategoryImage(ctx context.Context, fileHeader *m
 	defer file.Close()
 
 	key := fmt.Sprintf("categories/%s%s", uuid.New().String(), ext)
-	url, err := h.s3.UploadFile(ctx, key, file, contentType)
+	url, err := h.storage.UploadFile(ctx, key, file, contentType)
 	if err != nil {
 		return "", apperrors.NewAppError("error.internal", "Failed to upload category image", fiber.StatusInternalServerError, err)
 	}

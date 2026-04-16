@@ -221,6 +221,10 @@ func SeedStores(db *gorm.DB) (int, error) {
 		latitude := storeData.Latitude
 		longitude := storeData.Longitude
 
+		df := storeData.DeliveryFee
+		mo := storeData.MinimumOrder
+		et := storeData.EstimatedDeliveryTime
+
 		store := storemodels.Store{
 			OwnerID:               ownerID,
 			CategoryID:            categoryID,
@@ -233,9 +237,10 @@ func SeedStores(db *gorm.DB) (int, error) {
 			Country:               storeData.Country,
 			Latitude:              &latitude,
 			Longitude:             &longitude,
-			DeliveryFee:           storeData.DeliveryFee,
-			MinimumOrder:          storeData.MinimumOrder,
-			EstimatedDeliveryTime: storeData.EstimatedDeliveryTime,
+			HasDelivery:           true,
+			DeliveryFee:           &df,
+			MinimumOrder:          &mo,
+			EstimatedDeliveryTime: &et,
 			StoreUIType:           storeData.StoreUIType,
 			OperatingHours:        storeData.OperatingHours,
 			LogoURL:               &logoURL,
@@ -342,12 +347,12 @@ func mustJSON(v interface{}) datatypes.JSON {
 
 func weekdayHours(weekdayOpen, weekdayClose, fridayOpen, fridayClose, sundayOpen, sundayClose string) map[string]map[string]interface{} {
 	return map[string]map[string]interface{}{
-		"monday":    {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
-		"tuesday":   {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
-		"wednesday": {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
-		"thursday":  {"open": weekdayOpen, "close": weekdayClose, "is_closed": false},
-		"friday":    {"open": fridayOpen, "close": fridayClose, "is_closed": false},
-		"saturday":  {"open": fridayOpen, "close": fridayClose, "is_closed": false},
-		"sunday":    {"open": sundayOpen, "close": sundayClose, "is_closed": false},
+		"monday":    {"open": weekdayOpen, "close": weekdayClose, "closed": false},
+		"tuesday":   {"open": weekdayOpen, "close": weekdayClose, "closed": false},
+		"wednesday": {"open": weekdayOpen, "close": weekdayClose, "closed": false},
+		"thursday":  {"open": weekdayOpen, "close": weekdayClose, "closed": false},
+		"friday":    {"open": fridayOpen, "close": fridayClose, "closed": false},
+		"saturday":  {"open": fridayOpen, "close": fridayClose, "closed": false},
+		"sunday":    {"open": sundayOpen, "close": sundayClose, "closed": false},
 	}
 }

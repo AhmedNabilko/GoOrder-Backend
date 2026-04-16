@@ -2,9 +2,11 @@ package services
 
 import (
 	"context"
+	"mime/multipart"
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
 )
 
@@ -30,6 +32,12 @@ type OwnerStoreService interface {
 	GetMyStore(ctx context.Context, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error)
 	ToggleOpen(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
 	AdminToggleOpen(ctx context.Context, storeID uuid.UUID, isOpen bool, lang string) (*dto.StoreResponse, error)
+	AddStoreGalleryImage(ctx context.Context, storeID uuid.UUID, file *multipart.FileHeader, ownerID uuid.UUID, lang string) (*dto.GalleryImageResponse, error)
+	DeleteStoreGalleryImage(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, ownerID uuid.UUID, lang string) error
+	UpdateGalleryImageSortOrder(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, sortOrder int, ownerID uuid.UUID, lang string) error
+	CreateSocialLink(ctx context.Context, storeID uuid.UUID, linkType models.SocialLinkType, value string, customName *string, ownerID uuid.UUID, lang string) (*dto.SocialLinkResponse, error)
+	UpdateSocialLink(ctx context.Context, storeID uuid.UUID, linkID uuid.UUID, linkType models.SocialLinkType, value string, customName *string, ownerID uuid.UUID, lang string) error
+	DeleteSocialLink(ctx context.Context, storeID uuid.UUID, linkID uuid.UUID, ownerID uuid.UUID, lang string) error
 	DeleteStore(ctx context.Context, storeID uuid.UUID, ownerID uuid.UUID) error
 	GetMyStoreStatusReason(ctx context.Context, ownerID uuid.UUID) (*dto.StoreStatusReasonResponse, error)
 }

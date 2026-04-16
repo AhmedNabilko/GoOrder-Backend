@@ -30,6 +30,19 @@ type StoreRepository interface {
 	UpdateImage(ctx context.Context, id uuid.UUID, imageType string, imageURL string) error
 	UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error
 
+	// Gallery operations
+	CreateGalleryImage(ctx context.Context, image *models.StoreGalleryImage) error
+	DeleteGalleryImage(ctx context.Context, id uuid.UUID, storeID uuid.UUID) error
+	ListGalleryImages(ctx context.Context, storeID uuid.UUID) ([]models.StoreGalleryImage, error)
+	CountGalleryImages(ctx context.Context, storeID uuid.UUID) (int64, error)
+	UpdateGalleryImageSortOrder(ctx context.Context, id uuid.UUID, storeID uuid.UUID, sortOrder int) error
+
+	// Social links operations
+	CreateSocialLink(ctx context.Context, link *models.StoreSocialLink) error
+	UpdateSocialLink(ctx context.Context, id uuid.UUID, storeID uuid.UUID, linkType models.SocialLinkType, value string, customName *string) error
+	DeleteSocialLink(ctx context.Context, id uuid.UUID, storeID uuid.UUID) error
+	ListSocialLinks(ctx context.Context, storeID uuid.UUID) ([]models.StoreSocialLink, error)
+
 	// Delete operations
 	Delete(ctx context.Context, id uuid.UUID) error
 
@@ -118,6 +131,10 @@ func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 		Preload("Category.Translations").
 		Preload("City.Translations").
 		Preload("Owner").
+		Preload("GalleryImages", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order ASC, created_at DESC")
+		}).
+		Preload("SocialLinks").
 		First(&store, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -135,6 +152,10 @@ func (r *GORMStoreRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UUI
 		Preload("Translations").
 		Preload("Category.Translations").
 		Preload("City.Translations").
+		Preload("GalleryImages", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order ASC, created_at DESC")
+		}).
+		Preload("SocialLinks").
 		First(&store, "owner_id = ?", ownerID).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -311,6 +332,62 @@ func (r *GORMStoreRepository) UpsertTranslations(ctx context.Context, translatio
 		}
 		return nil
 	})
+}
+
+func (r *GORMStoreRepository) CreateGalleryImage(ctx context.Context, image *models.StoreGalleryImage) error {
+	return r.db.WithContext(ctx).Create(image).Error
+}
+
+func (r *GORMStoreRepository) DeleteGalleryImage(ctx context.Context, id uuid.UUID, storeID uuid.UUID) error {
+	return r.db.WithContext(ctx).Where("id = ? AND store_id = ?", id, storeID).Delete(&models.StoreGalleryImage{}).Error
+}
+
+func (r *GORMStoreRepository) ListGalleryImages(ctx context.Context, storeID uuid.UUID) ([]models.StoreGalleryImage, error) {
+	var images []models.StoreGalleryImage
+	err := r.db.WithContext(ctx).
+		Where("store_id = ?", storeID).
+		Order("sort_order ASC, created_at DESC").
+		Find(&images).Error
+	return images, err
+}
+
+func (r *GORMStoreRepository) CountGalleryImages(ctx context.Context, storeID uuid.UUID) (int64, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&models.StoreGalleryImage{}).Where("store_id = ?", storeID).Count(&count).Error
+	return count, err
+}
+
+func (r *GORMStoreRepository) UpdateGalleryImageSortOrder(ctx context.Context, id uuid.UUID, storeID uuid.UUID, sortOrder int) error {
+	return r.db.WithContext(ctx).Model(&models.StoreGalleryImage{}).
+		Where("id = ? AND store_id = ?", id, storeID).
+		Update("sort_order", sortOrder).Error
+}
+
+func (r *GORMStoreRepository) CreateSocialLink(ctx context.Context, link *models.StoreSocialLink) error {
+	return r.db.WithContext(ctx).Create(link).Error
+}
+
+func (r *GORMStoreRepository) UpdateSocialLink(ctx context.Context, id uuid.UUID, storeID uuid.UUID, linkType models.SocialLinkType, value string, customName *string) error {
+	return r.db.WithContext(ctx).Model(&models.StoreSocialLink{}).
+		Where("id = ? AND store_id = ?", id, storeID).
+		Updates(map[string]interface{}{
+			"type":        linkType,
+			"value":       value,
+			"custom_name": customName,
+		}).Error
+}
+
+func (r *GORMStoreRepository) DeleteSocialLink(ctx context.Context, id uuid.UUID, storeID uuid.UUID) error {
+	return r.db.WithContext(ctx).Where("id = ? AND store_id = ?", id, storeID).Delete(&models.StoreSocialLink{}).Error
+}
+
+func (r *GORMStoreRepository) ListSocialLinks(ctx context.Context, storeID uuid.UUID) ([]models.StoreSocialLink, error) {
+	var links []models.StoreSocialLink
+	err := r.db.WithContext(ctx).
+		Where("store_id = ?", storeID).
+		Order("created_at ASC").
+		Find(&links).Error
+	return links, err
 }
 
 // Delete soft-deletes a store

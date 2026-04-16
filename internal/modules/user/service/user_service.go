@@ -18,7 +18,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/pkg/hash"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
 const maxAvatarSize = 5 * 1024 * 1024
@@ -33,15 +33,15 @@ var (
 type UserService struct {
 	userRepo    *repository.UserRepository
 	sessionRepo *repository.SessionRepository
-	s3          *s3pkg.S3Service
+	storage     storage.StorageBackend
 	jwtManager  *jwt.JWTManager
 }
 
-func NewUserService(userRepo *repository.UserRepository, sessionRepo *repository.SessionRepository, s3 *s3pkg.S3Service, jwtManager *jwt.JWTManager) *UserService {
+func NewUserService(userRepo *repository.UserRepository, sessionRepo *repository.SessionRepository, storageBackend storage.StorageBackend, jwtManager *jwt.JWTManager) *UserService {
 	return &UserService{
 		userRepo:    userRepo,
 		sessionRepo: sessionRepo,
-		s3:          s3,
+		storage:     storageBackend,
 		jwtManager:  jwtManager,
 	}
 }
@@ -191,7 +191,7 @@ func (s *UserService) UpdateProfileWithAvatar(userID uuid.UUID, req *dto.UpdateP
 		if user.Avatar != nil && strings.TrimSpace(*user.Avatar) != "" {
 			key := parseAvatarKey(*user.Avatar)
 			if key != "" {
-				if err := s.s3.DeleteFile(context.Background(), key); err != nil {
+				if err := s.storage.DeleteFile(context.Background(), key); err != nil {
 					logger.Info(fmt.Sprintf("[Avatar] failed to delete old avatar from S3 — userID=%s key=%s err=%v", userID, key, err))
 				}
 			}
@@ -224,9 +224,10 @@ func (s *UserService) UpdateProfileWithAvatar(userID uuid.UUID, req *dto.UpdateP
 			ext = ".jpg"
 		}
 		if ext != ".jpg" && ext != ".png" {
-			if contentType == "image/jpeg" {
+			switch contentType {
+			case "image/jpeg":
 				ext = ".jpg"
-			} else if contentType == "image/png" {
+			case "image/png":
 				ext = ".png"
 			}
 		}
@@ -235,7 +236,7 @@ func (s *UserService) UpdateProfileWithAvatar(userID uuid.UUID, req *dto.UpdateP
 		if user.Avatar != nil && strings.TrimSpace(*user.Avatar) != "" {
 			key := parseAvatarKey(*user.Avatar)
 			if key != "" {
-				if err := s.s3.DeleteFile(context.Background(), key); err != nil {
+				if err := s.storage.DeleteFile(context.Background(), key); err != nil {
 					logger.Info(fmt.Sprintf("[Avatar] failed to delete old avatar from S3 — userID=%s key=%s err=%v", userID, key, err))
 				}
 			}
@@ -244,7 +245,7 @@ func (s *UserService) UpdateProfileWithAvatar(userID uuid.UUID, req *dto.UpdateP
 		// Upload new avatar
 		key := fmt.Sprintf("profiles/%s%s", uuid.New().String(), ext)
 		logger.Info(fmt.Sprintf("[Avatar] uploading — userID=%s key=%s contentType=%s size=%d", userID, key, contentType, avatarHeader.Size))
-		avatarURL, err := s.s3.UploadFile(context.Background(), key, avatarFile, contentType)
+		avatarURL, err := s.storage.UploadFile(context.Background(), key, avatarFile, contentType)
 		if err != nil {
 			return nil, errors.InternalServerError("Failed to upload avatar", err)
 		}

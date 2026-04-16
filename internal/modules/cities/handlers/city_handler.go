@@ -18,20 +18,20 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/cities/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/cities/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
 const maxCityImageSize = 5 * 1024 * 1024 // 5 MB
 
 // CityHandler handles HTTP requests for the cities module.
 type CityHandler struct {
-	svc service.CityService
-	s3  *s3pkg.S3Service
+	svc     service.CityService
+	storage storage.StorageBackend
 }
 
 // NewCityHandler creates a new CityHandler.
-func NewCityHandler(svc service.CityService, s3 *s3pkg.S3Service) *CityHandler {
-	return &CityHandler{svc: svc, s3: s3}
+func NewCityHandler(svc service.CityService, storageBackend storage.StorageBackend) *CityHandler {
+	return &CityHandler{svc: svc, storage: storageBackend}
 }
 
 // List godoc
@@ -303,7 +303,7 @@ func (h *CityHandler) Delete(c *fiber.Ctx) error {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-// uploadCityImage validates and uploads a city image to S3, returning the public URL.
+// uploadCityImage validates and uploads a city image to storage, returning the public URL.
 func (h *CityHandler) uploadCityImage(ctx context.Context, fileHeader *multipart.FileHeader) (string, *apperrors.AppError) {
 	if fileHeader.Size > maxCityImageSize {
 		return "", apperrors.BadRequest("Image file too large (max 5 MB)", nil)
@@ -331,7 +331,7 @@ func (h *CityHandler) uploadCityImage(ctx context.Context, fileHeader *multipart
 	defer file.Close()
 
 	key := fmt.Sprintf("cities/%s%s", uuid.New().String(), ext)
-	url, err := h.s3.UploadFile(ctx, key, file, contentType)
+	url, err := h.storage.UploadFile(ctx, key, file, contentType)
 	if err != nil {
 		return "", apperrors.InternalServerError("Failed to upload city image", err)
 	}

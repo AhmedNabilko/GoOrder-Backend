@@ -14,7 +14,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/driver/models"
 	"github.com/robaa12/goorder-backend/internal/modules/driver/repository"
 	userModels "github.com/robaa12/goorder-backend/internal/modules/user/models"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
 const maxImageSize = 5 * 1024 * 1024 // 5MB
@@ -34,16 +34,16 @@ type DriverService struct {
 	driverRepo repository.DriverRepository
 	userFinder UserFinder
 	cityFinder CityFinder
-	s3         *s3pkg.S3Service
+	storage    storage.StorageBackend
 }
 
 // NewDriverService creates a new DriverService.
-func NewDriverService(driverRepo repository.DriverRepository, userFinder UserFinder, cityFinder CityFinder, s3 *s3pkg.S3Service) *DriverService {
+func NewDriverService(driverRepo repository.DriverRepository, userFinder UserFinder, cityFinder CityFinder, storageBackend storage.StorageBackend) *DriverService {
 	return &DriverService{
 		driverRepo: driverRepo,
 		userFinder: userFinder,
 		cityFinder: cityFinder,
-		s3:         s3,
+		storage:    storageBackend,
 	}
 }
 
@@ -144,7 +144,7 @@ func (s *DriverService) UpdateDriverProfileWithImages(
 			if *imageFields[i] != nil && **imageFields[i] != "" {
 				oldKey := parseS3Key(**imageFields[i])
 				if oldKey != "" {
-					_ = s.s3.DeleteFile(ctx, oldKey)
+					_ = s.storage.DeleteFile(ctx, oldKey)
 				}
 			}
 
@@ -153,7 +153,7 @@ func (s *DriverService) UpdateDriverProfileWithImages(
 			key := fmt.Sprintf("driver-documents/%s%s", uuid.New().String(), ext)
 			contentType := headers[i].Header.Get("Content-Type")
 
-			url, err := s.s3.UploadFile(ctx, key, file, contentType)
+			url, err := s.storage.UploadFile(ctx, key, file, contentType)
 			if err != nil {
 				return nil, apperrors.InternalServerError("Failed to upload image", err)
 			}

@@ -15,7 +15,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/catalogimport/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/catalogimport/repository"
 	menuModels "github.com/robaa12/goorder-backend/internal/modules/menu/models"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
 // StoreChecker checks if a store exists.
@@ -31,7 +31,7 @@ type ImportService struct {
 	imageProxy     *ImageProxy
 	repo           repository.ImportRepository
 	categoryLookup CategoryLookup
-	s3Service      *s3pkg.S3Service
+	storageService storage.StorageBackend
 	db             *gorm.DB
 }
 
@@ -39,16 +39,16 @@ type ImportService struct {
 func NewImportService(
 	repo repository.ImportRepository,
 	categoryLookup CategoryLookup,
-	s3Service *s3pkg.S3Service,
+	storageBackend storage.StorageBackend,
 	db *gorm.DB,
 ) *ImportService {
 	return &ImportService{
 		parser:         NewCSVParser(),
 		validator:      NewValidator(categoryLookup),
-		imageProxy:     NewImageProxy(s3Service),
+		imageProxy:     NewImageProxy(storageBackend),
 		repo:           repo,
 		categoryLookup: categoryLookup,
-		s3Service:      s3Service,
+		storageService: storageBackend,
 		db:             db,
 	}
 }

@@ -266,6 +266,15 @@ func (c *Config) Validate() error {
 	if c.Database.DBName == "" {
 		missing = append(missing, "DB_NAME")
 	}
+	if c.Bunny.APIKey == "" {
+		missing = append(missing, "BUNNY_API_KEY")
+	}
+	if c.Bunny.StorageZone == "" {
+		missing = append(missing, "BUNNY_STORAGE_ZONE")
+	}
+	if c.Bunny.StorageKey == "" {
+		missing = append(missing, "BUNNY_STORAGE_KEY")
+	}
 
 	if len(missing) > 0 {
 		return fmt.Errorf("missing required configuration: %v", missing)

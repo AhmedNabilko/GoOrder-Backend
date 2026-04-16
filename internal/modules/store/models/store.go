@@ -51,15 +51,19 @@ type Store struct {
 	Longitude *float64 `gorm:"type:decimal(11,8);index" json:"longitude,omitempty" example:"31.2357"`
 
 	// Delivery Settings
-	DeliveryFee           float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"delivery_fee" example:"15"`
-	MinimumOrder          float64 `gorm:"type:decimal(10,2);not null;default:0.0" json:"minimum_order" example:"50"`
-	EstimatedDeliveryTime int     `gorm:"column:estimated_delivery_time_minutes;not null;default:30" json:"estimated_delivery_time_minutes" example:"30"`
+	// HasDelivery indicates whether the store offers delivery service.
+	HasDelivery bool `gorm:"not null;default:false;index" json:"has_delivery" example:"false"`
+
+	// Delivery fields are nullable: when HasDelivery is false they should be NULL.
+	DeliveryFee           *float64 `gorm:"type:decimal(10,2)" json:"delivery_fee,omitempty" example:"15"`
+	MinimumOrder          *float64 `gorm:"type:decimal(10,2)" json:"minimum_order,omitempty" example:"50"`
+	EstimatedDeliveryTime *int     `gorm:"column:estimated_delivery_time_minutes" json:"estimated_delivery_time_minutes,omitempty" example:"30"`
 
 	// UI Type
 	StoreUIType StoreUIType `gorm:"type:varchar(10);not null;default:'normal'" json:"store_ui_type" example:"normal" enums:"normal,quick"`
 
 	// Operating Hours (optional, informational only)
-	OperatingHours datatypes.JSON `gorm:"type:jsonb" json:"operating_hours,omitempty" example:"{\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\"}}"`
+	OperatingHours datatypes.JSON `gorm:"type:jsonb" json:"operating_hours,omitempty" example:"{\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\",\"closed\":false}}"`
 
 	// Branding
 	LogoURL  *string `gorm:"type:text" json:"logo_url,omitempty" example:"https://cdn.goorder.com/stores/store-1/logo.jpg"`
@@ -72,10 +76,12 @@ type Store struct {
 	IsFeatured   bool    `gorm:"not null;default:false;index" json:"is_featured" example:"true"`
 
 	// Relationships (not serialized directly)
-	Owner        *userModels.User         `gorm:"foreignKey:OwnerID" json:"-"`
-	Category     *categoryModels.Category `gorm:"foreignKey:CategoryID" json:"-"`
-	City         *cityModels.City         `gorm:"foreignKey:CityID" json:"-"`
-	Translations []StoreTranslation       `gorm:"foreignKey:StoreID" json:"-"`
+	Owner         *userModels.User         `gorm:"foreignKey:OwnerID" json:"-"`
+	Category      *categoryModels.Category `gorm:"foreignKey:CategoryID" json:"-"`
+	City          *cityModels.City         `gorm:"foreignKey:CityID" json:"-"`
+	Translations  []StoreTranslation       `gorm:"foreignKey:StoreID" json:"-"`
+	GalleryImages []StoreGalleryImage      `gorm:"foreignKey:StoreID" json:"-"`
+	SocialLinks   []StoreSocialLink        `gorm:"foreignKey:StoreID" json:"-"`
 }
 
 // TableName overrides the default table name

@@ -120,6 +120,7 @@ import (
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
+	"github.com/robaa12/goorder-backend/internal/pkg/bunny"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
 	"github.com/robaa12/goorder-backend/internal/pkg/email"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
@@ -127,7 +128,6 @@ import (
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
 	"github.com/robaa12/goorder-backend/internal/pkg/sms"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
 	"github.com/robaa12/goorder-backend/internal/seed"
 )
 
@@ -322,9 +322,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	oauthRepository := userRepo.NewOAuthRepository(db)
 	preferenceRepository := i18nRepo.NewPreferenceRepository(db)
 	translationRepository := i18nRepo.NewTranslationRepository(db)
-	s3Svc, err := s3pkg.NewS3Service(&cfg.AWS)
+
+	bunnySvc, err := bunny.NewBunnyService(&cfg.Bunny)
 	if err != nil {
-		logger.Fatal(err, "Failed to initialize S3 service")
+		logger.Fatal(err, "Failed to initialize Bunny service")
 	}
 
 	// Initialize OAuth providers
@@ -354,7 +355,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
 	translationSvc := i18nService.NewTranslationService(translationRepository)
-	userSvc := userservice.NewUserService(userRepository, sessionRepository, s3Svc, jwtManager)
+	userSvc := userservice.NewUserService(userRepository, sessionRepository, bunnySvc, jwtManager)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authSvc)
@@ -431,7 +432,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Categories
 	categoryRepo := categoryRepository.NewCategoryRepository(db)
 	categorySvc := categoryService.NewCategoryService(categoryRepo)
-	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc, s3Svc)
+	categoryHandler := categoryHandlers.NewCategoryHandler(categorySvc, bunnySvc)
 
 	// Public category routes — I18nMiddleware already applied globally
 	categories := v1.Group("/categories")
@@ -453,7 +454,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Cities
 	cityRepo := cityRepository.NewCityRepository(db)
 	citySvc := cityService.NewCityService(cityRepo)
-	cityHandler := cityHandlers.NewCityHandler(citySvc, s3Svc)
+	cityHandler := cityHandlers.NewCityHandler(citySvc, bunnySvc)
 
 	// Public city routes — delivery-check MUST be registered before /:id
 	cityRoutes := v1.Group("/cities")
@@ -473,7 +474,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Driver profile (admin-managed)
 	driverRepo := driverRepository.NewDriverRepository(db)
-	driverSvc := driverService.NewDriverService(driverRepo, userRepository, userRepository, s3Svc)
+	driverSvc := driverService.NewDriverService(driverRepo, userRepository, userRepository, bunnySvc)
 	adminDriverHandler := adminDriverHandlers.NewAdminDriverHandler(driverSvc)
 
 	adminDrivers := v1.Group("/admin/drivers",
@@ -496,21 +497,21 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Stores
 	storeRepo := storeRepository.NewStoreRepository(db)
 	userServiceAdapter := storeService.NewUserServiceAdapter(userRepository)
-	imageStoreSvc := storeService.NewImageService(s3Svc)
+	imageStoreSvc := storeService.NewImageService(bunnySvc)
 	adminStoreSvc := storeService.NewAdminStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
 	ownerStoreSvc := storeService.NewOwnerStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
 	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(publicStoreSvc)
-	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc, s3Svc)
+	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc)
 	adminStoreHandler := storeHandlers.NewAdminHandler(adminStoreSvc, imageStoreSvc)
 
 	menuRepo := menuRepository.NewGORMMenuRepository(db)
-	menuBaseSvc := menuService.NewMenuServiceBase(menuRepo, categorySvc, s3Svc)
+	menuBaseSvc := menuService.NewMenuServiceBase(menuRepo, categorySvc, bunnySvc)
 	adminMenuSvc := menuService.NewAdminMenuService(menuBaseSvc)
 	ownerMenuSvc := menuService.NewOwnerMenuService(menuBaseSvc)
 	publicMenuSvc := menuService.NewPublicMenuService(menuBaseSvc)
-	menuHandler := menuHandlers.NewMenuHandler(adminMenuSvc, ownerMenuSvc, publicMenuSvc, s3Svc)
+	menuHandler := menuHandlers.NewMenuHandler(adminMenuSvc, ownerMenuSvc, publicMenuSvc, bunnySvc)
 
 	// In Fiber v2, Group(prefix, handlers...) calls app.Use(prefix, handlers...) internally.
 	// This means any authenticated group on /stores registers its middleware as a Use handler
@@ -538,6 +539,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeOwner.Post("", storeOwnerHandler.CreateStore)
 	storeOwner.Put("/:id", storeOwnerHandler.UpdateStore)
 	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
+	storeOwner.Post("/gallery-images", storeOwnerHandler.UploadGalleryImage)
+	storeOwner.Delete("/gallery-images/:image_id", storeOwnerHandler.DeleteGalleryImage)
+	storeOwner.Patch("/gallery-images/:image_id/sort-order", storeOwnerHandler.UpdateGalleryImageSortOrder)
+	storeOwner.Post("/social-links", storeOwnerHandler.CreateSocialLink)
+	storeOwner.Put("/social-links/:link_id", storeOwnerHandler.UpdateSocialLink)
+	storeOwner.Delete("/social-links/:link_id", storeOwnerHandler.DeleteSocialLink)
 	storeOwner.Delete("/:id", storeOwnerHandler.DeleteStore)
 
 	storeOwner.Patch("/:store_id/menu-items/bulk-toggle", menuHandler.BulkToggle)
@@ -581,7 +588,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Catalog import routes (admin only)
 	catalogImportRepo := catalogimportRepo.NewImportRepository(db)
 	categorySlugLookup := &categorySlugAdapter{repo: categoryRepo}
-	catalogImportSvc := catalogimportService.NewImportService(catalogImportRepo, categorySlugLookup, s3Svc, db)
+	catalogImportSvc := catalogimportService.NewImportService(catalogImportRepo, categorySlugLookup, bunnySvc, db)
 	catalogImportHandler := catalogimportHandlers.NewImportHandler(catalogImportSvc)
 
 	adminStore.Post("/:store_id/catalog/import", catalogImportHandler.Import)

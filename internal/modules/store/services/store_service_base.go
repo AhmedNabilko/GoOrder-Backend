@@ -1,16 +1,22 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	stdErrors "errors"
+	"mime/multipart"
+	"strings"
 
 	"github.com/google/uuid"
-	"github.com/robaa12/goorder-backend/internal/common/errors"
+	commonErrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	catService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityRepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
+	"gorm.io/gorm"
 )
 
 var supportedLanguages = []string{"en", "ar"}
@@ -86,9 +92,253 @@ func (s *storeServiceBase) validateTranslationCoverage(inputs []dto.TranslationI
 	}
 	for _, lang := range supportedLanguages {
 		if !covered[lang] {
-			return errors.BadRequest("Translations for all supported languages (en, ar) are required", nil)
+			return commonErrors.BadRequest("Translations for all supported languages (en, ar) are required", nil)
 		}
 	}
+	return nil
+}
+
+func (s *storeServiceBase) AddStoreGalleryImage(ctx context.Context, storeID uuid.UUID, file *multipart.FileHeader, ownerID uuid.UUID, lang string) (*dto.GalleryImageResponse, error) {
+	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
+	if err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, commonErrors.NotFound("Store not found", err)
+		}
+		return nil, commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+	if store.ID != storeID {
+		return nil, commonErrors.Forbidden("You do not own this store", nil)
+	}
+
+	count, err := s.storeRepo.CountGalleryImages(ctx, storeID)
+	if err != nil {
+		return nil, commonErrors.InternalServerError("Failed to count gallery images", err)
+	}
+	if count >= 20 {
+		return nil, commonErrors.BadRequest("Store gallery can contain at most 20 images", nil)
+	}
+
+	imageURL, err := s.imageSvc.UploadStoreImage(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+
+	image := &models.StoreGalleryImage{
+		StoreID:   storeID,
+		URL:       imageURL,
+		SortOrder: int(count),
+	}
+	if err := s.storeRepo.CreateGalleryImage(ctx, image); err != nil {
+		_ = s.imageSvc.DeleteStoreImage(ctx, imageURL)
+		return nil, commonErrors.InternalServerError("Failed to save gallery image", err)
+	}
+
+	return &dto.GalleryImageResponse{ID: image.ID, URL: image.URL, SortOrder: image.SortOrder}, nil
+}
+
+func (s *storeServiceBase) DeleteStoreGalleryImage(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, ownerID uuid.UUID, lang string) error {
+	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
+	if err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Store not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+	if store.ID != storeID {
+		return commonErrors.Forbidden("You do not own this store", nil)
+	}
+
+	var image models.StoreGalleryImage
+	err = s.storeRepo.GetDB().WithContext(ctx).
+		Where("id = ? AND store_id = ?", imageID, storeID).
+		First(&image).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Gallery image not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch gallery image", err)
+	}
+
+	if err := s.storeRepo.DeleteGalleryImage(ctx, imageID, storeID); err != nil {
+		return commonErrors.InternalServerError("Failed to delete gallery image", err)
+	}
+
+	if image.URL != "" {
+		go func() {
+			_ = s.imageSvc.DeleteStoreImage(context.Background(), image.URL)
+		}()
+	}
+
+	return nil
+}
+
+func (s *storeServiceBase) UpdateGalleryImageSortOrder(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, sortOrder int, ownerID uuid.UUID, lang string) error {
+	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
+	if err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Store not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+	if store.ID != storeID {
+		return commonErrors.Forbidden("You do not own this store", nil)
+	}
+
+	// Check if the image exists and belongs to the store
+	var image models.StoreGalleryImage
+	err = s.storeRepo.GetDB().WithContext(ctx).
+		Where("id = ? AND store_id = ?", imageID, storeID).
+		First(&image).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Gallery image not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch gallery image", err)
+	}
+
+	// If the sort order is the same, no need to update
+	if image.SortOrder == sortOrder {
+		return nil
+	}
+
+	// Check if there's another image with the target sort order
+	var conflictingImage models.StoreGalleryImage
+	err = s.storeRepo.GetDB().WithContext(ctx).
+		Where("store_id = ? AND sort_order = ? AND id != ?", storeID, sortOrder, imageID).
+		First(&conflictingImage).Error
+
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return commonErrors.InternalServerError("Failed to check for conflicting sort order", err)
+	}
+
+	// If there's a conflicting image, swap their sort orders
+	if err == nil {
+		// Swap: set conflicting image to current image's sort order
+		if err := s.storeRepo.UpdateGalleryImageSortOrder(ctx, conflictingImage.ID, storeID, image.SortOrder); err != nil {
+			return commonErrors.InternalServerError("Failed to update conflicting image sort order", err)
+		}
+	}
+
+	// Update the target image's sort order
+	if err := s.storeRepo.UpdateGalleryImageSortOrder(ctx, imageID, storeID, sortOrder); err != nil {
+		return commonErrors.InternalServerError("Failed to update gallery image sort order", err)
+	}
+
+	return nil
+}
+
+func (s *storeServiceBase) CreateSocialLink(ctx context.Context, storeID uuid.UUID, linkType models.SocialLinkType, value string, customName *string, ownerID uuid.UUID, lang string) (*dto.SocialLinkResponse, error) {
+	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
+	if err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, commonErrors.NotFound("Store not found", err)
+		}
+		return nil, commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+	if store.ID != storeID {
+		return nil, commonErrors.Forbidden("You do not own this store", nil)
+	}
+
+	// Validate link type
+	switch linkType {
+	case models.SocialLinkTypeFacebook, models.SocialLinkTypeInstagram, models.SocialLinkTypeTikTok, models.SocialLinkTypePhone, models.SocialLinkTypeCustom:
+		// Valid type
+	default:
+		return nil, commonErrors.BadRequest("Invalid social link type", nil)
+	}
+
+	// Validate custom_name based on type
+	if linkType == models.SocialLinkTypeCustom {
+		if customName == nil || strings.TrimSpace(*customName) == "" {
+			return nil, commonErrors.BadRequest("Custom name is required for custom social link type", nil)
+		}
+		if len(*customName) > 100 {
+			return nil, commonErrors.BadRequest("Custom name cannot exceed 100 characters", nil)
+		}
+	} else {
+		if customName != nil && strings.TrimSpace(*customName) != "" {
+			return nil, commonErrors.BadRequest("Custom name can only be set for custom social link type", nil)
+		}
+		customName = nil // Ensure it's nil for non-custom types
+	}
+
+	link := &models.StoreSocialLink{
+		StoreID:    storeID,
+		Type:       linkType,
+		Value:      strings.TrimSpace(value),
+		CustomName: customName,
+	}
+
+	if err := s.storeRepo.CreateSocialLink(ctx, link); err != nil {
+		return nil, commonErrors.InternalServerError("Failed to create social link", err)
+	}
+
+	return &dto.SocialLinkResponse{
+		ID:         link.ID,
+		Type:       string(link.Type),
+		Value:      link.Value,
+		CustomName: link.CustomName,
+	}, nil
+}
+
+func (s *storeServiceBase) UpdateSocialLink(ctx context.Context, storeID uuid.UUID, linkID uuid.UUID, linkType models.SocialLinkType, value string, customName *string, ownerID uuid.UUID, lang string) error {
+	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
+	if err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Store not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+	if store.ID != storeID {
+		return commonErrors.Forbidden("You do not own this store", nil)
+	}
+
+	// Validate link type
+	switch linkType {
+	case models.SocialLinkTypeFacebook, models.SocialLinkTypeInstagram, models.SocialLinkTypeTikTok, models.SocialLinkTypePhone, models.SocialLinkTypeCustom:
+		// Valid type
+	default:
+		return commonErrors.BadRequest("Invalid social link type", nil)
+	}
+
+	// Validate custom_name based on type
+	if linkType == models.SocialLinkTypeCustom {
+		if customName == nil || strings.TrimSpace(*customName) == "" {
+			return commonErrors.BadRequest("Custom name is required for custom social link type", nil)
+		}
+		if len(*customName) > 100 {
+			return commonErrors.BadRequest("Custom name cannot exceed 100 characters", nil)
+		}
+	} else {
+		if customName != nil && strings.TrimSpace(*customName) != "" {
+			return commonErrors.BadRequest("Custom name can only be set for custom social link type", nil)
+		}
+		customName = nil // Ensure it's nil for non-custom types
+	}
+
+	if err := s.storeRepo.UpdateSocialLink(ctx, linkID, storeID, linkType, strings.TrimSpace(value), customName); err != nil {
+		return commonErrors.InternalServerError("Failed to update social link", err)
+	}
+
+	return nil
+}
+
+func (s *storeServiceBase) DeleteSocialLink(ctx context.Context, storeID uuid.UUID, linkID uuid.UUID, ownerID uuid.UUID, lang string) error {
+	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
+	if err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Store not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+	if store.ID != storeID {
+		return commonErrors.Forbidden("You do not own this store", nil)
+	}
+
+	if err := s.storeRepo.DeleteSocialLink(ctx, linkID, storeID); err != nil {
+		return commonErrors.InternalServerError("Failed to delete social link", err)
+	}
+
 	return nil
 }
 
@@ -143,6 +393,25 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 		_ = json.Unmarshal(store.OperatingHours, &operatingHours)
 	}
 
+	gallery := make([]dto.GalleryImageResponse, 0, len(store.GalleryImages))
+	for _, img := range store.GalleryImages {
+		gallery = append(gallery, dto.GalleryImageResponse{
+			ID:        img.ID,
+			URL:       img.URL,
+			SortOrder: img.SortOrder,
+		})
+	}
+
+	socialLinks := make([]dto.SocialLinkResponse, 0, len(store.SocialLinks))
+	for _, link := range store.SocialLinks {
+		socialLinks = append(socialLinks, dto.SocialLinkResponse{
+			ID:         link.ID,
+			Type:       string(link.Type),
+			Value:      link.Value,
+			CustomName: link.CustomName,
+		})
+	}
+
 	return &dto.StoreResponse{
 		ID:           store.ID,
 		OwnerID:      store.OwnerID,
@@ -164,14 +433,17 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 		Latitude:     store.Latitude,
 		Longitude:    store.Longitude,
 		Distance:     distance,
+		HasDelivery:  store.HasDelivery,
 		DeliveryInfo: dto.DeliveryInfoResponse{
 			Fee:                          store.DeliveryFee,
 			MinimumOrder:                 store.MinimumOrder,
 			EstimatedDeliveryTimeMinutes: store.EstimatedDeliveryTime,
 		},
 		Branding: dto.BrandingResponse{
-			LogoURL:  store.LogoURL,
-			CoverURL: store.CoverURL,
+			LogoURL:     store.LogoURL,
+			CoverURL:    store.CoverURL,
+			Gallery:     gallery,
+			SocialLinks: socialLinks,
 		},
 		Stats: dto.StatsResponse{
 			Rating:       store.Rating,

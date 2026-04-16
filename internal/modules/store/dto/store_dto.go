@@ -45,6 +45,7 @@ type CreateStoreRequest struct {
 	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2357"`
 
 	// Delivery Settings
+	HasDelivery                  bool    `json:"has_delivery" example:"false"`
 	DeliveryFee                  float64 `json:"delivery_fee" validate:"required,min=0,max=1000" example:"15.00"`
 	MinimumOrder                 float64 `json:"minimum_order" validate:"required,min=0,max=10000" example:"50.00"`
 	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes" validate:"required,min=10,max=180" example:"30"`
@@ -72,6 +73,7 @@ type UpdateStoreRequest struct {
 	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
 
 	// Delivery Settings
+	HasDelivery                  *bool    `json:"has_delivery,omitempty" form:"has_delivery"`
 	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000" example:"12.50"`
 	MinimumOrder                 *float64 `json:"minimum_order,omitempty" validate:"omitempty,min=0,max=10000" example:"40.00"`
 	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty" validate:"omitempty,min=10,max=180" example:"25"`
@@ -115,6 +117,7 @@ type AdminUpdateStoreRequest struct {
 	Longitude *float64 `form:"longitude" validate:"omitempty,min=-180,max=180"`
 
 	// Delivery Settings
+	HasDelivery                  *bool    `form:"has_delivery"`
 	DeliveryFee                  *float64 `form:"delivery_fee" validate:"omitempty,min=0,max=1000"`
 	MinimumOrder                 *float64 `form:"minimum_order" validate:"omitempty,min=0,max=10000"`
 	EstimatedDeliveryTimeMinutes *int     `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
@@ -295,6 +298,7 @@ type StoreResponse struct {
 	Latitude       *float64               `json:"latitude,omitempty"`
 	Longitude      *float64               `json:"longitude,omitempty"`
 	Distance       *float64               `json:"distance_km,omitempty"` // Only included in proximity search
+	HasDelivery    bool                   `json:"has_delivery"`
 	DeliveryInfo   DeliveryInfoResponse   `json:"delivery_info"`
 	Branding       BrandingResponse       `json:"branding"`
 	Stats          StatsResponse          `json:"stats"`
@@ -305,15 +309,46 @@ type StoreResponse struct {
 
 // DeliveryInfoResponse contains delivery-related information
 type DeliveryInfoResponse struct {
-	Fee                          float64 `json:"fee"`
-	MinimumOrder                 float64 `json:"minimum_order"`
-	EstimatedDeliveryTimeMinutes int     `json:"estimated_delivery_time_minutes"`
+	Fee                          *float64 `json:"fee,omitempty"`
+	MinimumOrder                 *float64 `json:"minimum_order,omitempty"`
+	EstimatedDeliveryTimeMinutes *int     `json:"estimated_delivery_time_minutes,omitempty"`
 }
 
 // BrandingResponse contains branding-related information
+type GalleryImageResponse struct {
+	ID        uuid.UUID `json:"id"`
+	URL       string    `json:"url"`
+	SortOrder int       `json:"sort_order"`
+}
+
+type UpdateGalleryImageSortOrderRequest struct {
+	SortOrder int `json:"sort_order" validate:"min=0"`
+}
+
+type SocialLinkResponse struct {
+	ID         uuid.UUID `json:"id"`
+	Type       string    `json:"type"`
+	Value      string    `json:"value"`
+	CustomName *string   `json:"custom_name,omitempty"`
+}
+
+type CreateSocialLinkRequest struct {
+	Type       string  `json:"type" validate:"required,oneof=facebook instagram tiktok phone custom"`
+	Value      string  `json:"value" validate:"required,min=1,max=500"`
+	CustomName *string `json:"custom_name,omitempty" validate:"omitempty,max=100"`
+}
+
+type UpdateSocialLinkRequest struct {
+	Type       string  `json:"type" validate:"required,oneof=facebook instagram tiktok phone custom"`
+	Value      string  `json:"value" validate:"required,min=1,max=500"`
+	CustomName *string `json:"custom_name,omitempty" validate:"omitempty,max=100"`
+}
+
 type BrandingResponse struct {
-	LogoURL  *string `json:"logo_url,omitempty"`
-	CoverURL *string `json:"cover_url,omitempty"`
+	LogoURL     *string                `json:"logo_url,omitempty"`
+	CoverURL    *string                `json:"cover_url,omitempty"`
+	Gallery     []GalleryImageResponse `json:"gallery,omitempty"`
+	SocialLinks []SocialLinkResponse   `json:"social_links,omitempty"`
 }
 
 // StatsResponse contains statistics information
@@ -398,9 +433,10 @@ type AdminStoreCreateRequest struct {
 	Latitude                     *float64  `form:"latitude" validate:"omitempty,min=-90,max=90"`
 	Longitude                    *float64  `form:"longitude" validate:"omitempty,min=-180,max=180"`
 	StoreUIType                  string    `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
-	DeliveryFee                  float64   `form:"delivery_fee" validate:"gte=0,lte=1000"`
-	MinimumOrder                 float64   `form:"minimum_order" validate:"gte=0,lte=10000"`
-	EstimatedDeliveryTimeMinutes int       `form:"estimated_delivery_time_minutes" validate:"min=10,max=180"`
+	HasDelivery                  bool      `form:"has_delivery"`
+	DeliveryFee                  *float64  `form:"delivery_fee" validate:"omitempty,gte=0,lte=1000"`
+	MinimumOrder                 *float64  `form:"minimum_order" validate:"omitempty,gte=0,lte=10000"`
+	EstimatedDeliveryTimeMinutes *int      `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
 	OperatingHours               string    `form:"operating_hours"`
 
 	// File uploads (handled separately in handler)

@@ -10,18 +10,19 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
-	s3pkg "github.com/robaa12/goorder-backend/internal/pkg/s3"
+	"github.com/robaa12/goorder-backend/internal/pkg/logger"
+	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
 // ImageService handles image upload validation and processing
 type ImageService struct {
-	s3Service *s3pkg.S3Service
+	storage storage.StorageBackend
 }
 
 // NewImageService creates a new ImageService
-func NewImageService(s3Service *s3pkg.S3Service) *ImageService {
+func NewImageService(storage storage.StorageBackend) *ImageService {
 	return &ImageService{
-		s3Service: s3Service,
+		storage: storage,
 	}
 }
 
@@ -97,8 +98,8 @@ func (s *ImageService) ValidateImage(file *multipart.FileHeader) error {
 	return nil
 }
 
-// UploadStoreImage uploads a store image (logo or cover) to S3
-func (s *ImageService) UploadStoreImage(ctx context.Context, file *multipart.FileHeader, storeID uuid.UUID, imageType string) (string, error) {
+// UploadStoreImage uploads a store image (logo or cover) to the configured storage backend
+func (s *ImageService) UploadStoreImage(ctx context.Context, file *multipart.FileHeader) (string, error) {
 	// Validate image
 	if err := s.ValidateImage(file); err != nil {
 		return "", err
@@ -106,7 +107,7 @@ func (s *ImageService) UploadStoreImage(ctx context.Context, file *multipart.Fil
 
 	// Generate unique filename
 	ext := strings.ToLower(filepath.Ext(file.Filename))
-	filename := fmt.Sprintf("stores/%s/%s_%s%s", storeID, imageType, uuid.New().String(), ext)
+	filename := fmt.Sprintf("stores/%s%s", uuid.New().String(), ext)
 
 	// Open file
 	src, err := file.Open()
@@ -131,16 +132,21 @@ func (s *ImageService) UploadStoreImage(ctx context.Context, file *multipart.Fil
 	}
 	defer src.Close()
 
-	// Upload to S3
-	url, err := s.s3Service.UploadFile(ctx, filename, src, contentType)
+	// Upload to configured storage backend
+	url, err := s.storage.UploadFile(ctx, filename, src, contentType)
 	if err != nil {
+		logger.Logger.Error().
+			Err(err).
+			Str("filename", filename).
+			Str("content_type", contentType).
+			Msg("Failed to upload store image to storage backend")
 		return "", errors.InternalServerError("Failed to upload image", err)
 	}
 
 	return url, nil
 }
 
-// UploadImage uploads an image to S3 with custom path
+// UploadImage uploads an image to the configured storage backend with a custom path
 func (s *ImageService) UploadImage(ctx context.Context, file *multipart.FileHeader, pathPrefix string) (string, error) {
 	if err := s.ValidateImage(file); err != nil {
 		return "", err
@@ -169,7 +175,7 @@ func (s *ImageService) UploadImage(ctx context.Context, file *multipart.FileHead
 	}
 	defer src.Close()
 
-	url, err := s.s3Service.UploadFile(ctx, filename, src, contentType)
+	url, err := s.storage.UploadFile(ctx, filename, src, contentType)
 	if err != nil {
 		return "", errors.InternalServerError("Failed to upload image", err)
 	}
@@ -177,7 +183,7 @@ func (s *ImageService) UploadImage(ctx context.Context, file *multipart.FileHead
 	return url, nil
 }
 
-// DeleteStoreImage deletes a store image from S3
+// DeleteStoreImage deletes a store image from configured storage
 func (s *ImageService) DeleteStoreImage(ctx context.Context, imageURL string) error {
 	// Extract key from URL
 	// URL format: https://pub-xxx.r2.dev/stores/uuid/type_uuid.ext
@@ -196,8 +202,8 @@ func (s *ImageService) DeleteStoreImage(ctx context.Context, imageURL string) er
 	// Get the last 3 parts (stores/uuid/filename)
 	key := strings.Join(parts[len(parts)-3:], "/")
 
-	// Delete from S3
-	if err := s.s3Service.DeleteFile(ctx, key); err != nil {
+	// Delete from configured storage backend
+	if err := s.storage.DeleteFile(ctx, key); err != nil {
 		return errors.InternalServerError("Failed to delete image", err)
 	}
 

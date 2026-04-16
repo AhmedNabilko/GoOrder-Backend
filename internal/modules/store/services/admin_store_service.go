@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"strings"
+
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
@@ -12,7 +14,6 @@ import (
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
-	"strings"
 )
 
 // AdminUpdateStore updates any store data (admin only) via multipart/form-data.
@@ -101,15 +102,12 @@ func (s *storeServiceBase) AdminUpdateStore(ctx context.Context, storeID uuid.UU
 		store.Latitude = req.Latitude
 		store.Longitude = req.Longitude
 	}
-	if req.DeliveryFee != nil {
-		store.DeliveryFee = *req.DeliveryFee
+
+	// Delivery settings handling (centralized)
+	if err := s.applyDeliverySettingsToStore(store, req.HasDelivery, req.DeliveryFee, req.MinimumOrder, req.EstimatedDeliveryTimeMinutes); err != nil {
+		return nil, err
 	}
-	if req.MinimumOrder != nil {
-		store.MinimumOrder = *req.MinimumOrder
-	}
-	if req.EstimatedDeliveryTimeMinutes != nil {
-		store.EstimatedDeliveryTime = *req.EstimatedDeliveryTimeMinutes
-	}
+
 	if req.StoreUIType != nil {
 		store.StoreUIType = models.StoreUIType(*req.StoreUIType)
 	}
@@ -133,7 +131,7 @@ func (s *storeServiceBase) AdminUpdateStore(ctx context.Context, storeID uuid.UU
 			return nil, err
 		}
 		oldLogoURL := store.LogoURL
-		logoURL, err := s.imageSvc.UploadImage(ctx, req.Logo, "store/logos")
+		logoURL, err := s.imageSvc.UploadStoreImage(ctx, req.Logo)
 		if err != nil {
 			return nil, errors.InternalServerError("Failed to upload logo", err)
 		}
@@ -147,7 +145,7 @@ func (s *storeServiceBase) AdminUpdateStore(ctx context.Context, storeID uuid.UU
 			return nil, err
 		}
 		oldCoverURL := store.CoverURL
-		coverURL, err := s.imageSvc.UploadImage(ctx, req.Cover, "store/covers")
+		coverURL, err := s.imageSvc.UploadStoreImage(ctx, req.Cover)
 		if err != nil {
 			return nil, errors.InternalServerError("Failed to upload cover", err)
 		}
@@ -501,24 +499,23 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 		}
 
 		// Create store model
+		// Create base store (delivery fields will be set below)
 		store = &models.Store{
-			OwnerID:               req.OwnerID,
-			CategoryID:            req.CategoryID,
-			CityID:                req.CityID,
-			Status:                status,
-			IsOpen:                false,
-			Phone:                 req.Phone,
-			Email:                 req.Email,
-			Address:               req.Address,
-			State:                 req.State,
-			Country:               req.Country,
-			PostalCode:            req.PostalCode,
-			Latitude:              req.Latitude,
-			Longitude:             req.Longitude,
-			StoreUIType:           models.StoreUIType(req.StoreUIType),
-			DeliveryFee:           req.DeliveryFee,
-			MinimumOrder:          req.MinimumOrder,
-			EstimatedDeliveryTime: req.EstimatedDeliveryTimeMinutes,
+			OwnerID:     req.OwnerID,
+			CategoryID:  req.CategoryID,
+			CityID:      req.CityID,
+			Status:      status,
+			IsOpen:      false,
+			Phone:       req.Phone,
+			Email:       req.Email,
+			Address:     req.Address,
+			State:       req.State,
+			Country:     req.Country,
+			PostalCode:  req.PostalCode,
+			Latitude:    req.Latitude,
+			Longitude:   req.Longitude,
+			StoreUIType: models.StoreUIType(req.StoreUIType),
+			// HasDelivery and delivery fields set after store creation using helper
 		}
 
 		// Handle file uploads if provided
@@ -527,7 +524,7 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 			if err := s.imageSvc.ValidateImage(req.Logo); err != nil {
 				return err
 			}
-			uploadedURL, err := s.imageSvc.UploadImage(ctx, req.Logo, "store/logos")
+			uploadedURL, err := s.imageSvc.UploadStoreImage(ctx, req.Logo)
 			if err != nil {
 				return err
 			}
@@ -538,7 +535,7 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 			if err := s.imageSvc.ValidateImage(req.Cover); err != nil {
 				return err
 			}
-			uploadedURL, err := s.imageSvc.UploadImage(ctx, req.Cover, "store/covers")
+			uploadedURL, err := s.imageSvc.UploadStoreImage(ctx, req.Cover)
 			if err != nil {
 				return err
 			}
@@ -549,6 +546,11 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 		// Build translations
 		translationsRows := inputToRows(uuid.Nil, translations)
 
+		// Apply delivery settings according to request
+		if err := s.applyDeliverySettingsToStore(store, &req.HasDelivery, req.DeliveryFee, req.MinimumOrder, req.EstimatedDeliveryTimeMinutes); err != nil {
+			return err
+		}
+
 		// Create store with translations
 		if err := s.storeRepo.CreateWithTx(ctx, tx, store, translationsRows); err != nil {
 			return err
@@ -558,6 +560,11 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 	})
 
 	if err != nil {
+		// If the transaction returned an AppError (validation/bad request), return it
+		// directly so the original message and status code are preserved.
+		if appErr, ok := err.(*errors.AppError); ok {
+			return nil, appErr
+		}
 		return nil, errors.InternalServerError("Failed to create store", err)
 	}
 
