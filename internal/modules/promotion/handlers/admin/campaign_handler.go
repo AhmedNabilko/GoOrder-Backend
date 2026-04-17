@@ -19,6 +19,24 @@ func NewCampaignHandler(svc admin.AdminCampaignService) *CampaignHandler {
 	return &CampaignHandler{svc: svc}
 }
 
+// Create godoc
+// @Summary      Create promotional campaign
+// @Description  Creates a new promotional campaign by an admin. Admins can only apply shipping discounts, not item discounts. Campaign status must follow sequential transitions: draft → active → inactive.
+// @ID           create-admin-campaign
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        store_id query string true "Store UUID"
+// @Param        request body dto.CreateCampaignRequest true "Campaign data"
+// @Success      201 {object} responses.Response{data=dto.CampaignResponse} "Campaign created successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid input or state transition"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      403 {object} responses.Response "Forbidden - cannot apply item discounts"
+// @Failure      422 {object} responses.Response "Validation error"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns [post]
 func (h *CampaignHandler) Create(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 	adminID, err := contextutil.GetUserID(c)
@@ -55,6 +73,30 @@ func (h *CampaignHandler) Create(c *fiber.Ctx) error {
 	})
 }
 
+// List godoc
+// @Summary      List admin campaigns
+// @Description  Returns a paginated list of promotional campaigns created by admins (OwnerID is null). Supports filtering by status, name, dates, and discount type.
+// @ID           list-admin-campaigns
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        lang query string false "Response language (en or ar)"
+// @Param        name query string false "Search by campaign name"
+// @Param        status query string false "Filter by status (draft, active, inactive)"
+// @Param        start_date query string false "Filter by start date (RFC3339)"
+// @Param        end_date query string false "Filter by end date (RFC3339)"
+// @Param        is_percentage query bool false "Filter by percentage discount type"
+// @Param        free_shipping query bool false "Filter by free shipping campaigns"
+// @Param        item_discount query bool false "Filter by item discount campaigns"
+// @Param        page query int false "Page number (default: 1)" default(1)
+// @Param        limit query int false "Items per page, 1–100 (default: 20)" default(20)
+// @Success      200 {object} responses.Response{data=dto.ListCampaignsResponse} "Campaigns fetched successfully"
+// @Failure      400 {object} responses.Response "Bad request"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns [get]
 func (h *CampaignHandler) List(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 	adminID, err := contextutil.GetUserID(c)
@@ -82,6 +124,22 @@ func (h *CampaignHandler) List(c *fiber.Ctx) error {
 	return responses.OK(c, "Campaigns fetched successfully", resp)
 }
 
+// GetByID godoc
+// @Summary      Get campaign by ID
+// @Description  Retrieves a specific promotional campaign by its UUID. Returns campaign details with translations in the requested language.
+// @ID           get-admin-campaign-by-id
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        id path string true "Campaign UUID"
+// @Success      200 {object} responses.Response{data=dto.CampaignResponse} "Campaign fetched successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid ID"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      404 {object} responses.Response "Not found"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns/{id} [get]
 func (h *CampaignHandler) GetByID(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -102,6 +160,23 @@ func (h *CampaignHandler) GetByID(c *fiber.Ctx) error {
 	return responses.OK(c, "Campaign fetched successfully", resp)
 }
 
+// GetByCode godoc
+// @Summary      Get campaign by code
+// @Description  Retrieves a specific promotional campaign by its promotional code. Optionally filters by store_id.
+// @ID           get-admin-campaign-by-code
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        code path string true "Campaign promotional code"
+// @Param        store_id query string false "Filter by store UUID"
+// @Success      200 {object} responses.Response{data=dto.CampaignResponse} "Campaign fetched successfully"
+// @Failure      400 {object} responses.Response "Bad request - missing code"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      404 {object} responses.Response "Not found"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns/code/{code} [get]
 func (h *CampaignHandler) GetByCode(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -129,6 +204,25 @@ func (h *CampaignHandler) GetByCode(c *fiber.Ctx) error {
 	return responses.OK(c, "Campaign fetched successfully", resp)
 }
 
+// Update godoc
+// @Summary      Update campaign
+// @Description  Updates an existing promotional campaign. Admins cannot modify item discount fields. Status transitions must follow: draft → active → inactive. StartsAt can only be changed if campaign hasn't started yet.
+// @ID           update-admin-campaign
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        id path string true "Campaign UUID"
+// @Param        request body dto.UpdateCampaignRequest true "Update payload"
+// @Success      200 {object} responses.Response{data=dto.CampaignResponse} "Campaign updated successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid input or state transition"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      403 {object} responses.Response "Forbidden - cannot modify item discounts or store owner campaigns"
+// @Failure      404 {object} responses.Response "Not found"
+// @Failure      422 {object} responses.Response "Validation error"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns/{id} [put]
 func (h *CampaignHandler) Update(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 	adminID, err := contextutil.GetUserID(c)
@@ -158,6 +252,23 @@ func (h *CampaignHandler) Update(c *fiber.Ctx) error {
 	return responses.OK(c, "Campaign updated successfully", resp)
 }
 
+// Delete godoc
+// @Summary      Delete campaign
+// @Description  Deletes a promotional campaign created by an admin. Only campaigns with OwnerID null can be deleted.
+// @ID           delete-admin-campaign
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        id path string true "Campaign UUID"
+// @Success      204 {object} responses.Response "Campaign deleted successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid ID"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      403 {object} responses.Response "Forbidden - cannot delete store owner campaigns"
+// @Failure      404 {object} responses.Response "Not found"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns/{id} [delete]
 func (h *CampaignHandler) Delete(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 

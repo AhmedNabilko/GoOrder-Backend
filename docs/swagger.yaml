@@ -1150,170 +1150,221 @@ definitions:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.OptionGroupInput'
         type: array
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.AppliedPromotion:
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignCodeResponse:
     properties:
-      applied_discount:
-        type: number
-      campaign_id:
+      code:
         type: string
-      campaign_type:
-        type: string
-      owner_type:
-        type: string
-      reason:
-        type: string
+      max_uses:
+        type: integer
+      used_count:
+        type: integer
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignCreateRequest:
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse:
     properties:
-      campaign_type:
-        enum:
-        - offer
-        - bundle
-        - voucher
+      action:
+        type: string
+      codes:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignCodeResponse'
+        type: array
+      color:
+        type: string
+      created_at:
         type: string
       description:
         type: string
+      discount_value:
+        type: number
       ends_at:
         type: string
-      is_first_order_only:
+      global_limit:
+        type: integer
+      id:
+        type: string
+      image_url:
+        type: string
+      is_code_based:
+        type: boolean
+      is_discount_percentage:
+        type: boolean
+      is_shipping_percentage:
         type: boolean
       is_stackable:
         type: boolean
+      item_ids:
+        items:
+          type: string
+        type: array
       name:
-        maxLength: 120
-        minLength: 3
         type: string
       owner_id:
         type: string
-      owner_type:
-        enum:
-        - system_admin
-        - store_owner
-        type: string
-      scope_type:
-        enum:
-        - application_wide
-        - store_scoped
-        type: string
+      priority:
+        type: integer
+      shipping_discount_value:
+        type: number
       starts_at:
         type: string
-    required:
-    - campaign_type
-    - ends_at
-    - name
-    - owner_type
-    - scope_type
-    - starts_at
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignLifecycleResponse:
-    properties:
-      campaign_id:
-        type: string
       status:
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse:
-    properties:
-      campaign_type:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      owner_type:
-        type: string
-      scope_type:
-        type: string
-      status:
-        type: string
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationRequest:
-    properties:
-      customer_id:
-        type: string
-      delivery_fee:
-        minimum: 0
-        type: number
-      store_id:
-        type: string
-      subtotal:
-        minimum: 0
-        type: number
-      voucher_codes:
-        items:
-          type: string
-        type: array
-    required:
-    - customer_id
-    - store_id
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationResponse:
-    properties:
-      applied_promotions:
-        items:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.AppliedPromotion'
-        type: array
-      final_total:
-        type: number
-      rejected_promotions:
-        items:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.RejectedPromotion'
-        type: array
-      total_discount:
-        type: number
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionRequest:
-    properties:
-      applied_campaign_ids:
-        items:
-          type: string
-        minItems: 1
-        type: array
-      campaign_version_hint:
-        type: string
-      customer_id:
-        type: string
-      idempotency_key:
-        type: string
-      order_id:
         type: string
       store_id:
         type: string
-    required:
-    - applied_campaign_ids
-    - customer_id
-    - idempotency_key
-    - order_id
-    - store_id
-    type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionResponse:
-    properties:
-      committed_count:
+      updated_at:
+        type: string
+      used_count:
         type: integer
-      order_id:
-        type: string
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.RejectedPromotion:
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CodeInput:
     properties:
-      campaign_id:
+      code:
+        maxLength: 50
+        minLength: 3
         type: string
-      reason_code:
-        type: string
-      reason_message:
-        type: string
+      max_uses:
+        minimum: 1
+        type: integer
+    required:
+    - max_uses
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_promotions_dto.UpdateCampaignStatusRequest:
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CreateCampaignRequest:
     properties:
-      reason:
+      action:
+        maxLength: 255
+        type: string
+      codes:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CodeInput'
+        type: array
+      color:
+        maxLength: 50
+        type: string
+      discount_value:
+        minimum: 0
+        type: number
+      ends_at:
+        type: string
+      global_limit:
+        minimum: 0
+        type: integer
+      image_url:
+        type: string
+      is_code_based:
+        type: boolean
+      is_discount_percentage:
+        type: boolean
+      is_shipping_percentage:
+        type: boolean
+      is_stackable:
+        type: boolean
+      item_ids:
+        items:
+          type: string
+        type: array
+      priority:
+        minimum: 0
+        type: integer
+      shipping_discount_value:
+        minimum: 0
+        type: number
+      starts_at:
         type: string
       status:
         enum:
+        - draft
         - active
-        - paused
-        - retired
+        - inactive
+        type: string
+      store_id:
+        type: string
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput'
+        minItems: 1
+        type: array
+    required:
+    - ends_at
+    - starts_at
+    - status
+    - store_id
+    - translations
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse'
+        type: array
+      limit:
+        type: integer
+      page:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput:
+    properties:
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
         type: string
     required:
-    - status
+    - fields
+    - lang
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.UpdateCampaignRequest:
+    properties:
+      action:
+        maxLength: 255
+        type: string
+      color:
+        maxLength: 50
+        type: string
+      discount_value:
+        minimum: 0
+        type: number
+      ends_at:
+        type: string
+      global_limit:
+        minimum: 0
+        type: integer
+      image_url:
+        type: string
+      is_code_based:
+        type: boolean
+      is_discount_percentage:
+        type: boolean
+      is_shipping_percentage:
+        type: boolean
+      is_stackable:
+        type: boolean
+      item_ids:
+        items:
+          type: string
+        type: array
+      priority:
+        minimum: 0
+        type: integer
+      shipping_discount_value:
+        minimum: 0
+        type: number
+      starts_at:
+        type: string
+      status:
+        enum:
+        - draft
+        - active
+        - inactive
+        type: string
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput'
+        type: array
     type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.AdminStoreListResponse:
     properties:
@@ -2124,6 +2175,372 @@ info:
   title: GoOrder Backend API
   version: "1.0"
 paths:
+  /api/v1/admin/campaigns:
+    get:
+      consumes:
+      - application/json
+      description: Returns a paginated list of promotional campaigns created by admins
+        (OwnerID is null). Supports filtering by status, name, dates, and discount
+        type.
+      operationId: list-admin-campaigns
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Response language (en or ar)
+        in: query
+        name: lang
+        type: string
+      - description: Search by campaign name
+        in: query
+        name: name
+        type: string
+      - description: Filter by status (draft, active, inactive)
+        in: query
+        name: status
+        type: string
+      - description: Filter by start date (RFC3339)
+        in: query
+        name: start_date
+        type: string
+      - description: Filter by end date (RFC3339)
+        in: query
+        name: end_date
+        type: string
+      - description: Filter by percentage discount type
+        in: query
+        name: is_percentage
+        type: boolean
+      - description: Filter by free shipping campaigns
+        in: query
+        name: free_shipping
+        type: boolean
+      - description: Filter by item discount campaigns
+        in: query
+        name: item_discount
+        type: boolean
+      - default: 1
+        description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 'Items per page, 1–100 (default: 20)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaigns fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List admin campaigns
+      tags:
+      - admin
+    post:
+      consumes:
+      - application/json
+      description: 'Creates a new promotional campaign by an admin. Admins can only
+        apply shipping discounts, not item discounts. Campaign status must follow
+        sequential transitions: draft → active → inactive.'
+      operationId: create-admin-campaign
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: query
+        name: store_id
+        required: true
+        type: string
+      - description: Campaign data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CreateCampaignRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Campaign created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse'
+              type: object
+        "400":
+          description: Bad request - invalid input or state transition
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - cannot apply item discounts
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create promotional campaign
+      tags:
+      - admin
+  /api/v1/admin/campaigns/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Deletes a promotional campaign created by an admin. Only campaigns
+        with OwnerID null can be deleted.
+      operationId: delete-admin-campaign
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Campaign UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Campaign deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad request - invalid ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - cannot delete store owner campaigns
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete campaign
+      tags:
+      - admin
+    get:
+      consumes:
+      - application/json
+      description: Retrieves a specific promotional campaign by its UUID. Returns
+        campaign details with translations in the requested language.
+      operationId: get-admin-campaign-by-id
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Campaign UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaign fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse'
+              type: object
+        "400":
+          description: Bad request - invalid ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get campaign by ID
+      tags:
+      - admin
+    put:
+      consumes:
+      - application/json
+      description: 'Updates an existing promotional campaign. Admins cannot modify
+        item discount fields. Status transitions must follow: draft → active → inactive.
+        StartsAt can only be changed if campaign hasn''t started yet.'
+      operationId: update-admin-campaign
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Campaign UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.UpdateCampaignRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaign updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse'
+              type: object
+        "400":
+          description: Bad request - invalid input or state transition
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - cannot modify item discounts or store owner campaigns
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update campaign
+      tags:
+      - admin
+  /api/v1/admin/campaigns/code/{code}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves a specific promotional campaign by its promotional code.
+        Optionally filters by store_id.
+      operationId: get-admin-campaign-by-code
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Campaign promotional code
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: Filter by store UUID
+        in: query
+        name: store_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaign fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse'
+              type: object
+        "400":
+          description: Bad request - missing code
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get campaign by code
+      tags:
+      - admin
   /api/v1/admin/drivers/{driverId}/profile:
     get:
       consumes:
@@ -5033,353 +5450,6 @@ paths:
       summary: Upload a menu item image
       tags:
       - menu-items
-  /api/v1/promotions/campaigns:
-    get:
-      description: 'Retrieve campaigns with optional filters. Returns campaigns visible
-        to authenticated user based on role and permissions. Useful for management
-        dashboards. Filters: status (draft/active/paused/expired/retired/capped),
-        owner_type (system_admin/store_owner), scope_type (application_wide/store_scoped),
-        campaign_type (offer/bundle/voucher), search (name matching).'
-      operationId: list-promotion-campaigns
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: 'Filter by status: draft, active, paused, expired, retired, capped'
-        in: query
-        name: status
-        type: string
-      - description: 'Filter by owner: system_admin or store_owner'
-        in: query
-        name: owner_type
-        type: string
-      - description: 'Filter by scope: application_wide or store_scoped'
-        in: query
-        name: scope_type
-        type: string
-      - description: 'Filter by type: offer, bundle, or voucher'
-        in: query
-        name: campaign_type
-        type: string
-      - description: Search by campaign name (partial match)
-        in: query
-        name: search
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: List of matching campaigns
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse'
-                  type: array
-              type: object
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: List all promotion campaigns
-      tags:
-      - promotions
-    post:
-      consumes:
-      - application/json
-      description: 'Create a new promotion campaign (offer/bundle/voucher) in draft
-        state. Must be activated before applying to checkouts. Campaign types: offer
-        (percentage/fixed discounts), bundle (product bundles), voucher (promo codes).
-        Owner: system_admin (platform-wide) or store_owner (store-specific). Scope:
-        application_wide (all stores) or store_scoped (single store).'
-      operationId: create-promotion-campaign
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Campaign configuration including type, owner, scope, name, dates,
-          and stacking rules
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignCreateRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Campaign created in draft state
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse'
-              type: object
-        "400":
-          description: Invalid request parameters
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Create a new promotion campaign
-      tags:
-      - promotions
-  /api/v1/promotions/campaigns/{campaignId}:
-    get:
-      description: Retrieve detailed information about a specific promotion campaign
-        including type, status, ownership, scope, scheduling, and configuration. Use
-        to view campaign details before editing or to display information to store
-        owners/administrators.
-      operationId: get-promotion-campaign
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Campaign UUID
-        in: path
-        name: campaignId
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Campaign details retrieved
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignResponse'
-              type: object
-        "400":
-          description: Invalid campaign ID format
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "404":
-          description: Campaign not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Get campaign details by ID
-      tags:
-      - promotions
-  /api/v1/promotions/campaigns/{campaignId}/status:
-    post:
-      consumes:
-      - application/json
-      description: 'Update campaign status to active, paused, or retired. Status transitions:
-        draft/paused to active (makes campaign live), active to paused (temporarily
-        suspend), any to retired (permanently end). Active campaigns are evaluated
-        during checkout. Paused campaigns can be reactivated. Retired is final and
-        cannot be reversed.'
-      operationId: update-campaign-status
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Campaign UUID
-        in: path
-        name: campaignId
-        required: true
-        type: string
-      - description: Status update request with status (active/paused/retired) and
-          optional reason
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.UpdateCampaignStatusRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Campaign status updated successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CampaignLifecycleResponse'
-              type: object
-        "400":
-          description: Invalid request or invalid status transition
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "404":
-          description: Campaign not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Update campaign status
-      tags:
-      - promotions
-  /api/v1/promotions/checkout/commit:
-    post:
-      consumes:
-      - application/json
-      description: 'Finalize and permanently record promotion redemptions after successful
-        payment. This consumes redemption limits, marks vouchers as used, updates
-        performance metrics, creates audit trail, and triggers abuse detection. Idempotent
-        using idempotency_key to prevent double-redemption. CRITICAL: Call only once
-        per order after payment confirmation, not before payment or on failed orders.'
-      operationId: commit-checkout-promotions
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Order details with order_id, customer_id, store_id, idempotency_key,
-          and applied_campaign_ids
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Redemptions committed successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CommitRedemptionResponse'
-              type: object
-        "400":
-          description: Invalid request parameters
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error - commit failed
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Commit promotion redemptions after payment
-      tags:
-      - promotions
-  /api/v1/promotions/checkout/evaluate:
-    post:
-      consumes:
-      - application/json
-      description: Calculate all applicable offers, bundles, and vouchers for checkout.
-        Read-only preview that does NOT commit changes. Returns applied promotions
-        with discounts, rejected promotions with reasons, total discount, and final
-        total. Handles eligibility checks, redemption caps, conflict resolution, voucher
-        validation, and abuse detection automatically. Use when displaying checkout
-        summary to customers.
-      operationId: evaluate-checkout-promotions
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Checkout details with customer_id, store_id, optional voucher_codes,
-          subtotal, and delivery_fee
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Successfully evaluated promotions
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotions_dto.CheckoutEvaluationResponse'
-              type: object
-        "400":
-          description: Invalid request parameters
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Evaluate promotions for checkout (preview only)
-      tags:
-      - promotions
-  /api/v1/promotions/performance:
-    get:
-      description: Retrieve campaign performance analytics over time including total
-        redemptions, unique customers, discount amounts, revenue impact, and trends.
-        Use for ROI analysis and optimization decisions. Data is captured when redemptions
-        are committed. Filter by campaign_id for specific campaign or omit for all
-        campaigns. Results ordered by date (newest first).
-      operationId: list-promotion-performance
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Filter by campaign UUID (omit for all campaigns)
-        in: query
-        name: campaign_id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Performance snapshots with metrics and campaign data
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: View campaign performance metrics
-      tags:
-      - promotions
   /api/v1/stores:
     get:
       description: Returns a paginated list of approved stores. Supports filtering
@@ -5577,24 +5647,23 @@ paths:
         in: formData
         name: store_ui_type
         type: string
-      - description: Whether the store offers delivery
-        in: formData
-        name: has_delivery
-        type: boolean
       - default: 15
         description: Delivery fee (0-1000)
         in: formData
         name: delivery_fee
+        required: true
         type: number
       - default: 50
         description: Minimum order amount (0-10000)
         in: formData
         name: minimum_order
+        required: true
         type: number
       - default: 30
         description: Estimated delivery time in minutes (10-180)
         in: formData
         name: estimated_delivery_time_minutes
+        required: true
         type: integer
       - default: '{"monday":{"open":"09:00","close":"22:00","closed":false},"friday":{"open":"14:00","close":"23:00","closed":false}}'
         description: JSON object of operating hours
