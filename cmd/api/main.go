@@ -106,9 +106,9 @@ import (
 	menuHandlers "github.com/robaa12/goorder-backend/internal/modules/menu/handlers"
 	menuRepository "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
-	promotionsHandlers "github.com/robaa12/goorder-backend/internal/modules/promotions/handlers"
-	promotionsRepo "github.com/robaa12/goorder-backend/internal/modules/promotions/repository"
-	promotionsService "github.com/robaa12/goorder-backend/internal/modules/promotions/service"
+	adminCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/admin"
+	promoRepository "github.com/robaa12/goorder-backend/internal/modules/promotion/repository"
+	promoAdminService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/admin"
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
@@ -617,43 +617,35 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	translations.Put("/:key", translationHandler.UpdateTranslation)
 	translations.Delete("/:key", translationHandler.DeleteTranslation)
 
-	promotionRepository := promotionsRepo.NewPromotionsRepository(db)
-	offerBenefitRepository := promotionsRepo.NewOfferBenefitRepository(db)
-	bundleRepository := promotionsRepo.NewBundleRepository(db)
-	voucherRepository := promotionsRepo.NewVoucherRepository(db)
-	promotionCoreService := promotionsService.NewPromotionsService(promotionRepository)
-	ownershipPolicyService := promotionsService.NewOwnershipPolicyService()
-	promotionManagementService := promotionsService.NewCampaignManagementService(
-		promotionCoreService,
-		promotionRepository,
-		offerBenefitRepository,
-		bundleRepository,
-		voucherRepository,
-		ownershipPolicyService,
+	// Admin campaign routes (admin only)
+	promoAdminRepo := promoRepository.NewCampaignRepository(db)
+	promoCodeRepo := promoRepository.NewCodeRepository(db)
+	promoTransRepo := promoRepository.NewTranslationRepository(db)
+	promoItemRepo := promoRepository.NewItemRepository(db)
+	promoAdminDBRepo := promoRepository.NewAdminRepository(db)
+	menuRepo = menuRepository.NewGORMMenuRepository(db)
+	adminCampaignService := promoAdminService.NewAdminCampaignService(
+		promoAdminRepo,
+		promoCodeRepo,
+		promoTransRepo,
+		promoItemRepo,
+		promoAdminDBRepo,
+		menuRepo,
+		redisClient,
 	)
-	promotionLifecycleService := promotionsService.NewCampaignLifecycleService(promotionCoreService)
-	promotionConflictService := promotionsService.NewConflictResolutionService()
-	voucherService := promotionsService.NewVoucherService()
-	promotionEvaluationService := promotionsService.NewCheckoutEvaluationService(
-		promotionRepository,
-		promotionRepository,
-		offerBenefitRepository,
-		bundleRepository,
-		voucherRepository,
-		voucherService,
-		promotionConflictService,
+	adminCampaignHandler := adminCampaignHandlers.NewCampaignHandler(adminCampaignService)
+
+	adminCampaigns := v1.Group("/admin/campaigns",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
 	)
-	promotionCommitService := promotionsService.NewRedemptionCommitService(
-		promotionRepository,
-		promotionRepository,
-		voucherRepository,
-	)
-	promotionPerformanceService := promotionsService.NewPerformanceService(promotionRepository)
-	promotionManagementHandler := promotionsHandlers.NewCampaignManagementHandler(promotionManagementService)
-	promotionLifecycleHandler := promotionsHandlers.NewCampaignLifecycleHandler(promotionLifecycleService)
-	promotionEvaluationHandler := promotionsHandlers.NewCheckoutEvaluationHandler(promotionEvaluationService)
-	promotionCommitHandler := promotionsHandlers.NewCheckoutCommitHandler(promotionCommitService)
-	promotionPerformanceHandler := promotionsHandlers.NewPerformanceHandler(promotionPerformanceService)
+	adminCampaigns.Get("", adminCampaignHandler.List)
+	adminCampaigns.Post("", adminCampaignHandler.Create)
+	adminCampaigns.Get("/:id", adminCampaignHandler.GetByID)
+	adminCampaigns.Get("/code/:code", adminCampaignHandler.GetByCode)
+	adminCampaigns.Put("/:id", adminCampaignHandler.Update)
+	adminCampaigns.Delete("/:id", adminCampaignHandler.Delete)
 
 	// Update module
 	// Register public update routes before any empty-prefix authenticated groups.
@@ -663,20 +655,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	updateSvc := updateService.NewUpdateService(updateRepo)
 	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
 	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
-
-	promotionsAdmin := v1.Group("",
-		authMW,
-		prefLang,
-		middleware.RequireAdminOrStoreOwner(),
-	)
-	promotionsHandlers.RegisterPromotionRoutes(
-		promotionsAdmin,
-		promotionManagementHandler,
-		promotionLifecycleHandler,
-		promotionEvaluationHandler,
-		promotionCommitHandler,
-		promotionPerformanceHandler,
-	)
 
 	// Serve React frontend static files
 	webDistPath := webDistDir()
