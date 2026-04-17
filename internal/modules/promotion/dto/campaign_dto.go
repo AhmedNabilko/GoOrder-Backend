@@ -119,3 +119,32 @@ type ListCampaignsResponse struct {
 	Page       int                 `json:"page"`
 	Limit      int                 `json:"limit"`
 }
+
+// ─── Public API DTOs ─────────────────────────────────────────────────────────
+
+// OfferDetails encapsulates combined discount rules for simple frontend consumption.
+type OfferDetails struct {
+	HasItemDiscount              bool    `json:"has_item_discount"`
+	ItemDiscountValue            float64 `json:"item_discount_value"`
+	IsItemDiscountPercentage     bool    `json:"is_item_discount_percentage"`
+	HasShippingDiscount          bool    `json:"has_shipping_discount"`
+	ShippingDiscountValue        float64 `json:"shipping_discount_value"`
+	IsShippingDiscountPercentage bool    `json:"is_shipping_discount_percentage"`
+}
+
+// PublicCampaignResponse is a lean version of CampaignResponse for public disclosure.
+type PublicCampaignResponse struct {
+	ID          string       `json:"id"`
+	StoreID     string       `json:"store_id"`
+	Name        string       `json:"name"`
+	Description *string      `json:"description,omitempty"`
+	Offer       OfferDetails `json:"offer"`
+	ItemIDs     []string     `json:"item_ids,omitempty"`
+	Codes       []string     `json:"codes,omitempty"`
+	EndsAt      time.Time    `json:"ends_at"`
+}
+
+// ValidateCodeRequest is the request payload for promo code validation.
+type ValidateCodeRequest struct {
+	Code string `json:"code" validate:"required,min=1"`
+}
