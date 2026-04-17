@@ -51,3 +51,14 @@ func (r *postgresItemRepository) RemoveItems(ctx context.Context, campaignID uui
 func (r *postgresItemRepository) DeleteAllItems(ctx context.Context, campaignID uuid.UUID) error {
 	return r.db.WithContext(ctx).Where("campaign_id = ?", campaignID).Delete(&models.CampaignItem{}).Error
 }
+
+func (r *postgresItemRepository) GetCampaignsByItemID(ctx context.Context, itemID uuid.UUID) ([]*models.Campaign, error) {
+	var campaigns []*models.Campaign
+	err := r.db.WithContext(ctx).
+		Joins("JOIN campaign_items ci ON ci.campaign_id = campaigns.id").
+		Where("ci.menu_item_id = ?", itemID).
+		Preload("Translations").
+		Preload("Codes").
+		Find(&campaigns).Error
+	return campaigns, err
+}

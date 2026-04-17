@@ -45,6 +45,7 @@ type ItemRepository interface {
 	GetItems(ctx context.Context, campaignID uuid.UUID) ([]models.CampaignItem, error)
 	RemoveItems(ctx context.Context, campaignID uuid.UUID, itemIDs []uuid.UUID) error
 	DeleteAllItems(ctx context.Context, campaignID uuid.UUID) error
+	GetCampaignsByItemID(ctx context.Context, itemID uuid.UUID) ([]*models.Campaign, error)
 }
 
 // 5. Admin Repository
