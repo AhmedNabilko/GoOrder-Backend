@@ -1,0 +1,69 @@
+basePath: /
+definitions:
+  responses.ErrorInfo:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+    type: object
+  responses.Meta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  responses.Response:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/responses.ErrorInfo'
+      message:
+        type: string
+      meta:
+        $ref: '#/definitions/responses.Meta'
+      success:
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@goorder.com
+    name: GoOrder Support
+  description: Multi-role delivery application backend API
+  license:
+    name: MIT
+  termsOfService: http://swagger.io/terms/
+  title: GoOrder Backend API
+  version: "1.0"
+paths:
+  /api/v1/health:
+    get:
+      description: Check the health status of the API and database connection
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Service is healthy
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "503":
+          description: Service unavailable - database connection failed
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Health check
+      tags:
+      - system
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and the JWT token
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
