@@ -287,3 +287,99 @@ func (h *CampaignHandler) Delete(c *fiber.Ctx) error {
 
 	return c.SendStatus(fiber.StatusNoContent)
 }
+
+type AddItemsRequest struct {
+	ItemIDs []string `json:"item_ids" validate:"required,min=1,dive,uuid4"`
+}
+
+// AddItems godoc
+// @Summary      Add items to admin campaign
+// @Description  Adds menu items to an admin-created campaign (OwnerID is null). Only the admin who created the campaign can add items.
+// @ID           add-items-admin-campaign
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        id path string true "Campaign UUID"
+// @Param        request body AddItemsRequest true "Item IDs to add"
+// @Success      200 {object} responses.Response "Items added successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid input"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      403 {object} responses.Response "Forbidden - not the creator or store owner campaign"
+// @Failure      404 {object} responses.Response "Campaign or item not found"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns/{id}/items [post]
+func (h *CampaignHandler) AddItems(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	adminID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.Error(c, apperrors.Unauthorized("Unauthorized", nil))
+	}
+
+	campaignIDStr := c.Params("id")
+	campaignID, err := uuid.Parse(campaignIDStr)
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid campaign ID", nil))
+	}
+
+	var req AddItemsRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	if err := h.svc.AddItems(c.Context(), adminID, campaignID, req.ItemIDs); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to add items", err))
+	}
+
+	return responses.OK(c, "Items added successfully", nil)
+}
+
+// RemoveItems godoc
+// @Summary      Remove item from admin campaign
+// @Description  Removes a menu item from an admin-created campaign (OwnerID is null). Only the admin who created the campaign can remove items.
+// @ID           remove-item-admin-campaign
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param        id path string true "Campaign UUID"
+// @Param        itemId path string true "Menu item UUID"
+// @Success      204 {object} responses.Response "Item removed successfully"
+// @Failure      400 {object} responses.Response "Bad request - invalid input"
+// @Failure      401 {object} responses.Response "Unauthorized"
+// @Failure      403 {object} responses.Response "Forbidden - not the creator or store owner campaign"
+// @Failure      404 {object} responses.Response "Campaign or item not found"
+// @Failure      500 {object} responses.Response "Internal server error"
+// @Router       /api/v1/admin/campaigns/{id}/items/{itemId} [delete]
+func (h *CampaignHandler) RemoveItems(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	adminID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.Error(c, apperrors.Unauthorized("Unauthorized", nil))
+	}
+
+	campaignIDStr := c.Params("id")
+	campaignID, err := uuid.Parse(campaignIDStr)
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid campaign ID", nil))
+	}
+
+	itemIDStr := c.Params("itemId")
+	if itemIDStr == "" {
+		return responses.Error(c, apperrors.BadRequest("Item ID is required", nil))
+	}
+
+	if err := h.svc.RemoveItems(c.Context(), adminID, campaignID, itemIDStr); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to remove item", err))
+	}
+
+	return c.SendStatus(fiber.StatusNoContent)
+}
