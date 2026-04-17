@@ -106,10 +106,12 @@ import (
 	menuHandlers "github.com/robaa12/goorder-backend/internal/modules/menu/handlers"
 	menuRepository "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
-	adminCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/admin"
-	storeownerHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/storeowner"
 	promoRepository "github.com/robaa12/goorder-backend/internal/modules/promotion/repository"
+	adminCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/admin"
+	publicCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/public"
+	storeownerHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/storeowner"
 	promoAdminService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/admin"
+	publicCampaignService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/public"
 	storeownerService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/storeowner"
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
@@ -672,6 +674,22 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeownerCampaigns.Delete("/:id", storeownerCampaignHandler.Delete)
 	storeownerCampaigns.Post("/:id/items", storeownerCampaignHandler.AddItems)
 	storeownerCampaigns.Delete("/:id/items/:itemId", storeownerCampaignHandler.RemoveItems)
+
+	// Public campaign routes (unauthenticated)
+	publicCampSvc := publicCampaignService.NewPublicCampaignService(
+		promoAdminRepo,
+		promoCodeRepo,
+		promoItemRepo,
+		redisClient,
+	)
+	publicCampHandler := publicCampaignHandlers.NewPublicCampaignHandler(publicCampSvc)
+
+	publicPromos := v1.Group("/public")
+	publicPromos.Get("/stores/:store_id/campaigns", publicCampHandler.ListStoreCampaigns)
+	publicPromos.Get("/campaigns/:id", publicCampHandler.GetCampaignByID)
+	publicPromos.Post("/campaigns/validate-code", publicCampHandler.ValidateCode)
+	publicPromos.Get("/items/:item_id/campaigns", publicCampHandler.GetItemCampaigns)
+	publicPromos.Get("/items/:item_id/offer", publicCampHandler.VerifyItemOffer)
 
 	// Update module
 	// Register public update routes before any empty-prefix authenticated groups.
