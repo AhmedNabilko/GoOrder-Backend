@@ -26,6 +26,8 @@ type AdminCampaignService interface {
 	ListAdminCreated(ctx context.Context, adminID uuid.UUID, f dto.ListCampaignFilters) (*dto.ListCampaignsResponse, error)
 	ListStoreOwnerCampaigns(ctx context.Context, ownerID uuid.UUID, f dto.ListCampaignFilters) (*dto.ListCampaignsResponse, error)
 	GetByCode(ctx context.Context, code string, storeID *uuid.UUID, lang string) (*dto.CampaignResponse, error)
+	AddItems(ctx context.Context, adminID uuid.UUID, campaignID uuid.UUID, itemIDs []string) error
+	RemoveItems(ctx context.Context, adminID uuid.UUID, campaignID uuid.UUID, itemID string) error
 }
 
 type adminCampaignService struct {
@@ -304,5 +306,74 @@ func (s *adminCampaignService) Delete(ctx context.Context, id uuid.UUID, storeID
 	}
 
 	service.InvalidateCampaignCache(ctx, s.redisClient, id, nil)
+	return nil
+}
+
+func (s *adminCampaignService) AddItems(ctx context.Context, adminID uuid.UUID, campaignID uuid.UUID, itemIDs []string) error {
+	campaign, err := s.campaignRepo.GetByIDMinimal(ctx, campaignID, nil)
+	if err != nil {
+		return apperrors.NotFound("Campaign not found", err)
+	}
+
+	if campaign.OwnerID != nil {
+		return apperrors.Forbidden("Cannot modify store owner campaign", nil)
+	}
+
+	campaignAdmin, err := s.adminRepo.GetAdmin(ctx, campaignID)
+	if err != nil || campaignAdmin == nil {
+		return apperrors.Forbidden("You are not the creator of this campaign", nil)
+	}
+	if campaignAdmin.AdminUserID != adminID {
+		return apperrors.Forbidden("You are not the creator of this campaign", nil)
+	}
+
+	parsedItemIDs := make([]uuid.UUID, 0, len(itemIDs))
+	for _, rawID := range itemIDs {
+		id, err := uuid.Parse(rawID)
+		if err != nil {
+			return apperrors.BadRequest("Invalid item ID: "+rawID, err)
+		}
+		if _, err := s.menuRepo.GetByID(ctx, id, campaign.StoreID); err != nil {
+			return apperrors.NotFound("Menu item "+rawID+" not found for this store", nil)
+		}
+		parsedItemIDs = append(parsedItemIDs, id)
+	}
+
+	if err := s.itemRepo.AssignItems(ctx, campaignID, parsedItemIDs); err != nil {
+		return apperrors.InternalServerError("Failed to add items", err)
+	}
+
+	service.InvalidateCampaignCache(ctx, s.redisClient, campaignID, nil)
+	return nil
+}
+
+func (s *adminCampaignService) RemoveItems(ctx context.Context, adminID uuid.UUID, campaignID uuid.UUID, itemID string) error {
+	campaign, err := s.campaignRepo.GetByIDMinimal(ctx, campaignID, nil)
+	if err != nil {
+		return apperrors.NotFound("Campaign not found", err)
+	}
+
+	if campaign.OwnerID != nil {
+		return apperrors.Forbidden("Cannot modify store owner campaign", nil)
+	}
+
+	campaignAdmin, err := s.adminRepo.GetAdmin(ctx, campaignID)
+	if err != nil || campaignAdmin == nil {
+		return apperrors.Forbidden("You are not the creator of this campaign", nil)
+	}
+	if campaignAdmin.AdminUserID != adminID {
+		return apperrors.Forbidden("You are not the creator of this campaign", nil)
+	}
+
+	parsedItemID, err := uuid.Parse(itemID)
+	if err != nil {
+		return apperrors.BadRequest("Invalid item ID", nil)
+	}
+
+	if err := s.itemRepo.RemoveItems(ctx, campaignID, []uuid.UUID{parsedItemID}); err != nil {
+		return apperrors.InternalServerError("Failed to remove item", err)
+	}
+
+	service.InvalidateCampaignCache(ctx, s.redisClient, campaignID, nil)
 	return nil
 }
