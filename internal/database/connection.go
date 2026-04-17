@@ -10,6 +10,7 @@ import (
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	driverModels "github.com/robaa12/goorder-backend/internal/modules/driver/models"
 	i18nModels "github.com/robaa12/goorder-backend/internal/modules/i18n/models"
+	promotionModels "github.com/robaa12/goorder-backend/internal/modules/promotion/models"
 	storeModels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	userModels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"gorm.io/driver/postgres"
@@ -88,6 +89,11 @@ func Migrate(db *gorm.DB) error {
 		&driverModels.DriverProfile{},
 		&storeModels.Store{},
 		&storeModels.StoreTranslation{},
+		&promotionModels.Campaign{},
+		&promotionModels.CampaignTranslation{},
+		&promotionModels.CampaignCode{},
+		&promotionModels.CampaignItem{},
+		&promotionModels.CampaignAdmin{},
 	); err != nil {
 		return err
 	}
