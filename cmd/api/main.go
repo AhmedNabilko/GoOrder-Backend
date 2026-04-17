@@ -107,8 +107,10 @@ import (
 	menuRepository "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
 	adminCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/admin"
+	storeownerHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/storeowner"
 	promoRepository "github.com/robaa12/goorder-backend/internal/modules/promotion/repository"
 	promoAdminService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/admin"
+	storeownerService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/storeowner"
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
@@ -646,6 +648,30 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminCampaigns.Get("/code/:code", adminCampaignHandler.GetByCode)
 	adminCampaigns.Put("/:id", adminCampaignHandler.Update)
 	adminCampaigns.Delete("/:id", adminCampaignHandler.Delete)
+	adminCampaigns.Post("/:id/items", adminCampaignHandler.AddItems)
+	adminCampaigns.Delete("/:id/items/:itemId", adminCampaignHandler.RemoveItems)
+
+	storeownerCampaignService := storeownerService.NewStoreOwnerCampaignService(
+		promoAdminRepo,
+		promoTransRepo,
+		promoItemRepo,
+		menuRepo,
+		redisClient,
+	)
+	storeownerCampaignHandler := storeownerHandlers.NewCampaignHandler(&storeownerCampaignService, storeRepo)
+
+	storeownerCampaigns := v1.Group("/storeowner/campaigns",
+		authMW,
+		prefLang,
+		middleware.RequireStoreOwner(),
+	)
+	storeownerCampaigns.Get("", storeownerCampaignHandler.List)
+	storeownerCampaigns.Post("", storeownerCampaignHandler.Create)
+	storeownerCampaigns.Get("/:id", storeownerCampaignHandler.GetByID)
+	storeownerCampaigns.Put("/:id", storeownerCampaignHandler.Update)
+	storeownerCampaigns.Delete("/:id", storeownerCampaignHandler.Delete)
+	storeownerCampaigns.Post("/:id/items", storeownerCampaignHandler.AddItems)
+	storeownerCampaigns.Delete("/:id/items/:itemId", storeownerCampaignHandler.RemoveItems)
 
 	// Update module
 	// Register public update routes before any empty-prefix authenticated groups.
