@@ -30,6 +30,7 @@ type CityService interface {
 	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCityRequest, lang string) (*dto.CityResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	CheckDelivery(ctx context.Context, lat, lng float64, lang string) (*dto.DeliveryCheckResponse, error)
+	GetMinimalCity(ctx context.Context, id uuid.UUID, lang string) (*dto.MinimalCityResponse, error)
 }
 
 // cityService is the concrete implementation.
@@ -392,4 +393,18 @@ func buildDeliveryResponse(city *models.City, lang string) *dto.DeliveryCheckRes
 			CurrencyCode:    city.CurrencyCode,
 		},
 	}
+}
+
+// GetMinimalCity satisfies the promotion.CityProvider interface.
+func (s *cityService) GetMinimalCity(ctx context.Context, id uuid.UUID, lang string) (*dto.MinimalCityResponse, error) {
+	city, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	name, _ := resolveTranslation(city.Translations, lang)
+	return &dto.MinimalCityResponse{
+		ID:           city.ID.String(),
+		Name:         name,
+		CurrencyCode: city.CurrencyCode,
+	}, nil
 }

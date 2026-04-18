@@ -688,15 +688,20 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		promoCodeRepo,
 		promoItemRepo,
 		redisClient,
+		publicStoreSvc,
+		citySvc,
+		publicMenuSvc,
 	)
 	publicCampHandler := publicCampaignHandlers.NewPublicCampaignHandler(publicCampSvc)
 
 	publicPromos := v1.Group("/public")
 	publicPromos.Get("/stores/:store_id/campaigns", publicCampHandler.ListStoreCampaigns)
 	publicPromos.Get("/campaigns/:id", publicCampHandler.GetCampaignByID)
+	publicPromos.Get("/campaigns/:id/details", publicCampHandler.GetCampaignByIDDetails)
 	publicPromos.Post("/campaigns/validate-code", publicCampHandler.ValidateCode)
 	publicPromos.Get("/items/:item_id/campaigns", publicCampHandler.GetItemCampaigns)
 	publicPromos.Get("/items/:item_id/offer", publicCampHandler.VerifyItemOffer)
+	publicPromos.Get("/cities/:city_id/campaigns/latest", publicCampHandler.GetCityLatestCampaigns)
 
 	// Update module
 	// Register public update routes before any empty-prefix authenticated groups.

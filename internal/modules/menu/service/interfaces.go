@@ -26,4 +26,5 @@ type PublicMenuService interface {
 	GetByID(ctx context.Context, id, storeID uuid.UUID, lang string) (*dto.MenuItemResponse, error)
 	GetStoreSectionedMenu(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreSectionedMenuResponse, error)
 	List(ctx context.Context, storeID uuid.UUID, filter dto.ListMenuItemsFilter, isOwnerOrAdmin bool, lang string) ([]dto.MenuItemListResponse, int64, error)
+	GetHydratedItems(ctx context.Context, itemIDs []uuid.UUID, lang string) ([]dto.HydratedItemResponse, error)
 }
