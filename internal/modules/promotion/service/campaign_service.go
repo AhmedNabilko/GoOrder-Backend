@@ -302,8 +302,14 @@ func InvalidateCampaignCache(ctx context.Context, rc *cache.RedisClient, id uuid
 		storeScope = storeID.String()
 	}
 	for _, lang := range []string{"en", "ar"} {
-		key := fmt.Sprintf("campaign:full:%s:store:%s:lang:%s", id.String(), storeScope, lang)
-		_ = rc.Del(ctx, key)
+		// Existing keys
+		_ = rc.Del(ctx, fmt.Sprintf("campaign:full:%s:store:%s:lang:%s", id.String(), storeScope, lang))
+
+		// Discovery keys
+		if storeID != nil {
+			_ = rc.Del(ctx, fmt.Sprintf("promotion:public:store:%s:lang:%s", storeID.String(), lang))
+		}
+		_ = rc.Del(ctx, fmt.Sprintf("promotion:public:campaign_detail:%s:lang:%s", id.String(), lang))
 	}
 }
 

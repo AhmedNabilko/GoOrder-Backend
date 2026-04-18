@@ -16,7 +16,11 @@ import (
 )
 
 type PublicCampaignService interface {
-	ListStoreCampaigns(ctx context.Context, storeID uuid.UUID, lang string, page, limit int) (*dto.ListCampaignsResponse, error)
+	ListStoreCampaigns(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreCampaignsResponse, error)
+	GetCampaignByIDDetails(ctx context.Context, id uuid.UUID, lang string) (*dto.CampaignDetailsResponse, error)
+	GetCityLatestCampaigns(ctx context.Context, cityID uuid.UUID, lang string, page, limit int) (*dto.CityCampaignsResponse, error)
+
+	// Legacy/Other methods (keep or refactor if needed)
 	GetCampaignByID(ctx context.Context, id uuid.UUID, lang string) (*dto.PublicCampaignResponse, error)
 	ValidatePromoCode(ctx context.Context, storeID uuid.UUID, code string, lang string) (*dto.OfferDetails, error)
 	GetItemCampaigns(ctx context.Context, itemID uuid.UUID, lang string) ([]*dto.PublicCampaignResponse, error)
@@ -28,6 +32,10 @@ type publicCampaignService struct {
 	codeRepo repository.CodeRepository
 	itemRepo repository.ItemRepository
 	cache    *cache.RedisClient
+
+	storeProvider service.StoreProvider
+	cityProvider  service.CityProvider
+	menuProvider  service.MenuProvider
 }
 
 func NewPublicCampaignService(
@@ -35,42 +43,67 @@ func NewPublicCampaignService(
 	codeRepo repository.CodeRepository,
 	itemRepo repository.ItemRepository,
 	rc *cache.RedisClient,
+	storeProvider service.StoreProvider,
+	cityProvider service.CityProvider,
+	menuProvider service.MenuProvider,
 ) PublicCampaignService {
 	return &publicCampaignService{
-		repo:     repo,
-		codeRepo: codeRepo,
-		itemRepo: itemRepo,
-		cache:    rc,
+		repo:          repo,
+		codeRepo:      codeRepo,
+		itemRepo:      itemRepo,
+		cache:         rc,
+		storeProvider: storeProvider,
+		cityProvider:  cityProvider,
+		menuProvider:  menuProvider,
 	}
 }
 
 // ─── User Story 1: Listing & Details ─────────────────────────────────────────
 
-func (s *publicCampaignService) ListStoreCampaigns(ctx context.Context, storeID uuid.UUID, lang string, page, limit int) (*dto.ListCampaignsResponse, error) {
-	filters := map[string]interface{}{
-		"status": "active",
+func (s *publicCampaignService) ListStoreCampaigns(ctx context.Context, storeID uuid.UUID, lang string) (*dto.StoreCampaignsResponse, error) {
+	cacheKey := fmt.Sprintf("promotion:public:store:%s:lang:%s", storeID.String(), lang)
+
+	// 1. Cache Read
+	if s.cache != nil {
+		if raw, err := s.cache.Get(ctx, cacheKey); err == nil && raw != "" {
+			var cached dto.StoreCampaignsResponse
+			if err := json.Unmarshal([]byte(raw), &cached); err == nil {
+				return &cached, nil
+			}
+		}
 	}
 
-	offset := (page - 1) * limit
-	if limit <= 0 {
-		limit = 20
+	// 2. Fetch Store Info
+	store, err := s.storeProvider.GetMinimalStore(ctx, storeID, lang)
+	if err != nil {
+		return nil, apperrors.NotFound("Store not found", err)
 	}
 
-	campaigns, total, err := s.repo.ListFull(ctx, &storeID, filters, offset, limit)
+	// 3. Fetch Campaigns (Applying Discovery Guardrails in Repository)
+	campaigns, _, err := s.repo.ListByStoreIDDiscovery(ctx, storeID, 0, 100)
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to fetch campaigns", err)
 	}
 
-	// Apply Strict Public Guardrails (Time & Limit)
-	now := time.Now()
-	activeCampaigns := make([]*models.Campaign, 0)
-	for _, c := range campaigns {
-		if s.isCampaignActivePublic(c, now) {
-			activeCampaigns = append(activeCampaigns, c)
+	// 4. Map to Public Response
+	publicCampaigns := make([]dto.PublicCampaignResponse, len(campaigns))
+	for i, c := range campaigns {
+		publicCampaigns[i] = *s.mapToPublicResponse(c, lang)
+	}
+
+	resp := &dto.StoreCampaignsResponse{
+		Store:     dto.MinimalStoreResponse(*store),
+		Campaigns: publicCampaigns,
+	}
+
+	// 5. Cache Write
+	if s.cache != nil {
+		if b, err := json.Marshal(resp); err == nil {
+			_ = s.cache.Set(ctx, cacheKey, string(b), 5*time.Minute)
 		}
 	}
 
-	return s.mapListToPublicResponse(activeCampaigns, total, page, limit, lang), nil
+	return resp, nil
 }
 
 func (s *publicCampaignService) GetCampaignByID(ctx context.Context, id uuid.UUID, lang string) (*dto.PublicCampaignResponse, error) {
@@ -109,6 +142,135 @@ func (s *publicCampaignService) GetCampaignByID(ctx context.Context, id uuid.UUI
 }
 
 // ─── User Story 2: Promo Codes ───────────────────────────────────────────────
+
+func (s *publicCampaignService) GetCampaignByIDDetails(ctx context.Context, id uuid.UUID, lang string) (*dto.CampaignDetailsResponse, error) {
+	cacheKey := fmt.Sprintf("promotion:public:campaign_detail:%s:lang:%s", id.String(), lang)
+
+	// 1. Cache Read
+	if s.cache != nil {
+		if raw, err := s.cache.Get(ctx, cacheKey); err == nil && raw != "" {
+			var cached dto.CampaignDetailsResponse
+			if err := json.Unmarshal([]byte(raw), &cached); err == nil {
+				return &cached, nil
+			}
+		}
+	}
+
+	// 2. Fetch Campaign (Full)
+	campaign, err := s.repo.GetByIDFull(ctx, id, nil)
+	if err != nil {
+		return nil, apperrors.NotFound("Campaign not found", err)
+	}
+
+	// 3. Guardrail: active
+	if !s.isCampaignActivePublic(campaign, time.Now()) {
+		return nil, apperrors.NotFound("Campaign not found or inactive", nil)
+	}
+
+	// 4. Hydrate Items
+	itemIDs := make([]uuid.UUID, len(campaign.Items))
+	for i, item := range campaign.Items {
+		itemIDs[i] = item.MenuItemID
+	}
+	hydratedItems, err := s.menuProvider.GetHydratedItems(ctx, itemIDs, lang)
+	if err != nil {
+		// Non-blocking but log it or return empty
+	}
+
+	// 5. Filter exhausted codes
+	activeCodes := make([]dto.CampaignCodeResponse, 0)
+	for _, code := range campaign.Codes {
+		if code.MaxUses == 0 || code.UsedCount < code.MaxUses {
+			activeCodes = append(activeCodes, dto.CampaignCodeResponse{
+				Code:      code.Code,
+				MaxUses:   code.MaxUses,
+				UsedCount: code.UsedCount,
+			})
+		}
+	}
+
+	// 6. Map Response
+	publicResp := s.mapToPublicResponse(campaign, lang)
+
+	// Map hydrated items to promotion DTO
+	promotionHydratedItems := make([]dto.HydratedItemResponse, len(hydratedItems))
+	for i, item := range hydratedItems {
+		promotionHydratedItems[i] = dto.HydratedItemResponse{
+			ID:       item.ID,
+			Name:     item.Name,
+			Price:    item.Price,
+			ImageURL: item.ImageURL,
+		}
+	}
+
+	resp := &dto.CampaignDetailsResponse{
+		PublicCampaignResponse: *publicResp,
+		Codes:                  activeCodes,
+		EligibleItems:          promotionHydratedItems,
+	}
+
+	// 7. Cache Write
+	if s.cache != nil {
+		if b, err := json.Marshal(resp); err == nil {
+			_ = s.cache.Set(ctx, cacheKey, string(b), 5*time.Minute)
+		}
+	}
+
+	return resp, nil
+}
+
+func (s *publicCampaignService) GetCityLatestCampaigns(ctx context.Context, cityID uuid.UUID, lang string, page, limit int) (*dto.CityCampaignsResponse, error) {
+	cacheKey := fmt.Sprintf("promotion:public:city:%s:lang:%s", cityID.String(), lang)
+
+	// 1. Cache Read
+	if s.cache != nil {
+		if raw, err := s.cache.Get(ctx, cacheKey); err == nil && raw != "" {
+			var cached dto.CityCampaignsResponse
+			if err := json.Unmarshal([]byte(raw), &cached); err == nil {
+				return &cached, nil
+			}
+		}
+	}
+
+	// 2. Fetch City Info
+	city, err := s.cityProvider.GetMinimalCity(ctx, cityID, lang)
+	if err != nil {
+		return nil, apperrors.NotFound("City not found", err)
+	}
+
+	// 3. Fetch Campaigns
+	offset := (page - 1) * limit
+	if limit <= 0 {
+		limit = 20
+	}
+	campaigns, _, err := s.repo.ListByCityIDDiscovery(ctx, cityID, offset, limit)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch city campaigns", err)
+	}
+
+	// 4. Map Response
+	publicCampaigns := make([]dto.PublicCampaignResponse, len(campaigns))
+	for i, c := range campaigns {
+		publicCampaigns[i] = *s.mapToPublicResponse(c, lang)
+	}
+
+	resp := &dto.CityCampaignsResponse{
+		City: dto.MinimalCityResponse{
+			ID:           city.ID,
+			Name:         city.Name,
+			CurrencyCode: city.CurrencyCode,
+		},
+		Campaigns: publicCampaigns,
+	}
+
+	// 5. Cache Write
+	if s.cache != nil {
+		if b, err := json.Marshal(resp); err == nil {
+			_ = s.cache.Set(ctx, cacheKey, string(b), 5*time.Minute)
+		}
+	}
+	return resp, nil
+}
 
 func (s *publicCampaignService) ValidatePromoCode(ctx context.Context, storeID uuid.UUID, code string, lang string) (*dto.OfferDetails, error) {
 	campaign, err := s.codeRepo.GetCampaignByCode(ctx, storeID, code)

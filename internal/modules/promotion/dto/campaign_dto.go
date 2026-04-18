@@ -153,3 +153,44 @@ type ValidateCodeRequest struct {
 type ManageCampaignItemsRequest struct {
 	ItemIDs []string `json:"item_ids" validate:"required,min=1,dive,uuid4"`
 }
+
+// StoreCampaignsResponse combines store info with its active campaigns.
+type StoreCampaignsResponse struct {
+	Store     MinimalStoreResponse     `json:"store"`
+	Campaigns []PublicCampaignResponse `json:"campaigns"`
+}
+
+// MinimalStoreResponse is a lean version of StoreResponse for public discovery endpoints.
+type MinimalStoreResponse struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	ImageURL string `json:"image_url"`
+}
+
+// CampaignDetailsResponse provides full campaign hydration including codes and items.
+type CampaignDetailsResponse struct {
+	PublicCampaignResponse
+	Codes         []CampaignCodeResponse `json:"codes"`
+	EligibleItems []HydratedItemResponse `json:"eligible_items"`
+}
+
+// HydratedItemResponse is a rich version of MenuItemResponse for public discovery endpoints.
+type HydratedItemResponse struct {
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Price    float64 `json:"price"`
+	ImageURL string  `json:"image_url"`
+}
+
+// CityCampaignsResponse combines city info with latest campaigns in that city.
+type CityCampaignsResponse struct {
+	City      MinimalCityResponse      `json:"city"`
+	Campaigns []PublicCampaignResponse `json:"campaigns"`
+}
+
+// MinimalCityResponse is a lean version of CityResponse for public discovery endpoints.
+type MinimalCityResponse struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	CurrencyCode string `json:"currency_code"`
+}
