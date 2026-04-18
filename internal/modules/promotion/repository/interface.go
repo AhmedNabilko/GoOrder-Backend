@@ -21,6 +21,10 @@ type CampaignRepository interface {
 
 	Update(ctx context.Context, campaign *models.Campaign) error
 	Delete(ctx context.Context, id uuid.UUID, storeID *uuid.UUID) error
+
+	// Discovery Scopes
+	ListByStoreIDDiscovery(ctx context.Context, storeID uuid.UUID, offset, limit int) ([]*models.Campaign, int64, error)
+	ListByCityIDDiscovery(ctx context.Context, cityID uuid.UUID, offset, limit int) ([]*models.Campaign, int64, error)
 }
 
 // 2. Translation Repository

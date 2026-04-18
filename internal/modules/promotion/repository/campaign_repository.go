@@ -179,3 +179,55 @@ func (r *postgresCampaignRepository) Delete(ctx context.Context, id uuid.UUID, s
 	q := r.buildBaseQuery(ctx, storeID).Where("id = ?", id)
 	return q.Delete(&models.Campaign{}).Error
 }
+
+func (r *postgresCampaignRepository) buildDiscoveryQuery(ctx context.Context) *gorm.DB {
+	return r.db.WithContext(ctx).Model(&models.Campaign{}).
+		Where("status = ?", "active").
+		Where("starts_at <= NOW()").
+		Where("ends_at >= NOW()").
+		Where("global_limit = 0 OR used_count < global_limit")
+}
+
+func (r *postgresCampaignRepository) ListByStoreIDDiscovery(ctx context.Context, storeID uuid.UUID, offset, limit int) ([]*models.Campaign, int64, error) {
+	var campaigns []*models.Campaign
+	var total int64
+
+	q := r.buildDiscoveryQuery(ctx).Where("store_id = ?", storeID)
+
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if err := q.Limit(limit).Offset(offset).
+		Preload("Translations").
+		Preload("Codes").
+		Find(&campaigns).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return campaigns, total, nil
+}
+
+func (r *postgresCampaignRepository) ListByCityIDDiscovery(ctx context.Context, cityID uuid.UUID, offset, limit int) ([]*models.Campaign, int64, error) {
+	var campaigns []*models.Campaign
+	var total int64
+
+	// Join with stores to filter by city_id
+	q := r.buildDiscoveryQuery(ctx).
+		Joins("INNER JOIN stores ON campaigns.store_id = stores.id").
+		Where("stores.city_id = ?", cityID)
+
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if err := q.Limit(limit).Offset(offset).
+		Order("campaigns.starts_at DESC").
+		Preload("Translations").
+		Preload("Codes").
+		Find(&campaigns).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return campaigns, total, nil
+}
