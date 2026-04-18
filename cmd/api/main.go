@@ -106,10 +106,10 @@ import (
 	menuHandlers "github.com/robaa12/goorder-backend/internal/modules/menu/handlers"
 	menuRepository "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
-	promoRepository "github.com/robaa12/goorder-backend/internal/modules/promotion/repository"
 	adminCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/admin"
 	publicCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/public"
 	storeownerHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/storeowner"
+	promoRepository "github.com/robaa12/goorder-backend/internal/modules/promotion/repository"
 	promoAdminService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/admin"
 	publicCampaignService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/public"
 	storeownerService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/storeowner"
@@ -651,7 +651,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminCampaigns.Put("/:id", adminCampaignHandler.Update)
 	adminCampaigns.Delete("/:id", adminCampaignHandler.Delete)
 	adminCampaigns.Post("/:id/items", adminCampaignHandler.AddItems)
-	adminCampaigns.Delete("/:id/items/:itemId", adminCampaignHandler.RemoveItems)
+	adminCampaigns.Delete("/:id/items", adminCampaignHandler.RemoveItems)
 
 	storeownerCampaignService := storeownerService.NewStoreOwnerCampaignService(
 		promoAdminRepo,
@@ -673,7 +673,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeownerCampaigns.Put("/:id", storeownerCampaignHandler.Update)
 	storeownerCampaigns.Delete("/:id", storeownerCampaignHandler.Delete)
 	storeownerCampaigns.Post("/:id/items", storeownerCampaignHandler.AddItems)
-	storeownerCampaigns.Delete("/:id/items/:itemId", storeownerCampaignHandler.RemoveItems)
+	storeownerCampaigns.Delete("/:id/items", storeownerCampaignHandler.RemoveItems)
 
 	// Public campaign routes (unauthenticated)
 	publicCampSvc := publicCampaignService.NewPublicCampaignService(

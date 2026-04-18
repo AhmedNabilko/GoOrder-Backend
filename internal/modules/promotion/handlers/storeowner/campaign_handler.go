@@ -34,7 +34,7 @@ type storeownerCampaignService interface {
 	Update(ctx context.Context, ownerID uuid.UUID, id uuid.UUID, storeID uuid.UUID, req *dto.UpdateCampaignRequest) (*dto.CampaignResponse, error)
 	DeleteByOwner(ctx context.Context, ownerID uuid.UUID, id uuid.UUID, storeID uuid.UUID) error
 	AddItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemIDs []string) error
-	RemoveItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemID string) error
+	RemoveItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemIDs []string) error
 }
 
 // Create godoc
@@ -316,10 +316,6 @@ func (h *CampaignHandler) Delete(c *fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
-type AddItemsRequest struct {
-	ItemIDs []string `json:"item_ids" validate:"required,min=1,dive,uuid4"`
-}
-
 // AddItems godoc
 // @Summary      Add items to campaign
 // @Description  Adds menu items to a promotional campaign. All items must belong to the store. Returns 403 if the campaign belongs to another owner or admin.
@@ -330,7 +326,7 @@ type AddItemsRequest struct {
 // @Security     BearerAuth
 // @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param        id path string true "Campaign UUID"
-// @Param        request body AddItemsRequest true "Item IDs to add"
+// @Param        request body dto.ManageCampaignItemsRequest true "Item IDs to add"
 // @Success      200 {object} responses.Response "Items added successfully"
 // @Failure      400 {object} responses.Response "Bad request - invalid input"
 // @Failure      401 {object} responses.Response "Unauthorized"
@@ -359,7 +355,7 @@ func (h *CampaignHandler) AddItems(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.InternalServerError("Failed to get store", err))
 	}
 
-	var req AddItemsRequest
+	var req dto.ManageCampaignItemsRequest
 	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
 		return err
 	}
@@ -390,14 +386,14 @@ func (h *CampaignHandler) AddItems(c *fiber.Ctx) error {
 // @Security     BearerAuth
 // @Param        Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param        id path string true "Campaign UUID"
-// @Param        itemId path string true "Menu item UUID"
-// @Success      204 {object} responses.Response "Item removed successfully"
+// @Param        request body dto.ManageCampaignItemsRequest true "Item IDs to remove"
+// @Success      204 {object} responses.Response "Items removed successfully"
 // @Failure      400 {object} responses.Response "Bad request - invalid input"
 // @Failure      401 {object} responses.Response "Unauthorized"
 // @Failure      403 {object} responses.Response "Forbidden - cannot modify this campaign"
 // @Failure      404 {object} responses.Response "Campaign or item not found"
 // @Failure      500 {object} responses.Response "Internal server error"
-// @Router       /api/v1/storeowner/campaigns/{id}/items/{itemId} [delete]
+// @Router       /api/v1/storeowner/campaigns/{id}/items [delete]
 func (h *CampaignHandler) RemoveItems(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 	ownerID, err := contextutil.GetUserID(c)
@@ -411,9 +407,9 @@ func (h *CampaignHandler) RemoveItems(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid campaign ID", nil))
 	}
 
-	itemIDStr := c.Params("itemId")
-	if itemIDStr == "" {
-		return responses.Error(c, apperrors.BadRequest("Item ID is required", nil))
+	var req dto.ManageCampaignItemsRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
 	}
 
 	store, err := h.storeRepo.GetByOwnerID(c.Context(), ownerID)
@@ -424,7 +420,7 @@ func (h *CampaignHandler) RemoveItems(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.InternalServerError("Failed to get store", err))
 	}
 
-	if err := h.svc.RemoveItems(c.Context(), ownerID, campaignID, store.ID, itemIDStr); err != nil {
+	if err := h.svc.RemoveItems(c.Context(), ownerID, campaignID, store.ID, req.ItemIDs); err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			if appErr.Code == "not_found" {
 				return responses.I18nError(c, apperrors.NotFound("Campaign or item not found", nil), lang)
@@ -434,7 +430,7 @@ func (h *CampaignHandler) RemoveItems(c *fiber.Ctx) error {
 			}
 			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.Error(c, apperrors.InternalServerError("Failed to remove item", err))
+		return responses.Error(c, apperrors.InternalServerError("Failed to remove items", err))
 	}
 
 	return c.SendStatus(fiber.StatusNoContent)
