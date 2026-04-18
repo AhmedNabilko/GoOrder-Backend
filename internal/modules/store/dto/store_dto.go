@@ -456,3 +456,10 @@ type AdminStoreResponse struct {
 	Store StoreResponse    `json:"data"`
 	Meta  *RoleUpgradeMeta `json:"meta,omitempty"`
 }
+
+// MinimalStoreResponse is a lean version of StoreResponse for public discovery endpoints.
+type MinimalStoreResponse struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	ImageURL string `json:"image_url"`
+}

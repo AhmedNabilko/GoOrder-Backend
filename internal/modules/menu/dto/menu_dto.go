@@ -257,3 +257,11 @@ type ToggleMenuItemRequest struct {
 	IsAvailable *bool `json:"is_available,omitempty" example:"true"`
 	IsActive    *bool `json:"is_active,omitempty" example:"true"`
 }
+
+// HydratedItemResponse is a rich version of MenuItemResponse for public discovery endpoints.
+type HydratedItemResponse struct {
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Price    float64 `json:"price"`
+	ImageURL string  `json:"image_url"`
+}

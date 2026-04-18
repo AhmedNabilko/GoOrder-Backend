@@ -85,3 +85,10 @@ type DeliveryCheckResponse struct {
 	IsAvailable bool                  `json:"is_available" example:"true"`
 	City        *DeliveryInfoResponse `json:"city,omitempty"`
 }
+
+// MinimalCityResponse is a lean version of CityResponse for public discovery endpoints.
+type MinimalCityResponse struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	CurrencyCode string `json:"currency_code"`
+}
