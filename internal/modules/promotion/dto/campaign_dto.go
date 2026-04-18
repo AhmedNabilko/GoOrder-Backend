@@ -114,7 +114,7 @@ type ListCampaignFilters struct {
 
 // ListCampaignsResponse wraps a paginated list result
 type ListCampaignsResponse struct {
-	Data       []*CampaignResponse `json:"data"`
+	Data       []*CampaignResponse `json:"campaigns"`
 	TotalCount int64               `json:"total_count"`
 	Page       int                 `json:"page"`
 	Limit      int                 `json:"limit"`

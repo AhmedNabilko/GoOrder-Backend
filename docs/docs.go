@@ -37,7 +37,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "List admin campaigns",
                 "operationId": "list-admin-campaigns",
@@ -165,7 +165,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "Create promotional campaign",
                 "operationId": "create-admin-campaign",
@@ -261,7 +261,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "Get campaign by code",
                 "operationId": "get-admin-campaign-by-code",
@@ -348,7 +348,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "Get campaign by ID",
                 "operationId": "get-admin-campaign-by-id",
@@ -427,7 +427,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "Update campaign",
                 "operationId": "update-admin-campaign",
@@ -527,7 +527,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "Delete campaign",
                 "operationId": "delete-admin-campaign",
@@ -594,7 +594,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Adds menu items to an admin-created campaign (OwnerID is null). Only the admin who created the campaign can add items.",
+                "description": "Adds menu items to an admin-created campaign (OwnerID is null). Any authenticated admin can manage these global campaigns.",
                 "consumes": [
                     "application/json"
                 ],
@@ -602,7 +602,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "Add items to admin campaign",
                 "operationId": "add-items-admin-campaign",
@@ -627,7 +627,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_modules_promotion_handlers_admin.AddItemsRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest"
                         }
                     }
                 ],
@@ -651,7 +651,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Forbidden - not the creator or store owner campaign",
+                        "description": "Forbidden - store owner campaign",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -669,16 +669,14 @@ const docTemplate = `{
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/admin/campaigns/{id}/items/{itemId}": {
+            },
             "delete": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Removes a menu item from an admin-created campaign (OwnerID is null). Only the admin who created the campaign can remove items.",
+                "description": "Removes menu items from an admin-created campaign (OwnerID is null). Any authenticated admin can manage these global campaigns.",
                 "consumes": [
                     "application/json"
                 ],
@@ -686,7 +684,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "promotions-admin"
                 ],
                 "summary": "Remove item from admin campaign",
                 "operationId": "remove-item-admin-campaign",
@@ -706,16 +704,18 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "type": "string",
-                        "description": "Menu item UUID",
-                        "name": "itemId",
-                        "in": "path",
-                        "required": true
+                        "description": "Item IDs to remove",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest"
+                        }
                     }
                 ],
                 "responses": {
                     "204": {
-                        "description": "Item removed successfully",
+                        "description": "Items removed successfully",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -733,7 +733,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Forbidden - not the creator or store owner campaign",
+                        "description": "Forbidden - store owner campaign",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -5116,6 +5116,333 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/public/campaigns/validate-code": {
+            "post": {
+                "description": "Checks if a promo code is valid and returns its discount details.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "promotions-public"
+                ],
+                "summary": "Validate promo code",
+                "operationId": "validate-public-promo-code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Store UUID",
+                        "name": "store_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "Code to validate",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ValidateCodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Code is valid",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or expired code",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Code not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/public/campaigns/{id}": {
+            "get": {
+                "description": "Retrieves details of a specific active campaign by its ID.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "promotions-public"
+                ],
+                "summary": "Get campaign details",
+                "operationId": "get-public-campaign-by-id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Campaign UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Response language (en or ar)",
+                        "name": "lang",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Campaign details fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not found or inactive",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/public/items/{item_id}/campaigns": {
+            "get": {
+                "description": "Returns all active campaigns associated with a specific menu item.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "promotions-public"
+                ],
+                "summary": "Get campaigns for an item",
+                "operationId": "get-public-item-campaigns",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item UUID",
+                        "name": "item_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Response language (en or ar)",
+                        "name": "lang",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Campaigns fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/public/items/{item_id}/offer": {
+            "get": {
+                "description": "Checks if a campaign/code applies to a specific item and returns the discount rules.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "promotions-public"
+                ],
+                "summary": "Verify offer for specific item",
+                "operationId": "verify-public-item-offer",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item UUID",
+                        "name": "item_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by campaign UUID",
+                        "name": "campaign_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by promo code string",
+                        "name": "code",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Offer verified",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Offer not found or not applicable",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/public/stores/{store_id}/campaigns": {
+            "get": {
+                "description": "Returns a paginated list of active promotional campaigns for a specific store.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "promotions-public"
+                ],
+                "summary": "List active store campaigns",
+                "operationId": "list-public-store-campaigns",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Store UUID",
+                        "name": "store_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Response language (en or ar)",
+                        "name": "lang",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page (default: 20)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Campaigns fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/storeowner/campaigns": {
             "get": {
                 "security": [
@@ -5131,7 +5458,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores-owner"
+                    "promotions-owner"
                 ],
                 "summary": "List store owner campaigns",
                 "operationId": "list-storeowner-campaigns",
@@ -5247,7 +5574,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores-owner"
+                    "promotions-owner"
                 ],
                 "summary": "Create promotional campaign",
                 "operationId": "create-storeowner-campaign",
@@ -5336,7 +5663,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores-owner"
+                    "promotions-owner"
                 ],
                 "summary": "Get campaign by ID",
                 "operationId": "get-storeowner-campaign-by-id",
@@ -5421,7 +5748,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores-owner"
+                    "promotions-owner"
                 ],
                 "summary": "Update campaign",
                 "operationId": "update-storeowner-campaign",
@@ -5521,7 +5848,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores-owner"
+                    "promotions-owner"
                 ],
                 "summary": "Delete campaign",
                 "operationId": "delete-storeowner-campaign",
@@ -5596,7 +5923,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores-owner"
+                    "promotions-owner"
                 ],
                 "summary": "Add items to campaign",
                 "operationId": "add-items-storeowner-campaign",
@@ -5621,7 +5948,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_modules_promotion_handlers_storeowner.AddItemsRequest"
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest"
                         }
                     }
                 ],
@@ -5663,9 +5990,7 @@ const docTemplate = `{
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/storeowner/campaigns/{id}/items/{itemId}": {
+            },
             "delete": {
                 "security": [
                     {
@@ -5680,7 +6005,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "stores-owner"
+                    "promotions-owner"
                 ],
                 "summary": "Remove item from campaign",
                 "operationId": "remove-item-storeowner-campaign",
@@ -5700,16 +6025,18 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "type": "string",
-                        "description": "Menu item UUID",
-                        "name": "itemId",
-                        "in": "path",
-                        "required": true
+                        "description": "Item IDs to remove",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest"
+                        }
                     }
                 ],
                 "responses": {
                     "204": {
-                        "description": "Item removed successfully",
+                        "description": "Items removed successfully",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -11395,6 +11722,79 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest": {
+            "type": "object",
+            "required": [
+                "item_ids"
+            ],
+            "properties": {
+                "item_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails": {
+            "type": "object",
+            "properties": {
+                "has_item_discount": {
+                    "type": "boolean"
+                },
+                "has_shipping_discount": {
+                    "type": "boolean"
+                },
+                "is_item_discount_percentage": {
+                    "type": "boolean"
+                },
+                "is_shipping_discount_percentage": {
+                    "type": "boolean"
+                },
+                "item_discount_value": {
+                    "type": "number"
+                },
+                "shipping_discount_value": {
+                    "type": "number"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse": {
+            "type": "object",
+            "properties": {
+                "codes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "description": {
+                    "type": "string"
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "item_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "offer": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails"
+                },
+                "store_id": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput": {
             "type": "object",
             "required": [
@@ -11485,6 +11885,18 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput"
                     }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ValidateCodeRequest": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "minLength": 1
                 }
             }
         },
@@ -12641,36 +13053,6 @@ const docTemplate = `{
                 "StatusSuspended",
                 "StatusPending"
             ]
-        },
-        "internal_modules_promotion_handlers_admin.AddItemsRequest": {
-            "type": "object",
-            "required": [
-                "item_ids"
-            ],
-            "properties": {
-                "item_ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "internal_modules_promotion_handlers_storeowner.AddItemsRequest": {
-            "type": "object",
-            "required": [
-                "item_ids"
-            ],
-            "properties": {
-                "item_ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
         }
     },
     "securityDefinitions": {
@@ -12735,8 +13117,16 @@ const docTemplate = `{
             "name": "translations"
         },
         {
-            "description": "Offers, bundles, vouchers lifecycle and checkout evaluation",
-            "name": "promotions"
+            "description": "Admin campaign operations: create, list, update, delete, manage items",
+            "name": "promotions-admin"
+        },
+        {
+            "description": "Store owner campaign operations: manage own store promotions and items",
+            "name": "promotions-owner"
+        },
+        {
+            "description": "Public campaign discovery: browse active promotions, validate promo codes",
+            "name": "promotions-public"
         },
         {
             "description": "Public mobile app update status checks",

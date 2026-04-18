@@ -53,6 +53,9 @@ Always hard-refresh Swagger UI (Ctrl+Shift+R) after regenerating.
 | `menu-items` | Menu, options, images, translations |
 | `driver` | Driver registration and profile |
 | `translations` | i18n key management |
+| `promotions-admin` | Admin: create/manage platform-wide campaigns |
+| `promotions-owner` | Store owner: manage own store campaigns |
+| `promotions-public` | Public: browse active campaigns, validate promo codes |
 | `updates` | Public mobile app update status checks |
 | `updates-admin` | Admin update configuration management |
 

@@ -23,7 +23,7 @@ func NewCampaignHandler(svc admin.AdminCampaignService) *CampaignHandler {
 // @Summary      Create promotional campaign
 // @Description  Creates a new promotional campaign by an admin. Admins can only apply shipping discounts, not item discounts. Campaign status must follow sequential transitions: draft → active → inactive.
 // @ID           create-admin-campaign
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -77,7 +77,7 @@ func (h *CampaignHandler) Create(c *fiber.Ctx) error {
 // @Summary      List admin campaigns
 // @Description  Returns a paginated list of promotional campaigns created by admins (OwnerID is null). Supports filtering by status, name, dates, and discount type.
 // @ID           list-admin-campaigns
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -128,7 +128,7 @@ func (h *CampaignHandler) List(c *fiber.Ctx) error {
 // @Summary      Get campaign by ID
 // @Description  Retrieves a specific promotional campaign by its UUID. Returns campaign details with translations in the requested language.
 // @ID           get-admin-campaign-by-id
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -164,7 +164,7 @@ func (h *CampaignHandler) GetByID(c *fiber.Ctx) error {
 // @Summary      Get campaign by code
 // @Description  Retrieves a specific promotional campaign by its promotional code. Optionally filters by store_id.
 // @ID           get-admin-campaign-by-code
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -208,7 +208,7 @@ func (h *CampaignHandler) GetByCode(c *fiber.Ctx) error {
 // @Summary      Update campaign
 // @Description  Updates an existing promotional campaign. Admins cannot modify item discount fields. Status transitions must follow: draft → active → inactive. StartsAt can only be changed if campaign hasn't started yet.
 // @ID           update-admin-campaign
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -256,7 +256,7 @@ func (h *CampaignHandler) Update(c *fiber.Ctx) error {
 // @Summary      Delete campaign
 // @Description  Deletes a promotional campaign created by an admin. Only campaigns with OwnerID null can be deleted.
 // @ID           delete-admin-campaign
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -291,7 +291,7 @@ func (h *CampaignHandler) Delete(c *fiber.Ctx) error {
 // @Summary      Add items to admin campaign
 // @Description  Adds menu items to an admin-created campaign (OwnerID is null). Any authenticated admin can manage these global campaigns.
 // @ID           add-items-admin-campaign
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -336,7 +336,7 @@ func (h *CampaignHandler) AddItems(c *fiber.Ctx) error {
 // @Summary      Remove item from admin campaign
 // @Description  Removes menu items from an admin-created campaign (OwnerID is null). Any authenticated admin can manage these global campaigns.
 // @ID           remove-item-admin-campaign
-// @Tags         admin
+// @Tags         promotions-admin
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth

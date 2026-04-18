@@ -55,8 +55,15 @@
 // @tag.name translations
 // @tag.description Admin-managed i18n translation keys
 
-// @tag.name promotions
-// @tag.description Offers, bundles, vouchers lifecycle and checkout evaluation
+// @tag.name promotions-admin
+// @tag.description Admin campaign operations: create, list, update, delete, manage items
+
+// @tag.name promotions-owner
+// @tag.description Store owner campaign operations: manage own store promotions and items
+
+// @tag.name promotions-public
+// @tag.description Public campaign discovery: browse active promotions, validate promo codes
+
 // @tag.name updates
 // @tag.description Public mobile app update status checks
 

@@ -23,7 +23,7 @@ func NewPublicCampaignHandler(svc public.PublicCampaignService) *PublicCampaignH
 // @Summary      List active store campaigns
 // @Description  Returns a paginated list of active promotional campaigns for a specific store.
 // @ID           list-public-store-campaigns
-// @Tags         public
+// @Tags         promotions-public
 // @Accept       json
 // @Produce      json
 // @Param        store_id path string true "Store UUID"
@@ -66,7 +66,7 @@ func (h *PublicCampaignHandler) ListStoreCampaigns(c *fiber.Ctx) error {
 // @Summary      Get campaign details
 // @Description  Retrieves details of a specific active campaign by its ID.
 // @ID           get-public-campaign-by-id
-// @Tags         public
+// @Tags         promotions-public
 // @Accept       json
 // @Produce      json
 // @Param        id path string true "Campaign UUID"
@@ -98,7 +98,7 @@ func (h *PublicCampaignHandler) GetCampaignByID(c *fiber.Ctx) error {
 // @Summary      Validate promo code
 // @Description  Checks if a promo code is valid and returns its discount details.
 // @ID           validate-public-promo-code
-// @Tags         public
+// @Tags         promotions-public
 // @Accept       json
 // @Produce      json
 // @Param        store_id query string true "Store UUID"
@@ -138,7 +138,7 @@ func (h *PublicCampaignHandler) ValidateCode(c *fiber.Ctx) error {
 // @Summary      Get campaigns for an item
 // @Description  Returns all active campaigns associated with a specific menu item.
 // @ID           get-public-item-campaigns
-// @Tags         public
+// @Tags         promotions-public
 // @Accept       json
 // @Produce      json
 // @Param        item_id path string true "Item UUID"
@@ -168,7 +168,7 @@ func (h *PublicCampaignHandler) GetItemCampaigns(c *fiber.Ctx) error {
 // @Summary      Verify offer for specific item
 // @Description  Checks if a campaign/code applies to a specific item and returns the discount rules.
 // @ID           verify-public-item-offer
-// @Tags         public
+// @Tags         promotions-public
 // @Accept       json
 // @Produce      json
 // @Param        item_id path string true "Item UUID"

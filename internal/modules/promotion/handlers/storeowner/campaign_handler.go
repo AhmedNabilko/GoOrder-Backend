@@ -41,7 +41,7 @@ type storeownerCampaignService interface {
 // @Summary      Create promotional campaign
 // @Description  Creates a new promotional campaign for the authenticated store owner's store. Extracts store_id from the owner's linked store. Only items belonging to the store can be added.
 // @ID           create-storeowner-campaign
-// @Tags         stores-owner
+// @Tags         promotions-owner
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -96,7 +96,7 @@ func (h *CampaignHandler) Create(c *fiber.Ctx) error {
 // @Summary      List store owner campaigns
 // @Description  Returns a paginated list of campaigns belonging to the authenticated store owner. Supports filtering by status, name, dates, and discount type.
 // @ID           list-storeowner-campaigns
-// @Tags         stores-owner
+// @Tags         promotions-owner
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -145,7 +145,7 @@ func (h *CampaignHandler) List(c *fiber.Ctx) error {
 // @Summary      Get campaign by ID
 // @Description  Retrieves a specific promotional campaign by its UUID. Returns 403 if the campaign belongs to another owner or admin.
 // @ID           get-storeowner-campaign-by-id
-// @Tags         stores-owner
+// @Tags         promotions-owner
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -204,7 +204,7 @@ func (h *CampaignHandler) GetByID(c *fiber.Ctx) error {
 // @Summary      Update campaign
 // @Description  Updates an existing promotional campaign. Partial updates supported - only provided fields are modified. Returns 403 if the campaign belongs to another owner or admin.
 // @ID           update-storeowner-campaign
-// @Tags         stores-owner
+// @Tags         promotions-owner
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -266,7 +266,7 @@ func (h *CampaignHandler) Update(c *fiber.Ctx) error {
 // @Summary      Delete campaign
 // @Description  Deletes a promotional campaign. Only campaigns owned by the authenticated store owner can be deleted. Returns 403 if the campaign belongs to another owner or admin.
 // @ID           delete-storeowner-campaign
-// @Tags         stores-owner
+// @Tags         promotions-owner
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -320,7 +320,7 @@ func (h *CampaignHandler) Delete(c *fiber.Ctx) error {
 // @Summary      Add items to campaign
 // @Description  Adds menu items to a promotional campaign. All items must belong to the store. Returns 403 if the campaign belongs to another owner or admin.
 // @ID           add-items-storeowner-campaign
-// @Tags         stores-owner
+// @Tags         promotions-owner
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
@@ -380,7 +380,7 @@ func (h *CampaignHandler) AddItems(c *fiber.Ctx) error {
 // @Summary      Remove item from campaign
 // @Description  Removes a menu item from a promotional campaign. Returns 403 if the campaign belongs to another owner or admin.
 // @ID           remove-item-storeowner-campaign
-// @Tags         stores-owner
+// @Tags         promotions-owner
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth

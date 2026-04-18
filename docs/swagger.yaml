@@ -1301,6 +1301,54 @@ definitions:
       total_count:
         type: integer
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest:
+    properties:
+      item_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - item_ids
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails:
+    properties:
+      has_item_discount:
+        type: boolean
+      has_shipping_discount:
+        type: boolean
+      is_item_discount_percentage:
+        type: boolean
+      is_shipping_discount_percentage:
+        type: boolean
+      item_discount_value:
+        type: number
+      shipping_discount_value:
+        type: number
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse:
+    properties:
+      codes:
+        items:
+          type: string
+        type: array
+      description:
+        type: string
+      ends_at:
+        type: string
+      id:
+        type: string
+      item_ids:
+        items:
+          type: string
+        type: array
+      name:
+        type: string
+      offer:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails'
+      store_id:
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput:
     properties:
       fields:
@@ -1365,6 +1413,14 @@ definitions:
         items:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput'
         type: array
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ValidateCodeRequest:
+    properties:
+      code:
+        minLength: 1
+        type: string
+    required:
+    - code
     type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.AdminStoreListResponse:
     properties:
@@ -2163,26 +2219,6 @@ definitions:
     - StatusInactive
     - StatusSuspended
     - StatusPending
-  internal_modules_promotion_handlers_admin.AddItemsRequest:
-    properties:
-      item_ids:
-        items:
-          type: string
-        minItems: 1
-        type: array
-    required:
-    - item_ids
-    type: object
-  internal_modules_promotion_handlers_storeowner.AddItemsRequest:
-    properties:
-      item_ids:
-        items:
-          type: string
-        minItems: 1
-        type: array
-    required:
-    - item_ids
-    type: object
 host: localhost:8080
 info:
   contact:
@@ -2279,7 +2315,7 @@ paths:
       - BearerAuth: []
       summary: List admin campaigns
       tags:
-      - admin
+      - promotions-admin
     post:
       consumes:
       - application/json
@@ -2340,7 +2376,7 @@ paths:
       - BearerAuth: []
       summary: Create promotional campaign
       tags:
-      - admin
+      - promotions-admin
   /api/v1/admin/campaigns/{id}:
     delete:
       consumes:
@@ -2390,7 +2426,7 @@ paths:
       - BearerAuth: []
       summary: Delete campaign
       tags:
-      - admin
+      - promotions-admin
     get:
       consumes:
       - application/json
@@ -2440,7 +2476,7 @@ paths:
       - BearerAuth: []
       summary: Get campaign by ID
       tags:
-      - admin
+      - promotions-admin
     put:
       consumes:
       - application/json
@@ -2505,13 +2541,68 @@ paths:
       - BearerAuth: []
       summary: Update campaign
       tags:
-      - admin
+      - promotions-admin
   /api/v1/admin/campaigns/{id}/items:
+    delete:
+      consumes:
+      - application/json
+      description: Removes menu items from an admin-created campaign (OwnerID is null).
+        Any authenticated admin can manage these global campaigns.
+      operationId: remove-item-admin-campaign
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Campaign UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Item IDs to remove
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Items removed successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad request - invalid input
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - store owner campaign
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Campaign or item not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Remove item from admin campaign
+      tags:
+      - promotions-admin
     post:
       consumes:
       - application/json
       description: Adds menu items to an admin-created campaign (OwnerID is null).
-        Only the admin who created the campaign can add items.
+        Any authenticated admin can manage these global campaigns.
       operationId: add-items-admin-campaign
       parameters:
       - default: en
@@ -2529,7 +2620,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_modules_promotion_handlers_admin.AddItemsRequest'
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest'
       produces:
       - application/json
       responses:
@@ -2546,7 +2637,7 @@ paths:
           schema:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
         "403":
-          description: Forbidden - not the creator or store owner campaign
+          description: Forbidden - store owner campaign
           schema:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
         "404":
@@ -2561,62 +2652,7 @@ paths:
       - BearerAuth: []
       summary: Add items to admin campaign
       tags:
-      - admin
-  /api/v1/admin/campaigns/{id}/items/{itemId}:
-    delete:
-      consumes:
-      - application/json
-      description: Removes a menu item from an admin-created campaign (OwnerID is
-        null). Only the admin who created the campaign can remove items.
-      operationId: remove-item-admin-campaign
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Campaign UUID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Menu item UUID
-        in: path
-        name: itemId
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: Item removed successfully
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad request - invalid input
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden - not the creator or store owner campaign
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "404":
-          description: Campaign or item not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Remove item from admin campaign
-      tags:
-      - admin
+      - promotions-admin
   /api/v1/admin/campaigns/code/{code}:
     get:
       consumes:
@@ -2671,7 +2707,7 @@ paths:
       - BearerAuth: []
       summary: Get campaign by code
       tags:
-      - admin
+      - promotions-admin
   /api/v1/admin/drivers/{driverId}/profile:
     get:
       consumes:
@@ -5581,6 +5617,211 @@ paths:
       summary: Upload a menu item image
       tags:
       - menu-items
+  /api/v1/public/campaigns/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves details of a specific active campaign by its ID.
+      operationId: get-public-campaign-by-id
+      parameters:
+      - description: Campaign UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Response language (en or ar)
+        in: query
+        name: lang
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaign details fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse'
+              type: object
+        "404":
+          description: Not found or inactive
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Get campaign details
+      tags:
+      - promotions-public
+  /api/v1/public/campaigns/validate-code:
+    post:
+      consumes:
+      - application/json
+      description: Checks if a promo code is valid and returns its discount details.
+      operationId: validate-public-promo-code
+      parameters:
+      - description: Store UUID
+        in: query
+        name: store_id
+        required: true
+        type: string
+      - description: Code to validate
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ValidateCodeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Code is valid
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails'
+              type: object
+        "400":
+          description: Invalid or expired code
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Code not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Validate promo code
+      tags:
+      - promotions-public
+  /api/v1/public/items/{item_id}/campaigns:
+    get:
+      consumes:
+      - application/json
+      description: Returns all active campaigns associated with a specific menu item.
+      operationId: get-public-item-campaigns
+      parameters:
+      - description: Item UUID
+        in: path
+        name: item_id
+        required: true
+        type: string
+      - description: Response language (en or ar)
+        in: query
+        name: lang
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaigns fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse'
+                  type: array
+              type: object
+      summary: Get campaigns for an item
+      tags:
+      - promotions-public
+  /api/v1/public/items/{item_id}/offer:
+    get:
+      consumes:
+      - application/json
+      description: Checks if a campaign/code applies to a specific item and returns
+        the discount rules.
+      operationId: verify-public-item-offer
+      parameters:
+      - description: Item UUID
+        in: path
+        name: item_id
+        required: true
+        type: string
+      - description: Filter by campaign UUID
+        in: query
+        name: campaign_id
+        type: string
+      - description: Filter by promo code string
+        in: query
+        name: code
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offer verified
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Offer not found or not applicable
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Verify offer for specific item
+      tags:
+      - promotions-public
+  /api/v1/public/stores/{store_id}/campaigns:
+    get:
+      consumes:
+      - application/json
+      description: Returns a paginated list of active promotional campaigns for a
+        specific store.
+      operationId: list-public-store-campaigns
+      parameters:
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Response language (en or ar)
+        in: query
+        name: lang
+        type: string
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page (default: 20)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaigns fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: List active store campaigns
+      tags:
+      - promotions-public
   /api/v1/storeowner/campaigns:
     get:
       consumes:
@@ -5656,7 +5897,7 @@ paths:
       - BearerAuth: []
       summary: List store owner campaigns
       tags:
-      - stores-owner
+      - promotions-owner
     post:
       consumes:
       - application/json
@@ -5712,7 +5953,7 @@ paths:
       - BearerAuth: []
       summary: Create promotional campaign
       tags:
-      - stores-owner
+      - promotions-owner
   /api/v1/storeowner/campaigns/{id}:
     delete:
       consumes:
@@ -5763,7 +6004,7 @@ paths:
       - BearerAuth: []
       summary: Delete campaign
       tags:
-      - stores-owner
+      - promotions-owner
     get:
       consumes:
       - application/json
@@ -5817,7 +6058,7 @@ paths:
       - BearerAuth: []
       summary: Get campaign by ID
       tags:
-      - stores-owner
+      - promotions-owner
     put:
       consumes:
       - application/json
@@ -5882,8 +6123,63 @@ paths:
       - BearerAuth: []
       summary: Update campaign
       tags:
-      - stores-owner
+      - promotions-owner
   /api/v1/storeowner/campaigns/{id}/items:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a menu item from a promotional campaign. Returns 403 if
+        the campaign belongs to another owner or admin.
+      operationId: remove-item-storeowner-campaign
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Campaign UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Item IDs to remove
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Items removed successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad request - invalid input
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - cannot modify this campaign
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Campaign or item not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Remove item from campaign
+      tags:
+      - promotions-owner
     post:
       consumes:
       - application/json
@@ -5906,7 +6202,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_modules_promotion_handlers_storeowner.AddItemsRequest'
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ManageCampaignItemsRequest'
       produces:
       - application/json
       responses:
@@ -5938,62 +6234,7 @@ paths:
       - BearerAuth: []
       summary: Add items to campaign
       tags:
-      - stores-owner
-  /api/v1/storeowner/campaigns/{id}/items/{itemId}:
-    delete:
-      consumes:
-      - application/json
-      description: Removes a menu item from a promotional campaign. Returns 403 if
-        the campaign belongs to another owner or admin.
-      operationId: remove-item-storeowner-campaign
-      parameters:
-      - default: en
-        description: 'Preferred language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Campaign UUID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Menu item UUID
-        in: path
-        name: itemId
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: Item removed successfully
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad request - invalid input
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden - cannot modify this campaign
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "404":
-          description: Campaign or item not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Remove item from campaign
-      tags:
-      - stores-owner
+      - promotions-owner
   /api/v1/stores:
     get:
       description: Returns a paginated list of approved stores. Supports filtering
@@ -8541,8 +8782,13 @@ tags:
   name: driver
 - description: Admin-managed i18n translation keys
   name: translations
-- description: Offers, bundles, vouchers lifecycle and checkout evaluation
-  name: promotions
+- description: 'Admin campaign operations: create, list, update, delete, manage items'
+  name: promotions-admin
+- description: 'Store owner campaign operations: manage own store promotions and items'
+  name: promotions-owner
+- description: 'Public campaign discovery: browse active promotions, validate promo
+    codes'
+  name: promotions-public
 - description: Public mobile app update status checks
   name: updates
 - description: Admin update configuration management
