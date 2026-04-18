@@ -21,7 +21,7 @@ type StoreOwnerCampaignService interface {
 	ListOwnerCampaigns(ctx context.Context, ownerID uuid.UUID, f dto.ListCampaignFilters) (*dto.ListCampaignsResponse, error)
 	DeleteByOwner(ctx context.Context, ownerID uuid.UUID, id uuid.UUID, storeID uuid.UUID) error
 	AddItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemIDs []string) error
-	RemoveItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemID string) error
+	RemoveItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemIDs []string) error
 }
 
 type storeOwnerCampaignService struct {
@@ -68,8 +68,9 @@ func (s *storeOwnerCampaignService) Create(ctx context.Context, ownerID uuid.UUI
 			if err != nil {
 				return nil, apperrors.BadRequest("Invalid item ID: "+rawID, err)
 			}
+			// Security Check: Items must belong to this store
 			if _, err := s.menuRepo.GetByID(ctx, id, storeID); err != nil {
-				return nil, apperrors.NotFound("Menu item "+rawID+" not found for this store", err)
+				return nil, apperrors.BadRequest("Menu item "+rawID+" not found for this store or unauthorized", err)
 			}
 			itemIDs = append(itemIDs, id)
 		}
@@ -77,6 +78,9 @@ func (s *storeOwnerCampaignService) Create(ctx context.Context, ownerID uuid.UUI
 			return nil, apperrors.InternalServerError("Failed to map campaign items", err)
 		}
 	}
+
+	// Invalidate global and store list cache if needed - or just return
+	service.InvalidateCampaignCache(ctx, s.redisClient, campaign.ID, &storeID)
 
 	return service.GetCampaignByID(ctx, s.campaignRepo, s.redisClient, campaign.ID, &storeID, "en")
 }
@@ -132,48 +136,7 @@ func (s *storeOwnerCampaignService) Update(ctx context.Context, ownerID uuid.UUI
 		return nil, apperrors.Forbidden("You don't have permission to modify this campaign", nil)
 	}
 
-	if req.Status != nil {
-		campaign.Status = *req.Status
-	}
-	if req.DiscountValue != nil {
-		campaign.DiscountValue = *req.DiscountValue
-	}
-	if req.IsDiscountPercentage != nil {
-		campaign.IsDiscountPercentage = *req.IsDiscountPercentage
-	}
-	if req.ShippingDiscountValue != nil {
-		campaign.ShippingDiscountValue = *req.ShippingDiscountValue
-	}
-	if req.IsShippingPercentage != nil {
-		campaign.IsShippingPercentage = *req.IsShippingPercentage
-	}
-	if req.IsCodeBased != nil {
-		campaign.IsCodeBased = *req.IsCodeBased
-	}
-	if req.GlobalLimit != nil {
-		campaign.GlobalLimit = *req.GlobalLimit
-	}
-	if req.Priority != nil {
-		campaign.Priority = *req.Priority
-	}
-	if req.IsStackable != nil {
-		campaign.IsStackable = *req.IsStackable
-	}
-	if req.Color != nil {
-		campaign.Color = req.Color
-	}
-	if req.ImageURL != nil {
-		campaign.ImageURL = req.ImageURL
-	}
-	if req.Action != nil {
-		campaign.Action = req.Action
-	}
-	if req.StartsAt != nil {
-		campaign.StartsAt = *req.StartsAt
-	}
-	if req.EndsAt != nil {
-		campaign.EndsAt = *req.EndsAt
-	}
+	service.ApplyUpdateToModel(campaign, req)
 
 	if err := s.campaignRepo.Update(ctx, campaign); err != nil {
 		return nil, apperrors.InternalServerError("Failed to update campaign", err)
@@ -184,12 +147,16 @@ func (s *storeOwnerCampaignService) Update(ctx context.Context, ownerID uuid.UUI
 		if err != nil {
 			return nil, err
 		}
+		// Ensure campaign ID is correctly set for all translations
+		for i := range translations {
+			translations[i].CampaignID = id
+		}
 		if err := s.transRepo.UpsertTranslations(ctx, translations); err != nil {
 			return nil, apperrors.InternalServerError("Failed to update translations", err)
 		}
 	}
 
-	s.invalidateCache(ctx, id)
+	service.InvalidateCampaignCache(ctx, s.redisClient, id, &storeID)
 
 	return service.GetCampaignByID(ctx, s.campaignRepo, s.redisClient, id, &storeID, "en")
 }
@@ -211,7 +178,7 @@ func (s *storeOwnerCampaignService) DeleteByOwner(ctx context.Context, ownerID u
 		return apperrors.InternalServerError("Failed to delete campaign", err)
 	}
 
-	s.invalidateCache(ctx, id)
+	service.InvalidateCampaignCache(ctx, s.redisClient, id, &storeID)
 	return nil
 }
 
@@ -234,8 +201,9 @@ func (s *storeOwnerCampaignService) AddItems(ctx context.Context, ownerID uuid.U
 		if err != nil {
 			return apperrors.BadRequest("Invalid item ID: "+rawID, err)
 		}
+		// Security Check: Items must belong to this store
 		if _, err := s.menuRepo.GetByID(ctx, id, storeID); err != nil {
-			return apperrors.NotFound("Menu item "+rawID+" not found for this store", nil)
+			return apperrors.BadRequest("Menu item "+rawID+" not found for this store or unauthorized", err)
 		}
 		parsedItemIDs = append(parsedItemIDs, id)
 	}
@@ -244,11 +212,11 @@ func (s *storeOwnerCampaignService) AddItems(ctx context.Context, ownerID uuid.U
 		return apperrors.InternalServerError("Failed to add items", err)
 	}
 
-	s.invalidateCache(ctx, campaignID)
+	service.InvalidateCampaignCache(ctx, s.redisClient, campaignID, &storeID)
 	return nil
 }
 
-func (s *storeOwnerCampaignService) RemoveItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemID string) error {
+func (s *storeOwnerCampaignService) RemoveItems(ctx context.Context, ownerID uuid.UUID, campaignID uuid.UUID, storeID uuid.UUID, itemIDs []string) error {
 	campaign, err := s.campaignRepo.GetByIDMinimal(ctx, campaignID, &storeID)
 	if err != nil {
 		if err.Error() == "record not found" {
@@ -261,16 +229,20 @@ func (s *storeOwnerCampaignService) RemoveItems(ctx context.Context, ownerID uui
 		return apperrors.Forbidden("You don't have permission to modify this campaign", nil)
 	}
 
-	parsedItemID, err := uuid.Parse(itemID)
-	if err != nil {
-		return apperrors.BadRequest("Invalid item ID", nil)
+	parsedItemIDs := make([]uuid.UUID, 0, len(itemIDs))
+	for _, rawID := range itemIDs {
+		id, err := uuid.Parse(rawID)
+		if err != nil {
+			return apperrors.BadRequest("Invalid item ID: "+rawID, err)
+		}
+		parsedItemIDs = append(parsedItemIDs, id)
 	}
 
-	if err := s.itemRepo.RemoveItems(ctx, campaignID, []uuid.UUID{parsedItemID}); err != nil {
-		return apperrors.InternalServerError("Failed to remove item", err)
+	if err := s.itemRepo.RemoveItems(ctx, campaignID, parsedItemIDs); err != nil {
+		return apperrors.InternalServerError("Failed to remove items", err)
 	}
 
-	s.invalidateCache(ctx, campaignID)
+	service.InvalidateCampaignCache(ctx, s.redisClient, campaignID, &storeID)
 	return nil
 }
 

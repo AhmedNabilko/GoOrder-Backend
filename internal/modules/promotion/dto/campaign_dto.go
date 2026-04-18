@@ -148,3 +148,8 @@ type PublicCampaignResponse struct {
 type ValidateCodeRequest struct {
 	Code string `json:"code" validate:"required,min=1"`
 }
+
+// ManageCampaignItemsRequest allows bulk adding or removing menu items from a campaign.
+type ManageCampaignItemsRequest struct {
+	ItemIDs []string `json:"item_ids" validate:"required,min=1,dive,uuid4"`
+}
