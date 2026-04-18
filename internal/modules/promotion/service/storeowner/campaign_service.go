@@ -246,11 +246,3 @@ func (s *storeOwnerCampaignService) RemoveItems(ctx context.Context, ownerID uui
 	return nil
 }
 
-func (s *storeOwnerCampaignService) invalidateCache(ctx context.Context, campaignID uuid.UUID) {
-	if s.redisClient != nil {
-		keys := []string{
-			"campaign:" + campaignID.String(),
-		}
-		s.redisClient.Del(ctx, keys...)
-	}
-}

@@ -54,6 +54,7 @@ type MenuRepository interface {
 	Update(ctx context.Context, id, storeID uuid.UUID, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error
 	ListAdmin(ctx context.Context, storeID uuid.UUID, filter AdminListFilter) ([]models.MenuItem, int64, error)
 	HardDelete(ctx context.Context, id uuid.UUID) error
+	GetByIDs(ctx context.Context, ids []uuid.UUID) ([]models.MenuItem, error)
 }
 
 type gormMenuRepository struct {
@@ -473,4 +474,14 @@ func (r *gormMenuRepository) BulkUpdateSortOrder(ctx context.Context, storeID uu
 
 func (r *gormMenuRepository) HardDelete(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Unscoped().Delete(&models.MenuItem{}, id).Error
+}
+
+func (r *gormMenuRepository) GetByIDs(ctx context.Context, ids []uuid.UUID) ([]models.MenuItem, error) {
+	var items []models.MenuItem
+	err := r.db.WithContext(ctx).
+		Where("id IN ? AND deleted_at IS NULL", ids).
+		Preload("Translations").
+		Preload("Images").
+		Find(&items).Error
+	return items, err
 }
