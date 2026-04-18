@@ -33,7 +33,7 @@ func (r *postgresCodeRepository) GetCampaignByCode(ctx context.Context, storeID 
 		Preload("Translations").
 		Preload("Codes").
 		First(&campaign).Error
-	
+
 	if err != nil {
 		return nil, err
 	}

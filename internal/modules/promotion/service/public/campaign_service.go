@@ -50,7 +50,7 @@ func (s *publicCampaignService) ListStoreCampaigns(ctx context.Context, storeID 
 	filters := map[string]interface{}{
 		"status": "active",
 	}
-	
+
 	offset := (page - 1) * limit
 	if limit <= 0 {
 		limit = 20
@@ -164,16 +164,16 @@ func (s *publicCampaignService) VerifyItemOffer(ctx context.Context, itemID uuid
 		// We need storeID for code lookup, but the endpoint doesn't provide it in query?
 		// Spec 3.5 says "GET /public/items/{item_id}/offer?code=...".
 		// CodeRepository.GetCampaignByCode requires storeID.
-		
+
 		// If storeID is missing, we might need a global lookup or assume itemID belongs to a store.
 		// However, I'll check if I can modify the repository to do a global code lookup.
 		// For now, I'll use a placeholder or check if I can extract storeID from item.
-		
+
 		// Let's check the spec again. "Lookup: Resolve the campaign using either the provided campaign_id or the code string."
 		// I'll assume we can search codes globally if storeID is not provided, or search by item's store.
-		
+
 		// For simplicity, I'll use a global search if possible.
-		campaign, err = s.codeRepo.GetCampaignByCode(ctx, uuid.Nil, *code) 
+		campaign, err = s.codeRepo.GetCampaignByCode(ctx, uuid.Nil, *code)
 	} else {
 		return nil, apperrors.BadRequest("Either campaign_id or code must be provided", nil)
 	}
@@ -195,7 +195,7 @@ func (s *publicCampaignService) VerifyItemOffer(ctx context.Context, itemID uuid
 			break
 		}
 	}
-	
+
 	if !isLinked {
 		// Re-verify with DB if items weren't preloaded or for safety
 		items, _ := s.itemRepo.GetItems(ctx, campaign.ID)
@@ -232,7 +232,7 @@ func (s *publicCampaignService) isCampaignActivePublic(c *models.Campaign, now t
 
 func (s *publicCampaignService) mapToPublicResponse(c *models.Campaign, lang string) *dto.PublicCampaignResponse {
 	name, description := service.ResolveTranslation(c.Translations, lang)
-	
+
 	codes := make([]string, 0, len(c.Codes))
 	for _, code := range c.Codes {
 		codes = append(codes, code.Code)
