@@ -21,6 +21,8 @@ type ZoneRepository interface {
 	Create(ctx context.Context, zone *models.Zone) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error)
+	Update(ctx context.Context, zone *models.Zone) error
+	Delete(ctx context.Context, id uuid.UUID) error
 }
 
 // GORMZoneRepository is the GORM implementation.
@@ -36,6 +38,23 @@ func NewZoneRepository(db *gorm.DB) ZoneRepository {
 // Create inserts a new zone record.
 func (r *GORMZoneRepository) Create(ctx context.Context, zone *models.Zone) error {
 	return r.db.WithContext(ctx).Create(zone).Error
+}
+
+// Update saves changes to an existing zone's scalar fields.
+func (r *GORMZoneRepository) Update(ctx context.Context, zone *models.Zone) error {
+	return r.db.WithContext(ctx).Save(zone).Error
+}
+
+// Delete soft-deletes a zone by ID.
+func (r *GORMZoneRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	result := r.db.WithContext(ctx).Delete(&models.Zone{}, "id = ?", id)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 // GetByID fetches a zone by ID and preloads the City relation.
@@ -61,8 +80,6 @@ func (r *GORMZoneRepository) List(ctx context.Context, filter ListFilter) ([]mod
 
 	// Use a prefix LIKE query (`name LIKE 'prefix%'`) so PostgreSQL can
 	// utilize a b-tree index built with `varchar_pattern_ops` for efficient
-	// prefix searches. Do not use leading wildcards here, as they will
-	// prevent index usage.
 	if filter.Search != "" {
 		q = q.Where("name LIKE ?", filter.Search+"%")
 	}
