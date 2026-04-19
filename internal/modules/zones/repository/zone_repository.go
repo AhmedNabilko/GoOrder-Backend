@@ -11,6 +11,7 @@ import (
 // ListFilter defines query parameters for listing zones.
 type ListFilter struct {
 	CityID *uuid.UUID // optional filter by city id
+	Search string     // optional prefix search on name
 	Page   int
 	Limit  int
 }
@@ -56,6 +57,14 @@ func (r *GORMZoneRepository) List(ctx context.Context, filter ListFilter) ([]mod
 
 	if filter.CityID != nil {
 		q = q.Where("city_id = ?", *filter.CityID)
+	}
+
+	// Use a prefix LIKE query (`name LIKE 'prefix%'`) so PostgreSQL can
+	// utilize a b-tree index built with `varchar_pattern_ops` for efficient
+	// prefix searches. Do not use leading wildcards here, as they will
+	// prevent index usage.
+	if filter.Search != "" {
+		q = q.Where("name LIKE ?", filter.Search+"%")
 	}
 
 	var total int64
