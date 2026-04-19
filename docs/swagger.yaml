@@ -1159,6 +1159,33 @@ definitions:
       used_count:
         type: integer
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignDetailsResponse:
+    properties:
+      codes:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignCodeResponse'
+        type: array
+      description:
+        type: string
+      eligible_items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.HydratedItemResponse'
+        type: array
+      ends_at:
+        type: string
+      id:
+        type: string
+      item_ids:
+        items:
+          type: string
+        type: array
+      name:
+        type: string
+      offer:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails'
+      store_id:
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse:
     properties:
       action:
@@ -1213,6 +1240,15 @@ definitions:
         type: string
       used_count:
         type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CityCampaignsResponse:
+    properties:
+      campaigns:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse'
+        type: array
+      city:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalCityResponse'
     type: object
   github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CodeInput:
     properties:
@@ -1288,9 +1324,20 @@ definitions:
     - store_id
     - translations
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.HydratedItemResponse:
+    properties:
+      id:
+        type: string
+      image_url:
+        type: string
+      name:
+        type: string
+      price:
+        type: number
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse:
     properties:
-      data:
+      campaigns:
         items:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse'
         type: array
@@ -1310,6 +1357,24 @@ definitions:
         type: array
     required:
     - item_ids
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalCityResponse:
+    properties:
+      currency_code:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalStoreResponse:
+    properties:
+      id:
+        type: string
+      image_url:
+        type: string
+      name:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails:
     properties:
@@ -1348,6 +1413,15 @@ definitions:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails'
       store_id:
         type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_promotion_dto.StoreCampaignsResponse:
+    properties:
+      campaigns:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse'
+        type: array
+      store:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalStoreResponse'
     type: object
   github_com_robaa12_goorder-backend_internal_modules_promotion_dto.TranslationInput:
     properties:
@@ -5656,6 +5730,42 @@ paths:
       summary: Get campaign details
       tags:
       - promotions-public
+  /api/v1/public/campaigns/{id}/details:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves fully hydrated details of a campaign, including eligible
+        menu items and active codes.
+      operationId: get-public-campaign-details
+      parameters:
+      - description: Campaign UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Response language (en or ar)
+        in: query
+        name: lang
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Details fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignDetailsResponse'
+              type: object
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Get campaign details with hydration
+      tags:
+      - promotions-public
   /api/v1/public/campaigns/validate-code:
     post:
       consumes:
@@ -5695,6 +5805,50 @@ paths:
           schema:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
       summary: Validate promo code
+      tags:
+      - promotions-public
+  /api/v1/public/cities/{city_id}/campaigns/latest:
+    get:
+      consumes:
+      - application/json
+      description: Returns city info and a feed of the freshest promotional deals
+        across all stores in that city.
+      operationId: get-public-city-latest-campaigns
+      parameters:
+      - description: City UUID
+        in: path
+        name: city_id
+        required: true
+        type: string
+      - description: Response language (en or ar)
+        in: query
+        name: lang
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Items per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Campaigns fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CityCampaignsResponse'
+              type: object
+        "404":
+          description: City not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Get latest campaigns in a city
       tags:
       - promotions-public
   /api/v1/public/items/{item_id}/campaigns:
@@ -5778,8 +5932,8 @@ paths:
     get:
       consumes:
       - application/json
-      description: Returns a paginated list of active promotional campaigns for a
-        specific store.
+      description: Returns store info and a list of active promotional campaigns for
+        a specific store.
       operationId: list-public-store-campaigns
       parameters:
       - description: Store UUID
@@ -5791,14 +5945,6 @@ paths:
         in: query
         name: lang
         type: string
-      - description: 'Page number (default: 1)'
-        in: query
-        name: page
-        type: integer
-      - description: 'Items per page (default: 20)'
-        in: query
-        name: limit
-        type: integer
       produces:
       - application/json
       responses:
@@ -5809,7 +5955,7 @@ paths:
             - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
             - properties:
                 data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse'
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.StoreCampaignsResponse'
               type: object
         "400":
           description: Bad request

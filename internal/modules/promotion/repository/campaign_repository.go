@@ -182,10 +182,10 @@ func (r *postgresCampaignRepository) Delete(ctx context.Context, id uuid.UUID, s
 
 func (r *postgresCampaignRepository) buildDiscoveryQuery(ctx context.Context) *gorm.DB {
 	return r.db.WithContext(ctx).Model(&models.Campaign{}).
-		Where("status = ?", "active").
-		Where("starts_at <= NOW()").
-		Where("ends_at >= NOW()").
-		Where("global_limit = 0 OR used_count < global_limit")
+		Where("campaigns.status = ?", "active").
+		Where("campaigns.starts_at <= NOW()").
+		Where("campaigns.ends_at >= NOW()").
+		Where("campaigns.global_limit = 0 OR campaigns.used_count < campaigns.global_limit")
 }
 
 func (r *postgresCampaignRepository) ListByStoreIDDiscovery(ctx context.Context, storeID uuid.UUID, offset, limit int) ([]*models.Campaign, int64, error) {

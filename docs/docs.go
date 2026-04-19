@@ -5245,6 +5245,132 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/public/campaigns/{id}/details": {
+            "get": {
+                "description": "Retrieves fully hydrated details of a campaign, including eligible menu items and active codes.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "promotions-public"
+                ],
+                "summary": "Get campaign details with hydration",
+                "operationId": "get-public-campaign-details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Campaign UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Response language (en or ar)",
+                        "name": "lang",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Details fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignDetailsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/public/cities/{city_id}/campaigns/latest": {
+            "get": {
+                "description": "Returns city info and a feed of the freshest promotional deals across all stores in that city.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "promotions-public"
+                ],
+                "summary": "Get latest campaigns in a city",
+                "operationId": "get-public-city-latest-campaigns",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "City UUID",
+                        "name": "city_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Response language (en or ar)",
+                        "name": "lang",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Campaigns fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CityCampaignsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "City not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/public/items/{item_id}/campaigns": {
             "get": {
                 "description": "Returns all active campaigns associated with a specific menu item.",
@@ -5370,7 +5496,7 @@ const docTemplate = `{
         },
         "/api/v1/public/stores/{store_id}/campaigns": {
             "get": {
-                "description": "Returns a paginated list of active promotional campaigns for a specific store.",
+                "description": "Returns store info and a list of active promotional campaigns for a specific store.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5395,18 +5521,6 @@ const docTemplate = `{
                         "description": "Response language (en or ar)",
                         "name": "lang",
                         "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Page number (default: 1)",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Items per page (default: 20)",
-                        "name": "limit",
-                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -5421,7 +5535,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.StoreCampaignsResponse"
                                         }
                                     }
                                 }
@@ -11515,6 +11629,47 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignDetailsResponse": {
+            "type": "object",
+            "properties": {
+                "codes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignCodeResponse"
+                    }
+                },
+                "description": {
+                    "type": "string"
+                },
+                "eligible_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.HydratedItemResponse"
+                    }
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "item_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "offer": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.OfferDetails"
+                },
+                "store_id": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse": {
             "type": "object",
             "properties": {
@@ -11595,6 +11750,20 @@ const docTemplate = `{
                 },
                 "used_count": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CityCampaignsResponse": {
+            "type": "object",
+            "properties": {
+                "campaigns": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse"
+                    }
+                },
+                "city": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalCityResponse"
                 }
             }
         },
@@ -11702,10 +11871,27 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.HydratedItemResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "image_url": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "price": {
+                    "type": "number"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.ListCampaignsResponse": {
             "type": "object",
             "properties": {
-                "data": {
+                "campaigns": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.CampaignResponse"
@@ -11734,6 +11920,34 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalCityResponse": {
+            "type": "object",
+            "properties": {
+                "currency_code": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalStoreResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "image_url": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
                 }
             }
         },
@@ -11792,6 +12006,20 @@ const docTemplate = `{
                 },
                 "store_id": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_promotion_dto.StoreCampaignsResponse": {
+            "type": "object",
+            "properties": {
+                "campaigns": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.PublicCampaignResponse"
+                    }
+                },
+                "store": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_promotion_dto.MinimalStoreResponse"
                 }
             }
         },
