@@ -1,0 +1,79 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/zones/models"
+	"gorm.io/gorm"
+)
+
+// ListFilter defines query parameters for listing zones.
+type ListFilter struct {
+	CityID *uuid.UUID // optional filter by city id
+	Page   int
+	Limit  int
+}
+
+// ZoneRepository defines DB ops for zones.
+type ZoneRepository interface {
+	Create(ctx context.Context, zone *models.Zone) error
+	GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error)
+	List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error)
+}
+
+// GORMZoneRepository is the GORM implementation.
+type GORMZoneRepository struct {
+	db *gorm.DB
+}
+
+// NewZoneRepository creates a new GORMZoneRepository.
+func NewZoneRepository(db *gorm.DB) ZoneRepository {
+	return &GORMZoneRepository{db: db}
+}
+
+// Create inserts a new zone record.
+func (r *GORMZoneRepository) Create(ctx context.Context, zone *models.Zone) error {
+	return r.db.WithContext(ctx).Create(zone).Error
+}
+
+// GetByID fetches a zone by ID and preloads the City relation.
+func (r *GORMZoneRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error) {
+	var z models.Zone
+	err := r.db.WithContext(ctx).Preload("City").First(&z, "id = ?", id).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, gorm.ErrRecordNotFound
+		}
+		return nil, err
+	}
+	return &z, nil
+}
+
+// List returns paginated zones, optionally filtered by city id.
+func (r *GORMZoneRepository) List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.Zone{})
+
+	if filter.CityID != nil {
+		q = q.Where("city_id = ?", *filter.CityID)
+	}
+
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Limit > 0 {
+		offset := 0
+		if filter.Page > 0 {
+			offset = (filter.Page - 1) * filter.Limit
+		}
+		q = q.Offset(offset).Limit(filter.Limit)
+	}
+
+	var rows []models.Zone
+	if err := q.Preload("City").Order("created_at desc").Find(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	return rows, total, nil
+}
