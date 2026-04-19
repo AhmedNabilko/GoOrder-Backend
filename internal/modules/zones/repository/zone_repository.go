@@ -60,7 +60,8 @@ func (r *GORMZoneRepository) Delete(ctx context.Context, id uuid.UUID) error {
 // GetByID fetches a zone by ID and preloads the City relation.
 func (r *GORMZoneRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error) {
 	var z models.Zone
-	err := r.db.WithContext(ctx).Preload("City").First(&z, "id = ?", id).Error
+	// Explicitly exclude soft-deleted records to ensure deleted zones are not returned.
+	err := r.db.WithContext(ctx).Preload("City").Where("deleted_at IS NULL").First(&z, "id = ?", id).Error
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, gorm.ErrRecordNotFound
@@ -72,7 +73,8 @@ func (r *GORMZoneRepository) GetByID(ctx context.Context, id uuid.UUID) (*models
 
 // List returns paginated zones, optionally filtered by city id.
 func (r *GORMZoneRepository) List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error) {
-	q := r.db.WithContext(ctx).Model(&models.Zone{})
+	// Start query and explicitly filter out soft-deleted rows.
+	q := r.db.WithContext(ctx).Model(&models.Zone{}).Where("deleted_at IS NULL")
 
 	if filter.CityID != nil {
 		q = q.Where("city_id = ?", *filter.CityID)
