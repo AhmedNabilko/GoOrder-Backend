@@ -120,6 +120,9 @@ import (
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
+	zoneHandlers "github.com/robaa12/goorder-backend/internal/modules/zones/handlers"
+	zoneRepository "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
+	zoneService "github.com/robaa12/goorder-backend/internal/modules/zones/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/bunny"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
 	"github.com/robaa12/goorder-backend/internal/pkg/email"
@@ -456,11 +459,20 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	citySvc := cityService.NewCityService(cityRepo)
 	cityHandler := cityHandlers.NewCityHandler(citySvc, bunnySvc)
 
+	// Zones
+	zoneRepo := zoneRepository.NewZoneRepository(db)
+	zoneSvc := zoneService.NewZoneService(zoneRepo, cityRepo)
+	zoneHandler := zoneHandlers.NewZoneHandler(zoneSvc)
+
 	// Public city routes — delivery-check MUST be registered before /:id
 	cityRoutes := v1.Group("/cities")
 	cityRoutes.Get("/delivery-check", cityHandler.DeliveryCheck)
 	cityRoutes.Get("", cityHandler.List)
 	cityRoutes.Get("/:id", cityHandler.GetByID)
+
+	// Public zone routes
+	zones := v1.Group("/zones")
+	zones.Post("", zoneHandler.Create)
 
 	// Admin city routes
 	adminCity := v1.Group("/cities",
