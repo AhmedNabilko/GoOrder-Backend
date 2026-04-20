@@ -373,6 +373,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "example": "c1d2e3f4-5678-90ab-cdef-1234567890ab",
+                        "description": "Filter by zone UUID",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "example": "pizza",
                         "description": "Search in store name or description",
                         "name": "search",
@@ -4945,6 +4952,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Filter by city UUID",
                         "name": "city_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by zone UUID",
+                        "name": "zone_id",
                         "in": "query"
                     },
                     {

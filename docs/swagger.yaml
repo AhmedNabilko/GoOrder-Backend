@@ -2476,6 +2476,11 @@ paths:
         in: query
         name: category
         type: string
+      - description: Filter by zone UUID
+        example: c1d2e3f4-5678-90ab-cdef-1234567890ab
+        in: query
+        name: zone_id
+        type: string
       - description: Search in store name or description
         example: pizza
         in: query
@@ -5524,6 +5529,10 @@ paths:
       - description: Filter by city UUID
         in: query
         name: city_id
+        type: string
+      - description: Filter by zone UUID
+        in: query
+        name: zone_id
         type: string
       - description: Filter by city name (partial match)
         example: Cairo

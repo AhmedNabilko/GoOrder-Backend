@@ -45,6 +45,7 @@ func NewAdminHandler(storeService services.AdminStoreService, imageService *serv
 // @Param city_id      query string  false "Filter by city UUID"                                           example(a1b2c3d4-5678-90ab-cdef-1234567890ab)
 // @Param city         query string  false "Filter by city name (partial match)"                           example(Cairo)
 // @Param category     query string  false "Filter by category UUID"                                       example(b3e1c2d4-1234-5678-abcd-ef0123456789)
+// @Param zone_id      query string  false "Filter by zone UUID"                                           example(c1d2e3f4-5678-90ab-cdef-1234567890ab)
 // @Param search       query string  false "Search in store name or description"                           example(pizza)
 // @Param is_featured  query boolean false "Filter by featured status"
 // @Param is_open      query boolean false "Filter by open/closed status"
@@ -638,6 +639,11 @@ func (h *AdminHandler) buildStoreFilter(req *dto.AdminStoreListRequest, lang str
 
 	if req.CategoryID != nil {
 		filter.CategoryID = req.CategoryID
+	}
+
+	// Zone filter
+	if req.ZoneID != nil {
+		filter.ZoneID = req.ZoneID
 	}
 
 	if req.CityID != nil {

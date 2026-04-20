@@ -5,6 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
@@ -25,7 +26,6 @@ func NewPublicHandler(storeService services.PublicStoreService) *PublicHandler {
 	}
 }
 
-// ListStores godoc
 // @Summary List and search stores
 // @Description Returns a paginated list of approved stores. Supports filtering by category, city (UUID or name), full-text search, proximity search, featured status, open status, and max delivery fee. All filters can be combined.
 // @ID list-stores
@@ -35,6 +35,7 @@ func NewPublicHandler(storeService services.PublicStoreService) *PublicHandler {
 // @Param query           query   string  false "Full-text search across store name and description"
 // @Param category_id     query   string  false "Filter by category UUID"
 // @Param city_id         query   string  false "Filter by city UUID"
+// @Param zone_id         query   string  false "Filter by zone UUID"
 // @Param city            query   string  false "Filter by city name (partial match)"                       example(Cairo)
 // @Param latitude        query   number  false "User latitude for proximity search (requires longitude and radius_km)" minimum(-90) maximum(90)
 // @Param longitude       query   number  false "User longitude for proximity search (requires latitude and radius_km)" minimum(-180) maximum(180)
@@ -62,6 +63,14 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 	if catIDStr := c.Query("category_id"); catIDStr != "" {
 		if catUUID, err := uuid.Parse(catIDStr); err == nil {
 			categoryID = &catUUID
+		}
+	}
+
+	// Optional zone filter
+	var zoneID *uuid.UUID
+	if zStr := c.Query("zone_id"); zStr != "" {
+		if zUUID, err := uuid.Parse(zStr); err == nil {
+			zoneID = &zUUID
 		}
 	}
 
@@ -131,6 +140,7 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 		CategoryID:     categoryID,
 		CityID:         cityID,
 		CityName:       cityName,
+		ZoneID:         zoneID,
 		Latitude:       latitude,
 		Longitude:      longitude,
 		RadiusKM:       radiusKM,

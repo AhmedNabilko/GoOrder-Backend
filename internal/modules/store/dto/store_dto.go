@@ -149,6 +149,8 @@ type StoreSearchRequest struct {
 
 	// Filter by city UUID
 	CityID *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
+	// Filter by zone UUID
+	ZoneID *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid"`
 
 	// Filter by city name (partial match)
 	CityName *string `json:"city,omitempty" validate:"omitempty,min=1,max=100"`
@@ -213,6 +215,7 @@ type AdminStoreListRequest struct {
 	CityID      *uuid.UUID `query:"city_id"      validate:"omitempty,uuid"                                         example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
 	CityName    *string    `query:"city"         validate:"omitempty,min=1,max=100"                                example:"Cairo"`
 	CategoryID  *uuid.UUID `query:"category"     validate:"omitempty,uuid"`
+	ZoneID      *uuid.UUID `query:"zone_id"      validate:"omitempty,uuid"                                         example:"c1d2e3f4-5678-90ab-cdef-1234567890ab"`
 	Search      *string    `query:"search"       validate:"omitempty,min=1,max=100"                                example:"pizza"`
 	IsFeatured  *bool      `query:"is_featured"  validate:"omitempty"`
 	IsOpen      *bool      `query:"is_open"      validate:"omitempty"`
