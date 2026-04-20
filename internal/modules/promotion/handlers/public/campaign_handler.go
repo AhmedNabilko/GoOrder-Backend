@@ -81,7 +81,6 @@ func (h *PublicCampaignHandler) GetCampaignByID(c *fiber.Ctx) error {
 	if err != nil {
 		return responses.Error(c, apperrors.BadRequest("Invalid campaign ID", nil))
 	}
-
 	// Extract hydration flags
 	withItems := c.QueryBool("with_items", false)
 	withStore := c.QueryBool("with_store", false)
@@ -120,7 +119,7 @@ func (h *PublicCampaignHandler) GetCityLatestCampaigns(c *fiber.Ctx) error {
 	if err != nil {
 		return responses.Error(c, apperrors.BadRequest("Invalid city_id", nil))
 	}
-
+	withItems := c.QueryBool("with_items", false)
 	var filters dto.ListCampaignFilters
 	if err := c.QueryParser(&filters); err != nil {
 		return responses.Error(c, apperrors.BadRequest("Invalid query parameters", err))
@@ -136,8 +135,6 @@ func (h *PublicCampaignHandler) GetCityLatestCampaigns(c *fiber.Ctx) error {
 	if filters.Limit != nil && *filters.Limit > 0 {
 		limit = *filters.Limit
 	}
-
-	withItems := c.QueryBool("with_items", false)
 
 	resp, err := h.svc.GetCityLatestCampaigns(c.Context(), cityID, lang, page, limit, withItems)
 	if err != nil {

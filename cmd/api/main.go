@@ -117,6 +117,7 @@ import (
 	publicCampaignHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/public"
 	storeownerHandlers "github.com/robaa12/goorder-backend/internal/modules/promotion/handlers/storeowner"
 	promoRepository "github.com/robaa12/goorder-backend/internal/modules/promotion/repository"
+	promoPublicRepository "github.com/robaa12/goorder-backend/internal/modules/promotion/repository/public"
 	promoAdminService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/admin"
 	publicCampaignService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/public"
 	storeownerService "github.com/robaa12/goorder-backend/internal/modules/promotion/service/storeowner"
@@ -634,6 +635,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	promoTransRepo := promoRepository.NewTranslationRepository(db)
 	promoItemRepo := promoRepository.NewItemRepository(db)
 	promoAdminDBRepo := promoRepository.NewAdminRepository(db)
+	promoDBRepo := promoPublicRepository.NewCampaignRepository(db)
 	menuRepo = menuRepository.NewGORMMenuRepository(db)
 	adminCampaignService := promoAdminService.NewAdminCampaignService(
 		promoAdminRepo,
@@ -684,20 +686,18 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Public campaign routes (unauthenticated)
 	publicCampSvc := publicCampaignService.NewPublicCampaignService(
-		promoAdminRepo,
+		promoDBRepo,
 		promoCodeRepo,
 		promoItemRepo,
 		redisClient,
-		publicStoreSvc,
 		citySvc,
-		publicMenuSvc,
 	)
 	publicCampHandler := publicCampaignHandlers.NewPublicCampaignHandler(publicCampSvc)
 
 	publicPromos := v1.Group("/public")
 	publicPromos.Get("/stores/:store_id/campaigns", publicCampHandler.ListStoreCampaigns)
 	publicPromos.Get("/campaigns/:id", publicCampHandler.GetCampaignByID)
-	publicPromos.Get("/campaigns/:id/details", publicCampHandler.GetCampaignByIDDetails)
+
 	publicPromos.Post("/campaigns/validate-code", publicCampHandler.ValidateCode)
 	publicPromos.Get("/items/:item_id/campaigns", publicCampHandler.GetItemCampaigns)
 	publicPromos.Get("/items/:item_id/offer", publicCampHandler.VerifyItemOffer)
