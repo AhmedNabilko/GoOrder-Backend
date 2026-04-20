@@ -189,7 +189,7 @@ func (r *GORMZoneRepository) ListWithLang(ctx context.Context, filter ListFilter
 	// If search provided, filter zones whose translations match the prefix (case-insensitive)
 	if filter.Search != "" {
 		term := strings.ToLower(filter.Search) + "%"
-		q = q.Where("id IN (?)",
+		q = q.Where("zones.id IN (?)",
 			r.db.Model(&models.ZoneTranslation{}).
 				Select("zone_id").
 				Where("LOWER(value) LIKE ? AND zone_translations.deleted_at IS NULL", term),
