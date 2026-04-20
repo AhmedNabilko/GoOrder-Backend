@@ -28,6 +28,9 @@ func NewPublicCampaignHandler(svc public.PublicCampaignService) *PublicCampaignH
 // @Produce      json
 // @Param        store_id path string true "Store UUID"
 // @Param        lang query string false "Response language (en or ar)"
+// @Param        page query int false "Page number (default 1)"
+// @Param        limit query int false "Items per page (default 20)"
+// @Param        with_items query bool false "Include eligible menu items in response"
 // @Success      200 {object} responses.Response{data=dto.StoreCampaignsResponse} "Campaigns fetched successfully"
 // @Failure      400 {object} responses.Response "Bad request"
 // @Failure      500 {object} responses.Response "Internal server error"
@@ -40,7 +43,12 @@ func (h *PublicCampaignHandler) ListStoreCampaigns(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid store_id", nil))
 	}
 
-	resp, err := h.svc.ListStoreCampaigns(c.Context(), storeID, lang)
+	// Extract new pagination and hydration flags
+	page := c.QueryInt("page", 1)
+	limit := c.QueryInt("limit", 20)
+	withItems := c.QueryBool("with_items", false)
+
+	resp, err := h.svc.ListStoreCampaigns(c.Context(), storeID, lang, withItems, page, limit)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -53,14 +61,16 @@ func (h *PublicCampaignHandler) ListStoreCampaigns(c *fiber.Ctx) error {
 
 // GetCampaignByID godoc
 // @Summary      Get campaign details
-// @Description  Retrieves details of a specific active campaign by its ID.
+// @Description  Retrieves details of a specific active campaign by its ID. Can optionally include Store data and Menu Items.
 // @ID           get-public-campaign-by-id
 // @Tags         promotions-public
 // @Accept       json
 // @Produce      json
 // @Param        id path string true "Campaign UUID"
 // @Param        lang query string false "Response language (en or ar)"
-// @Success      200 {object} responses.Response{data=dto.PublicCampaignResponse} "Campaign details fetched successfully"
+// @Param        with_items query bool false "Include eligible menu items in response"
+// @Param        with_store query bool false "Include store details in response"
+// @Success      200 {object} responses.Response{data=dto.CampaignDetailsResponse} "Campaign details fetched successfully"
 // @Failure      404 {object} responses.Response "Not found or inactive"
 // @Failure      500 {object} responses.Response "Internal server error"
 // @Router       /api/v1/public/campaigns/{id} [get]
@@ -72,7 +82,12 @@ func (h *PublicCampaignHandler) GetCampaignByID(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid campaign ID", nil))
 	}
 
-	resp, err := h.svc.GetCampaignByID(c.Context(), id, lang)
+	// Extract hydration flags
+	withItems := c.QueryBool("with_items", false)
+	withStore := c.QueryBool("with_store", false)
+
+	// Calls the consolidated service method returning CampaignDetailsResponse
+	resp, err := h.svc.GetCampaignByID(c.Context(), id, withItems, withStore, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -81,6 +96,58 @@ func (h *PublicCampaignHandler) GetCampaignByID(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, "Campaign details fetched successfully", resp)
+}
+
+// GetCityLatestCampaigns godoc
+// @Summary      Get latest campaigns in a city
+// @Description  Returns city info and a feed of the freshest promotional deals across all stores in that city.
+// @ID           get-public-city-latest-campaigns
+// @Tags         promotions-public
+// @Accept       json
+// @Produce      json
+// @Param        city_id path string true "City UUID"
+// @Param        lang query string false "Response language (en or ar)"
+// @Param        page query int false "Page number"
+// @Param        limit query int false "Items per page"
+// @Param        with_items query bool false "Include eligible menu items in response"
+// @Success      200 {object} responses.Response{data=dto.CityCampaignsResponse} "Campaigns fetched successfully"
+// @Failure      404 {object} responses.Response "City not found"
+// @Router       /api/v1/public/cities/{city_id}/campaigns/latest [get]
+func (h *PublicCampaignHandler) GetCityLatestCampaigns(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	cityIDStr := c.Params("city_id")
+	cityID, err := uuid.Parse(cityIDStr)
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid city_id", nil))
+	}
+
+	var filters dto.ListCampaignFilters
+	if err := c.QueryParser(&filters); err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid query parameters", err))
+	}
+
+	// Safely dereference pointer pagination fields, applying defaults if nil or 0
+	page := 1
+	if filters.Page != nil && *filters.Page > 0 {
+		page = *filters.Page
+	}
+
+	limit := 20
+	if filters.Limit != nil && *filters.Limit > 0 {
+		limit = *filters.Limit
+	}
+
+	withItems := c.QueryBool("with_items", false)
+
+	resp, err := h.svc.GetCityLatestCampaigns(c.Context(), cityID, lang, page, limit, withItems)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to fetch city campaigns", err))
+	}
+
+	return responses.OK(c, "Campaigns fetched successfully", resp)
 }
 
 // ValidateCode godoc
@@ -202,73 +269,3 @@ func (h *PublicCampaignHandler) VerifyItemOffer(c *fiber.Ctx) error {
 
 	return responses.OK(c, "Offer verified", resp)
 }
-
-// GetCampaignByIDDetails godoc
-// @Summary      Get campaign details with hydration
-// @Description  Retrieves fully hydrated details of a campaign, including eligible menu items and active codes.
-// @ID           get-public-campaign-details
-// @Tags         promotions-public
-// @Accept       json
-// @Produce      json
-// @Param        id path string true "Campaign UUID"
-// @Param        lang query string false "Response language (en or ar)"
-// @Success      200 {object} responses.Response{data=dto.CampaignDetailsResponse} "Details fetched successfully"
-// @Failure      404 {object} responses.Response "Not found"
-// @Router       /api/v1/public/campaigns/{id}/details [get]
-func (h *PublicCampaignHandler) GetCampaignByIDDetails(c *fiber.Ctx) error {
-	lang := contextutil.GetLang(c)
-	idStr := c.Params("id")
-	id, err := uuid.Parse(idStr)
-	if err != nil {
-		return responses.Error(c, apperrors.BadRequest("Invalid campaign ID", nil))
-	}
-
-	resp, err := h.svc.GetCampaignByIDDetails(c.Context(), id, lang)
-	if err != nil {
-		if appErr, ok := err.(*apperrors.AppError); ok {
-			return responses.I18nError(c, appErr, lang)
-		}
-		return responses.Error(c, apperrors.InternalServerError("Failed to get campaign details", err))
-	}
-
-	return responses.OK(c, "Details fetched successfully", resp)
-}
-
-// GetCityLatestCampaigns godoc
-// @Summary      Get latest campaigns in a city
-// @Description  Returns city info and a feed of the freshest promotional deals across all stores in that city.
-// @ID           get-public-city-latest-campaigns
-// @Tags         promotions-public
-// @Accept       json
-// @Produce      json
-// @Param        city_id path string true "City UUID"
-// @Param        lang query string false "Response language (en or ar)"
-// @Param        page query int false "Page number"
-// @Param        limit query int false "Items per page"
-// @Success      200 {object} responses.Response{data=dto.CityCampaignsResponse} "Campaigns fetched successfully"
-// @Failure      404 {object} responses.Response "City not found"
-// @Router       /api/v1/public/cities/{city_id}/campaigns/latest [get]
-func (h *PublicCampaignHandler) GetCityLatestCampaigns(c *fiber.Ctx) error {
-	lang := contextutil.GetLang(c)
-	cityIDStr := c.Params("city_id")
-	cityID, err := uuid.Parse(cityIDStr)
-	if err != nil {
-		return responses.Error(c, apperrors.BadRequest("Invalid city_id", nil))
-	}
-
-	var filters dto.ListCampaignFilters
-	if err := c.QueryParser(&filters); err != nil {
-		return responses.Error(c, apperrors.BadRequest("Invalid query parameters", err))
-	}
-
-	resp, err := h.svc.GetCityLatestCampaigns(c.Context(), cityID, lang, filters.Page, filters.Limit)
-	if err != nil {
-		if appErr, ok := err.(*apperrors.AppError); ok {
-			return responses.I18nError(c, appErr, lang)
-		}
-		return responses.Error(c, apperrors.InternalServerError("Failed to fetch city campaigns", err))
-	}
-
-	return responses.OK(c, "Campaigns fetched successfully", resp)
-}
-

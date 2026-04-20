@@ -98,7 +98,7 @@ func (s *storeOwnerCampaignService) ListFreeShipping(ctx context.Context, storeI
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to list free-shipping campaigns", err)
 	}
-	return service.MapListToResponse(campaigns, total, f.Page, limit, lang), nil
+	return service.MapListToResponse(campaigns, total, *f.Page, limit, lang), nil
 }
 
 // ListItemDiscount returns item-discount campaigns for the given store.
@@ -109,7 +109,7 @@ func (s *storeOwnerCampaignService) ListItemDiscount(ctx context.Context, storeI
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to list item-discount campaigns", err)
 	}
-	return service.MapListToResponse(campaigns, total, f.Page, limit, lang), nil
+	return service.MapListToResponse(campaigns, total, *f.Page, limit, lang), nil
 }
 
 // ListOwnerCampaigns returns all campaigns belonging to this store owner.
@@ -120,7 +120,7 @@ func (s *storeOwnerCampaignService) ListOwnerCampaigns(ctx context.Context, owne
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to list store owner campaigns", err)
 	}
-	return service.MapListToResponse(campaigns, total, f.Page, limit, lang), nil
+	return service.MapListToResponse(campaigns, total, *f.Page, limit, lang), nil
 }
 
 func (s *storeOwnerCampaignService) Update(ctx context.Context, ownerID uuid.UUID, id uuid.UUID, storeID uuid.UUID, req *dto.UpdateCampaignRequest) (*dto.CampaignResponse, error) {
@@ -245,4 +245,3 @@ func (s *storeOwnerCampaignService) RemoveItems(ctx context.Context, ownerID uui
 	service.InvalidateCampaignCache(ctx, s.redisClient, campaignID, &storeID)
 	return nil
 }
-

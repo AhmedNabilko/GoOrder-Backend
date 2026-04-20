@@ -136,25 +136,16 @@ func BuildFilters(f dto.ListCampaignFilters) (filters map[string]interface{}, of
 	if f.EndDate != nil {
 		filters["end_date"] = *f.EndDate
 	}
-	if f.IsPercentage != nil {
-		filters["is_percentage"] = *f.IsPercentage
-	}
-	if f.FreeShipping != nil {
-		filters["free_shipping"] = *f.FreeShipping
-	}
-	if f.ItemDiscount != nil {
-		filters["item_discount"] = *f.ItemDiscount
-	}
 
 	lang = f.Lang
 	if lang == "" {
 		lang = "en"
 	}
-	limit = f.Limit
+	limit = *f.Limit
 	if limit <= 0 {
 		limit = 20
 	}
-	page := f.Page
+	page := *f.Page
 	if page <= 0 {
 		page = 1
 	}

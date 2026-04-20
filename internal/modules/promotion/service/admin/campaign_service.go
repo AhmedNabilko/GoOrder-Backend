@@ -162,7 +162,7 @@ func (s *adminCampaignService) ListFreeShipping(ctx context.Context, storeID *uu
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to list free-shipping campaigns", err)
 	}
-	return service.MapListToResponse(campaigns, total, f.Page, limit, lang), nil
+	return service.MapListToResponse(campaigns, total, *f.Page, limit, lang), nil
 }
 
 // ListItemDiscount returns item-discount campaigns. storeID is optional for admins.
@@ -173,7 +173,7 @@ func (s *adminCampaignService) ListItemDiscount(ctx context.Context, storeID *uu
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to list item-discount campaigns", err)
 	}
-	return service.MapListToResponse(campaigns, total, f.Page, limit, lang), nil
+	return service.MapListToResponse(campaigns, total, *f.Page, limit, lang), nil
 }
 
 // ListAdminCreated returns all campaigns where owner_id IS NULL (created by admins).
@@ -186,7 +186,7 @@ func (s *adminCampaignService) ListAdminCreated(ctx context.Context, adminID uui
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to list admin campaigns", err)
 	}
-	return service.MapListToResponse(campaigns, total, f.Page, limit, lang), nil
+	return service.MapListToResponse(campaigns, total, *f.Page, limit, lang), nil
 }
 
 // ListStoreOwnerCampaigns returns all campaigns belonging to a specific store owner.
@@ -200,7 +200,7 @@ func (s *adminCampaignService) ListStoreOwnerCampaigns(ctx context.Context, owne
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to list store owner campaigns", err)
 	}
-	return service.MapListToResponse(campaigns, total, f.Page, limit, lang), nil
+	return service.MapListToResponse(campaigns, total, *f.Page, limit, lang), nil
 }
 
 // Update applies partial changes to a campaign the admin owns.
