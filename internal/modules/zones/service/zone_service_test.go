@@ -52,6 +52,9 @@ func (m *mockZoneRepo) CreateTranslations(ctx context.Context, translations []zo
 	return nil
 }
 func (m *mockZoneRepo) Delete(ctx context.Context, id uuid.UUID) error { return nil }
+func (m *mockZoneRepo) UpsertTranslations(ctx context.Context, translations []zonesmodels.ZoneTranslation) error {
+	return nil
+}
 
 type mockCityRepo struct {
 	exists bool

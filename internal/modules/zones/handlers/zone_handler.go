@@ -58,6 +58,53 @@ func (h *ZoneHandler) Create(c *fiber.Ctx) error {
 	return responses.Created(c, i18n.T(lang, "zone.created"), result)
 }
 
+// Update godoc
+// @Summary Update a zone
+// @Description Update an existing zone. All fields optional; only supplied fields are changed. Provide translations array to upsert specific language entries.
+// @ID update-zone
+// @Tags zones
+// @Accept json
+// @Produce json
+
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param id path string true "Zone UUID" example(550e8400-e29b-41d4-a716-446655440000)
+// @Param request body zonesdto.UpdateZoneRequest true "Fields to update"
+// @Success 200 {object} responses.Response{data=zonesdto.ZoneResponse} "Zone updated successfully"
+// @Failure 400 {object} responses.Response "Invalid request body or malformed UUID"
+// @Failure 401 {object} responses.Response "Unauthorized"
+// @Failure 403 {object} responses.Response "Forbidden - admin role required"
+// @Failure 404 {object} responses.Response "Zone not found"
+// @Failure 422 {object} responses.Response "Validation error"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/zones/{id} [put]
+func (h *ZoneHandler) Update(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NewAppError("zone.not_found", "Zone not found", fiber.StatusNotFound, err), lang)
+	}
+
+	var req zonesdto.UpdateZoneRequest
+	if err := c.BodyParser(&req); err != nil {
+		return responses.I18nError(c, apperrors.NewAppError("zone.invalid_request", "Invalid request body", fiber.StatusBadRequest, err), lang)
+	}
+
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.svc.Update(c.Context(), id, &req, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to update zone", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "zone.updated"), result)
+}
+
 // GetByID godoc
 // @Summary Get zone by ID
 // @Description Fetch a single zone by UUID. Name is resolved for requested language (falls back to English).

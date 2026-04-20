@@ -18,6 +18,7 @@ type ZoneService interface {
 	Create(ctx context.Context, req *dto.CreateZoneRequest, lang string) (*dto.ZoneResponse, error)
 	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.ZoneResponse, error)
 	List(ctx context.Context, params ListParams, lang string) ([]dto.ZoneListItem, int64, error)
+	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZoneRequest, lang string) (*dto.ZoneResponse, error)
 }
 
 type zoneService struct {
@@ -89,6 +90,70 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest, la
 		UpdatedAt: z.UpdatedAt,
 	}
 
+	return resp, nil
+}
+
+// Update modifies a zone's scalar fields and upserts provided translations.
+func (s *zoneService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZoneRequest, lang string) (*dto.ZoneResponse, error) {
+	// fetch existing zone to ensure it exists and to avoid overwriting zero-values
+	z, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, apperrors.NewAppError("zone.not_found", "Zone not found", http.StatusNotFound, err)
+		}
+		return nil, apperrors.InternalServerError("Failed to fetch zone", err)
+	}
+
+	// If CityID provided, validate and set
+	if req.CityID != nil {
+		if *req.CityID == "" {
+			return nil, apperrors.NewAppError("zone.invalid_city", "City not found or invalid", http.StatusBadRequest, nil)
+		}
+		cityUUID, err := uuid.Parse(*req.CityID)
+		if err != nil {
+			return nil, apperrors.NewAppError("zone.invalid_city", "City not found or invalid", http.StatusBadRequest, err)
+		}
+		if _, err := s.cityRepo.GetByID(ctx, cityUUID); err != nil {
+			return nil, apperrors.NewAppError("zone.invalid_city", "City not found or invalid", http.StatusBadRequest, err)
+		}
+		z.CityID = cityUUID
+	}
+
+	// Update scalar fields only if provided
+	if req.Latitude != nil {
+		z.Latitude = req.Latitude
+	}
+	if req.Longitude != nil {
+		z.Longitude = req.Longitude
+	}
+
+	// Persist scalar changes
+	if err := s.repo.Update(ctx, z); err != nil {
+		return nil, apperrors.InternalServerError("Failed to update zone", err)
+	}
+
+	// Upsert translations if provided
+	if req.Translations != nil && len(req.Translations) > 0 {
+		rows := inputToRows(id, req.Translations)
+		if err := s.repo.UpsertTranslations(ctx, rows); err != nil {
+			return nil, apperrors.InternalServerError("Failed to upsert translations", err)
+		}
+	}
+
+	// Return updated representation with resolved name
+	updated, name, err := s.repo.GetByIDWithLang(ctx, id, lang)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch updated zone", err)
+	}
+	resp := &dto.ZoneResponse{
+		ID:        updated.ID.String(),
+		Name:      name,
+		CityID:    updated.CityID.String(),
+		Latitude:  updated.Latitude,
+		Longitude: updated.Longitude,
+		CreatedAt: updated.CreatedAt,
+		UpdatedAt: updated.UpdatedAt,
+	}
 	return resp, nil
 }
 

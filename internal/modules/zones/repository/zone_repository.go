@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/modules/zones/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ListFilter defines query parameters for listing zones.
@@ -35,6 +36,9 @@ type ZoneRepository interface {
 	Update(ctx context.Context, zone *models.Zone) error
 	// CreateTranslations inserts zone translation rows. It must include both "en" and "ar" translations.
 	CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error
+	// UpsertTranslations inserts or updates ZoneTranslation rows using
+	// the (zone_id, field, lang) unique constraint.
+	UpsertTranslations(ctx context.Context, translations []models.ZoneTranslation) error
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
@@ -246,4 +250,16 @@ func (r *GORMZoneRepository) CreateTranslations(ctx context.Context, translation
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return tx.Create(&translations).Error
 	})
+}
+
+// UpsertTranslations inserts or updates ZoneTranslation rows using the
+// (zone_id, field, lang) unique constraint.
+func (r *GORMZoneRepository) UpsertTranslations(ctx context.Context, translations []models.ZoneTranslation) error {
+	if len(translations) == 0 {
+		return nil
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "zone_id"}, {Name: "field"}, {Name: "lang"}},
+		DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+	}).Create(&translations).Error
 }
