@@ -176,6 +176,7 @@ func (h *AdminHandler) AdminGetStore(c *fiber.Ctx) error {
 // @Param owner_id formData string false "New owner user UUID"
 // @Param category_id formData string false "Category UUID"
 // @Param city_id formData string false "City UUID"
+// @Param zone_id formData string false "Zone UUID"
 // @Param translations formData string false "JSON array of translations [{lang,name,description}]"
 // @Param phone formData string false "Store phone in E.164 format"
 // @Param email formData string false "Store contact email"
@@ -235,6 +236,13 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 			req.CityID = &id
 		} else {
 			return responses.I18nError(c, apperrors.BadRequest("Invalid city_id UUID", nil), lang)
+		}
+	}
+	if v := c.FormValue("zone_id"); v != "" {
+		if id, err := uuid.Parse(v); err == nil {
+			req.ZoneID = &id
+		} else {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid zone_id UUID", nil), lang)
 		}
 	}
 	if v := c.FormValue("translations"); v != "" {
@@ -393,6 +401,7 @@ func (h *AdminHandler) UpdateStoreStatus(c *fiber.Ctx) error {
 // @Param owner_id                formData string  true  "Owner user UUID"                                    default(00000000-0000-0000-0000-000000000000)
 // @Param category_id             formData string  true  "Category UUID"                                      default(00000000-0000-0000-0000-000000000000)
 // @Param city_id                 formData string  true  "City UUID"                                          default(00000000-0000-0000-0000-000000000000)
+// @Param zone_id                 formData string  false "Zone UUID"                                          default(00000000-0000-0000-0000-000000000000)
 // @Param translations            formData string  true  "JSON array of translations [{lang,name,description}]" default([{"lang":"en","name":"My Store","description":"Fresh food"},{"lang":"ar","name":"متجري","description":"طعام طازج"}])
 // @Param phone                   formData string  true  "Store phone in E.164 format"                        default(+201001234567)
 // @Param address                 formData string  true  "Physical address"                                   default(5 Nile Corniche, Garden City)
@@ -447,6 +456,11 @@ func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
 	if cityIDStr := c.FormValue("city_id"); cityIDStr != "" {
 		if cityID, err := uuid.Parse(cityIDStr); err == nil {
 			req.CityID = cityID
+		}
+	}
+	if zoneIDStr := c.FormValue("zone_id"); zoneIDStr != "" {
+		if zoneID, err := uuid.Parse(zoneIDStr); err == nil {
+			req.ZoneID = &zoneID
 		}
 	}
 

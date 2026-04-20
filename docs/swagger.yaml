@@ -2594,6 +2594,11 @@ paths:
         name: city_id
         required: true
         type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Zone UUID
+        in: formData
+        name: zone_id
+        type: string
       - default: '[{"lang":"en","name":"My Store","description":"Fresh food"},{"lang":"ar","name":"متجري","description":"طعام
           طازج"}]'
         description: JSON array of translations [{lang,name,description}]
@@ -2818,6 +2823,10 @@ paths:
       - description: City UUID
         in: formData
         name: city_id
+        type: string
+      - description: Zone UUID
+        in: formData
+        name: zone_id
         type: string
       - description: JSON array of translations [{lang,name,description}]
         in: formData
@@ -5655,6 +5664,11 @@ paths:
         name: city_id
         required: true
         type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Zone UUID
+        in: formData
+        name: zone_id
+        type: string
       - default: Cairo Governorate
         description: State/Province
         in: formData
@@ -5711,6 +5725,11 @@ paths:
         description: JSON object of operating hours
         in: formData
         name: operating_hours
+        type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Zone UUID
+        in: formData
+        name: zone_id
         type: string
       - description: Store logo image (JPG, PNG, WEBP, max 5MB)
         in: formData

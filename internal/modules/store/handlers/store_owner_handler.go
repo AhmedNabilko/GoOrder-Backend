@@ -50,6 +50,7 @@ func NewStoreOwnerHandler(
 // @Param email formData string false "Email address" default(store@example.com)
 // @Param address formData string true "Physical address" default(12 Tahrir Square, Downtown)
 // @Param city_id formData string true "City UUID" default(a1b2c3d4-5678-90ab-cdef-1234567890ab)
+// @Param zone_id formData string false "Zone UUID" default(00000000-0000-0000-0000-000000000000)
 // @Param state formData string false "State/Province" default(Cairo Governorate)
 // @Param country formData string true "Country name" default(Egypt)
 // @Param postal_code formData string false "Postal/ZIP code" default(11511)
@@ -60,6 +61,7 @@ func NewStoreOwnerHandler(
 // @Param minimum_order formData number true "Minimum order amount (0-10000)" default(50.00)
 // @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)" default(30)
 // @Param operating_hours formData string false "JSON object of operating hours" default({"monday":{"open":"09:00","close":"22:00","closed":false},"friday":{"open":"14:00","close":"23:00","closed":false}})
+// @Param zone_id formData string false "Zone UUID" default(00000000-0000-0000-0000-000000000000)
 // @Param logo formData file false "Store logo image (JPG, PNG, WEBP, max 5MB)"
 // @Param cover formData file false "Store cover image (JPG, PNG, WEBP, max 5MB)"
 // @Success 201 {object} responses.Response{data=dto.StoreResponse} "Store registered successfully - awaiting admin approval"
@@ -886,6 +888,16 @@ func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipar
 		return nil, apperrors.BadRequest("Invalid city_id format", err)
 	}
 
+	// Optional zone_id
+	zoneIDStr := c.FormValue("zone_id")
+	if zoneIDStr != "" {
+		zid, err := uuid.Parse(zoneIDStr)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid zone_id", err)
+		}
+		req.ZoneID = &zid
+	}
+
 	if state := c.FormValue("state"); state != "" {
 		req.State = &state
 	}
@@ -979,6 +991,13 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 	}
 	if v := c.FormValue("email"); v != "" {
 		req.Email = &v
+	}
+	if v := c.FormValue("zone_id"); v != "" {
+		if id, err := uuid.Parse(v); err == nil {
+			req.ZoneID = &id
+		} else {
+			return nil, apperrors.BadRequest("Invalid zone_id", err)
+		}
 	}
 	if v := c.FormValue("delivery_fee"); v != "" {
 		f, err := strconv.ParseFloat(v, 64)

@@ -544,6 +544,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "00000000-0000-0000-0000-000000000000",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
                         "default": "[{\"lang\":\"en\",\"name\":\"My Store\",\"description\":\"Fresh food\"},{\"lang\":\"ar\",\"name\":\"متجري\",\"description\":\"طعام طازج\"}]",
                         "description": "JSON array of translations [{lang,name,description}]",
                         "name": "translations",
@@ -924,6 +931,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "City UUID",
                         "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
                         "in": "formData"
                     },
                     {
@@ -5132,6 +5145,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "00000000-0000-0000-0000-000000000000",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
                         "default": "Cairo Governorate",
                         "description": "State/Province",
                         "name": "state",
@@ -5206,6 +5226,13 @@ const docTemplate = `{
                         "default": "{\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\",\"closed\":false},\"friday\":{\"open\":\"14:00\",\"close\":\"23:00\",\"closed\":false}}",
                         "description": "JSON object of operating hours",
                         "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "default": "00000000-0000-0000-0000-000000000000",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
                         "in": "formData"
                     },
                     {
