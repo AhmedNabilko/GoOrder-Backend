@@ -63,7 +63,7 @@ func NewPublicCampaignService(
 
 // ─── User Story 1: Listing & Details ─────────────────────────────────────────
 func (s *publicCampaignService) ListStoreCampaigns(ctx context.Context, storeID uuid.UUID, lang string, withItems bool, page, limit int) (*dto.StoreCampaignsResponse, error) {
-	cacheKey := fmt.Sprintf("promotion:public:store:%s:lang:%s:page:%d:limit:%d", storeID.String(), lang, page, limit)
+	cacheKey := fmt.Sprintf("promotion:public:store:%s:lang:%s:page:%d:limit:%d:items:%t", storeID.String(), lang, page, limit, withItems)
 
 	// 1. Cache Read
 	if s.cache != nil {
@@ -188,7 +188,7 @@ func (s *publicCampaignService) GetCampaignByID(ctx context.Context, id uuid.UUI
 	return resp, nil
 }
 func (s *publicCampaignService) GetCityLatestCampaigns(ctx context.Context, cityID uuid.UUID, lang string, page, limit int, withItems bool) (*dto.CityCampaignsResponse, error) {
-	cacheKey := fmt.Sprintf("promotion:public:city:%s:lang:%s:page:%d:limit:%d", cityID.String(), lang, page, limit)
+	cacheKey := fmt.Sprintf("promotion:public:city:%s:lang:%s:page:%d:limit:%d:items:%t", cityID.String(), lang, page, limit, withItems)
 
 	// 1. Cache Read
 	if s.cache != nil {
