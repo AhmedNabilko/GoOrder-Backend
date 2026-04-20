@@ -45,6 +45,7 @@ Dockerfile*
 .dockerignore
 *.log*
 coverage/
+.env*
 
 bin/
 tmp/

@@ -54,6 +54,8 @@ func main() {
 		{name: "category translations", run: func() (int, error) { return seed.SeedCategoryTranslations(db) }},
 		{name: "stores", run: func() (int, error) { return seed.SeedStores(db) }},
 		{name: "store translations", run: func() (int, error) { return seed.SeedStoreTranslations(db) }},
+		{name: "banners", run: func() (int, error) { return seed.SeedBanners(db) }},
+		{name: "banner translations", run: func() (int, error) { return seed.SeedBannerTranslations(db) }},
 		{name: "driver profiles", run: func() (int, error) { return seed.SeedDriverProfiles(db) }},
 		{name: "addresses", run: func() (int, error) { return seed.SeedAddresses(db) }},
 		{name: "menu items", run: func() (int, error) { return seed.SeedMenuItems(db) }},

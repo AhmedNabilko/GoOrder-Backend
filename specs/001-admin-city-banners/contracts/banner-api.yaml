@@ -1,0 +1,353 @@
+openapi: 3.0.3
+info:
+  title: Banner API Contract
+  version: 1.0.0
+  description: Admin-managed city banners with localized content responses and multipart image upload.
+
+paths:
+  /api/v1/admin/banners:
+    post:
+      summary: Create city banner (Admin)
+      description: Create a city banner in one multipart request. At least one of image or a localized heading in translations is required.
+      tags: [banners]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: header
+          name: Accept-Language
+          schema:
+            type: string
+            enum: [en, ar]
+            default: en
+          required: false
+          description: Response language.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [city_id]
+              properties:
+                city_id:
+                  type: string
+                  format: uuid
+                  example: 8e2a8e67-4b4b-4f4e-9732-d3fcb39fa2c6
+                image:
+                  type: string
+                  format: binary
+                  description: Banner image (JPEG/PNG/WebP, max 5 MB)
+                action:
+                  type: string
+                  example: app://stores/123
+                heading:
+                  type: string
+                  example: Weekend Offers
+                description:
+                  type: string
+                  example: Up to 30 percent off in your city.
+                translations:
+                  type: string
+                  description: JSON array of localized content objects
+                  example: '[{"lang":"en","heading":"Weekend Offers","description":"Up to 30 percent off in your city.","cta_action_text":"Shop now"},{"lang":"ar","heading":"عروض نهاية الأسبوع","description":"خصومات حتى 30 بالمائة في مدينتك.","cta_action_text":"تسوق الآن"}]'
+                overlay_color:
+                  type: string
+                  example: "#1A1A1A99"
+                display_order:
+                  type: integer
+                  minimum: 0
+                  example: 1
+                is_active:
+                  type: boolean
+                  default: true
+      responses:
+        '201':
+          description: Banner created successfully
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - admin role required
+        '404':
+          description: City not found
+        '500':
+          description: Internal server error
+
+    get:
+      summary: List city banners (Admin)
+      description: List banners with optional filters by city and active status.
+      tags: [banners]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: header
+          name: Accept-Language
+          schema:
+            type: string
+            enum: [en, ar]
+            default: en
+        - in: query
+          name: city_id
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: is_active
+          schema:
+            type: boolean
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Banners retrieved successfully
+        '400':
+          description: Invalid query params
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - admin role required
+        '500':
+          description: Internal server error
+
+  /api/v1/admin/banners/{id}:
+    get:
+      summary: Get banner by id (Admin)
+      description: Retrieve a single banner by banner UUID.
+      tags: [banners]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: header
+          name: Accept-Language
+          schema:
+            type: string
+            enum: [en, ar]
+            default: en
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Banner retrieved successfully
+        '400':
+          description: Invalid banner ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - admin role required
+        '404':
+          description: Banner not found
+        '500':
+          description: Internal server error
+
+    put:
+      summary: Update banner (Admin)
+      description: Update one or more banner fields in multipart form. Sending empty value clears clearable optional fields.
+      tags: [banners]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: header
+          name: Accept-Language
+          schema:
+            type: string
+            enum: [en, ar]
+            default: en
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                city_id:
+                  type: string
+                  format: uuid
+                image:
+                  type: string
+                  format: binary
+                  description: Banner image (JPEG/PNG/WebP, max 5 MB)
+                image_url:
+                  type: string
+                  example: https://zone.b-cdn.net/banners/new-banner.jpg
+                action:
+                  type: string
+                  example: app://stores/123
+                heading:
+                  type: string
+                  example: Weekend Offers
+                description:
+                  type: string
+                  example: Up to 30 percent off in your city.
+                translations:
+                  type: string
+                  description: JSON array of localized content patch objects
+                  example: '[{"lang":"en","heading":"Weekend Offers Updated","cta_action_text":"Order now"},{"lang":"ar","heading":"عروض محدثة","cta_action_text":"اطلب الآن"}]'
+                overlay_color:
+                  type: string
+                  example: "#1A1A1A99"
+                display_order:
+                  type: integer
+                  minimum: 0
+                  example: 1
+                is_active:
+                  type: boolean
+      responses:
+        '200':
+          description: Banner updated successfully
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - admin role required
+        '404':
+          description: Banner or city not found
+        '500':
+          description: Internal server error
+
+    delete:
+      summary: Delete banner (Admin)
+      description: Soft-delete a banner by UUID.
+      tags: [banners]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: header
+          name: Accept-Language
+          schema:
+            type: string
+            enum: [en, ar]
+            default: en
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Banner deleted successfully
+        '400':
+          description: Invalid banner ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - admin role required
+        '404':
+          description: Banner not found
+        '500':
+          description: Internal server error
+
+  /api/v1/cities/{city_id}/banners:
+    get:
+      summary: List active city banners
+      description: Public endpoint that returns only active banners for a city in carousel order.
+      tags: [banners]
+      parameters:
+        - in: path
+          name: city_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: header
+          name: Accept-Language
+          required: false
+          schema:
+            type: string
+            enum: [en, ar]
+            default: en
+      responses:
+        '200':
+          description: Active city banners retrieved successfully
+        '400':
+          description: Invalid city ID
+        '404':
+          description: City not found
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    BannerTranslationInput:
+      type: object
+      required: [lang]
+      properties:
+        lang:
+          type: string
+          enum: [en, ar]
+        heading:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        cta_action_text:
+          type: string
+          nullable: true
+    BannerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        city_id:
+          type: string
+          format: uuid
+        image_url:
+          type: string
+          nullable: true
+        action:
+          type: string
+          nullable: true
+        heading:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        cta_action_text:
+          type: string
+          nullable: true
+        overlay_color:
+          type: string
+          nullable: true
+        display_order:
+          type: integer
+          nullable: true
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
