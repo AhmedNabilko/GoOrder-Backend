@@ -262,6 +262,11 @@ func (s *storeServiceBase) CreateSocialLink(ctx context.Context, storeID uuid.UU
 		customName = nil // Ensure it's nil for non-custom types
 	}
 
+	// Validate value is not empty
+	if strings.TrimSpace(value) == "" {
+		return nil, commonErrors.BadRequest("Social link value cannot be empty", nil)
+	}
+
 	link := &models.StoreSocialLink{
 		StoreID:    storeID,
 		Type:       linkType,

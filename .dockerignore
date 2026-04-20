@@ -12,11 +12,6 @@ docs/
 *.swp
 *.swo
 
-# Environment
-.env
-.env.*
-!.env.example
-
 # Build artifacts
 *.exe
 *.test
@@ -49,7 +44,6 @@ node_modules/
 Dockerfile*
 .dockerignore
 *.log*
-.env*
 coverage/
 
 bin/

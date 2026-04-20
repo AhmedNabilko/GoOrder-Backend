@@ -183,15 +183,15 @@ func main() {
 		panic(fmt.Sprintf("Failed to load config: %v", err))
 	}
 
+	// Initialize logger early so validation/startup failures are visible.
+	logger.InitLogger(cfg.Server.Environment)
+	logger.Info("Starting GoOrder Backend API")
+
 	// Validate critical configuration values before starting
 	validateConfig(cfg)
 	if err := cfg.Validate(); err != nil {
 		logger.Fatal(err, "Invalid configuration")
 	}
-
-	// Initialize logger
-	logger.InitLogger(cfg.Server.Environment)
-	logger.Info("Starting GoOrder Backend API")
 
 	// Initialize validator
 	validators.InitValidator()
