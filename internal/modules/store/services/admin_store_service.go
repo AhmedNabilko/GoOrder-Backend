@@ -75,7 +75,34 @@ func (s *storeServiceBase) AdminUpdateStore(ctx context.Context, storeID uuid.UU
 		if !city.Status {
 			return nil, errors.BadRequest("City is not active", nil)
 		}
+
+		// Validate zone if provided
+		if req.ZoneID != nil {
+			z, err := s.zoneRepo.GetByID(ctx, *req.ZoneID)
+			if err != nil {
+				if err == gorm.ErrRecordNotFound {
+					return nil, errors.BadRequest("Invalid zone", nil)
+				}
+				return nil, errors.InternalServerError("Failed to validate zone", err)
+			}
+			// Optional: ensure zone belongs to the provided city
+			if z.CityID != *req.CityID {
+				return nil, errors.BadRequest("Zone does not belong to the specified city", nil)
+			}
+		}
 		store.CityID = *req.CityID
+	}
+
+	// Zone validation (optional)
+	if req.ZoneID != nil {
+		_, err := s.zoneRepo.GetByID(ctx, *req.ZoneID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, errors.BadRequest("Invalid zone", nil)
+			}
+			return nil, errors.InternalServerError("Failed to validate zone", err)
+		}
+		store.ZoneID = req.ZoneID
 	}
 	if req.Phone != nil {
 		store.Phone = *req.Phone
@@ -504,6 +531,7 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 			OwnerID:     req.OwnerID,
 			CategoryID:  req.CategoryID,
 			CityID:      req.CityID,
+			ZoneID:      req.ZoneID,
 			Status:      status,
 			IsOpen:      false,
 			Phone:       req.Phone,

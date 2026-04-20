@@ -34,11 +34,12 @@ type CreateStoreRequest struct {
 	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"store@example.com"`
 
 	// Physical Address
-	CityID     uuid.UUID `json:"city_id" validate:"required,uuid" example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
-	Address    string    `json:"address" validate:"required,min=5,max=500" example:"12 Tahrir Square, Downtown"`
-	State      *string   `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
-	Country    string    `json:"country" validate:"required,min=2,max=100" example:"Egypt"`
-	PostalCode *string   `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
+	CityID     uuid.UUID  `json:"city_id" validate:"required,uuid" example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
+	ZoneID     *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid" example:"c1d2e3f4-5678-90ab-cdef-1234567890ab"`
+	Address    string     `json:"address" validate:"required,min=5,max=500" example:"12 Tahrir Square, Downtown"`
+	State      *string    `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
+	Country    string     `json:"country" validate:"required,min=2,max=100" example:"Egypt"`
+	PostalCode *string    `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
 
 	// Geolocation (optional)
 	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0444"`
@@ -69,8 +70,9 @@ type UpdateStoreRequest struct {
 	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
 
 	// Contact Information
-	Phone *string `json:"phone,omitempty" validate:"omitempty,e164" example:"+201009876543"`
-	Email *string `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
+	Phone  *string    `json:"phone,omitempty" validate:"omitempty,e164" example:"+201009876543"`
+	ZoneID *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid"`
+	Email  *string    `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
 
 	// Delivery Settings
 	HasDelivery                  *bool    `json:"has_delivery,omitempty" form:"has_delivery"`
@@ -107,6 +109,7 @@ type AdminUpdateStoreRequest struct {
 
 	// Physical Address
 	CityID     *uuid.UUID `form:"city_id"`
+	ZoneID     *uuid.UUID `form:"zone_id"`
 	Address    *string    `form:"address" validate:"omitempty,min=5,max=500"`
 	State      *string    `form:"state" validate:"omitempty,min=2,max=100"`
 	Country    *string    `form:"country" validate:"omitempty,min=2,max=100"`
@@ -146,6 +149,8 @@ type StoreSearchRequest struct {
 
 	// Filter by city UUID
 	CityID *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
+	// Filter by zone UUID
+	ZoneID *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid"`
 
 	// Filter by city name (partial match)
 	CityName *string `json:"city,omitempty" validate:"omitempty,min=1,max=100"`
@@ -210,6 +215,7 @@ type AdminStoreListRequest struct {
 	CityID      *uuid.UUID `query:"city_id"      validate:"omitempty,uuid"                                         example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
 	CityName    *string    `query:"city"         validate:"omitempty,min=1,max=100"                                example:"Cairo"`
 	CategoryID  *uuid.UUID `query:"category"     validate:"omitempty,uuid"`
+	ZoneID      *uuid.UUID `query:"zone_id"      validate:"omitempty,uuid"                                         example:"c1d2e3f4-5678-90ab-cdef-1234567890ab"`
 	Search      *string    `query:"search"       validate:"omitempty,min=1,max=100"                                example:"pizza"`
 	IsFeatured  *bool      `query:"is_featured"  validate:"omitempty"`
 	IsOpen      *bool      `query:"is_open"      validate:"omitempty"`
@@ -290,6 +296,7 @@ type StoreResponse struct {
 	Phone          string                 `json:"phone"`
 	Email          *string                `json:"email,omitempty"`
 	CityID         uuid.UUID              `json:"city_id"`
+	ZoneID         *uuid.UUID             `json:"zone_id,omitempty"`
 	CityName       string                 `json:"city_name"`
 	Address        string                 `json:"address"`
 	State          *string                `json:"state,omitempty"`
@@ -391,6 +398,7 @@ type PublicStoreResponse struct {
 	Phone          string                 `json:"phone"`
 	Email          *string                `json:"email,omitempty"`
 	CityID         uuid.UUID              `json:"city_id"`
+	ZoneID         *uuid.UUID             `json:"zone_id,omitempty"`
 	CityName       string                 `json:"city_name"`
 	Address        string                 `json:"address"`
 	State          *string                `json:"state,omitempty"`
@@ -419,25 +427,26 @@ type PublicStoreListResponse struct {
 // AdminStoreCreateRequest represents admin creating a store with owner assignment (multipart form)
 type AdminStoreCreateRequest struct {
 	// Form fields with form tags for multipart parsing
-	OwnerID                      uuid.UUID `form:"owner_id" validate:"required,uuid"`
-	Status                       string    `form:"status" validate:"omitempty,oneof=pending approved Pending Approved"`
-	CategoryID                   uuid.UUID `form:"category_id" validate:"required,uuid"`
-	Translations                 string    `form:"translations" validate:"required"`
-	CityID                       uuid.UUID `form:"city_id" validate:"required,uuid"`
-	Phone                        string    `form:"phone" validate:"required,e164"`
-	Email                        *string   `form:"email" validate:"omitempty,email"`
-	Address                      string    `form:"address" validate:"required,min=5,max=500"`
-	State                        *string   `form:"state"`
-	Country                      string    `form:"country" validate:"required,min=2,max=100"`
-	PostalCode                   *string   `form:"postal_code"`
-	Latitude                     *float64  `form:"latitude" validate:"omitempty,min=-90,max=90"`
-	Longitude                    *float64  `form:"longitude" validate:"omitempty,min=-180,max=180"`
-	StoreUIType                  string    `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
-	HasDelivery                  bool      `form:"has_delivery"`
-	DeliveryFee                  *float64  `form:"delivery_fee" validate:"omitempty,gte=0,lte=1000"`
-	MinimumOrder                 *float64  `form:"minimum_order" validate:"omitempty,gte=0,lte=10000"`
-	EstimatedDeliveryTimeMinutes *int      `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
-	OperatingHours               string    `form:"operating_hours"`
+	OwnerID                      uuid.UUID  `form:"owner_id" validate:"required,uuid"`
+	Status                       string     `form:"status" validate:"omitempty,oneof=pending approved Pending Approved"`
+	CategoryID                   uuid.UUID  `form:"category_id" validate:"required,uuid"`
+	ZoneID                       *uuid.UUID `form:"zone_id" validate:"omitempty,uuid"`
+	Translations                 string     `form:"translations" validate:"required"`
+	CityID                       uuid.UUID  `form:"city_id" validate:"required,uuid"`
+	Phone                        string     `form:"phone" validate:"required,e164"`
+	Email                        *string    `form:"email" validate:"omitempty,email"`
+	Address                      string     `form:"address" validate:"required,min=5,max=500"`
+	State                        *string    `form:"state"`
+	Country                      string     `form:"country" validate:"required,min=2,max=100"`
+	PostalCode                   *string    `form:"postal_code"`
+	Latitude                     *float64   `form:"latitude" validate:"omitempty,min=-90,max=90"`
+	Longitude                    *float64   `form:"longitude" validate:"omitempty,min=-180,max=180"`
+	StoreUIType                  string     `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
+	HasDelivery                  bool       `form:"has_delivery"`
+	DeliveryFee                  *float64   `form:"delivery_fee" validate:"omitempty,gte=0,lte=1000"`
+	MinimumOrder                 *float64   `form:"minimum_order" validate:"omitempty,gte=0,lte=10000"`
+	EstimatedDeliveryTimeMinutes *int       `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
+	OperatingHours               string     `form:"operating_hours"`
 
 	// File uploads (handled separately in handler)
 	Logo  *multipart.FileHeader `form:"-"`

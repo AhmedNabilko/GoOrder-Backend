@@ -373,6 +373,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "example": "c1d2e3f4-5678-90ab-cdef-1234567890ab",
+                        "description": "Filter by zone UUID",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "example": "pizza",
                         "description": "Search in store name or description",
                         "name": "search",
@@ -541,6 +548,13 @@ const docTemplate = `{
                         "name": "city_id",
                         "in": "formData",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "00000000-0000-0000-0000-000000000000",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -924,6 +938,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "City UUID",
                         "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
                         "in": "formData"
                     },
                     {
@@ -4936,6 +4956,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Filter by zone UUID",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "example": "Cairo",
                         "description": "Filter by city name (partial match)",
                         "name": "city",
@@ -5132,6 +5158,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "default": "00000000-0000-0000-0000-000000000000",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
                         "default": "Cairo Governorate",
                         "description": "State/Province",
                         "name": "state",
@@ -5178,37 +5211,41 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
-                        "type": "boolean",
-                        "description": "Whether the store offers delivery",
-                        "name": "has_delivery",
-                        "in": "formData"
-                    },
-                    {
                         "type": "number",
                         "default": 15,
                         "description": "Delivery fee (0-1000)",
                         "name": "delivery_fee",
-                        "in": "formData"
+                        "in": "formData",
+                        "required": true
                     },
                     {
                         "type": "number",
                         "default": 50,
                         "description": "Minimum order amount (0-10000)",
                         "name": "minimum_order",
-                        "in": "formData"
+                        "in": "formData",
+                        "required": true
                     },
                     {
                         "type": "integer",
                         "default": 30,
                         "description": "Estimated delivery time in minutes (10-180)",
                         "name": "estimated_delivery_time_minutes",
-                        "in": "formData"
+                        "in": "formData",
+                        "required": true
                     },
                     {
                         "type": "string",
                         "default": "{\"monday\":{\"open\":\"09:00\",\"close\":\"22:00\",\"closed\":false},\"friday\":{\"open\":\"14:00\",\"close\":\"23:00\",\"closed\":false}}",
                         "description": "JSON object of operating hours",
                         "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "default": "00000000-0000-0000-0000-000000000000",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
                         "in": "formData"
                     },
                     {
@@ -8695,6 +8732,391 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/api/v1/zones": {
+            "get": {
+                "description": "Returns a paginated list of zones. Supports filtering by city_id and searching by name. Results are translated to requested language.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zones"
+                ],
+                "summary": "List zones",
+                "operationId": "list-zones",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term (prefix match)",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by city UUID",
+                        "name": "city_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Items per page (default: 20)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Zones fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new operational/delivery zone linked to a city. Provide translations for supported languages (en, ar) in the ` + "`" + `translations` + "`" + ` array. Example translations: [{\"lang\":\"en\",\"name\":\"Downtown\"},{\"lang\":\"ar\",\"name\":\"وسط المدينة\"}]",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zones"
+                ],
+                "summary": "Create a zone",
+                "operationId": "create-zone",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Zone details. Field ` + "`" + `translations` + "`" + ` must include entries for all supported languages.",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Zone created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or city UUID",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/zones/{id}": {
+            "get": {
+                "description": "Fetch a single zone by UUID. Name is resolved for requested language (falls back to English).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zones"
+                ],
+                "summary": "Get zone by ID",
+                "operationId": "get-zone-by-id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "description": "Zone UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Zone fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Zone not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing zone. All fields optional; only supplied fields are changed. Provide translations array to upsert specific language entries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zones"
+                ],
+                "summary": "Update a zone",
+                "operationId": "update-zone",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "description": "Zone UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to update",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.UpdateZoneRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Zone updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or malformed UUID",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Zone not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Soft-delete a zone by UUID. Zone is immediately hidden from public endpoints.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zones"
+                ],
+                "summary": "Delete a zone",
+                "operationId": "delete-zone",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Zone deleted successfully",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Zone not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -10841,6 +11263,9 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "zone_id": {
+                    "type": "string"
                 }
             }
         },
@@ -11005,6 +11430,9 @@ const docTemplate = `{
                     }
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "zone_id": {
                     "type": "string"
                 }
             }
@@ -11722,6 +12150,153 @@ const docTemplate = `{
                 "StatusSuspended",
                 "StatusPending"
             ]
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest": {
+            "type": "object",
+            "required": [
+                "city_id",
+                "translations"
+            ],
+            "properties": {
+                "city_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "latitude": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180,
+                    "example": 31.2357
+                },
+                "translations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.UpdateZoneRequest": {
+            "type": "object",
+            "properties": {
+                "city_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "latitude": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180,
+                    "example": 31.2357
+                },
+                "translations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem": {
+            "type": "object",
+            "properties": {
+                "city_id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-03-24T00:00:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "latitude": {
+                    "type": "number",
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "example": 31.2357
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Downtown"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-03-24T00:00:00Z"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse": {
+            "type": "object",
+            "properties": {
+                "city_id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-03-24T00:00:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "latitude": {
+                    "type": "number",
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "example": 31.2357
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Downtown"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-03-24T00:00:00Z"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput": {
+            "type": "object",
+            "required": [
+                "lang",
+                "name"
+            ],
+            "properties": {
+                "lang": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ],
+                    "example": "en"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "example": "Downtown"
+                }
+            }
         }
     },
     "securityDefinitions": {

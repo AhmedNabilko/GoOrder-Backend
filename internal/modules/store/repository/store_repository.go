@@ -59,6 +59,7 @@ type StoreFilter struct {
 	CategoryID     *uuid.UUID
 	CityID         *uuid.UUID
 	CityName       *string // Search by city name in city_translations
+	ZoneID         *uuid.UUID
 	Status         *models.StoreStatus
 	IsFeatured     *bool
 	IsOpen         *bool
@@ -430,6 +431,10 @@ func (r *GORMStoreRepository) applyFilters(q *gorm.DB, filter StoreFilter) *gorm
 	}
 	if filter.Status != nil {
 		q = q.Where("stores.status = ?", *filter.Status)
+	}
+	// Filter by zone if provided
+	if filter.ZoneID != nil {
+		q = q.Where("stores.zone_id = ?", *filter.ZoneID)
 	}
 	if filter.IsFeatured != nil {
 		q = q.Where("stores.is_featured = ?", *filter.IsFeatured)

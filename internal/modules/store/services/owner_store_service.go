@@ -46,6 +46,20 @@ func (s *storeServiceBase) CreateStore(ctx context.Context, req *dto.CreateStore
 		return nil, errors.BadRequest("City is not active", nil)
 	}
 
+	// Validate zone if provided
+	if req.ZoneID != nil {
+		z, err := s.zoneRepo.GetByID(ctx, *req.ZoneID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, errors.BadRequest("Invalid zone", err)
+			}
+			return nil, errors.InternalServerError("Failed to validate zone", err)
+		}
+		if z.CityID != req.CityID {
+			return nil, errors.BadRequest("Zone does not belong to the specified city", nil)
+		}
+	}
+
 	// Validate coordinates if provided
 	if req.Latitude != nil && req.Longitude != nil {
 		if err := s.validator.ValidateCoordinates(*req.Latitude, *req.Longitude); err != nil {
@@ -91,6 +105,7 @@ func (s *storeServiceBase) CreateStore(ctx context.Context, req *dto.CreateStore
 		Longitude:      req.Longitude,
 		StoreUIType:    uiType,
 		OperatingHours: operatingHoursJSON,
+		ZoneID:         req.ZoneID,
 		LogoURL:        req.LogoURL,
 		CoverURL:       req.CoverURL,
 	}
@@ -145,6 +160,19 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 	}
 	if req.Email != nil {
 		store.Email = req.Email
+	}
+	if req.ZoneID != nil {
+		z, err := s.zoneRepo.GetByID(ctx, *req.ZoneID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, errors.BadRequest("Invalid zone", err)
+			}
+			return nil, errors.InternalServerError("Failed to validate zone", err)
+		}
+		if z.CityID != store.CityID {
+			return nil, errors.BadRequest("Zone does not belong to the store's city", nil)
+		}
+		store.ZoneID = req.ZoneID
 	}
 	// Apply delivery settings for owner update
 	if err := s.applyDeliverySettingsToStore(store, req.HasDelivery, req.DeliveryFee, req.MinimumOrder, req.EstimatedDeliveryTimeMinutes); err != nil {

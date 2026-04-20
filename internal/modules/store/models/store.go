@@ -40,11 +40,12 @@ type Store struct {
 	Email *string `gorm:"type:varchar(255)" json:"email,omitempty" example:"contact@ahmeds-restaurant.com"`
 
 	// Physical Address
-	CityID     uuid.UUID `gorm:"type:uuid;not null;index" json:"city_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Address    string    `gorm:"type:text;not null" json:"address" example:"123 Tahrir Square, Downtown"`
-	State      *string   `gorm:"type:varchar(100)" json:"state,omitempty" example:"Cairo Governorate"`
-	Country    string    `gorm:"type:varchar(100);not null" json:"country" example:"Egypt"`
-	PostalCode *string   `gorm:"type:varchar(20)" json:"postal_code,omitempty" example:"11511"`
+	CityID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"city_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ZoneID     *uuid.UUID `gorm:"type:uuid;index" json:"zone_id,omitempty"`
+	Address    string     `gorm:"type:text;not null" json:"address" example:"123 Tahrir Square, Downtown"`
+	State      *string    `gorm:"type:varchar(100)" json:"state,omitempty" example:"Cairo Governorate"`
+	Country    string     `gorm:"type:varchar(100);not null" json:"country" example:"Egypt"`
+	PostalCode *string    `gorm:"type:varchar(20)" json:"postal_code,omitempty" example:"11511"`
 
 	// Geolocation (for proximity search, optional)
 	Latitude  *float64 `gorm:"type:decimal(10,8);index" json:"latitude,omitempty" example:"30.0444"`

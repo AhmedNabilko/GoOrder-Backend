@@ -1500,6 +1500,8 @@ definitions:
         type: string
       updated_at:
         type: string
+      zone_id:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.RoleUpgradeMeta:
     properties:
@@ -1609,6 +1611,8 @@ definitions:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreLangTranslation'
         type: array
       updated_at:
+        type: string
+      zone_id:
         type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreStatusReasonResponse:
@@ -2112,6 +2116,114 @@ definitions:
     - StatusInactive
     - StatusSuspended
     - StatusPending
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest:
+    properties:
+      city_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      latitude:
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput'
+        type: array
+    required:
+    - city_id
+    - translations
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.UpdateZoneRequest:
+    properties:
+      city_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      latitude:
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput'
+        type: array
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem:
+    properties:
+      city_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      created_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      name:
+        example: Downtown
+        type: string
+      updated_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse:
+    properties:
+      city_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      created_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      name:
+        example: Downtown
+        type: string
+      updated_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput:
+    properties:
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
+      name:
+        example: Downtown
+        maxLength: 255
+        minLength: 1
+        type: string
+    required:
+    - lang
+    - name
+    type: object
 host: localhost:8080
 info:
   contact:
@@ -2364,6 +2476,11 @@ paths:
         in: query
         name: category
         type: string
+      - description: Filter by zone UUID
+        example: c1d2e3f4-5678-90ab-cdef-1234567890ab
+        in: query
+        name: zone_id
+        type: string
       - description: Search in store name or description
         example: pizza
         in: query
@@ -2481,6 +2598,11 @@ paths:
         in: formData
         name: city_id
         required: true
+        type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Zone UUID
+        in: formData
+        name: zone_id
         type: string
       - default: '[{"lang":"en","name":"My Store","description":"Fresh food"},{"lang":"ar","name":"متجري","description":"طعام
           طازج"}]'
@@ -2706,6 +2828,10 @@ paths:
       - description: City UUID
         in: formData
         name: city_id
+        type: string
+      - description: Zone UUID
+        in: formData
+        name: zone_id
         type: string
       - description: JSON array of translations [{lang,name,description}]
         in: formData
@@ -5404,6 +5530,10 @@ paths:
         in: query
         name: city_id
         type: string
+      - description: Filter by zone UUID
+        in: query
+        name: zone_id
+        type: string
       - description: Filter by city name (partial match)
         example: Cairo
         in: query
@@ -5543,6 +5673,11 @@ paths:
         name: city_id
         required: true
         type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Zone UUID
+        in: formData
+        name: zone_id
+        type: string
       - default: Cairo Governorate
         description: State/Province
         in: formData
@@ -5577,29 +5712,33 @@ paths:
         in: formData
         name: store_ui_type
         type: string
-      - description: Whether the store offers delivery
-        in: formData
-        name: has_delivery
-        type: boolean
       - default: 15
         description: Delivery fee (0-1000)
         in: formData
         name: delivery_fee
+        required: true
         type: number
       - default: 50
         description: Minimum order amount (0-10000)
         in: formData
         name: minimum_order
+        required: true
         type: number
       - default: 30
         description: Estimated delivery time in minutes (10-180)
         in: formData
         name: estimated_delivery_time_minutes
+        required: true
         type: integer
       - default: '{"monday":{"open":"09:00","close":"22:00","closed":false},"friday":{"open":"14:00","close":"23:00","closed":false}}'
         description: JSON object of operating hours
         in: formData
         name: operating_hours
+        type: string
+      - default: 00000000-0000-0000-0000-000000000000
+        description: Zone UUID
+        in: formData
+        name: zone_id
         type: string
       - description: Store logo image (JPG, PNG, WEBP, max 5MB)
         in: formData
@@ -7893,6 +8032,258 @@ paths:
       summary: Update user profile with optional avatar upload
       tags:
       - users
+  /api/v1/zones:
+    get:
+      description: Returns a paginated list of zones. Supports filtering by city_id
+        and searching by name. Results are translated to requested language.
+      operationId: list-zones
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Search term (prefix match)
+        in: query
+        name: q
+        type: string
+      - description: Filter by city UUID
+        in: query
+        name: city_id
+        type: string
+      - default: 1
+        description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 'Items per page (default: 20)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Zones fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem'
+                  type: array
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: List zones
+      tags:
+      - zones
+    post:
+      consumes:
+      - application/json
+      description: 'Create a new operational/delivery zone linked to a city. Provide
+        translations for supported languages (en, ar) in the `translations` array.
+        Example translations: [{"lang":"en","name":"Downtown"},{"lang":"ar","name":"وسط
+        المدينة"}]'
+      operationId: create-zone
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Zone details. Field `translations` must include entries for all
+          supported languages.
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Zone created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse'
+              type: object
+        "400":
+          description: Invalid request body or city UUID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a zone
+      tags:
+      - zones
+  /api/v1/zones/{id}:
+    delete:
+      description: Soft-delete a zone by UUID. Zone is immediately hidden from public
+        endpoints.
+      operationId: delete-zone
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Zone UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Zone deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Zone not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a zone
+      tags:
+      - zones
+    get:
+      description: Fetch a single zone by UUID. Name is resolved for requested language
+        (falls back to English).
+      operationId: get-zone-by-id
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Zone UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Zone fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse'
+              type: object
+        "404":
+          description: Zone not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Get zone by ID
+      tags:
+      - zones
+    put:
+      consumes:
+      - application/json
+      description: Update an existing zone. All fields optional; only supplied fields
+        are changed. Provide translations array to upsert specific language entries.
+      operationId: update-zone
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Zone UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.UpdateZoneRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Zone updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse'
+              type: object
+        "400":
+          description: Invalid request body or malformed UUID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Zone not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update a zone
+      tags:
+      - zones
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and the JWT token
