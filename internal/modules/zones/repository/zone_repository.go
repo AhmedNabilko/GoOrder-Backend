@@ -22,6 +22,8 @@ type ZoneRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error)
 	Update(ctx context.Context, zone *models.Zone) error
+	// CreateTranslations inserts zone translation rows. It must include both "en" and "ar" translations.
+	CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
@@ -104,4 +106,16 @@ func (r *GORMZoneRepository) List(ctx context.Context, filter ListFilter) ([]mod
 		return nil, 0, err
 	}
 	return rows, total, nil
+}
+
+// CreateTranslations inserts multiple ZoneTranslation rows in a single operation.
+func (r *GORMZoneRepository) CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error {
+	if len(translations) == 0 {
+		return nil
+	}
+
+	// Use a transaction for safety and bulk create for efficiency.
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return tx.Create(&translations).Error
+	})
 }
