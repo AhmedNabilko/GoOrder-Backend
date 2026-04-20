@@ -8695,7 +8695,7 @@ const docTemplate = `{
         },
         "/api/v1/zones": {
             "post": {
-                "description": "Create a new operational/delivery zone linked to a city",
+                "description": "Create a new operational/delivery zone linked to a city. The request body must include",
                 "consumes": [
                     "application/json"
                 ],
@@ -8716,7 +8716,7 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "Zone details",
+                        "description": "Zone details (include translations for ` + "`" + `name` + "`" + `)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -8727,7 +8727,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "201": {
-                        "description": "Zone created successfully",
+                        "description": "Zone created successfully (name resolved to preferred language)",
                         "schema": {
                             "allOf": [
                                 {
@@ -11802,7 +11802,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "city_id",
-                "name"
+                "translations"
             ],
             "properties": {
                 "city_id": {
@@ -11820,6 +11820,30 @@ const docTemplate = `{
                     "maximum": 180,
                     "minimum": -180,
                     "example": 31.2357
+                },
+                "translations": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.TranslationInput"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.TranslationInput": {
+            "type": "object",
+            "required": [
+                "lang",
+                "name"
+            ],
+            "properties": {
+                "lang": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ],
+                    "example": "en"
                 },
                 "name": {
                     "type": "string",

@@ -2127,13 +2127,30 @@ definitions:
         maximum: 180
         minimum: -180
         type: number
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.TranslationInput'
+        minItems: 1
+        type: array
+    required:
+    - city_id
+    - translations
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.TranslationInput:
+    properties:
+      lang:
+        enum:
+        - en
+        - ar
+        example: en
+        type: string
       name:
         example: Downtown
         maxLength: 255
         minLength: 1
         type: string
     required:
-    - city_id
+    - lang
     - name
     type: object
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse:
@@ -7944,7 +7961,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Create a new operational/delivery zone linked to a city
+      description: Create a new operational/delivery zone linked to a city. The request
+        body must include
       operationId: create-zone
       parameters:
       - default: en
@@ -7952,7 +7970,7 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: Zone details
+      - description: Zone details (include translations for `name`)
         in: body
         name: request
         required: true
@@ -7962,7 +7980,7 @@ paths:
       - application/json
       responses:
         "201":
-          description: Zone created successfully
+          description: Zone created successfully (name resolved to preferred language)
           schema:
             allOf:
             - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
