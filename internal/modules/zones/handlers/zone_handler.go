@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"strconv"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
@@ -85,4 +87,56 @@ func (h *ZoneHandler) GetByID(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "zone.fetched"), zone)
+}
+
+// List godoc
+// @Summary List zones
+// @Description Returns a paginated list of zones. Supports filtering by city_id and searching by name. Results are translated to requested language.
+// @ID list-zones
+// @Tags zones
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param q query string false "Search term (prefix match)"
+// @Param city_id query string false "Filter by city UUID"
+// @Param page query int false "Page number (default: 1)" default(1)
+// @Param limit query int false "Items per page (default: 20)" default(20)
+// @Success 200 {object} responses.Response{data=[]zonesdto.ZoneListItem} "Zones fetched successfully"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/zones [get]
+func (h *ZoneHandler) List(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	limit, _ := strconv.Atoi(c.Query("limit", "20"))
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
+
+	var cityIDPtr *uuid.UUID
+	if cid := c.Query("city_id", ""); cid != "" {
+		if parsed, err := uuid.Parse(cid); err == nil {
+			cityIDPtr = &parsed
+		}
+	}
+
+	params := service.ListParams{
+		Search: c.Query("q", ""),
+		CityID: cityIDPtr,
+		Page:   page,
+		Limit:  limit,
+	}
+
+	zones, total, err := h.svc.List(c.Context(), params, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to list zones", err), lang)
+	}
+
+	meta := responses.NewMeta(page, limit, total)
+	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "zone.fetched"), zones, meta)
 }

@@ -8688,6 +8688,81 @@
             }
         },
         "/api/v1/zones": {
+            "get": {
+                "description": "Returns a paginated list of zones. Supports filtering by city_id and searching by name. Results are translated to requested language.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zones"
+                ],
+                "summary": "List zones",
+                "operationId": "list-zones",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search term (prefix match)",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by city UUID",
+                        "name": "city_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Items per page (default: 20)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Zones fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            },
             "post": {
                 "description": "Create a new operational/delivery zone linked to a city. Provide translations for supported languages (en, ar) in the `translations` array. Example translations: [{\"lang\":\"en\",\"name\":\"Downtown\"},{\"lang\":\"ar\",\"name\":\"وسط المدينة\"}]",
                 "consumes": [
@@ -11882,6 +11957,39 @@
                     "items": {
                         "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput"
                     }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem": {
+            "type": "object",
+            "properties": {
+                "city_id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-03-24T00:00:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "latitude": {
+                    "type": "number",
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "example": 31.2357
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Downtown"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-03-24T00:00:00Z"
                 }
             }
         },

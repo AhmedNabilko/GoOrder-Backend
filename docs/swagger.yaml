@@ -2135,6 +2135,30 @@ definitions:
     - city_id
     - translations
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem:
+    properties:
+      city_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      created_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      name:
+        example: Downtown
+        type: string
+      updated_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse:
     properties:
       city_id:
@@ -7957,6 +7981,55 @@ paths:
       tags:
       - users
   /api/v1/zones:
+    get:
+      description: Returns a paginated list of zones. Supports filtering by city_id
+        and searching by name. Results are translated to requested language.
+      operationId: list-zones
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Search term (prefix match)
+        in: query
+        name: q
+        type: string
+      - description: Filter by city UUID
+        in: query
+        name: city_id
+        type: string
+      - default: 1
+        description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 'Items per page (default: 20)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Zones fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneListItem'
+                  type: array
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: List zones
+      tags:
+      - zones
     post:
       consumes:
       - application/json

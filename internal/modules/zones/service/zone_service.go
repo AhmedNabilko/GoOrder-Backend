@@ -17,6 +17,7 @@ import (
 type ZoneService interface {
 	Create(ctx context.Context, req *dto.CreateZoneRequest, lang string) (*dto.ZoneResponse, error)
 	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.ZoneResponse, error)
+	List(ctx context.Context, params ListParams, lang string) ([]dto.ZoneListItem, int64, error)
 }
 
 type zoneService struct {
@@ -27,6 +28,14 @@ type zoneService struct {
 // NewZoneService constructs a ZoneService.
 func NewZoneService(repo zonerepo.ZoneRepository, cityRepo cityrepo.CityRepository) ZoneService {
 	return &zoneService{repo: repo, cityRepo: cityRepo}
+}
+
+// ListParams carries query parameters for listing zones.
+type ListParams struct {
+	Search string
+	CityID *uuid.UUID
+	Page   int
+	Limit  int
 }
 
 // Create validates the input, ensures the referenced city exists, creates the zone and
@@ -103,6 +112,40 @@ func (s *zoneService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 		UpdatedAt: z.UpdatedAt,
 	}
 	return resp, nil
+}
+
+// List returns paginated zones translated into preferred language.
+func (s *zoneService) List(ctx context.Context, params ListParams, lang string) ([]dto.ZoneListItem, int64, error) {
+	filter := zonerepo.ListFilter{
+		CityID: params.CityID,
+		Search: params.Search,
+		Page:   params.Page,
+		Limit:  params.Limit,
+	}
+
+	zones, names, total, err := s.repo.ListWithLang(ctx, filter, lang)
+	if err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to list zones", err)
+	}
+
+	resp := make([]dto.ZoneListItem, 0, len(zones))
+	for i := range zones {
+		z := zones[i]
+		name := ""
+		if i < len(names) {
+			name = names[i]
+		}
+		resp = append(resp, dto.ZoneListItem{
+			ID:        z.ID.String(),
+			Name:      name,
+			CityID:    z.CityID.String(),
+			Latitude:  z.Latitude,
+			Longitude: z.Longitude,
+			CreatedAt: z.CreatedAt,
+			UpdatedAt: z.UpdatedAt,
+		})
+	}
+	return resp, total, nil
 }
 
 // validateTranslationCoverage ensures every supported language has a translation entry.
