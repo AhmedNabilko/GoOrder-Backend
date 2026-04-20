@@ -8918,6 +8918,18 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Update an existing zone. All fields optional; only supplied fields are changed. Provide translations array to upsert specific language entries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zones"
+                ],
+                "summary": "Update a zone",
+                "operationId": "update-zone",
                 "parameters": [
                     {
                         "type": "string",

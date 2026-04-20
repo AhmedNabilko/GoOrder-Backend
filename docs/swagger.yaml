@@ -8188,6 +8188,11 @@ paths:
       tags:
       - zones
     put:
+      consumes:
+      - application/json
+      description: Update an existing zone. All fields optional; only supplied fields
+        are changed. Provide translations array to upsert specific language entries.
+      operationId: update-zone
       parameters:
       - default: en
         description: 'Preferred language (en or ar). Default: en'
@@ -8206,6 +8211,8 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.UpdateZoneRequest'
+      produces:
+      - application/json
       responses:
         "200":
           description: Zone updated successfully
@@ -8242,6 +8249,9 @@ paths:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
       security:
       - BearerAuth: []
+      summary: Update a zone
+      tags:
+      - zones
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and the JWT token

@@ -66,7 +66,6 @@ func (h *ZoneHandler) Create(c *fiber.Ctx) error {
 // @Tags zones
 // @Accept json
 // @Produce json
-
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Security BearerAuth
 // @Param id path string true "Zone UUID" example(550e8400-e29b-41d4-a716-446655440000)
