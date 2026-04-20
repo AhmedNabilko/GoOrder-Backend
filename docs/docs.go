@@ -11223,6 +11223,9 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "zone_id": {
+                    "type": "string"
                 }
             }
         },
@@ -11387,6 +11390,9 @@ const docTemplate = `{
                     }
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "zone_id": {
                     "type": "string"
                 }
             }

@@ -11217,6 +11217,9 @@
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "zone_id": {
+                    "type": "string"
                 }
             }
         },
@@ -11381,6 +11384,9 @@
                     }
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "zone_id": {
                     "type": "string"
                 }
             }
