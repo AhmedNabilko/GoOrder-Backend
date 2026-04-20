@@ -472,10 +472,18 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Public zone routes
 	zones := v1.Group("/zones")
-	zones.Post("", zoneHandler.Create)
 	zones.Get("", zoneHandler.List)
 	zones.Get("/:id", zoneHandler.GetByID)
-	zones.Put("/:id", zoneHandler.Update)
+
+	// Admin zone routes
+	adminZone := v1.Group("/zones",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminZone.Post("", zoneHandler.Create)
+	adminZone.Put("/:id", zoneHandler.Update)
+	adminZone.Delete("/:id", zoneHandler.Delete)
 
 	// Admin zone routes
 	// adminZone := v1.Group("/zones",

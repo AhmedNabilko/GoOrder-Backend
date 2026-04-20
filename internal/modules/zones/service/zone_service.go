@@ -19,6 +19,7 @@ type ZoneService interface {
 	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.ZoneResponse, error)
 	List(ctx context.Context, params ListParams, lang string) ([]dto.ZoneListItem, int64, error)
 	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZoneRequest, lang string) (*dto.ZoneResponse, error)
+	Delete(ctx context.Context, id uuid.UUID) error
 }
 
 type zoneService struct {
@@ -133,7 +134,7 @@ func (s *zoneService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZ
 	}
 
 	// Upsert translations if provided
-	if req.Translations != nil && len(req.Translations) > 0 {
+	if req.Translations != nil {
 		rows := inputToRows(id, req.Translations)
 		if err := s.repo.UpsertTranslations(ctx, rows); err != nil {
 			return nil, apperrors.InternalServerError("Failed to upsert translations", err)
@@ -211,6 +212,14 @@ func (s *zoneService) List(ctx context.Context, params ListParams, lang string) 
 		})
 	}
 	return resp, total, nil
+}
+
+// Delete soft-deletes a zone by ID.
+func (s *zoneService) Delete(ctx context.Context, id uuid.UUID) error {
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return apperrors.NewAppError("zone.not_found", "Zone not found", http.StatusNotFound, err)
+	}
+	return nil
 }
 
 // validateTranslationCoverage ensures every supported language has a translation entry.

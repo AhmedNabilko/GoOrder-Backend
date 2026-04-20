@@ -32,6 +32,7 @@ func NewZoneHandler(svc service.ZoneService) *ZoneHandler {
 // @Accept json
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Security BearerAuth
 // @Param request body zonesdto.CreateZoneRequest true "Zone details. Field `translations` must include entries for all supported languages." example({"translations":[{"lang":"en","name":"Downtown"},{"lang":"ar","name":"وسط المدينة"}],"city_id":"550e8400-e29b-41d4-a716-446655440000","latitude":30.0444,"longitude":31.2357})
 // @Success 201 {object} responses.Response{data=zonesdto.ZoneResponse} "Zone created successfully"
 // @Failure 400 {object} responses.Response "Invalid request body or city UUID"
@@ -67,6 +68,7 @@ func (h *ZoneHandler) Create(c *fiber.Ctx) error {
 // @Produce json
 
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Security BearerAuth
 // @Param id path string true "Zone UUID" example(550e8400-e29b-41d4-a716-446655440000)
 // @Param request body zonesdto.UpdateZoneRequest true "Fields to update"
 // @Success 200 {object} responses.Response{data=zonesdto.ZoneResponse} "Zone updated successfully"
@@ -103,6 +105,39 @@ func (h *ZoneHandler) Update(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "zone.updated"), result)
+}
+
+// Delete godoc
+// @Summary Delete a zone
+// @Description Soft-delete a zone by UUID. Zone is immediately hidden from public endpoints.
+// @ID           delete-zone
+// @Tags zones
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param id path string true "Zone UUID"
+// @Success 200 {object} responses.Response "Zone deleted successfully"
+// @Failure 401 {object} responses.Response "Unauthorized"
+// @Failure 403 {object} responses.Response "Forbidden - admin role required"
+// @Failure 404 {object} responses.Response "Zone not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/zones/{id} [delete]
+func (h *ZoneHandler) Delete(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NewAppError("zone.not_found", "Zone not found", fiber.StatusNotFound, err), lang)
+	}
+
+	if err := h.svc.Delete(c.Context(), id); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to delete zone", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "zone.deleted"), nil)
 }
 
 // GetByID godoc
