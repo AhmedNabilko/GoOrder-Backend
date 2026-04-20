@@ -10,11 +10,13 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/zones/dto"
 	zonesmodels "github.com/robaa12/goorder-backend/internal/modules/zones/models"
 	zonerepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
+	"gorm.io/gorm"
 )
 
 // ZoneService defines business logic for zones.
 type ZoneService interface {
 	Create(ctx context.Context, req *dto.CreateZoneRequest, lang string) (*dto.ZoneResponse, error)
+	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.ZoneResponse, error)
 }
 
 type zoneService struct {
@@ -78,6 +80,28 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest, la
 		UpdatedAt: z.UpdatedAt,
 	}
 
+	return resp, nil
+}
+
+// GetByID returns a zone by UUID with the name resolved for preferred language.
+func (s *zoneService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.ZoneResponse, error) {
+	z, name, err := s.repo.GetByIDWithLang(ctx, id, lang)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, apperrors.NewAppError("zone.not_found", "Zone not found", http.StatusNotFound, err)
+		}
+		return nil, apperrors.InternalServerError("Failed to fetch zone", err)
+	}
+
+	resp := &dto.ZoneResponse{
+		ID:        z.ID.String(),
+		Name:      name,
+		CityID:    z.CityID.String(),
+		Latitude:  z.Latitude,
+		Longitude: z.Longitude,
+		CreatedAt: z.CreatedAt,
+		UpdatedAt: z.UpdatedAt,
+	}
 	return resp, nil
 }
 

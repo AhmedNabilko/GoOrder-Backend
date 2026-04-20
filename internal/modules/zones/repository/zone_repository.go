@@ -21,7 +21,13 @@ type ZoneRepository interface {
 	Create(ctx context.Context, zone *models.Zone) error
 	// CreateWithTranslations creates a Zone and its translations inside a single transaction.
 	CreateWithTranslations(ctx context.Context, zone *models.Zone, translations []models.ZoneTranslation) error
+	// GetByID fetches a zone by ID (without translation name).
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error)
+	// GetByIDWithLang fetches a zone by ID and resolves the `name` translation
+	// for the requested language. If the requested language translation is
+	// not available, it falls back to English. Returns the Zone and the
+	// resolved name string.
+	GetByIDWithLang(ctx context.Context, id uuid.UUID, lang string) (*models.Zone, string, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error)
 	Update(ctx context.Context, zone *models.Zone) error
 	// CreateTranslations inserts zone translation rows. It must include both "en" and "ar" translations.
@@ -97,6 +103,39 @@ func (r *GORMZoneRepository) GetByID(ctx context.Context, id uuid.UUID) (*models
 		return nil, err
 	}
 	return &z, nil
+}
+
+// GetByIDWithLang fetches a zone and resolves its `name` translation for the
+// requested language. Falls back to English if the requested language is not
+// available. Returns the zone and the resolved name string.
+func (r *GORMZoneRepository) GetByIDWithLang(ctx context.Context, id uuid.UUID, lang string) (*models.Zone, string, error) {
+	// First fetch the main zone record including City relation.
+	z, err := r.GetByID(ctx, id)
+	if err != nil {
+		return nil, "", err
+	}
+
+	// Try to fetch translation for requested language.
+	var tr models.ZoneTranslation
+	tx := r.db.WithContext(ctx).Where("zone_id = ? AND field = ? AND lang = ?", id, "name", lang).First(&tr)
+	if tx.Error == nil {
+		return z, tr.Value, nil
+	}
+	if tx.Error != nil && tx.Error != gorm.ErrRecordNotFound {
+		return nil, "", tx.Error
+	}
+
+	// Fallback to English
+	tx2 := r.db.WithContext(ctx).Where("zone_id = ? AND field = ? AND lang = ?", id, "name", "en").First(&tr)
+	if tx2.Error == nil {
+		return z, tr.Value, nil
+	}
+	if tx2.Error != nil && tx2.Error != gorm.ErrRecordNotFound {
+		return nil, "", tx2.Error
+	}
+
+	// No translation found; return empty name
+	return z, "", nil
 }
 
 // List returns paginated zones, optionally filtered by city id.

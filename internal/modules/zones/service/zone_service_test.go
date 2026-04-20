@@ -38,6 +38,9 @@ func (m *mockZoneRepo) CreateWithTranslations(ctx context.Context, zone *zonesmo
 func (m *mockZoneRepo) GetByID(ctx context.Context, id uuid.UUID) (*zonesmodels.Zone, error) {
 	return nil, nil
 }
+func (m *mockZoneRepo) GetByIDWithLang(ctx context.Context, id uuid.UUID, lang string) (*zonesmodels.Zone, string, error) {
+	return nil, "", nil
+}
 func (m *mockZoneRepo) List(ctx context.Context, filter zonerepo.ListFilter) ([]zonesmodels.Zone, int64, error) {
 	return nil, 0, nil
 }

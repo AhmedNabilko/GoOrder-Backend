@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
@@ -53,4 +54,35 @@ func (h *ZoneHandler) Create(c *fiber.Ctx) error {
 	}
 
 	return responses.Created(c, i18n.T(lang, "zone.created"), result)
+}
+
+// GetByID godoc
+// @Summary Get zone by ID
+// @Description Fetch a single zone by UUID. Name is resolved for requested language (falls back to English).
+// @ID get-zone-by-id
+// @Tags zones
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param id path string true "Zone UUID" example(550e8400-e29b-41d4-a716-446655440000)
+// @Success 200 {object} responses.Response{data=zonesdto.ZoneResponse} "Zone fetched successfully"
+// @Failure 404 {object} responses.Response "Zone not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/zones/{id} [get]
+func (h *ZoneHandler) GetByID(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NewAppError("zone.not_found", "Zone not found", fiber.StatusNotFound, err), lang)
+	}
+
+	zone, err := h.svc.GetByID(c.Context(), id, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch zone", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "zone.fetched"), zone)
 }

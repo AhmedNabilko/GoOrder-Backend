@@ -8009,6 +8009,46 @@ paths:
       summary: Create a zone
       tags:
       - zones
+  /api/v1/zones/{id}:
+    get:
+      description: Fetch a single zone by UUID. Name is resolved for requested language
+        (falls back to English).
+      operationId: get-zone-by-id
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Zone UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Zone fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse'
+              type: object
+        "404":
+          description: Zone not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: Get zone by ID
+      tags:
+      - zones
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and the JWT token
