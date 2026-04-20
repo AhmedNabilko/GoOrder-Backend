@@ -23,13 +23,13 @@ func NewZoneHandler(svc service.ZoneService) *ZoneHandler {
 
 // Create godoc
 // @Summary Create a zone
-// @Description Create a new operational/delivery zone linked to a city
+// @Description Create a new operational/delivery zone linked to a city. Provide translations for supported languages (en, ar) in the `translations` array. Example translations: [{"lang":"en","name":"Downtown"},{"lang":"ar","name":"وسط المدينة"}]
 // @ID create-zone
 // @Tags zones
 // @Accept json
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
-// @Param request body zonesdto.CreateZoneRequest true "Zone details"
+// @Param request body zonesdto.CreateZoneRequest true "Zone details. Field `translations` must include entries for all supported languages." example({"translations":[{"lang":"en","name":"Downtown"},{"lang":"ar","name":"وسط المدينة"}],"city_id":"550e8400-e29b-41d4-a716-446655440000","latitude":30.0444,"longitude":31.2357})
 // @Success 201 {object} responses.Response{data=zonesdto.ZoneResponse} "Zone created successfully"
 // @Failure 400 {object} responses.Response "Invalid request body or city UUID"
 // @Failure 401 {object} responses.Response "Unauthorized"

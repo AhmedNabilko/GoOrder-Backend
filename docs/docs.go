@@ -8695,7 +8695,7 @@ const docTemplate = `{
         },
         "/api/v1/zones": {
             "post": {
-                "description": "Create a new operational/delivery zone linked to a city. The request body must include",
+                "description": "Create a new operational/delivery zone linked to a city. Provide translations for supported languages (en, ar) in the ` + "`" + `translations` + "`" + ` array. Example translations: [{\"lang\":\"en\",\"name\":\"Downtown\"},{\"lang\":\"ar\",\"name\":\"وسط المدينة\"}]",
                 "consumes": [
                     "application/json"
                 ],
@@ -8716,7 +8716,7 @@ const docTemplate = `{
                         "in": "header"
                     },
                     {
-                        "description": "Zone details (include translations for ` + "`" + `name` + "`" + `)",
+                        "description": "Zone details. Field ` + "`" + `translations` + "`" + ` must include entries for all supported languages.",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -8727,7 +8727,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "201": {
-                        "description": "Zone created successfully (name resolved to preferred language)",
+                        "description": "Zone created successfully",
                         "schema": {
                             "allOf": [
                                 {
@@ -11799,59 +11799,7 @@ const docTemplate = `{
             ]
         },
         "github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest": {
-            "type": "object",
-            "required": [
-                "city_id",
-                "translations"
-            ],
-            "properties": {
-                "city_id": {
-                    "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
-                },
-                "latitude": {
-                    "type": "number",
-                    "maximum": 90,
-                    "minimum": -90,
-                    "example": 30.0444
-                },
-                "longitude": {
-                    "type": "number",
-                    "maximum": 180,
-                    "minimum": -180,
-                    "example": 31.2357
-                },
-                "translations": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.TranslationInput"
-                    }
-                }
-            }
-        },
-        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.TranslationInput": {
-            "type": "object",
-            "required": [
-                "lang",
-                "name"
-            ],
-            "properties": {
-                "lang": {
-                    "type": "string",
-                    "enum": [
-                        "en",
-                        "ar"
-                    ],
-                    "example": "en"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 255,
-                    "minLength": 1,
-                    "example": "Downtown"
-                }
-            }
+            "type": "object"
         },
         "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse": {
             "type": "object",
@@ -11883,6 +11831,29 @@ const docTemplate = `{
                 "updated_at": {
                     "type": "string",
                     "example": "2026-03-24T00:00:00Z"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput": {
+            "type": "object",
+            "required": [
+                "lang",
+                "name"
+            ],
+            "properties": {
+                "lang": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ],
+                    "example": "en"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "example": "Downtown"
                 }
             }
         }
