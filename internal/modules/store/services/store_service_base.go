@@ -16,6 +16,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
+	zoneRepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
 	"gorm.io/gorm"
 )
 
@@ -25,6 +26,7 @@ type storeServiceBase struct {
 	storeRepo   repository.StoreRepository
 	categorySvc catService.CategoryService
 	cityRepo    cityRepo.CityRepository
+	zoneRepo    zoneRepo.ZoneRepository
 	validator   *StoreValidator
 	distCalc    *DistanceCalculator
 	userService UserService
@@ -35,6 +37,7 @@ func NewAdminStoreService(
 	storeRepo repository.StoreRepository,
 	categorySvc catService.CategoryService,
 	cityRepo cityRepo.CityRepository,
+	zoneRepo zoneRepo.ZoneRepository,
 	userService UserService,
 	imageSvc *ImageService,
 ) AdminStoreService {
@@ -42,6 +45,7 @@ func NewAdminStoreService(
 		storeRepo:   storeRepo,
 		categorySvc: categorySvc,
 		cityRepo:    cityRepo,
+		zoneRepo:    zoneRepo,
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
 		userService: userService,
@@ -53,6 +57,7 @@ func NewOwnerStoreService(
 	storeRepo repository.StoreRepository,
 	categorySvc catService.CategoryService,
 	cityRepo cityRepo.CityRepository,
+	zoneRepo zoneRepo.ZoneRepository,
 	userService UserService,
 	imageSvc *ImageService,
 ) OwnerStoreService {
@@ -60,6 +65,7 @@ func NewOwnerStoreService(
 		storeRepo:   storeRepo,
 		categorySvc: categorySvc,
 		cityRepo:    cityRepo,
+		zoneRepo:    zoneRepo,
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
 		userService: userService,
@@ -71,6 +77,7 @@ func NewPublicStoreService(
 	storeRepo repository.StoreRepository,
 	categorySvc catService.CategoryService,
 	cityRepo cityRepo.CityRepository,
+	zoneRepo zoneRepo.ZoneRepository,
 	userService UserService,
 	imageSvc *ImageService,
 ) PublicStoreService {
@@ -78,6 +85,7 @@ func NewPublicStoreService(
 		storeRepo:   storeRepo,
 		categorySvc: categorySvc,
 		cityRepo:    cityRepo,
+		zoneRepo:    zoneRepo,
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
 		userService: userService,
@@ -430,6 +438,7 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 		Phone:        store.Phone,
 		Email:        store.Email,
 		CityID:       store.CityID,
+		ZoneID:       store.ZoneID,
 		CityName:     cityName,
 		Address:      store.Address,
 		State:        store.State,

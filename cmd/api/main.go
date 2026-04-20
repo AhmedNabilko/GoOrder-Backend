@@ -529,9 +529,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeRepo := storeRepository.NewStoreRepository(db)
 	userServiceAdapter := storeService.NewUserServiceAdapter(userRepository)
 	imageStoreSvc := storeService.NewImageService(bunnySvc)
-	adminStoreSvc := storeService.NewAdminStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
-	ownerStoreSvc := storeService.NewOwnerStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
-	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
+	adminStoreSvc := storeService.NewAdminStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
+	ownerStoreSvc := storeService.NewOwnerStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
+	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(publicStoreSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc)
