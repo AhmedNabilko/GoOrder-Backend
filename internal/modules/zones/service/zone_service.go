@@ -14,7 +14,7 @@ import (
 
 // ZoneService defines business logic for zones.
 type ZoneService interface {
-	Create(ctx context.Context, req *dto.CreateZoneRequest) (*dto.ZoneResponse, error)
+	Create(ctx context.Context, req *dto.CreateZoneRequest, lang string) (*dto.ZoneResponse, error)
 }
 
 type zoneService struct {
@@ -29,7 +29,17 @@ func NewZoneService(repo zonerepo.ZoneRepository, cityRepo cityrepo.CityReposito
 
 // Create validates the input, ensures the referenced city exists, creates the zone and
 // returns a ZoneResponse containing the created record (including city_id).
-func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest) (*dto.ZoneResponse, error) {
+// supported languages for zones
+var supportedLanguages = []string{"en", "ar"}
+
+// Create validates translation coverage, ensures city exists, creates zone and translations
+// inside a single transaction and returns a localized response based on `lang`.
+func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest, lang string) (*dto.ZoneResponse, error) {
+	// validate translations cover supported languages
+	if err := s.validateTranslationCoverage(req.Translations); err != nil {
+		return nil, err
+	}
+
 	// parse and validate city id
 	cityUUID, err := uuid.Parse(req.CityID)
 	if err != nil {
@@ -37,26 +47,30 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest) (*
 	}
 
 	// ensure city exists
-	_, err = s.cityRepo.GetByID(ctx, cityUUID)
-	if err != nil {
+	if _, err := s.cityRepo.GetByID(ctx, cityUUID); err != nil {
 		return nil, apperrors.NewAppError("zone.invalid_city", "City not found or invalid", http.StatusBadRequest, err)
 	}
 
-	// build model
+	// build zone model
 	z := &zonesmodels.Zone{
-		Name:      req.Name,
 		CityID:    cityUUID,
 		Latitude:  req.Latitude,
 		Longitude: req.Longitude,
 	}
 
-	if err := s.repo.Create(ctx, z); err != nil {
+	// convert inputs to translation rows (ZoneID will be set by repo inside tx)
+	rows := inputToRows(uuid.Nil, req.Translations)
+
+	if err := s.repo.CreateWithTranslations(ctx, z, rows); err != nil {
 		return nil, apperrors.InternalServerError("Failed to create zone", err)
 	}
 
+	// determine name to return based on preferred lang; fallback to English
+	name := resolveInputName(req.Translations, lang)
+
 	resp := &dto.ZoneResponse{
 		ID:        z.ID.String(),
-		Name:      z.Name,
+		Name:      name,
 		CityID:    z.CityID.String(),
 		Latitude:  z.Latitude,
 		Longitude: z.Longitude,
@@ -65,4 +79,46 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest) (*
 	}
 
 	return resp, nil
+}
+
+// validateTranslationCoverage ensures every supported language has a translation entry.
+func (s *zoneService) validateTranslationCoverage(inputs []dto.ZoneTranslationInput) error {
+	covered := map[string]bool{}
+	for _, t := range inputs {
+		covered[t.Lang] = true
+	}
+	for _, lang := range supportedLanguages {
+		if !covered[lang] {
+			return apperrors.NewAppError("zone.missing_translations", "Translations for all supported languages are required", http.StatusBadRequest, nil)
+		}
+	}
+	return nil
+}
+
+// inputToRows converts ZoneTranslationInput to ZoneTranslation rows.
+func inputToRows(zoneID uuid.UUID, inputs []dto.ZoneTranslationInput) []zonesmodels.ZoneTranslation {
+	var rows []zonesmodels.ZoneTranslation
+	for _, t := range inputs {
+		rows = append(rows, zonesmodels.ZoneTranslation{
+			ZoneID: zoneID,
+			Field:  "name",
+			Lang:   t.Lang,
+			Value:  t.Name,
+		})
+	}
+	return rows
+}
+
+// resolveInputName returns the name for preferred lang or falls back to English.
+func resolveInputName(inputs []dto.ZoneTranslationInput, preferred string) string {
+	var enName string
+	for _, t := range inputs {
+		if t.Lang == preferred {
+			return t.Name
+		}
+		if t.Lang == "en" {
+			enName = t.Name
+		}
+	}
+	return enName
 }

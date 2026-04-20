@@ -44,7 +44,7 @@ func (h *ZoneHandler) Create(c *fiber.Ctx) error {
 		return err
 	}
 
-	result, err := h.svc.Create(c.Context(), &req)
+	result, err := h.svc.Create(c.Context(), &req, lang)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)

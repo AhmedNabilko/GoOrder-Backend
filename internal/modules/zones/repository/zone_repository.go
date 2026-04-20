@@ -19,6 +19,8 @@ type ListFilter struct {
 // ZoneRepository defines DB ops for zones.
 type ZoneRepository interface {
 	Create(ctx context.Context, zone *models.Zone) error
+	// CreateWithTranslations creates a Zone and its translations inside a single transaction.
+	CreateWithTranslations(ctx context.Context, zone *models.Zone, translations []models.ZoneTranslation) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error)
 	Update(ctx context.Context, zone *models.Zone) error
@@ -40,6 +42,30 @@ func NewZoneRepository(db *gorm.DB) ZoneRepository {
 // Create inserts a new zone record.
 func (r *GORMZoneRepository) Create(ctx context.Context, zone *models.Zone) error {
 	return r.db.WithContext(ctx).Create(zone).Error
+}
+
+// CreateWithTranslations creates a Zone and its ZoneTranslation rows in one transaction.
+func (r *GORMZoneRepository) CreateWithTranslations(ctx context.Context, zone *models.Zone, translations []models.ZoneTranslation) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(zone).Error; err != nil {
+			return err
+		}
+
+		// assign the persisted zone ID to each translation and set Field if empty
+		for i := range translations {
+			translations[i].ZoneID = zone.ID
+			if translations[i].Field == "" {
+				translations[i].Field = "name"
+			}
+		}
+
+		if len(translations) > 0 {
+			if err := tx.Create(&translations).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Update saves changes to an existing zone's scalar fields.
