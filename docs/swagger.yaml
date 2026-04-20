@@ -2113,6 +2113,27 @@ definitions:
     - StatusSuspended
     - StatusPending
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest:
+    properties:
+      city_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      latitude:
+        example: 30.0444
+        maximum: 90
+        minimum: -90
+        type: number
+      longitude:
+        example: 31.2357
+        maximum: 180
+        minimum: -180
+        type: number
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput'
+        type: array
+    required:
+    - city_id
+    - translations
     type: object
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse:
     properties:

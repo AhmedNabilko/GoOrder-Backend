@@ -11793,7 +11793,35 @@
             ]
         },
         "github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest": {
-            "type": "object"
+            "type": "object",
+            "required": [
+                "city_id",
+                "translations"
+            ],
+            "properties": {
+                "city_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "latitude": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "example": 30.0444
+                },
+                "longitude": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180,
+                    "example": 31.2357
+                },
+                "translations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput"
+                    }
+                }
+            }
         },
         "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse": {
             "type": "object",
