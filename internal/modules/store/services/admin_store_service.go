@@ -57,12 +57,14 @@ func (s *storeServiceBase) AdminUpdateStore(ctx context.Context, storeID uuid.UU
 		store.OwnerID = *req.OwnerID
 	}
 
-	if req.CategoryID != nil {
-		_, err := s.categorySvc.GetByID(ctx, *req.CategoryID, lang)
+	if req.CategoriesProvided {
+		categoryIDs, err := s.validateCategoryIDs(ctx, req.Categories, lang)
 		if err != nil {
-			return nil, errors.BadRequest("Invalid or inactive category", nil)
+			return nil, err
 		}
-		store.CategoryID = *req.CategoryID
+		if err := s.storeRepo.ReplaceCategories(ctx, storeID, categoryIDs); err != nil {
+			return nil, errors.InternalServerError("Failed to update categories", err)
+		}
 	}
 	if req.CityID != nil {
 		city, err := s.cityRepo.GetByID(ctx, *req.CityID)
@@ -481,10 +483,9 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 		status = models.StoreStatus(strings.ToLower(req.Status))
 	}
 
-	// Validate category exists
-	_, err = s.categorySvc.GetByID(ctx, req.CategoryID, lang)
+	categoryIDs, err := s.validateCategoryIDs(ctx, req.Categories, lang)
 	if err != nil {
-		return nil, errors.BadRequest("Invalid or inactive category", nil)
+		return nil, err
 	}
 
 	// Validate city exists and is active
@@ -529,7 +530,6 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 		// Create base store (delivery fields will be set below)
 		store = &models.Store{
 			OwnerID:     req.OwnerID,
-			CategoryID:  req.CategoryID,
 			CityID:      req.CityID,
 			ZoneID:      req.ZoneID,
 			Status:      status,
@@ -580,7 +580,7 @@ func (s *storeServiceBase) CreateAdminStore(ctx context.Context, req *dto.AdminS
 		}
 
 		// Create store with translations
-		if err := s.storeRepo.CreateWithTx(ctx, tx, store, translationsRows); err != nil {
+		if err := s.storeRepo.CreateWithTx(ctx, tx, store, translationsRows, categoryIDs); err != nil {
 			return err
 		}
 

@@ -311,6 +311,54 @@ func (r *UserRepository) UnsetDefaultAddresses(userID uuid.UUID) error {
 	return nil
 }
 
+func (r *UserRepository) CreateCard(card *usermodels.Card) error {
+	if err := r.db.Create(card).Error; err != nil {
+		return apperrors.InternalServerError("Failed to create card", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) FindCardByID(id uuid.UUID) (*usermodels.Card, error) {
+	var card usermodels.Card
+	err := r.db.Where("id = ?", id).First(&card).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, apperrors.InternalServerError("Failed to find card", err)
+	}
+	return &card, nil
+}
+
+func (r *UserRepository) FindCardsByUserID(userID uuid.UUID) ([]*usermodels.Card, error) {
+	var cards []*usermodels.Card
+	if err := r.db.Where("user_id = ?", userID).Order("is_default DESC, created_at DESC").Find(&cards).Error; err != nil {
+		return nil, apperrors.InternalServerError("Failed to list cards", err)
+	}
+	return cards, nil
+}
+
+func (r *UserRepository) UpdateCard(card *usermodels.Card) error {
+	if err := r.db.Save(card).Error; err != nil {
+		return apperrors.InternalServerError("Failed to update card", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) DeleteCard(id uuid.UUID) error {
+	if err := r.db.Delete(&usermodels.Card{}, id).Error; err != nil {
+		return apperrors.InternalServerError("Failed to delete card", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) UnsetDefaultCards(userID uuid.UUID) error {
+	if err := r.db.Model(&usermodels.Card{}).Where("user_id = ?", userID).Update("is_default", false).Error; err != nil {
+		return apperrors.InternalServerError("Failed to unset default cards", err)
+	}
+	return nil
+}
+
 // FindDriverProfileByUserID queries the driver_profiles table for a user's
 // driver profile. Returns nil, nil when no profile exists.
 func (r *UserRepository) FindDriverProfileByUserID(userID uuid.UUID) (*DriverProfileRow, error) {

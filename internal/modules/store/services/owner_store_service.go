@@ -28,10 +28,9 @@ func (s *storeServiceBase) CreateStore(ctx context.Context, req *dto.CreateStore
 		return nil, errors.Conflict("You already have a registered store", nil)
 	}
 
-	// Validate category exists and is published
-	_, err = s.categorySvc.GetByID(ctx, req.CategoryID, lang)
+	categoryIDs, err := s.validateCategoryIDs(ctx, req.Categories, lang)
 	if err != nil {
-		return nil, errors.BadRequest("Invalid or inactive category", nil)
+		return nil, err
 	}
 
 	// Validate city exists and is active
@@ -91,7 +90,6 @@ func (s *storeServiceBase) CreateStore(ctx context.Context, req *dto.CreateStore
 	// Create base store (delivery fields handled via helper)
 	store := &models.Store{
 		OwnerID:        ownerID,
-		CategoryID:     req.CategoryID,
 		CityID:         req.CityID,
 		Status:         models.StatusPending,
 		IsOpen:         false,
@@ -122,7 +120,7 @@ func (s *storeServiceBase) CreateStore(ctx context.Context, req *dto.CreateStore
 	translations := inputToRows(uuid.Nil, req.Translations)
 
 	// Save to database
-	if err := s.storeRepo.Create(ctx, store, translations); err != nil {
+	if err := s.storeRepo.Create(ctx, store, translations, categoryIDs); err != nil {
 		return nil, errors.InternalServerError("Failed to create store", err)
 	}
 
@@ -198,6 +196,16 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 		store.OperatingHours = datatypes.JSON(ohBytes)
 	}
 
+	if req.CategoriesProvided {
+		categoryIDs, err := s.validateCategoryIDs(ctx, req.Categories, lang)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.storeRepo.ReplaceCategories(ctx, storeID, categoryIDs); err != nil {
+			return nil, errors.InternalServerError("Failed to update categories", err)
+		}
+	}
+
 	if err := s.storeRepo.Update(ctx, store); err != nil {
 		return nil, errors.InternalServerError("Failed to update store", err)
 	}
@@ -214,9 +222,7 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 		return nil, errors.InternalServerError("Failed to fetch updated store", err)
 	}
 
-	resp := s.toStoreResponse(updatedStore, lang, nil)
-	resp.Translations = s.getAllTranslations(updatedStore.Translations)
-	return resp, nil
+	return s.toStoreResponse(updatedStore, lang, nil), nil
 }
 
 // GetMyStore fetches the authenticated owner's store
@@ -230,7 +236,6 @@ func (s *storeServiceBase) GetMyStore(ctx context.Context, ownerID uuid.UUID, la
 	}
 
 	resp := s.toStoreResponse(store, lang, nil)
-	resp.Translations = s.getAllTranslations(store.Translations)
 	return resp, nil
 }
 

@@ -175,7 +175,7 @@ func (h *AdminHandler) AdminGetStore(c *fiber.Ctx) error {
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID to update"
 // @Param owner_id formData string false "New owner user UUID"
-// @Param category_id formData string false "Category UUID"
+// @Param categories formData string false "JSON array of category UUIDs (replace all when provided)"
 // @Param city_id formData string false "City UUID"
 // @Param zone_id formData string false "Zone UUID"
 // @Param translations formData string false "JSON array of translations [{lang,name,description}]"
@@ -225,11 +225,10 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 			return responses.I18nError(c, apperrors.BadRequest("Invalid owner_id UUID", nil), lang)
 		}
 	}
-	if v := c.FormValue("category_id"); v != "" {
-		if id, err := uuid.Parse(v); err == nil {
-			req.CategoryID = &id
-		} else {
-			return responses.I18nError(c, apperrors.BadRequest("Invalid category_id UUID", nil), lang)
+	if v := c.FormValue("categories"); v != "" {
+		req.CategoriesProvided = true
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err), lang)
 		}
 	}
 	if v := c.FormValue("city_id"); v != "" {
@@ -400,7 +399,7 @@ func (h *AdminHandler) UpdateStoreStatus(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language header  string false "Response language (en or ar)" default(en)
 // @Param owner_id                formData string  true  "Owner user UUID"                                    default(00000000-0000-0000-0000-000000000000)
-// @Param category_id             formData string  true  "Category UUID"                                      default(00000000-0000-0000-0000-000000000000)
+// @Param categories              formData string  false "JSON array of category UUIDs"                       default(["d2f1c2d4-1234-5678-abcd-ef0123456789","e3f1c2d4-1234-5678-abcd-ef0123456789"])
 // @Param city_id                 formData string  true  "City UUID"                                          default(00000000-0000-0000-0000-000000000000)
 // @Param zone_id                 formData string  false "Zone UUID"                                          default(00000000-0000-0000-0000-000000000000)
 // @Param translations            formData string  true  "JSON array of translations [{lang,name,description}]" default([{"lang":"en","name":"My Store","description":"Fresh food"},{"lang":"ar","name":"متجري","description":"طعام طازج"}])
@@ -449,9 +448,9 @@ func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
 			req.OwnerID = ownerID
 		}
 	}
-	if categoryIDStr := c.FormValue("category_id"); categoryIDStr != "" {
-		if categoryID, err := uuid.Parse(categoryIDStr); err == nil {
-			req.CategoryID = categoryID
+	if v := c.FormValue("categories"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err), lang)
 		}
 	}
 	if cityIDStr := c.FormValue("city_id"); cityIDStr != "" {

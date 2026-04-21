@@ -26,7 +26,7 @@ type StoreCategory struct {
 	IsActive bool `gorm:"not null;default:true;index" json:"is_active" example:"true"`
 
 	// Relationships
-	Stores []Store `gorm:"foreignKey:CategoryID" json:"-"`
+	Stores []Store `gorm:"many2many:store_optional_categories;" json:"-"`
 }
 
 func (StoreCategory) TableName() string {

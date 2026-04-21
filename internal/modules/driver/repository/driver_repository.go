@@ -14,6 +14,7 @@ type DriverRepository interface {
 	GetByUserID(ctx context.Context, userID uuid.UUID) (*models.DriverProfile, error)
 	Upsert(ctx context.Context, profile *models.DriverProfile) error
 	UpdateStatus(ctx context.Context, userID uuid.UUID, status models.AvailabilityStatus) error
+	FindAvailableByCity(ctx context.Context, cityID uuid.UUID) ([]*models.DriverProfile, error)
 }
 
 // GORMDriverRepository is the GORM implementation of DriverRepository.
@@ -75,4 +76,13 @@ func (r *GORMDriverRepository) UpdateStatus(ctx context.Context, userID uuid.UUI
 		return gorm.ErrRecordNotFound
 	}
 	return nil
+}
+
+// FindAvailableByCity returns online drivers in the given city who have capacity for more orders.
+func (r *GORMDriverRepository) FindAvailableByCity(ctx context.Context, cityID uuid.UUID) ([]*models.DriverProfile, error) {
+	var profiles []*models.DriverProfile
+	err := r.db.WithContext(ctx).
+		Where("assigned_city_id = ? AND availability_status = ?", cityID, models.StatusOnline).
+		Find(&profiles).Error
+	return profiles, err
 }

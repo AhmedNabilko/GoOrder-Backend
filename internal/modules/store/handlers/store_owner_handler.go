@@ -44,7 +44,7 @@ func NewStoreOwnerHandler(
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param category_id formData string true "Category UUID" default(b3e1c2d4-1234-5678-abcd-ef0123456789)
+// @Param categories formData string false "JSON array of category UUIDs" default(["d2f1c2d4-1234-5678-abcd-ef0123456789","e3f1c2d4-1234-5678-abcd-ef0123456789"])
 // @Param translations formData string true "JSON array of translations [{lang, name, description}]" default([{"lang":"en","name":"Cairo Grill","description":"Authentic Egyptian grilled meats and sides delivered fast."},{"lang":"ar","name":"كايرو جريل","description":"لحوم مشوية مصرية أصيلة تُسلَّم بسرعة."}])
 // @Param phone formData string true "Phone number (E.164 format)" default(+201001234567)
 // @Param email formData string false "Email address" default(store@example.com)
@@ -146,7 +146,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 
 // UpdateStore godoc
 // @Summary Update store representational data
-// @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
+// @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
 // @ID update-store
 // @Tags stores-owner
 // @Accept multipart/form-data
@@ -155,6 +155,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID to update"
 // @Param translations formData string false "JSON array of translations [{lang, name, description}]"
+// @Param categories formData string false "JSON array of category UUIDs (replace all when provided)"
 // @Param phone formData string false "Phone number (E.164 format)"
 // @Param email formData string false "Email address"
 // @Param has_delivery formData boolean false "Whether the store offers delivery"
@@ -844,14 +845,10 @@ func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipar
 	var req dto.CreateStoreRequest
 	var err error
 
-	// Parse category_id
-	categoryIDStr := c.FormValue("category_id")
-	if categoryIDStr == "" {
-		return nil, apperrors.BadRequest("category_id is required", nil)
-	}
-	req.CategoryID, err = uuid.Parse(categoryIDStr)
-	if err != nil {
-		return nil, apperrors.BadRequest("Invalid category_id format", err)
+	if v := c.FormValue("categories"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return nil, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err)
+		}
 	}
 
 	// Parse translations (JSON array)
@@ -984,6 +981,12 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 	if v := c.FormValue("translations"); v != "" {
 		if err := json.Unmarshal([]byte(v), &req.Translations); err != nil {
 			return nil, apperrors.BadRequest("Invalid translations format. Expected JSON array", err)
+		}
+	}
+	if v := c.FormValue("categories"); v != "" {
+		req.CategoriesProvided = true
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return nil, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err)
 		}
 	}
 	if v := c.FormValue("phone"); v != "" {

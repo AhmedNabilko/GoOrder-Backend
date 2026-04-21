@@ -45,9 +45,15 @@ migrate-docker-up: ## Run goose migrations via Docker migrate service
 	@echo "Running goose migrations (docker migrate service)..."
 	@docker compose up migrate
 
+# Rollback goose migrations using Docker migrate service
+migrate-docker-down: ## Rollback goose migrations via Docker migrate service
+	@echo "Rolling back goose migrations (docker migrate_rollback service)..."
+	@docker compose run --rm migrate_rollback
+
 # Recommended fast local workflow: infra in Docker + app locally
 dev-local: ## Start infra with Docker, run migrations, then run app locally
 	@$(MAKE) dev-infra
+	@$(MAKE) swagger
 	@$(MAKE) migrate-docker-up
 	@echo "Starting API locally (fast iteration mode)..."
 	@go run $(MAIN_PATH)

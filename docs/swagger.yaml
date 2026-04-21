@@ -57,6 +57,42 @@ definitions:
       success:
         type: boolean
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityImageResponse:
+    properties:
+      id:
+        type: string
+      image_url:
+        type: string
+      is_default:
+        type: boolean
+      sort_order:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityResponse:
+    properties:
+      address:
+        type: string
+      category:
+        type: string
+      city_id:
+        type: string
+      date:
+        type: string
+      id:
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityImageResponse'
+        type: array
+      is_active:
+        type: boolean
+      map_url:
+        type: string
+      name:
+        type: string
+      price:
+        type: number
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_admin_dto.DriverProfileResponse:
     properties:
       assigned_city_id:
@@ -296,6 +332,36 @@ definitions:
         type: string
     required:
     - otp
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddCartItemRequest:
+    properties:
+      menu_item_id:
+        type: string
+      quantity:
+        minimum: 1
+        type: integer
+      store_id:
+        type: string
+    required:
+    - menu_item_id
+    - quantity
+    - store_id
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_cart_dto.ApplyVoucherRequest:
+    properties:
+      voucher_code:
+        minLength: 1
+        type: string
+    required:
+    - voucher_code
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_cart_dto.UpdateCartItemRequest:
+    properties:
+      quantity:
+        minimum: 1
+        type: integer
+    required:
+    - quantity
     type: object
   github_com_robaa12_goorder-backend_internal_modules_catalogimport_dto.CreatedSummary:
     properties:
@@ -591,6 +657,118 @@ definitions:
       updated_at:
         type: string
       user_id:
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallAssignedCategory:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallImageResponse:
+    properties:
+      id:
+        type: string
+      image_url:
+        type: string
+      is_default:
+        type: boolean
+      sort_order:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallOverviewResponse:
+    properties:
+      mall:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallResponse'
+      stores:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallStoreResponse'
+        type: array
+      summary:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallStoresSummary'
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallResponse:
+    properties:
+      address:
+        type: string
+      avg_rating:
+        type: number
+      categories:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallAssignedCategory'
+        type: array
+      city_id:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallImageResponse'
+        type: array
+      map_url:
+        type: string
+      name:
+        type: string
+      opening_hours:
+        additionalProperties: true
+        type: object
+      social_links:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.SocialLinkResponse'
+        type: array
+      stores_count:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallStoreResponse:
+    properties:
+      avg_rating:
+        type: number
+      categories:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallAssignedCategory'
+        type: array
+      cover_url:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      is_featured:
+        type: boolean
+      is_open:
+        type: boolean
+      logo_url:
+        type: string
+      name:
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallStoresSummary:
+    properties:
+      by_category:
+        additionalProperties:
+          type: integer
+        type: object
+      featured_count:
+        type: integer
+      open_stores:
+        type: integer
+      total_stores:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.SocialLinkResponse:
+    properties:
+      custom_name:
+        type: string
+      id:
+        type: string
+      type:
+        type: string
+      value:
         type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_menu_dto.BulkToggleRequest:
@@ -1150,14 +1328,203 @@ definitions:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.OptionGroupInput'
         type: array
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_notifications_dto.RegisterDeviceRequest:
+    properties:
+      device_name:
+        maxLength: 100
+        type: string
+      fcm_token:
+        type: string
+      platform:
+        enum:
+        - android
+        - ios
+        - web
+        type: string
+    required:
+    - fcm_token
+    - platform
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.AssignDriverRequest:
+    properties:
+      driver_id:
+        type: string
+    required:
+    - driver_id
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.AutoAssignRequest:
+    properties:
+      order_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - order_ids
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.CancelOrderRequest:
+    properties:
+      reason:
+        maxLength: 500
+        minLength: 5
+        type: string
+    required:
+    - reason
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderItemResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      item_details:
+        type: string
+      item_name:
+        type: string
+      menu_item_id:
+        type: string
+      quantity:
+        type: integer
+      total_price:
+        type: number
+      unit_price:
+        type: number
+      updated_at:
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderListResponse:
+    properties:
+      created_at:
+        type: string
+      driver_id:
+        type: string
+      id:
+        type: string
+      items_count:
+        type: integer
+      order_number:
+        type: string
+      payment_method:
+        type: string
+      payment_status:
+        type: string
+      status:
+        type: string
+      store_id:
+        type: string
+      total_amount:
+        type: number
+      updated_at:
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse:
+    properties:
+      address_id:
+        type: string
+      cancel_reason:
+        type: string
+      cancelled_at:
+        type: string
+      card_id:
+        type: string
+      created_at:
+        type: string
+      delivery_fee:
+        type: number
+      delivery_notes:
+        type: string
+      discount_amount:
+        type: number
+      driver_id:
+        type: string
+      id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderItemResponse'
+        type: array
+      items_total:
+        type: number
+      order_number:
+        type: string
+      payment_method:
+        type: string
+      payment_ref: {}
+      payment_status:
+        type: string
+      status:
+        type: string
+      store_id:
+        type: string
+      tax_amount:
+        type: number
+      total_amount:
+        type: number
+      updated_at:
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.PaginatedOrdersResponse:
+    properties:
+      orders:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderListResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_items:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.PlaceOrderRequest:
+    properties:
+      address_id:
+        type: string
+      card_id:
+        type: string
+      delivery_notes:
+        type: string
+      payment_method:
+        enum:
+        - cash
+        - card
+        type: string
+    required:
+    - address_id
+    - payment_method
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_order_dto.UpdateOrderStatusRequest:
+    properties:
+      status:
+        enum:
+        - confirmed
+        - preparing
+        - ready
+        - out_for_delivery
+        - delivered
+        - cancelled
+        type: string
+    required:
+    - status
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_promotions_dto.AppliedPromotion:
     properties:
       applied_discount:
         type: number
       campaign_id:
         type: string
+      campaign_name:
+        type: string
       campaign_type:
         type: string
+      discount_type:
+        type: string
+      is_stackable:
+        type: boolean
       owner_type:
         type: string
       reason:
@@ -1315,6 +1682,53 @@ definitions:
     required:
     - status
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_review_dto.CreateReviewRequest:
+    properties:
+      comment:
+        type: string
+      rating:
+        maximum: 5
+        minimum: 1
+        type: integer
+    required:
+    - rating
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_review_dto.PaginatedReviewsResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      reviews:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.ReviewResponse'
+        type: array
+      total_items:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_review_dto.ReviewResponse:
+    properties:
+      comment:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      rating:
+        type: integer
+      reviewable_id:
+        type: string
+      reviewable_type:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+      verified_purchase:
+        type: boolean
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.AdminStoreListResponse:
     properties:
       pagination:
@@ -1453,10 +1867,10 @@ definitions:
         type: string
       branding:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.BrandingResponse'
-      category_id:
-        type: string
-      category_name:
-        type: string
+      categories:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreAssignedCategory'
+        type: array
       city_id:
         type: string
       city_name:
@@ -1534,13 +1948,13 @@ definitions:
       total_reviews:
         type: integer
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreLangTranslation:
+  github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreAssignedCategory:
     properties:
-      description:
-        type: string
-      lang:
+      id:
         type: string
       name:
+        type: string
+      slug:
         type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreResponse:
@@ -1549,10 +1963,10 @@ definitions:
         type: string
       branding:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.BrandingResponse'
-      category_id:
-        type: string
-      category_name:
-        type: string
+      categories:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreAssignedCategory'
+        type: array
       city_id:
         type: string
       city_name:
@@ -1604,12 +2018,6 @@ definitions:
         type: string
       store_ui_type:
         type: string
-      translations:
-        description: Translations contains all language translations. Populated only
-          on admin single-store endpoints.
-        items:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreLangTranslation'
-        type: array
       updated_at:
         type: string
       zone_id:
@@ -1770,6 +2178,31 @@ definitions:
       state:
         type: string
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_user_dto.CardResponse:
+    properties:
+      brand:
+        example: visa
+        type: string
+      card_holder_name:
+        example: John Doe
+        type: string
+      created_at:
+        type: string
+      expiry_month:
+        example: 12
+        type: integer
+      expiry_year:
+        example: 2027
+        type: integer
+      id:
+        type: string
+      is_default:
+        example: true
+        type: boolean
+      last4:
+        example: "1111"
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_user_dto.CreateAddressRequest:
     properties:
       address_line1:
@@ -1810,6 +2243,40 @@ definitions:
     - address_line1
     - city
     - country
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_user_dto.CreateCardRequest:
+    properties:
+      card_holder_name:
+        example: John Doe
+        type: string
+      card_number:
+        example: "4111111111111111"
+        maxLength: 19
+        minLength: 13
+        type: string
+      cvv:
+        example: "123"
+        maxLength: 4
+        minLength: 3
+        type: string
+      expiry_month:
+        example: 12
+        maximum: 12
+        minimum: 1
+        type: integer
+      expiry_year:
+        example: 2027
+        minimum: 24
+        type: integer
+      is_default:
+        example: true
+        type: boolean
+    required:
+    - card_holder_name
+    - card_number
+    - cvv
+    - expiry_month
+    - expiry_year
     type: object
   github_com_robaa12_goorder-backend_internal_modules_user_dto.DriverProfileInfo:
     properties:
@@ -1963,6 +2430,24 @@ definitions:
         type: string
       user:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser'
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_user_dto.UpdateCardRequest:
+    properties:
+      card_holder_name:
+        example: John Doe
+        type: string
+      expiry_month:
+        example: 12
+        maximum: 12
+        minimum: 1
+        type: integer
+      expiry_year:
+        example: 2028
+        minimum: 24
+        type: integer
+      is_default:
+        example: false
+        type: boolean
     type: object
   github_com_robaa12_goorder-backend_internal_modules_user_dto.UpgradeRoleRequest:
     properties:
@@ -2236,6 +2721,335 @@ info:
   title: GoOrder Backend API
   version: "1.0"
 paths:
+  /api/v1/activities:
+    get:
+      description: List activities with localized names and optional filters by query,
+        category, city, and active status. Supports sorting by date, created_at, or
+        translated name.
+      operationId: list-activities
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Search in translated activity name (partial match)
+        in: query
+        name: query
+        type: string
+      - description: Filter by category
+        enum:
+        - SPORTS
+        - MUSIC
+        - ART
+        - EDUCATION
+        - ENTERTAINMENT
+        in: query
+        name: category
+        type: string
+      - description: Filter by city UUID
+        in: query
+        name: city_id
+        type: string
+      - description: Filter by active status
+        in: query
+        name: is_active
+        type: boolean
+      - default: date
+        description: 'Sort field: date, created_at, or name'
+        enum:
+        - date
+        - created_at
+        - name
+        in: query
+        name: sort
+        type: string
+      - default: desc
+        description: 'Sort order: asc or desc'
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Activities fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityResponse'
+                  type: array
+              type: object
+        "400":
+          description: Invalid query parameters
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: List activities
+      tags:
+      - activities
+    post:
+      consumes:
+      - multipart/form-data
+      description: Create a new activity with localized name translations, category,
+        price, date, location, and optional images. Images are uploaded to Bunny storage
+        and saved as URLs. Use `default_image_index` to select the default image from
+        the uploaded `images[]` files.
+      operationId: create-activity
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - default: '[{"lang":"en","name":"Football Tournament"},{"lang":"ar","name":"بطولة
+          كرة قدم"}]'
+        description: JSON array of translations [{lang,name}]
+        in: formData
+        name: translations
+        required: true
+        type: string
+      - default: SPORTS
+        description: Activity category
+        enum:
+        - SPORTS
+        - MUSIC
+        - ART
+        - EDUCATION
+        - ENTERTAINMENT
+        in: formData
+        name: category
+        required: true
+        type: string
+      - default: 150
+        description: Activity price
+        in: formData
+        name: price
+        required: true
+        type: number
+      - default: "2026-05-01T18:00:00Z"
+        description: Activity date (RFC3339 or YYYY-MM-DD)
+        in: formData
+        name: date
+        required: true
+        type: string
+      - default: 5th Settlement, New Cairo, Egypt
+        description: Activity address
+        in: formData
+        name: address
+        required: true
+        type: string
+      - description: City UUID
+        in: formData
+        name: city_id
+        required: true
+        type: string
+      - default: https://maps.google.com/?q=30.0444,31.2357
+        description: Google Maps or map URL
+        in: formData
+        name: map_url
+        type: string
+      - default: true
+        description: Whether the activity is active
+        in: formData
+        name: is_active
+        type: boolean
+      - default: 0
+        description: Index of default image in images[]
+        in: formData
+        name: default_image_index
+        type: integer
+      - description: Activity images (multiple files)
+        in: formData
+        name: images
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Activity created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityResponse'
+              type: object
+        "400":
+          description: Invalid form data or JSON payload
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create an activity
+      tags:
+      - activities
+  /api/v1/activities/{id}:
+    get:
+      description: Get one activity by ID with localized name and images.
+      operationId: get-activity
+      parameters:
+      - description: Activity UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Activity fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityResponse'
+              type: object
+        "400":
+          description: Invalid activity ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Activity not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Get activity by ID
+      tags:
+      - activities
+    put:
+      consumes:
+      - multipart/form-data
+      description: Update activity fields with multipart form-data. If `images[]`
+        is provided, existing images are replaced with the uploaded set.
+      operationId: update-activity
+      parameters:
+      - description: Activity UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - default: '[{"lang":"en","name":"Updated Activity Name"},{"lang":"ar","name":"اسم
+          نشاط محدث"}]'
+        description: JSON array of translations [{lang,name}]
+        in: formData
+        name: translations
+        type: string
+      - description: Activity category
+        enum:
+        - SPORTS
+        - MUSIC
+        - ART
+        - EDUCATION
+        - ENTERTAINMENT
+        in: formData
+        name: category
+        type: string
+      - description: Activity price
+        in: formData
+        name: price
+        type: number
+      - description: Activity date (RFC3339 or YYYY-MM-DD)
+        in: formData
+        name: date
+        type: string
+      - description: Activity address
+        in: formData
+        name: address
+        type: string
+      - description: City UUID
+        in: formData
+        name: city_id
+        type: string
+      - description: Google Maps or map URL
+        in: formData
+        name: map_url
+        type: string
+      - description: Whether the activity is active
+        in: formData
+        name: is_active
+        type: boolean
+      - default: 0
+        description: Index of default image in images[]
+        in: formData
+        name: default_image_index
+        type: integer
+      - description: Activity images (multiple files, replace all)
+        in: formData
+        name: images
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Activity updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityResponse'
+              type: object
+        "400":
+          description: Invalid ID, form data, or JSON payload
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Activity not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update an activity
+      tags:
+      - activities
   /api/v1/admin/drivers/{driverId}/profile:
     get:
       consumes:
@@ -2587,11 +3401,10 @@ paths:
         name: owner_id
         required: true
         type: string
-      - default: 00000000-0000-0000-0000-000000000000
-        description: Category UUID
+      - default: '["d2f1c2d4-1234-5678-abcd-ef0123456789","e3f1c2d4-1234-5678-abcd-ef0123456789"]'
+        description: JSON array of category UUIDs
         in: formData
-        name: category_id
-        required: true
+        name: categories
         type: string
       - default: 00000000-0000-0000-0000-000000000000
         description: City UUID
@@ -2821,9 +3634,9 @@ paths:
         in: formData
         name: owner_id
         type: string
-      - description: Category UUID
+      - description: JSON array of category UUIDs (replace all when provided)
         in: formData
-        name: category_id
+        name: categories
         type: string
       - description: City UUID
         in: formData
@@ -4219,6 +5032,275 @@ paths:
       summary: Verify OTP
       tags:
       - auth
+  /api/v1/cart:
+    delete:
+      description: Removes all items from the user's shopping cart.
+      operationId: clear-cart
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Cart cleared successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Clear all cart items
+      tags:
+      - cart
+    get:
+      description: Returns the current user's cart with all items, including item
+        details and totals.
+      operationId: get-cart
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Cart retrieved successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get user's shopping cart
+      tags:
+      - cart
+  /api/v1/cart/items:
+    post:
+      consumes:
+      - application/json
+      description: Adds a menu item to the user's shopping cart. If cart already has
+        items from a different store, the cart is cleared first.
+      operationId: add-cart-item
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Add cart item request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddCartItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Item added to cart successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request - validation failed or menu item not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add item to cart
+      tags:
+      - cart
+  /api/v1/cart/items/{item_id}:
+    delete:
+      description: Removes a specific item from the user's shopping cart.
+      operationId: remove-cart-item
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Cart item UUID
+        in: path
+        name: item_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Cart item removed successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid cart item ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Remove item from cart
+      tags:
+      - cart
+    put:
+      consumes:
+      - application/json
+      description: Updates the quantity of an existing item in the shopping cart.
+      operationId: update-cart-item
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Cart item UUID
+        in: path
+        name: item_id
+        required: true
+        type: string
+      - description: Update cart item request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.UpdateCartItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Cart item updated successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request - validation failed or item not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update cart item quantity
+      tags:
+      - cart
+  /api/v1/cart/voucher:
+    post:
+      consumes:
+      - application/json
+      description: Applies a voucher code to the current cart and calculates the discount.
+      operationId: apply-voucher
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Apply voucher request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.ApplyVoucherRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Voucher applied successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid voucher code or cart
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Apply voucher code to cart
+      tags:
+      - cart
+  /api/v1/cart/voucher/{campaign_id}:
+    delete:
+      description: Removes an applied promotion from the cart.
+      operationId: remove-voucher
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Campaign ID
+        in: path
+        name: campaign_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Voucher removed successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid campaign ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Remove voucher from cart
+      tags:
+      - cart
   /api/v1/categories:
     get:
       description: Returns a list of categories. Pass `tree=true` to get a nested
@@ -5116,6 +6198,416 @@ paths:
       summary: Health check
       tags:
       - system
+  /api/v1/malls:
+    get:
+      description: List malls with localized fields and optional filtering by translated
+        query (name/description) and category. Supports sorting by created_at or translated
+        name.
+      operationId: list-malls
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Search in translated mall name and description (partial match)
+        in: query
+        name: query
+        type: string
+      - description: Filter by category UUID
+        in: query
+        name: category_id
+        type: string
+      - description: Filter by city UUID
+        in: query
+        name: city_id
+        type: string
+      - default: created_at
+        description: 'Sort field: created_at or name'
+        enum:
+        - created_at
+        - name
+        in: query
+        name: sort
+        type: string
+      - default: desc
+        description: 'Sort order: asc or desc'
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Malls fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallResponse'
+                  type: array
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: List malls
+      tags:
+      - malls
+    post:
+      consumes:
+      - multipart/form-data
+      description: Create a new mall with translations, branding images, opening hours,
+        and social links. Images are uploaded to Bunny storage and persisted as URLs.
+        Use `default_image_index` to pick the default image from the uploaded `images[]`
+        array.
+      operationId: create-mall
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - default: '[{"lang":"en","name":"Mall of Cairo","description":"Large shopping
+          mall with dining and entertainment"},{"lang":"ar","name":"مول القاهرة","description":"مركز
+          تسوق كبير مع مطاعم وترفيه"}]'
+        description: JSON array of translations [{lang,name,description}]
+        in: formData
+        name: translations
+        required: true
+        type: string
+      - default: https://maps.google.com/?q=30.0444,31.2357
+        description: Google Maps or map URL
+        in: formData
+        name: map_url
+        type: string
+      - default: 550e8400-e29b-41d4-a716-446655440000
+        description: City UUID
+        in: formData
+        name: city_id
+        required: true
+        type: string
+      - default: 5th Settlement, New Cairo, Egypt
+        description: Mall address
+        in: formData
+        name: address
+        required: true
+        type: string
+      - default: '{"monday":{"open":"10:00","close":"23:00","closed":false},"friday":{"open":"13:00","close":"00:00","closed":false}}'
+        description: JSON object of opening hours
+        in: formData
+        name: opening_hours
+        type: string
+      - default: '[{"type":"facebook","value":"https://facebook.com/mallofcairo"},{"type":"instagram","value":"https://instagram.com/mallofcairo"},{"type":"phone","value":"+201001234567"}]'
+        description: JSON array of social links
+        in: formData
+        name: social_links
+        type: string
+      - default: '["d2f1c2d4-1234-5678-abcd-ef0123456789","e3f1c2d4-1234-5678-abcd-ef0123456789"]'
+        description: JSON array of category UUIDs
+        in: formData
+        name: categories
+        type: string
+      - default: 0
+        description: Index of default image in images[]
+        in: formData
+        name: default_image_index
+        type: integer
+      - description: Mall images (multiple files)
+        in: formData
+        name: images
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Mall created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallResponse'
+              type: object
+        "400":
+          description: Invalid form data or JSON payload
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a mall
+      tags:
+      - malls
+  /api/v1/malls/{id}:
+    get:
+      description: Get one mall with localized name/description, images, and social
+        links.
+      operationId: get-mall
+      parameters:
+      - description: Mall UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Mall fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallResponse'
+              type: object
+        "400":
+          description: Invalid mall ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Mall not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Get mall by ID
+      tags:
+      - malls
+    put:
+      consumes:
+      - multipart/form-data
+      description: Update mall data with multipart form data. If `images[]` is provided,
+        existing images are replaced and the uploaded set becomes the new gallery.
+      operationId: update-mall
+      parameters:
+      - description: Mall UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - default: '[{"lang":"en","name":"Mall of Cairo","description":"Updated mall
+          description"},{"lang":"ar","name":"مول القاهرة","description":"وصف محدث
+          للمول"}]'
+        description: JSON array of translations [{lang,name,description}]
+        in: formData
+        name: translations
+        type: string
+      - default: https://maps.google.com/?q=30.0444,31.2357
+        description: Google Maps or map URL
+        in: formData
+        name: map_url
+        type: string
+      - default: 550e8400-e29b-41d4-a716-446655440000
+        description: City UUID
+        in: formData
+        name: city_id
+        type: string
+      - default: 5th Settlement, New Cairo, Egypt
+        description: Mall address
+        in: formData
+        name: address
+        type: string
+      - default: '{"monday":{"open":"10:00","close":"23:30","closed":false},"saturday":{"open":"10:00","close":"23:30","closed":false}}'
+        description: JSON object of opening hours
+        in: formData
+        name: opening_hours
+        type: string
+      - default: '[{"type":"facebook","value":"https://facebook.com/mallofcairo"},{"type":"custom","value":"https://mall.example.com/support","custom_name":"Support"}]'
+        description: JSON array of social links (replace all)
+        in: formData
+        name: social_links
+        type: string
+      - description: JSON array of category UUIDs (replace all when provided)
+        in: formData
+        name: categories
+        type: string
+      - default: 0
+        description: Index of default image in images[]
+        in: formData
+        name: default_image_index
+        type: integer
+      - description: Mall images (multiple files, replace all)
+        in: formData
+        name: images
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Mall updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallResponse'
+              type: object
+        "400":
+          description: Invalid ID, form data, or JSON payload
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Mall not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a mall
+      tags:
+      - malls
+  /api/v1/malls/{id}/overview:
+    get:
+      description: Get a full overview of a mall including localized mall details
+        and all linked stores with summary statistics.
+      operationId: get-mall-overview
+      parameters:
+      - description: Mall UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Mall overview fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallOverviewResponse'
+              type: object
+        "400":
+          description: Invalid mall ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Mall not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Get mall overview
+      tags:
+      - malls
+  /api/v1/malls/{mall_id}/reviews:
+    get:
+      description: List reviews for a given mall
+      parameters:
+      - description: Mall UUID
+        in: path
+        name: mall_id
+        required: true
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.PaginatedReviewsResponse'
+      summary: List mall reviews
+      tags:
+      - reviews
+    post:
+      consumes:
+      - application/json
+      description: Create a review for a mall by an authenticated user
+      parameters:
+      - description: Mall UUID
+        in: path
+        name: mall_id
+        required: true
+        type: string
+      - description: Review payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.CreateReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.ReviewResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a mall review
+      tags:
+      - reviews
   /api/v1/menu-items/upload-image:
     post:
       consumes:
@@ -5159,6 +6651,465 @@ paths:
       summary: Upload a menu item image
       tags:
       - menu-items
+  /api/v1/notifications/register-device:
+    post:
+      consumes:
+      - application/json
+      description: Registers an FCM token for the authenticated user. If the token
+        already exists, the operation is idempotent.
+      operationId: register-device-token
+      parameters:
+      - description: FCM token payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_notifications_dto.RegisterDeviceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Device registered
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Register device for push notifications
+      tags:
+      - notifications
+  /api/v1/notifications/unregister-device:
+    delete:
+      consumes:
+      - application/json
+      description: Removes an FCM token from the authenticated user's registered devices.
+      operationId: unregister-device-token
+      parameters:
+      - description: FCM token payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_notifications_dto.RegisterDeviceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Device unregistered
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Unregister device from push notifications
+      tags:
+      - notifications
+  /api/v1/orders:
+    get:
+      description: Returns a paginated list of orders placed by the current user,
+        sorted by creation date (newest first).
+      operationId: list-customer-orders
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page (max 100)
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Orders retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.PaginatedOrdersResponse'
+              type: object
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List customer orders
+      tags:
+      - orders
+    post:
+      consumes:
+      - application/json
+      description: Creates an order from the user's current cart. Clears the cart
+        after successful order placement. Supports idempotency to prevent duplicate
+        orders.
+      operationId: place-order
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Idempotency key to prevent duplicate orders
+        in: header
+        name: X-Idempotency-Key
+        type: string
+      - description: Order placement details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.PlaceOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Order placed successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse'
+              type: object
+        "400":
+          description: Invalid request - validation failed or cart empty
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "409":
+          description: Conflict - duplicate order (same idempotency key)
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Place order from cart
+      tags:
+      - orders
+  /api/v1/orders/{order_id}:
+    get:
+      description: Returns detailed information about a specific order, including
+        all items.
+      operationId: get-order
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Order UUID
+        in: path
+        name: order_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Order retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse'
+              type: object
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Order not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get order by ID
+      tags:
+      - orders
+  /api/v1/orders/{order_id}/cancel:
+    post:
+      consumes:
+      - application/json
+      description: Cancels an order. Only orders with status 'pending' or 'confirmed'
+        can be cancelled.
+      operationId: cancel-order
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Order UUID
+        in: path
+        name: order_id
+        required: true
+        type: string
+      - description: Cancellation reason
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.CancelOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Order cancelled successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse'
+              type: object
+        "400":
+          description: Order cannot be cancelled in current status
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - not authorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Order not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cancel order
+      tags:
+      - orders
+  /api/v1/orders/{order_id}/driver:
+    patch:
+      consumes:
+      - application/json
+      description: Manually assigns a driver to a specific order.
+      operationId: assign-driver
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Order UUID
+        in: path
+        name: order_id
+        required: true
+        type: string
+      - description: Driver ID
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.AssignDriverRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Driver assigned successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse'
+              type: object
+        "400":
+          description: Invalid request - validation failed or driver not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - not authorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Order not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Assign driver to order
+      tags:
+      - orders
+  /api/v1/orders/{order_id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: 'Updates the status of an order. Valid transitions: pending→confirmed/cancelled,
+        confirmed→preparing/cancelled, preparing→ready/cancelled, ready→out_for_delivery,
+        out_for_delivery→delivered.'
+      operationId: update-order-status
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Order UUID
+        in: path
+        name: order_id
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.UpdateOrderStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Order status updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse'
+              type: object
+        "400":
+          description: Invalid status or invalid transition
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - not authorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Order not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update order status
+      tags:
+      - orders
+  /api/v1/orders/auto-assign:
+    post:
+      consumes:
+      - application/json
+      description: Automatically assigns available drivers to multiple orders based
+        on city matching and lowest order count.
+      operationId: auto-assign-drivers
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Order IDs to assign
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.AutoAssignRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Orders assigned to drivers
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse'
+                  type: array
+              type: object
+        "400":
+          description: Invalid request or no orders could be assigned
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - not authorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Auto-assign drivers to orders
+      tags:
+      - orders
   /api/v1/promotions/campaigns:
     get:
       description: 'Retrieve campaigns with optional filters. Returns campaigns visible
@@ -5526,6 +7477,10 @@ paths:
         in: query
         name: category_id
         type: string
+      - description: Filter by mall UUID
+        in: query
+        name: mall_id
+        type: string
       - description: Filter by city UUID
         in: query
         name: city_id
@@ -5636,11 +7591,10 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - default: b3e1c2d4-1234-5678-abcd-ef0123456789
-        description: Category UUID
+      - default: '["d2f1c2d4-1234-5678-abcd-ef0123456789","e3f1c2d4-1234-5678-abcd-ef0123456789"]'
+        description: JSON array of category UUIDs
         in: formData
-        name: category_id
-        required: true
+        name: categories
         type: string
       - default: '[{"lang":"en","name":"Cairo Grill","description":"Authentic Egyptian
           grilled meats and sides delivered fast."},{"lang":"ar","name":"كايرو جريل","description":"لحوم
@@ -5892,7 +7846,7 @@ paths:
       - multipart/form-data
       description: Allows a store owner to update their store's presentational and
         delivery information. All fields are optional. Cannot update rejected stores.
-        Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
+        Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
       operationId: update-store
       parameters:
       - default: en
@@ -5908,6 +7862,10 @@ paths:
       - description: JSON array of translations [{lang, name, description}]
         in: formData
         name: translations
+        type: string
+      - description: JSON array of category UUIDs (replace all when provided)
+        in: formData
+        name: categories
         type: string
       - description: Phone number (E.164 format)
         in: formData
@@ -6698,6 +8656,129 @@ paths:
       summary: Reorder menu items
       tags:
       - menu-items
+  /api/v1/stores/{store_id}/orders:
+    get:
+      description: Returns a paginated list of orders for a specific store (store
+        owner or admin only). Sorted by creation date (newest first).
+      operationId: list-store-orders
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page (max 100)
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Orders retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_order_dto.PaginatedOrdersResponse'
+              type: object
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - not authorized to view this store's orders
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List store orders
+      tags:
+      - orders
+  /api/v1/stores/{store_id}/reviews:
+    get:
+      description: List reviews for a given store
+      parameters:
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.PaginatedReviewsResponse'
+      summary: List store reviews
+      tags:
+      - reviews
+    post:
+      consumes:
+      - application/json
+      description: Create a review for a store by an authenticated user
+      parameters:
+      - description: Store UUID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - description: Review payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.CreateReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.ReviewResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a store review
+      tags:
+      - reviews
   /api/v1/stores/gallery-images:
     post:
       consumes:
@@ -7775,6 +9856,277 @@ paths:
       summary: Set default delivery address
       tags:
       - users
+  /api/v1/users/cards:
+    get:
+      description: Retrieve all payment cards saved by the authenticated user.
+      operationId: get-cards
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Cards retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.CardResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all user cards
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Save a new payment card for the authenticated user.
+      operationId: create-card
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Card details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.CreateCardRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Card created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.CardResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a new card
+      tags:
+      - users
+  /api/v1/users/cards/{id}:
+    delete:
+      description: Delete a payment card.
+      operationId: delete-card
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Card UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Card deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Not authorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Card not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a card
+      tags:
+      - users
+    get:
+      description: Retrieve a specific payment card by ID.
+      operationId: get-card
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Card UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Card retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.CardResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Card not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a card
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      description: Update an existing payment card.
+      operationId: update-card
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Card UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Card details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.UpdateCardRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Card updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_dto.CardResponse'
+              type: object
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Not authorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Card not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a card
+      tags:
+      - users
+  /api/v1/users/cards/{id}/default:
+    patch:
+      description: Set a payment card as the default payment method.
+      operationId: set-default-card
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Card UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Default card set successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Not authorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Card not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set card as default
+      tags:
+      - users
   /api/v1/users/preferences:
     get:
       description: 'Retrieve the authenticated user''s language, timezone, and currency
@@ -8032,6 +10384,40 @@ paths:
       summary: Update user profile with optional avatar upload
       tags:
       - users
+  /api/v1/webhooks/paymob:
+    post:
+      consumes:
+      - application/json
+      description: Receives payment confirmation webhooks from Paymob and updates
+        order payment status.
+      operationId: paymob-webhook
+      parameters:
+      - description: Paymob webhook payload
+        in: body
+        name: request
+        required: true
+        schema:
+          items:
+            type: integer
+          type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Webhook processed
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid payload
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Handle Paymob payment webhook
+      tags:
+      - webhooks
   /api/v1/zones:
     get:
       description: Returns a paginated list of zones. Supports filtering by city_id
@@ -8315,12 +10701,20 @@ tags:
   name: cities
 - description: Menu item management with options, images, and translations
   name: menu-items
+- description: Mall management, branding images, opening hours, and social links
+  name: malls
+- description: Activities management with images and localized names
+  name: activities
 - description: Driver registration and profile management
   name: driver
 - description: Admin-managed i18n translation keys
   name: translations
 - description: Offers, bundles, vouchers lifecycle and checkout evaluation
   name: promotions
+- description: Order placement, status management, and history
+  name: orders
+- description: FCM token registration and push notifications
+  name: notifications
 - description: Public mobile app update status checks
   name: updates
 - description: Admin update configuration management

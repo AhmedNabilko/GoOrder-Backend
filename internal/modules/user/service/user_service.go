@@ -26,6 +26,8 @@ const maxAvatarSize = 5 * 1024 * 1024
 var (
 	ErrAddressNotFound   = errors.NotFound("Address not found", nil)
 	ErrNotAddressOwner   = errors.Forbidden("You don't own this address", nil)
+	ErrCardNotFound      = errors.NotFound("Card not found", nil)
+	ErrNotCardOwner      = errors.Forbidden("You don't own this card", nil)
 	ErrUnsupportedAvatar = errors.BadRequest("Avatar must be a JPEG or PNG image", nil)
 	ErrAvatarTooLarge    = errors.BadRequest("Avatar file size must be less than or equal to 5MB", nil)
 )
@@ -418,6 +420,159 @@ func (s *UserService) DeleteAddress(userID, addressID uuid.UUID) error {
 	}
 
 	return nil
+}
+
+func (s *UserService) CreateCard(userID uuid.UUID, req *dto.CreateCardRequest) (*dto.CardResponse, error) {
+	card := &usermodels.Card{
+		UserID:         userID,
+		CardNumber:     req.CardNumber,
+		CardHolderName: req.CardHolderName,
+		ExpiryMonth:    req.ExpiryMonth,
+		ExpiryYear:     req.ExpiryYear,
+		CVV:            req.CVV,
+		Brand:          detectCardBrand(req.CardNumber),
+		IsDefault:      req.IsDefault,
+	}
+
+	if req.IsDefault {
+		if err := s.userRepo.UnsetDefaultCards(userID); err != nil {
+			return nil, errors.InternalServerError("Failed to update default card", err)
+		}
+	}
+
+	if err := s.userRepo.CreateCard(card); err != nil {
+		return nil, errors.InternalServerError("Failed to create card", err)
+	}
+
+	return toCardResponse(card), nil
+}
+
+func (s *UserService) GetCards(userID uuid.UUID) ([]*dto.CardResponse, error) {
+	cards, err := s.userRepo.FindCardsByUserID(userID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to get cards", err)
+	}
+
+	result := make([]*dto.CardResponse, 0, len(cards))
+	for _, card := range cards {
+		result = append(result, toCardResponse(card))
+	}
+
+	return result, nil
+}
+
+func (s *UserService) UpdateCard(userID, cardID uuid.UUID, req *dto.UpdateCardRequest) (*dto.CardResponse, error) {
+	card, err := s.userRepo.FindCardByID(cardID)
+	if err != nil {
+		return nil, errors.InternalServerError("Failed to get card", err)
+	}
+	if card == nil {
+		return nil, ErrCardNotFound
+	}
+	if card.UserID != userID {
+		return nil, ErrNotCardOwner
+	}
+
+	if req.CardHolderName != nil {
+		card.CardHolderName = *req.CardHolderName
+	}
+	if req.ExpiryMonth != nil {
+		card.ExpiryMonth = *req.ExpiryMonth
+	}
+	if req.ExpiryYear != nil {
+		card.ExpiryYear = *req.ExpiryYear
+	}
+	if req.IsDefault != nil {
+		if *req.IsDefault {
+			if err := s.userRepo.UnsetDefaultCards(userID); err != nil {
+				return nil, errors.InternalServerError("Failed to update default card", err)
+			}
+		}
+		card.IsDefault = *req.IsDefault
+	}
+
+	if err := s.userRepo.UpdateCard(card); err != nil {
+		return nil, errors.InternalServerError("Failed to update card", err)
+	}
+
+	return toCardResponse(card), nil
+}
+
+func (s *UserService) DeleteCard(userID, cardID uuid.UUID) error {
+	card, err := s.userRepo.FindCardByID(cardID)
+	if err != nil {
+		return errors.InternalServerError("Failed to get card", err)
+	}
+	if card == nil {
+		return ErrCardNotFound
+	}
+	if card.UserID != userID {
+		return ErrNotCardOwner
+	}
+
+	if err := s.userRepo.DeleteCard(cardID); err != nil {
+		return errors.InternalServerError("Failed to delete card", err)
+	}
+
+	return nil
+}
+
+func (s *UserService) SetDefaultCard(userID, cardID uuid.UUID) error {
+	card, err := s.userRepo.FindCardByID(cardID)
+	if err != nil {
+		return errors.InternalServerError("Failed to get card", err)
+	}
+	if card == nil {
+		return ErrCardNotFound
+	}
+	if card.UserID != userID {
+		return ErrNotCardOwner
+	}
+
+	if err := s.userRepo.UnsetDefaultCards(userID); err != nil {
+		return errors.InternalServerError("Failed to update default card", err)
+	}
+
+	card.IsDefault = true
+	if err := s.userRepo.UpdateCard(card); err != nil {
+		return errors.InternalServerError("Failed to set default card", err)
+	}
+
+	return nil
+}
+
+func detectCardBrand(number string) string {
+	if len(number) < 1 {
+		return "unknown"
+	}
+	switch number[0] {
+	case '4':
+		return "visa"
+	case '5':
+		return "mastercard"
+	case '3':
+		if len(number) > 1 && (number[1] == '4' || number[1] == '7') {
+			return "amex"
+		}
+		return "discover"
+	case '6':
+		return "discover"
+	default:
+		return "unknown"
+	}
+}
+
+func toCardResponse(card *usermodels.Card) *dto.CardResponse {
+	return &dto.CardResponse{
+		ID:             card.ID,
+		Last4:          card.GetLast4(),
+		Brand:          card.Brand,
+		ExpiryMonth:    card.ExpiryMonth,
+		ExpiryYear:     card.ExpiryYear,
+		CardHolderName: card.CardHolderName,
+		IsDefault:      card.IsDefault,
+		CreatedAt:      card.CreatedAt,
+	}
 }
 
 func (s *UserService) SetDefaultAddress(userID, addressID uuid.UUID) error {

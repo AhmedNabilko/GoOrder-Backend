@@ -23,8 +23,8 @@ type StoreTranslationInput struct {
 
 // CreateStoreRequest represents the request to create a new store
 type CreateStoreRequest struct {
-	// Category
-	CategoryID uuid.UUID `json:"category_id" validate:"required,uuid" example:"b3e1c2d4-1234-5678-abcd-ef0123456789"`
+	// Categories
+	Categories []uuid.UUID `json:"categories,omitempty" validate:"omitempty,dive,uuid"`
 
 	// Translations (name and description per language)
 	Translations []TranslationInput `json:"translations" validate:"required,min=1,dive"`
@@ -68,6 +68,9 @@ type CreateStoreRequest struct {
 type UpdateStoreRequest struct {
 	// Translations (optional, only updated languages need to be provided)
 	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
+	// Categories (replace all when provided)
+	Categories         []uuid.UUID `json:"categories,omitempty" validate:"omitempty,dive,uuid"`
+	CategoriesProvided bool        `json:"-"`
 
 	// Contact Information
 	Phone  *string    `json:"phone,omitempty" validate:"omitempty,e164" example:"+201009876543"`
@@ -97,8 +100,9 @@ type AdminUpdateStoreRequest struct {
 	// Owner reassignment
 	OwnerID *uuid.UUID `form:"owner_id"`
 
-	// Category
-	CategoryID *uuid.UUID `form:"category_id"`
+	// Categories (replace all when provided)
+	Categories         []uuid.UUID `form:"-" validate:"omitempty,dive,uuid"`
+	CategoriesProvided bool        `form:"-"`
 
 	// Translations as JSON string: [{"lang":"en","name":"...","description":"..."}]
 	Translations string `form:"translations"`
@@ -151,6 +155,9 @@ type StoreSearchRequest struct {
 	CityID *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid"`
 	// Filter by zone UUID
 	ZoneID *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid"`
+
+	// Filter by mall UUID
+	MallID *uuid.UUID `json:"mall_id,omitempty" validate:"omitempty,uuid"`
 
 	// Filter by city name (partial match)
 	CityName *string `json:"city,omitempty" validate:"omitempty,min=1,max=100"`
@@ -280,15 +287,12 @@ type OwnerResponse struct {
 
 // StoreResponse represents a store in API responses
 type StoreResponse struct {
-	ID           uuid.UUID `json:"id"`
-	OwnerID      uuid.UUID `json:"owner_id"`
-	CategoryID   uuid.UUID `json:"category_id"`
-	CategoryName string    `json:"category_name"`
-	Status       string    `json:"status"`
-	StoreUIType  string    `json:"store_ui_type"`
-	IsOpen       bool      `json:"is_open"`
-	// Translations contains all language translations. Populated only on admin single-store endpoints.
-	Translations []StoreLangTranslation `json:"translations,omitempty"`
+	ID          uuid.UUID               `json:"id"`
+	OwnerID     uuid.UUID               `json:"owner_id"`
+	Categories  []StoreAssignedCategory `json:"categories,omitempty"`
+	Status      string                  `json:"status"`
+	StoreUIType string                  `json:"store_ui_type"`
+	IsOpen      bool                    `json:"is_open"`
 	// Owner contains basic owner info. Populated only on admin single-store endpoints.
 	Owner          *OwnerResponse         `json:"owner,omitempty"`
 	Name           string                 `json:"name"`
@@ -312,6 +316,12 @@ type StoreResponse struct {
 	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
 	CreatedAt      time.Time              `json:"created_at"`
 	UpdatedAt      time.Time              `json:"updated_at"`
+}
+
+type StoreAssignedCategory struct {
+	ID   uuid.UUID `json:"id"`
+	Slug string    `json:"slug"`
+	Name string    `json:"name"`
 }
 
 // DeliveryInfoResponse contains delivery-related information
@@ -387,32 +397,31 @@ type StoreListResponse struct {
 
 // PublicStoreResponse is the public-facing store response with no sensitive fields.
 type PublicStoreResponse struct {
-	ID             uuid.UUID              `json:"id"`
-	CategoryID     uuid.UUID              `json:"category_id"`
-	CategoryName   string                 `json:"category_name"`
-	Status         string                 `json:"status"`
-	StoreUIType    string                 `json:"store_ui_type"`
-	IsOpen         bool                   `json:"is_open"`
-	Name           string                 `json:"name"`
-	Description    string                 `json:"description"`
-	Phone          string                 `json:"phone"`
-	Email          *string                `json:"email,omitempty"`
-	CityID         uuid.UUID              `json:"city_id"`
-	ZoneID         *uuid.UUID             `json:"zone_id,omitempty"`
-	CityName       string                 `json:"city_name"`
-	Address        string                 `json:"address"`
-	State          *string                `json:"state,omitempty"`
-	Country        string                 `json:"country"`
-	PostalCode     *string                `json:"postal_code,omitempty"`
-	Latitude       *float64               `json:"latitude,omitempty"`
-	Longitude      *float64               `json:"longitude,omitempty"`
-	Distance       *float64               `json:"distance_km,omitempty"`
-	DeliveryInfo   DeliveryInfoResponse   `json:"delivery_info"`
-	Branding       BrandingResponse       `json:"branding"`
-	Stats          StatsResponse          `json:"stats"`
-	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
-	CreatedAt      time.Time              `json:"created_at"`
-	UpdatedAt      time.Time              `json:"updated_at"`
+	ID             uuid.UUID               `json:"id"`
+	Categories     []StoreAssignedCategory `json:"categories,omitempty"`
+	Status         string                  `json:"status"`
+	StoreUIType    string                  `json:"store_ui_type"`
+	IsOpen         bool                    `json:"is_open"`
+	Name           string                  `json:"name"`
+	Description    string                  `json:"description"`
+	Phone          string                  `json:"phone"`
+	Email          *string                 `json:"email,omitempty"`
+	CityID         uuid.UUID               `json:"city_id"`
+	CityName       string                  `json:"city_name"`
+	Address        string                  `json:"address"`
+	State          *string                 `json:"state,omitempty"`
+	Country        string                  `json:"country"`
+	PostalCode     *string                 `json:"postal_code,omitempty"`
+	Latitude       *float64                `json:"latitude,omitempty"`
+	Longitude      *float64                `json:"longitude,omitempty"`
+	Distance       *float64                `json:"distance_km,omitempty"`
+	DeliveryInfo   DeliveryInfoResponse    `json:"delivery_info"`
+	Branding       BrandingResponse        `json:"branding"`
+	Stats          StatsResponse           `json:"stats"`
+	OperatingHours map[string]interface{}  `json:"operating_hours,omitempty"`
+	CreatedAt      time.Time               `json:"created_at"`
+	UpdatedAt      time.Time               `json:"updated_at"`
+	ZoneID         *uuid.UUID              `json:"zone_id,omitempty"`
 }
 
 // PublicStoreListResponse represents a paginated public list of stores.
@@ -427,26 +436,26 @@ type PublicStoreListResponse struct {
 // AdminStoreCreateRequest represents admin creating a store with owner assignment (multipart form)
 type AdminStoreCreateRequest struct {
 	// Form fields with form tags for multipart parsing
-	OwnerID                      uuid.UUID  `form:"owner_id" validate:"required,uuid"`
-	Status                       string     `form:"status" validate:"omitempty,oneof=pending approved Pending Approved"`
-	CategoryID                   uuid.UUID  `form:"category_id" validate:"required,uuid"`
-	ZoneID                       *uuid.UUID `form:"zone_id" validate:"omitempty,uuid"`
-	Translations                 string     `form:"translations" validate:"required"`
-	CityID                       uuid.UUID  `form:"city_id" validate:"required,uuid"`
-	Phone                        string     `form:"phone" validate:"required,e164"`
-	Email                        *string    `form:"email" validate:"omitempty,email"`
-	Address                      string     `form:"address" validate:"required,min=5,max=500"`
-	State                        *string    `form:"state"`
-	Country                      string     `form:"country" validate:"required,min=2,max=100"`
-	PostalCode                   *string    `form:"postal_code"`
-	Latitude                     *float64   `form:"latitude" validate:"omitempty,min=-90,max=90"`
-	Longitude                    *float64   `form:"longitude" validate:"omitempty,min=-180,max=180"`
-	StoreUIType                  string     `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
-	HasDelivery                  bool       `form:"has_delivery"`
-	DeliveryFee                  *float64   `form:"delivery_fee" validate:"omitempty,gte=0,lte=1000"`
-	MinimumOrder                 *float64   `form:"minimum_order" validate:"omitempty,gte=0,lte=10000"`
-	EstimatedDeliveryTimeMinutes *int       `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
-	OperatingHours               string     `form:"operating_hours"`
+	OwnerID                      uuid.UUID   `form:"owner_id" validate:"required,uuid"`
+	Status                       string      `form:"status" validate:"omitempty,oneof=pending approved Pending Approved"`
+	Categories                   []uuid.UUID `form:"-" validate:"omitempty,dive,uuid"`
+	Translations                 string      `form:"translations" validate:"required"`
+	CityID                       uuid.UUID   `form:"city_id" validate:"required,uuid"`
+	Phone                        string      `form:"phone" validate:"required,e164"`
+	Email                        *string     `form:"email" validate:"omitempty,email"`
+	Address                      string      `form:"address" validate:"required,min=5,max=500"`
+	State                        *string     `form:"state"`
+	Country                      string      `form:"country" validate:"required,min=2,max=100"`
+	PostalCode                   *string     `form:"postal_code"`
+	Latitude                     *float64    `form:"latitude" validate:"omitempty,min=-90,max=90"`
+	Longitude                    *float64    `form:"longitude" validate:"omitempty,min=-180,max=180"`
+	StoreUIType                  string      `form:"store_ui_type" validate:"omitempty,oneof=normal quick"`
+	HasDelivery                  bool        `form:"has_delivery"`
+	DeliveryFee                  *float64    `form:"delivery_fee" validate:"omitempty,gte=0,lte=1000"`
+	MinimumOrder                 *float64    `form:"minimum_order" validate:"omitempty,gte=0,lte=10000"`
+	EstimatedDeliveryTimeMinutes *int        `form:"estimated_delivery_time_minutes" validate:"omitempty,min=10,max=180"`
+	OperatingHours               string      `form:"operating_hours"`
+	ZoneID                       *uuid.UUID  `form:"zone_id" validate:"omitempty,uuid"`
 
 	// File uploads (handled separately in handler)
 	Logo  *multipart.FileHeader `form:"-"`

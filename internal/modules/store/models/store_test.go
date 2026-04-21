@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	commonmodels "github.com/robaa12/goorder-backend/internal/common/models"
+	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 )
@@ -76,7 +78,7 @@ func (suite *StoreTestSuite) TestStoreModelFields() {
 
 	store := Store{
 		OwnerID:     ownerID,
-		CategoryID:  categoryID,
+		Categories:  []categorymodels.Category{{BaseModel: commonmodels.BaseModel{ID: categoryID}}},
 		CityID:      cityID,
 		Status:      StatusApproved,
 		Phone:       "+201001234567",
@@ -87,7 +89,8 @@ func (suite *StoreTestSuite) TestStoreModelFields() {
 	}
 
 	assert.Equal(suite.T(), ownerID, store.OwnerID)
-	assert.Equal(suite.T(), categoryID, store.CategoryID)
+	assert.Len(suite.T(), store.Categories, 1)
+	assert.Equal(suite.T(), categoryID, store.Categories[0].ID)
 	assert.Equal(suite.T(), cityID, store.CityID)
 	assert.Equal(suite.T(), StatusApproved, store.Status)
 	assert.Equal(suite.T(), "+201001234567", store.Phone)

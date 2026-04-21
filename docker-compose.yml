@@ -15,7 +15,7 @@ services:
     networks:
       - goorder_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-goorder} -d ${DB_NAME:-goorder_db}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER:-goorder} -d ${DB_NAME:-goorder_db}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -33,7 +33,7 @@ services:
     networks:
       - goorder_network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -70,6 +70,26 @@ services:
       - "postgres"
       - "host=postgres port=5432 user=${DB_USER:-goorder} password=${DB_PASSWORD:-goorder123} dbname=${DB_NAME:-goorder_db} sslmode=disable"
       - "up"
+    volumes:
+      - ./migrations:/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - goorder_network
+    restart: on-failure
+
+  # Rollback Migrations
+  migrate_rollback:
+    image: gomicro/goose:latest
+    container_name: goorder_migrate_rollback
+    command:
+      - "goose"
+      - "-dir"
+      - "/migrations"
+      - "postgres"
+      - "host=postgres port=5432 user=${DB_USER:-goorder} password=${DB_PASSWORD:-goorder123} dbname=${DB_NAME:-goorder_db} sslmode=disable"
+      - "down"
     volumes:
       - ./migrations:/migrations
     depends_on:

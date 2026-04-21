@@ -470,3 +470,234 @@ func getLang(c *fiber.Ctx) string {
 func getUserIDFromContext(c *fiber.Ctx) (uuid.UUID, error) {
 	return contextutil.GetUserID(c)
 }
+
+// CreateCard godoc
+// @Summary Create a new card
+// @Description Save a new payment card for the authenticated user.
+// @ID create-card
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param request body dto.CreateCardRequest true "Card details"
+// @Success 201 {object} responses.Response{data=dto.CardResponse} "Card created successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/users/cards [post]
+func (h *UserHandler) CreateCard(c *fiber.Ctx) error {
+	lang := getLang(c)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+	}
+
+	var req dto.CreateCardRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.userService.CreateCard(userID, &req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to create card", err), lang)
+	}
+
+	return responses.Created(c, "Card created successfully", result)
+}
+
+// GetCards godoc
+// @Summary Get all user cards
+// @Description Retrieve all payment cards saved by the authenticated user.
+// @ID get-cards
+// @Tags users
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success 200 {object} responses.Response{data=[]dto.CardResponse} "Cards retrieved successfully"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/users/cards [get]
+func (h *UserHandler) GetCards(c *fiber.Ctx) error {
+	lang := getLang(c)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+	}
+
+	result, err := h.userService.GetCards(userID)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to get cards", err), lang)
+	}
+
+	return responses.OK(c, "Cards retrieved", result)
+}
+
+// GetCard godoc
+// @Summary Get a card
+// @Description Retrieve a specific payment card by ID.
+// @ID get-card
+// @Tags users
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Card UUID"
+// @Success 200 {object} responses.Response{data=dto.CardResponse} "Card retrieved successfully"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 404 {object} responses.ErrorResponse "Card not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/users/cards/{id} [get]
+func (h *UserHandler) GetCard(c *fiber.Ctx) error {
+	lang := getLang(c)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+	}
+
+	cardID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, errors.BadRequest("Invalid card ID", err), lang)
+	}
+
+	card, err := h.userService.GetCards(userID)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to get card", err), lang)
+	}
+
+	for _, cardItem := range card {
+		if cardItem.ID == cardID {
+			return responses.OK(c, "Card retrieved", cardItem)
+		}
+	}
+
+	return responses.I18nError(c, errors.NotFound("Card not found", nil), lang)
+}
+
+// UpdateCard godoc
+// @Summary Update a card
+// @Description Update an existing payment card.
+// @ID update-card
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Card UUID"
+// @Param request body dto.UpdateCardRequest true "Card details"
+// @Success 200 {object} responses.Response{data=dto.CardResponse} "Card updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Not authorized"
+// @Failure 404 {object} responses.ErrorResponse "Card not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/users/cards/{id} [put]
+func (h *UserHandler) UpdateCard(c *fiber.Ctx) error {
+	lang := getLang(c)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+	}
+
+	cardID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, errors.BadRequest("Invalid card ID", err), lang)
+	}
+
+	var req dto.UpdateCardRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.userService.UpdateCard(userID, cardID, &req)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to update card", err), lang)
+	}
+
+	return responses.OK(c, "Card updated successfully", result)
+}
+
+// DeleteCard godoc
+// @Summary Delete a card
+// @Description Delete a payment card.
+// @ID delete-card
+// @Tags users
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Card UUID"
+// @Success 200 {object} responses.Response "Card deleted successfully"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Not authorized"
+// @Failure 404 {object} responses.ErrorResponse "Card not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/users/cards/{id} [delete]
+func (h *UserHandler) DeleteCard(c *fiber.Ctx) error {
+	lang := getLang(c)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+	}
+
+	cardID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, errors.BadRequest("Invalid card ID", err), lang)
+	}
+
+	if err := h.userService.DeleteCard(userID, cardID); err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to delete card", err), lang)
+	}
+
+	return responses.OK(c, "Card deleted successfully", nil)
+}
+
+// SetDefaultCard godoc
+// @Summary Set card as default
+// @Description Set a payment card as the default payment method.
+// @ID set-default-card
+// @Tags users
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param id path string true "Card UUID"
+// @Success 200 {object} responses.Response "Default card set successfully"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Not authorized"
+// @Failure 404 {object} responses.ErrorResponse "Card not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/users/cards/{id}/default [patch]
+func (h *UserHandler) SetDefaultCard(c *fiber.Ctx) error {
+	lang := getLang(c)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+	}
+
+	cardID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, errors.BadRequest("Invalid card ID", err), lang)
+	}
+
+	if err := h.userService.SetDefaultCard(userID, cardID); err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to set default card", err), lang)
+	}
+
+	return responses.OK(c, "Default card set successfully", nil)
+}

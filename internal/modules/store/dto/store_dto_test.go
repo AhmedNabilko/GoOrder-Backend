@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 )
@@ -220,7 +221,7 @@ func (suite *StoreDTOTestSuite) TestCreateStoreRequest_Validation() {
 		{
 			name: "valid request",
 			request: CreateStoreRequest{
-				CategoryID: [16]byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16},
+				Categories: []uuid.UUID{{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}},
 				Translations: []TranslationInput{
 					{Lang: "en", Name: "Test Store", Description: "A test store description"},
 				},
@@ -246,7 +247,7 @@ func (suite *StoreDTOTestSuite) TestCreateStoreRequest_Validation() {
 		{
 			name: "invalid phone number",
 			request: CreateStoreRequest{
-				CategoryID: [16]byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16},
+				Categories: []uuid.UUID{{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}},
 				Translations: []TranslationInput{
 					{Lang: "en", Name: "Test Store", Description: "A test store description"},
 				},

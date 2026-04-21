@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	commonErrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	categoryModels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	catService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityRepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
@@ -104,6 +105,30 @@ func (s *storeServiceBase) validateTranslationCoverage(inputs []dto.TranslationI
 		}
 	}
 	return nil
+}
+
+func (s *storeServiceBase) validateCategoryIDs(ctx context.Context, categoryIDs []uuid.UUID, lang string) ([]uuid.UUID, error) {
+	if len(categoryIDs) == 0 {
+		return []uuid.UUID{}, nil
+	}
+
+	unique := make(map[uuid.UUID]struct{}, len(categoryIDs))
+	filtered := make([]uuid.UUID, 0, len(categoryIDs))
+	for _, id := range categoryIDs {
+		if id == uuid.Nil {
+			continue
+		}
+		if _, exists := unique[id]; exists {
+			continue
+		}
+		if _, err := s.categorySvc.GetByID(ctx, id, lang); err != nil {
+			return nil, commonErrors.BadRequest("Invalid or inactive category", nil)
+		}
+		unique[id] = struct{}{}
+		filtered = append(filtered, id)
+	}
+
+	return filtered, nil
 }
 
 func (s *storeServiceBase) AddStoreGalleryImage(ctx context.Context, storeID uuid.UUID, file *multipart.FileHeader, ownerID uuid.UUID, lang string) (*dto.GalleryImageResponse, error) {
@@ -378,24 +403,6 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 	name := s.getTranslation(store.Translations, "name", lang)
 	description := s.getTranslation(store.Translations, "description", lang)
 
-	categoryName := ""
-	if store.Category != nil {
-		for _, t := range store.Category.Translations {
-			if t.Field == "name" && t.Lang == lang {
-				categoryName = t.Value
-				break
-			}
-		}
-		if categoryName == "" {
-			for _, t := range store.Category.Translations {
-				if t.Field == "name" && t.Lang == "en" {
-					categoryName = t.Value
-					break
-				}
-			}
-		}
-	}
-
 	cityName := ""
 	if store.City != nil && len(store.City.Translations) > 0 {
 		cityName = s.getCityTranslation(store.City.Translations, "name", lang)
@@ -426,28 +433,27 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 	}
 
 	return &dto.StoreResponse{
-		ID:           store.ID,
-		OwnerID:      store.OwnerID,
-		CategoryID:   store.CategoryID,
-		CategoryName: categoryName,
-		Status:       string(store.Status),
-		StoreUIType:  string(store.StoreUIType),
-		IsOpen:       store.IsOpen,
-		Name:         name,
-		Description:  description,
-		Phone:        store.Phone,
-		Email:        store.Email,
-		CityID:       store.CityID,
-		ZoneID:       store.ZoneID,
-		CityName:     cityName,
-		Address:      store.Address,
-		State:        store.State,
-		Country:      store.Country,
-		PostalCode:   store.PostalCode,
-		Latitude:     store.Latitude,
-		Longitude:    store.Longitude,
-		Distance:     distance,
-		HasDelivery:  store.HasDelivery,
+		ID:          store.ID,
+		OwnerID:     store.OwnerID,
+		Categories:  s.extractCategories(store.Categories, lang),
+		Status:      string(store.Status),
+		StoreUIType: string(store.StoreUIType),
+		IsOpen:      store.IsOpen,
+		Name:        name,
+		Description: description,
+		Phone:       store.Phone,
+		Email:       store.Email,
+		CityID:      store.CityID,
+		CityName:    cityName,
+		Address:     store.Address,
+		State:       store.State,
+		Country:     store.Country,
+		PostalCode:  store.PostalCode,
+		Latitude:    store.Latitude,
+		Longitude:   store.Longitude,
+		Distance:    distance,
+		HasDelivery: store.HasDelivery,
+		ZoneID:      store.ZoneID,
 		DeliveryInfo: dto.DeliveryInfoResponse{
 			Fee:                          store.DeliveryFee,
 			MinimumOrder:                 store.MinimumOrder,
@@ -471,9 +477,24 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 	}
 }
 
+func (s *storeServiceBase) extractCategories(categories []categoryModels.Category, lang string) []dto.StoreAssignedCategory {
+	if len(categories) == 0 {
+		return []dto.StoreAssignedCategory{}
+	}
+	items := make([]dto.StoreAssignedCategory, 0, len(categories))
+	for _, category := range categories {
+		name := s.getCategoryTranslation(category.Translations, "name", lang)
+		items = append(items, dto.StoreAssignedCategory{
+			ID:   category.ID,
+			Slug: category.Slug,
+			Name: name,
+		})
+	}
+	return items
+}
+
 func (s *storeServiceBase) toAdminStoreResponse(store *models.Store, lang string, distance *float64) *dto.StoreResponse {
 	resp := s.toStoreResponse(store, lang, distance)
-	resp.Translations = s.getAllTranslations(store.Translations)
 	if store.Owner != nil {
 		resp.Owner = &dto.OwnerResponse{
 			ID:        store.Owner.ID,
@@ -486,24 +507,18 @@ func (s *storeServiceBase) toAdminStoreResponse(store *models.Store, lang string
 	return resp
 }
 
-func (s *storeServiceBase) getAllTranslations(rows []models.StoreTranslation) []dto.StoreLangTranslation {
-	byLang := make(map[string]*dto.StoreLangTranslation)
-	for _, t := range rows {
-		if _, ok := byLang[t.Lang]; !ok {
-			byLang[t.Lang] = &dto.StoreLangTranslation{Lang: t.Lang}
-		}
-		switch t.Field {
-		case "name":
-			byLang[t.Lang].Name = t.Value
-		case "description":
-			byLang[t.Lang].Description = t.Value
+func (s *storeServiceBase) getCategoryTranslation(translations []categoryModels.CategoryTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
 		}
 	}
-	result := make([]dto.StoreLangTranslation, 0, len(byLang))
-	for _, tr := range byLang {
-		result = append(result, *tr)
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
 	}
-	return result
+	return ""
 }
 
 func (s *storeServiceBase) getTranslation(translations []models.StoreTranslation, field, lang string) string {

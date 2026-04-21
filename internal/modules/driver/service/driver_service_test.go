@@ -20,6 +20,7 @@ type mockDriverRepo struct {
 	getByUserIDFn  func(ctx context.Context, userID uuid.UUID) (*models.DriverProfile, error)
 	upsertFn       func(ctx context.Context, profile *models.DriverProfile) error
 	updateStatusFn func(ctx context.Context, userID uuid.UUID, status models.AvailabilityStatus) error
+	findAvailableByCityFn func(ctx context.Context, cityID uuid.UUID) ([]*models.DriverProfile, error)
 }
 
 func (m *mockDriverRepo) GetByUserID(ctx context.Context, userID uuid.UUID) (*models.DriverProfile, error) {
@@ -30,6 +31,12 @@ func (m *mockDriverRepo) Upsert(ctx context.Context, profile *models.DriverProfi
 }
 func (m *mockDriverRepo) UpdateStatus(ctx context.Context, userID uuid.UUID, status models.AvailabilityStatus) error {
 	return m.updateStatusFn(ctx, userID, status)
+}
+func (m *mockDriverRepo) FindAvailableByCity(ctx context.Context, cityID uuid.UUID) ([]*models.DriverProfile, error) {
+	if m.findAvailableByCityFn != nil {
+		return m.findAvailableByCityFn(ctx, cityID)
+	}
+	return nil, nil
 }
 
 // ─── Mock User Finder ────────────────────────────────────────────────────────
