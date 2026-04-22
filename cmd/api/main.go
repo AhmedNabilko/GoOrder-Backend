@@ -859,7 +859,7 @@ func healthCheckHandler(c *fiber.Ctx) error {
 	return responses.OK(c, "Service is healthy", fiber.Map{
 		"status":    "ok",
 		"timestamp": time.Now().Unix(),
-		"service":   "GoOrder Backend API",
+		"service":   "GoOrder Backend API v1",
 	})
 }
 
