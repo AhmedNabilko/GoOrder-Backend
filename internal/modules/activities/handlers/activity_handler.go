@@ -385,6 +385,50 @@ func (h *ActivityHandler) GetByID(c *fiber.Ctx) error {
 	return responses.OK(c, "Activity fetched successfully", item)
 }
 
+// AdminDelete godoc
+// @Summary Delete an activity (Admin)
+// @Description Soft-delete an activity by UUID. Associated images are removed from storage after a successful delete.
+// @ID admin-delete-activity
+// @Tags activities
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Activity UUID"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success 200 {object} responses.Response "Activity deleted successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid activity ID"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Activity not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/activities/{id} [delete]
+func (h *ActivityHandler) AdminDelete(c *fiber.Ctx) error {
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid activity ID", err))
+	}
+
+	existing, err := h.activityService.GetByID(c.Context(), id, contextutil.GetLang(c))
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.NotFound("Activity not found", err))
+	}
+
+	if err := h.activityService.Delete(c.Context(), id); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to delete activity", err))
+	}
+
+	for _, image := range existing.Images {
+		_ = h.imageService.DeleteStoreImage(c.Context(), image.ImageURL)
+	}
+
+	return responses.OK(c, "Activity deleted successfully", nil)
+}
+
 func RegisterActivityRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.Handler, adminOnly fiber.Handler, h *ActivityHandler) {
 	public := v1.Group("/activities", prefLang)
 	public.Get("", h.List)
@@ -393,6 +437,7 @@ func RegisterActivityRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.
 	admin := v1.Group("/activities", auth, prefLang, adminOnly)
 	admin.Post("", h.Create)
 	admin.Put("/:id", h.Update)
+	admin.Delete("/:id", h.AdminDelete)
 }
 
 func parseTranslations(raw string, required bool) ([]activitymodels.ActivityTranslation, *apperrors.AppError) {

@@ -2978,6 +2978,53 @@ paths:
       tags:
       - activities
   /api/v1/activities/{id}:
+    delete:
+      description: Soft-delete an activity by UUID. Associated images are removed
+        from storage after a successful delete.
+      operationId: admin-delete-activity
+      parameters:
+      - description: Activity UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Activity deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid activity ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Activity not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete an activity (Admin)
+      tags:
+      - activities
     get:
       description: Get one activity by ID with localized name and images.
       operationId: get-activity
@@ -6531,6 +6578,53 @@ paths:
       tags:
       - malls
   /api/v1/malls/{id}:
+    delete:
+      description: Soft-delete a mall by UUID. Associated images are removed from
+        storage after a successful delete.
+      operationId: admin-delete-mall
+      parameters:
+      - description: Mall UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Mall deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid mall ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Mall not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a mall (Admin)
+      tags:
+      - malls
     get:
       description: Get one mall with localized name/description, images, and social
         links.

@@ -89,6 +89,19 @@ func (s *ActivityService) List(ctx context.Context, lang string, req *activitydt
 	return out, nil
 }
 
+func (s *ActivityService) Delete(ctx context.Context, id uuid.UUID) error {
+	_, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return apperrors.NotFound("Activity not found", err)
+	}
+
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return apperrors.InternalServerError("Failed to delete activity", err)
+	}
+
+	return nil
+}
+
 func (s *ActivityService) validateCity(ctx context.Context, cityID uuid.UUID) error {
 	_, err := s.cityRepo.GetByID(ctx, cityID)
 	if err != nil {

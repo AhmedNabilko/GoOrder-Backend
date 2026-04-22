@@ -210,6 +210,19 @@ func (s *MallService) Overview(ctx context.Context, id uuid.UUID, lang string) (
 	return result, nil
 }
 
+func (s *MallService) Delete(ctx context.Context, id uuid.UUID) error {
+	_, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return apperrors.NotFound("Mall not found", err)
+	}
+
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return apperrors.InternalServerError("Failed to delete mall", err)
+	}
+
+	return nil
+}
+
 func toResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics) *malldto.MallResponse {
 	name := getTranslation(mall.Translations, "name", lang)
 
