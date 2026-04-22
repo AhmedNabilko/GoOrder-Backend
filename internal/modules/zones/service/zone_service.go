@@ -17,6 +17,7 @@ import (
 type ZoneService interface {
 	Create(ctx context.Context, req *dto.CreateZoneRequest, lang string) (*dto.ZoneResponse, error)
 	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.ZoneResponse, error)
+	AdminGetByID(ctx context.Context, id uuid.UUID) (*dto.AdminZoneResponse, error)
 	List(ctx context.Context, params ListParams, lang string) ([]dto.ZoneListItem, int64, error)
 	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZoneRequest, lang string) (*dto.ZoneResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -176,6 +177,36 @@ func (s *zoneService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 		Longitude: z.Longitude,
 		CreatedAt: z.CreatedAt,
 		UpdatedAt: z.UpdatedAt,
+	}
+	return resp, nil
+}
+
+// AdminGetByID returns a zone by UUID with all translations.
+func (s *zoneService) AdminGetByID(ctx context.Context, id uuid.UUID) (*dto.AdminZoneResponse, error) {
+	z, translations, err := s.repo.GetByIDWithTranslations(ctx, id)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, apperrors.NewAppError("zone.not_found", "Zone not found", http.StatusNotFound, err)
+		}
+		return nil, apperrors.InternalServerError("Failed to fetch zone", err)
+	}
+
+	var trInputs []dto.ZoneTranslationInput
+	for _, t := range translations {
+		trInputs = append(trInputs, dto.ZoneTranslationInput{
+			Lang: t.Lang,
+			Name: t.Value,
+		})
+	}
+
+	resp := &dto.AdminZoneResponse{
+		ID:           z.ID.String(),
+		Translations: trInputs,
+		CityID:       z.CityID.String(),
+		Latitude:     z.Latitude,
+		Longitude:    z.Longitude,
+		CreatedAt:    z.CreatedAt,
+		UpdatedAt:    z.UpdatedAt,
 	}
 	return resp, nil
 }

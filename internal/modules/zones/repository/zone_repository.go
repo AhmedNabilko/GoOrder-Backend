@@ -30,6 +30,8 @@ type ZoneRepository interface {
 	// not available, it falls back to English. Returns the Zone and the
 	// resolved name string.
 	GetByIDWithLang(ctx context.Context, id uuid.UUID, lang string) (*models.Zone, string, error)
+	// GetByIDWithTranslations fetches a zone and all its translations.
+	GetByIDWithTranslations(ctx context.Context, id uuid.UUID) (*models.Zone, []models.ZoneTranslation, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Zone, int64, error)
 	// ListWithLang returns paginated zones with resolved `name` for preferred lang.
 	ListWithLang(ctx context.Context, filter ListFilter, lang string) ([]models.Zone, []string, int64, error)
@@ -143,6 +145,21 @@ func (r *GORMZoneRepository) GetByIDWithLang(ctx context.Context, id uuid.UUID, 
 
 	// No translation found; return empty name
 	return z, "", nil
+}
+
+// GetByIDWithTranslations fetches a zone and its translations.
+func (r *GORMZoneRepository) GetByIDWithTranslations(ctx context.Context, id uuid.UUID) (*models.Zone, []models.ZoneTranslation, error) {
+	z, err := r.GetByID(ctx, id)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var translations []models.ZoneTranslation
+	if err := r.db.WithContext(ctx).Where("zone_id = ?", id).Find(&translations).Error; err != nil {
+		return nil, nil, err
+	}
+
+	return z, translations, nil
 }
 
 // List returns paginated zones, optionally filtered by city id.

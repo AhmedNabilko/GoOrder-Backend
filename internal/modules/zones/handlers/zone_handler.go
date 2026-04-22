@@ -170,6 +170,40 @@ func (h *ZoneHandler) GetByID(c *fiber.Ctx) error {
 	return responses.OK(c, i18n.T(lang, "zone.fetched"), zone)
 }
 
+// AdminGetByID godoc
+// @Summary Get zone by ID for admin
+// @Description Fetch a single zone by UUID including all its translations, suitable for editing.
+// @ID admin-get-zone-by-id
+// @Tags admin
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param id path string true "Zone UUID" example(550e8400-e29b-41d4-a716-446655440000)
+// @Success 200 {object} responses.Response{data=zonesdto.AdminZoneResponse} "Zone fetched successfully"
+// @Failure 401 {object} responses.Response "Unauthorized"
+// @Failure 403 {object} responses.Response "Forbidden - admin role required"
+// @Failure 404 {object} responses.Response "Zone not found"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/admin/zones/{id} [get]
+func (h *ZoneHandler) AdminGetByID(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.NewAppError("zone.not_found", "Zone not found", fiber.StatusNotFound, err), lang)
+	}
+
+	zone, err := h.svc.AdminGetByID(c.Context(), id)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch zone", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "zone.fetched"), zone)
+}
+
 // List godoc
 // @Summary List zones
 // @Description Returns a paginated list of zones. Supports filtering by city_id and searching by name. Results are translated to requested language.

@@ -659,6 +659,44 @@ definitions:
       user_id:
         type: string
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.AdminMallResponse:
+    properties:
+      address:
+        type: string
+      avg_rating:
+        type: number
+      categories:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallAssignedCategory'
+        type: array
+      city_id:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallImageResponse'
+        type: array
+      map_url:
+        type: string
+      opening_hours:
+        additionalProperties: true
+        type: object
+      social_links:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.SocialLinkResponse'
+        type: array
+      stores_count:
+        type: integer
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallLangTranslation'
+        type: array
+      updated_at:
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallAssignedCategory:
     properties:
       id:
@@ -678,6 +716,15 @@ definitions:
         type: boolean
       sort_order:
         type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallLangTranslation:
+    properties:
+      description:
+        type: string
+      lang:
+        type: string
+      name:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallOverviewResponse:
     properties:
@@ -2601,6 +2648,31 @@ definitions:
     - StatusInactive
     - StatusSuspended
     - StatusPending
+  github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse:
+    properties:
+      city_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      created_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      latitude:
+        example: 30.0444
+        type: number
+      longitude:
+        example: 31.2357
+        type: number
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput'
+        type: array
+      updated_at:
+        example: "2026-03-24T00:00:00Z"
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.CreateZoneRequest:
     properties:
       city_id:
@@ -3218,6 +3290,59 @@ paths:
       security:
       - BearerAuth: []
       summary: Configure a driver's profile
+      tags:
+      - admin
+  /api/v1/admin/malls/{id}:
+    get:
+      description: Get a mall with all its localized translations (unresolved array),
+        perfectly suited for edit forms.
+      operationId: admin-get-mall
+      parameters:
+      - description: Mall UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Mall fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.AdminMallResponse'
+              type: object
+        "400":
+          description: Invalid mall ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Mall not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get mall by ID for admin
       tags:
       - admin
   /api/v1/admin/menu-items/{id}:
@@ -4297,6 +4422,56 @@ paths:
       summary: Upsert update configuration
       tags:
       - updates-admin
+  /api/v1/admin/zones/{id}:
+    get:
+      description: Fetch a single zone by UUID including all its translations, suitable
+        for editing.
+      operationId: admin-get-zone-by-id
+      parameters:
+      - default: en
+        description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Zone UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Zone fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Zone not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get zone by ID for admin
+      tags:
+      - admin
   /api/v1/auth/change-password:
     post:
       consumes:
