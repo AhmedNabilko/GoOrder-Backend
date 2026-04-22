@@ -13,6 +13,7 @@ import (
 
 type ListFilter struct {
 	CityID   *uuid.UUID
+	StoreID  *uuid.UUID
 	IsActive *bool
 	Page     int
 	Limit    int
@@ -58,6 +59,9 @@ func (r *GORMBannerRepository) List(ctx context.Context, filter ListFilter) ([]b
 
 	if filter.CityID != nil {
 		query = query.Where("city_id = ?", *filter.CityID)
+	}
+	if filter.StoreID != nil {
+		query = query.Where("store_id = ?", *filter.StoreID)
 	}
 	if filter.IsActive != nil {
 		query = query.Where("is_active = ?", *filter.IsActive)

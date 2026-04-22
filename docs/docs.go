@@ -29,7 +29,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "List banners with optional filters by city and active status.",
+                "description": "List banners with optional filters by city and active status. Returns city_name for each banner.",
                 "produces": [
                     "application/json"
                 ],
@@ -51,6 +51,13 @@ const docTemplate = `{
                         "format": "uuid",
                         "description": "City UUID",
                         "name": "city_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Store UUID (optional)",
+                        "name": "store_id",
                         "in": "query"
                     },
                     {
@@ -155,6 +162,13 @@ const docTemplate = `{
                         "name": "city_id",
                         "in": "formData",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Store UUID (optional)",
+                        "name": "store_id",
+                        "in": "formData"
                     },
                     {
                         "type": "file",
@@ -374,6 +388,13 @@ const docTemplate = `{
                         "format": "uuid",
                         "description": "City UUID",
                         "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Store UUID (optional, empty clears)",
+                        "name": "store_id",
                         "in": "formData"
                     },
                     {
@@ -9725,6 +9746,9 @@ const docTemplate = `{
                 "city_id": {
                     "type": "string"
                 },
+                "city_name": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -9753,6 +9777,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "overlay_color": {
+                    "type": "string"
+                },
+                "store_id": {
                     "type": "string"
                 },
                 "translations": {

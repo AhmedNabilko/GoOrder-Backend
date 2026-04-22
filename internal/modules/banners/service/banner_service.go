@@ -115,6 +115,7 @@ func (s *bannerService) Create(ctx context.Context, req *dto.CreateBannerRequest
 
 	banner := &bannermodels.Banner{
 		CityID:       req.CityID,
+		StoreID:      req.StoreID,
 		ImageURL:     req.ImageURL,
 		Action:       req.Action,
 		Heading:      req.Heading,
@@ -156,7 +157,7 @@ func (s *bannerService) GetByID(ctx context.Context, id uuid.UUID, lang string) 
 }
 
 func (s *bannerService) List(ctx context.Context, query *dto.ListBannersQuery, lang string) ([]dto.BannerResponse, int64, error) {
-	filter := bannerrepo.ListFilter{Page: query.Page, Limit: query.Limit, CityID: query.CityID, IsActive: query.IsActive}
+	filter := bannerrepo.ListFilter{Page: query.Page, Limit: query.Limit, CityID: query.CityID, StoreID: query.StoreID, IsActive: query.IsActive}
 	banners, total, err := s.repo.List(ctx, filter)
 	if err != nil {
 		return nil, 0, apperrors.InternalServerError("Failed to list banners", err)
@@ -186,6 +187,10 @@ func (s *bannerService) Update(ctx context.Context, id uuid.UUID, req *dto.Updat
 			return nil, err
 		}
 		banner.CityID = *req.CityID
+	}
+
+	if req.StoreIDSet {
+		banner.StoreID = req.StoreID
 	}
 
 	if req.ActionSet {
@@ -350,9 +355,16 @@ func toBannerResponse(banner *bannermodels.Banner, lang string, cityName string)
 		description = banner.Description
 	}
 
+	var storeIDStr *string
+	if banner.StoreID != nil {
+		idStr := banner.StoreID.String()
+		storeIDStr = &idStr
+	}
+
 	response := &dto.BannerResponse{
 		ID:            banner.ID.String(),
 		CityID:        banner.CityID.String(),
+		StoreID:       storeIDStr,
 		CityName:      &cityName,
 		ImageURL:      banner.ImageURL,
 		Action:        banner.Action,

@@ -42,6 +42,7 @@ func NewBannerHandler(svc service.BannerService, storageBackend storage.StorageB
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param city_id formData string true "City UUID" example(8e2a8e67-4b4b-4f4e-9732-d3fcb39fa2c6)
+// @Param store_id formData string false "Store UUID (optional)" format(uuid)
 // @Param image formData file false "Banner image (JPEG/PNG/WebP, max 5 MB)"
 // @Param action formData string false "URL or deep link action" example(app://stores/123)
 // @Param translations formData string false "JSON array of localized content objects" default([{"lang":"en","heading":"Weekend Offers","description":"Up to 30 percent off in your city.","cta_action_text":"Shop now"},{"lang":"ar","heading":"عروض نهاية الأسبوع","description":"خصومات حتى 30 بالمائة في مدينتك.","cta_action_text":"تسوق الآن"}])
@@ -91,6 +92,7 @@ func (h *BannerHandler) Create(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param city_id query string false "City UUID" format(uuid)
+// @Param store_id query string false "Store UUID (optional)" format(uuid)
 // @Param is_active query bool false "Filter by active status"
 // @Param page query int false "Page number" default(1)
 // @Param limit query int false "Items per page" default(20)
@@ -158,6 +160,7 @@ func (h *BannerHandler) GetByID(c *fiber.Ctx) error {
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Banner UUID" format(uuid)
 // @Param city_id formData string false "City UUID" format(uuid)
+// @Param store_id formData string false "Store UUID (optional, empty clears)" format(uuid)
 // @Param image formData file false "Banner image (JPEG/PNG/WebP, max 5 MB)"
 // @Param image_url formData string false "Image URL override or empty to clear" example(https://zone.b-cdn.net/banners/new-banner.jpg)
 // @Param action formData string false "URL or deep link action" example(app://stores/123)

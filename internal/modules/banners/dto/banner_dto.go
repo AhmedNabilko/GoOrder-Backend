@@ -22,6 +22,7 @@ type TranslationInput struct {
 
 type CreateBannerRequest struct {
 	CityID       uuid.UUID          `json:"city_id" validate:"required,uuid"`
+	StoreID      *uuid.UUID         `json:"store_id" validate:"omitempty,uuid"`
 	Action       *string            `json:"action" validate:"omitempty,max=2048"`
 	Heading      *string            `json:"heading" validate:"omitempty,max=255"`
 	Description  *string            `json:"description" validate:"omitempty,max=2000"`
@@ -34,6 +35,7 @@ type CreateBannerRequest struct {
 
 type UpdateBannerRequest struct {
 	CityID       *uuid.UUID         `json:"city_id" validate:"omitempty,uuid"`
+	StoreID      *uuid.UUID         `json:"store_id" validate:"omitempty,uuid"`
 	Action       *string            `json:"action" validate:"omitempty,max=2048"`
 	Heading      *string            `json:"heading" validate:"omitempty,max=255"`
 	Description  *string            `json:"description" validate:"omitempty,max=2000"`
@@ -50,10 +52,12 @@ type UpdateBannerRequest struct {
 	DisplayOrderSet bool `json:"-"`
 	ImageURLSet     bool `json:"-"`
 	TranslationsSet bool `json:"-"`
+	StoreIDSet      bool `json:"-"`
 }
 
 type ListBannersQuery struct {
 	CityID   *uuid.UUID
+	StoreID  *uuid.UUID
 	IsActive *bool
 	Page     int
 	Limit    int
@@ -62,6 +66,7 @@ type ListBannersQuery struct {
 type BannerResponse struct {
 	ID            string                      `json:"id"`
 	CityID        string                      `json:"city_id"`
+	StoreID       *string                     `json:"store_id,omitempty"`
 	CityName      *string                     `json:"city_name,omitempty"`
 	ImageURL      *string                     `json:"image_url,omitempty"`
 	Action        *string                     `json:"action,omitempty"`
@@ -91,6 +96,15 @@ func ParseCreateBannerRequest(c *fiber.Ctx) (*CreateBannerRequest, *apperrors.Ap
 	}
 
 	req := &CreateBannerRequest{CityID: cityID}
+
+	if v := strings.TrimSpace(c.FormValue("store_id")); v != "" {
+		storeID, err := uuid.Parse(v)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid store_id", err)
+		}
+		req.StoreID = &storeID
+	}
+
 	setOptionalStrings(c, &req.Action, "action")
 	setOptionalStrings(c, &req.Heading, "heading")
 	setOptionalStrings(c, &req.Description, "description")
@@ -132,6 +146,20 @@ func ParseUpdateBannerRequest(c *fiber.Ctx) (*UpdateBannerRequest, *apperrors.Ap
 			return nil, apperrors.BadRequest("Invalid city_id", err)
 		}
 		req.CityID = &cityID
+	}
+
+	if hasFormValue(form, "store_id") {
+		req.StoreIDSet = true
+		v := strings.TrimSpace(c.FormValue("store_id"))
+		if v == "" {
+			req.StoreID = nil
+		} else {
+			storeID, err := uuid.Parse(v)
+			if err != nil {
+				return nil, apperrors.BadRequest("Invalid store_id", err)
+			}
+			req.StoreID = &storeID
+		}
 	}
 
 	setOptionalStringPatch(form, c, &req.Action, &req.ActionSet, "action")
@@ -183,6 +211,14 @@ func ParseListBannersQuery(c *fiber.Ctx) (*ListBannersQuery, *apperrors.AppError
 			return nil, apperrors.BadRequest("Invalid city_id", err)
 		}
 		query.CityID = &cityID
+	}
+
+	if storeIDValue := strings.TrimSpace(c.Query("store_id")); storeIDValue != "" {
+		storeID, err := uuid.Parse(storeIDValue)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid store_id", err)
+		}
+		query.StoreID = &storeID
 	}
 
 	if isActiveValue := strings.TrimSpace(c.Query("is_active")); isActiveValue != "" {
