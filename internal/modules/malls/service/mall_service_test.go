@@ -170,3 +170,53 @@ func TestMallServiceOverview_Summary(t *testing.T) {
 		t.Fatalf("expected second store avg_rating 3.9, got %f", resp.Stores[1].AvgRating)
 	}
 }
+
+func TestMallServiceAdminGetByID_ReturnsAllTranslations(t *testing.T) {
+	mallID := uuid.New()
+	svc := &MallService{
+		repo: &mockMallRepository{
+			getByIDFn: func(ctx context.Context, id uuid.UUID) (*mallmodels.Mall, error) {
+				m := &mallmodels.Mall{
+					Address: "Mall Address",
+					Translations: []mallmodels.MallTranslation{
+						{Field: "name", Lang: "en", Value: "Mall One"},
+						{Field: "description", Lang: "en", Value: "English description"},
+						{Field: "name", Lang: "ar", Value: "مول واحد"},
+						{Field: "description", Lang: "ar", Value: "وصف عربي"},
+					},
+				}
+				m.ID = mallID
+				return m, nil
+			},
+			getMallMetricsFn: func(ctx context.Context, mallIDs []uuid.UUID) (map[uuid.UUID]mallrepo.MallMetrics, error) {
+				return map[uuid.UUID]mallrepo.MallMetrics{
+					mallID: {StoresCount: 3, AvgRating: 4.5},
+				}, nil
+			},
+		},
+	}
+
+	resp, err := svc.AdminGetByID(context.Background(), mallID, "ar")
+	if err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+
+	if resp.ID != mallID {
+		t.Fatalf("expected mall ID %s, got %s", mallID, resp.ID)
+	}
+	if resp.StoresCount != 3 {
+		t.Fatalf("expected stores_count 3, got %d", resp.StoresCount)
+	}
+	if resp.AvgRating != 4.5 {
+		t.Fatalf("expected avg_rating 4.5, got %f", resp.AvgRating)
+	}
+	if len(resp.Translations) != 2 {
+		t.Fatalf("expected 2 translations, got %d", len(resp.Translations))
+	}
+	if resp.Translations[0].Lang != "en" || resp.Translations[0].Name != "Mall One" {
+		t.Fatalf("unexpected first translation: %+v", resp.Translations[0])
+	}
+	if resp.Translations[1].Lang != "ar" || resp.Translations[1].Description != "وصف عربي" {
+		t.Fatalf("unexpected second translation: %+v", resp.Translations[1])
+	}
+}

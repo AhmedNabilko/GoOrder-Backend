@@ -87,6 +87,20 @@ func (s *MallService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 	return toResponse(mall, lang, mallMetricsFor(metrics, id)), nil
 }
 
+func (s *MallService) AdminGetByID(ctx context.Context, id uuid.UUID, lang string) (*malldto.AdminMallResponse, error) {
+	mall, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, apperrors.NotFound("Mall not found", err)
+	}
+
+	metrics, err := s.repo.GetMallMetrics(ctx, []uuid.UUID{id})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load mall metrics", err)
+	}
+
+	return toAdminResponse(mall, lang, mallMetricsFor(metrics, id)), nil
+}
+
 func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallListRequest) ([]malldto.MallResponse, error) {
 	filter := mallrepo.MallFilter{Lang: lang, Sort: "created_at", Order: "desc"}
 	if req != nil {
@@ -250,6 +264,49 @@ func toResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics
 	return res
 }
 
+func toAdminResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics) *malldto.AdminMallResponse {
+	res := &malldto.AdminMallResponse{
+		ID:           mall.ID,
+		CityID:       mall.CityID,
+		StoresCount:  metrics.StoresCount,
+		AvgRating:    metrics.AvgRating,
+		Categories:   extractCategories(mall.Categories, lang),
+		MapURL:       mall.MapURL,
+		Address:      mall.Address,
+		Images:       make([]malldto.MallImageResponse, 0, len(mall.Images)),
+		SocialLinks:  make([]malldto.SocialLinkResponse, 0, len(mall.SocialLinks)),
+		Translations: mapTranslations(mall.Translations),
+		CreatedAt:    mall.CreatedAt,
+		UpdatedAt:    mall.UpdatedAt,
+	}
+
+	if len(mall.OpeningHours) > 0 {
+		var opening map[string]interface{}
+		_ = json.Unmarshal(mall.OpeningHours, &opening)
+		res.OpeningHours = opening
+	}
+
+	for _, img := range mall.Images {
+		res.Images = append(res.Images, malldto.MallImageResponse{
+			ID:        img.ID,
+			ImageURL:  img.ImageURL,
+			IsDefault: img.IsDefault,
+			SortOrder: img.SortOrder,
+		})
+	}
+
+	for _, link := range mall.SocialLinks {
+		res.SocialLinks = append(res.SocialLinks, malldto.SocialLinkResponse{
+			ID:         link.ID,
+			Type:       string(link.Type),
+			Value:      link.Value,
+			CustomName: link.CustomName,
+		})
+	}
+
+	return res
+}
+
 func mallMetricsFor(metrics map[uuid.UUID]mallrepo.MallMetrics, mallID uuid.UUID) mallrepo.MallMetrics {
 	if metric, ok := metrics[mallID]; ok {
 		return metric
@@ -307,6 +364,34 @@ func getTranslation(translations []mallmodels.MallTranslation, field, lang strin
 		}
 	}
 	return ""
+}
+
+func mapTranslations(translations []mallmodels.MallTranslation) []malldto.MallLangTranslation {
+	byLang := make(map[string]*malldto.MallLangTranslation)
+	ordered := make([]string, 0)
+
+	for _, row := range translations {
+		item, exists := byLang[row.Lang]
+		if !exists {
+			item = &malldto.MallLangTranslation{Lang: row.Lang}
+			byLang[row.Lang] = item
+			ordered = append(ordered, row.Lang)
+		}
+
+		switch row.Field {
+		case "name":
+			item.Name = row.Value
+		case "description":
+			item.Description = row.Value
+		}
+	}
+
+	result := make([]malldto.MallLangTranslation, 0, len(ordered))
+	for _, lang := range ordered {
+		result = append(result, *byLang[lang])
+	}
+
+	return result
 }
 
 func getStoreTranslation(translations []storemodels.StoreTranslation, field, lang string) string {

@@ -1,6 +1,10 @@
 package dto
 
-import "github.com/google/uuid"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 type MallListRequest struct {
 	Query      *string    `json:"query,omitempty"`
@@ -55,6 +59,22 @@ type MallResponse struct {
 	OpeningHours map[string]interface{} `json:"opening_hours,omitempty"`
 	Images       []MallImageResponse    `json:"images"`
 	SocialLinks  []SocialLinkResponse   `json:"social_links"`
+}
+
+type AdminMallResponse struct {
+	ID           uuid.UUID              `json:"id"`
+	CityID       uuid.UUID              `json:"city_id"`
+	StoresCount  int                    `json:"stores_count"`
+	AvgRating    float64                `json:"avg_rating"`
+	Categories   []MallAssignedCategory `json:"categories,omitempty"`
+	MapURL       *string                `json:"map_url,omitempty"`
+	Address      string                 `json:"address"`
+	OpeningHours map[string]interface{} `json:"opening_hours,omitempty"`
+	Images       []MallImageResponse    `json:"images"`
+	SocialLinks  []SocialLinkResponse   `json:"social_links"`
+	Translations []MallLangTranslation  `json:"translations"`
+	CreatedAt    time.Time              `json:"created_at"`
+	UpdatedAt    time.Time              `json:"updated_at"`
 }
 
 type MallAssignedCategory struct {

@@ -363,6 +363,41 @@ func (h *MallHandler) GetByID(c *fiber.Ctx) error {
 	return responses.OK(c, "Mall fetched successfully", item)
 }
 
+// AdminGetByID godoc
+// @Summary Get mall by ID for admin
+// @Description Get a mall with all its localized translations (unresolved array), perfectly suited for edit forms.
+// @ID admin-get-mall
+// @Tags admin
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Mall UUID"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success 200 {object} responses.Response{data=malldto.AdminMallResponse} "Mall fetched successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid mall ID"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Mall not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/malls/{id} [get]
+func (h *MallHandler) AdminGetByID(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid mall ID", err))
+	}
+
+	item, err := h.mallService.AdminGetByID(c.Context(), id, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.NotFound("Mall not found", err))
+	}
+
+	return responses.OK(c, "Mall fetched successfully", item)
+}
+
 // GetOverview godoc
 // @Summary Get mall overview
 // @Description Get a full overview of a mall including localized mall details and all linked stores with summary statistics.
@@ -404,6 +439,9 @@ func RegisterMallRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.Hand
 	admin := v1.Group("/malls", auth, prefLang, adminOnly)
 	admin.Post("", h.Create)
 	admin.Put("/:id", h.Update)
+
+	adminDedicated := v1.Group("/admin/malls", auth, prefLang, adminOnly)
+	adminDedicated.Get("/:id", h.AdminGetByID)
 }
 
 func parseSocialLinks(raw string) ([]mallmodels.MallSocialLink, error) {
