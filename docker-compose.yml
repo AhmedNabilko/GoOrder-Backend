@@ -108,48 +108,11 @@ services:
     restart: unless-stopped
     ports:
       - "${PORT:-8080}:8080"
+    env_file:
+      - .env
     environment:
-      - ENV=${ENV:-development}
-      - PORT=${PORT:-8080}
       - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_USER=${DB_USER:-goorder}
-      - DB_PASSWORD=${DB_PASSWORD:-goorder123}
-      - DB_NAME=${DB_NAME:-goorder_db}
-      - DB_SSLMODE=${DB_SSLMODE:-disable}
-      - DB_TIMEZONE=${DB_TIMEZONE:-UTC}
-      - DB_LOG_LEVEL=${DB_LOG_LEVEL:-info}
-      - DB_MAX_IDLE_CONNS=${DB_MAX_IDLE_CONNS:-10}
-      - DB_MAX_OPEN_CONNS=${DB_MAX_OPEN_CONNS:-100}
-      - DB_CONN_MAX_LIFETIME=${DB_CONN_MAX_LIFETIME:-60}
       - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
-      - REDIS_DB=${REDIS_DB:-0}
-      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-production}
-      - JWT_ACCESS_EXPIRY=${JWT_ACCESS_EXPIRY:-15m}
-      - JWT_REFRESH_EXPIRY=${JWT_REFRESH_EXPIRY:-168h}
-      - APP_NAME=${APP_NAME:-GoOrder}
-      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
-      - BACKEND_URL=${BACKEND_URL:-http://localhost:8080}
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
-      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
-      - GOOGLE_REDIRECT_URL=${GOOGLE_REDIRECT_URL:-http://localhost:8080/api/v1/auth/oauth/google/callback}
-      - FACEBOOK_APP_ID=${FACEBOOK_APP_ID:-}
-      - FACEBOOK_APP_SECRET=${FACEBOOK_APP_SECRET:-}
-      - FACEBOOK_REDIRECT_URL=${FACEBOOK_REDIRECT_URL:-http://localhost:8080/api/v1/auth/oauth/facebook/callback}
-      - AWS_REGION=${AWS_REGION:-auto}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
-      - S3_BUCKET_NAME=${S3_BUCKET_NAME:-goorder-files}
-      - R2_ACCOUNT_ID=${R2_ACCOUNT_ID:-}
-      - R2_PUBLIC_DOMAIN=${R2_PUBLIC_DOMAIN:-}
-      - BUNNY_STORAGE_KEY=${BUNNY_STORAGE_KEY:-}
-      - BUNNY_STORAGE_ZONE=${BUNNY_STORAGE_ZONE:-}
-      - BUNNY_API_KEY=${BUNNY_API_KEY:-}
-      - BUNNY_TIMEOUT=${BUNNY_TIMEOUT:-60}
-      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@goorder.com}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-123123123}
     depends_on:
       postgres:
         condition: service_healthy

@@ -4,6 +4,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
+	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 )
 
 // Response represents a standard API response structure
@@ -69,6 +70,14 @@ func SuccessWithMeta(c *fiber.Ctx, statusCode int, message string, data interfac
 
 // Error sends an error response
 func Error(c *fiber.Ctx, appError *errors.AppError) error {
+	if appError.Internal != nil {
+		logger.Logger.Error().
+			Err(appError.Internal).
+			Str("app_error_code", appError.Code).
+			Int("status", appError.StatusCode).
+			Msg(appError.Message)
+	}
+
 	return c.Status(appError.StatusCode).JSON(Response{
 		Success: false,
 		Error: &ErrorInfo{
@@ -145,6 +154,15 @@ func NewMeta(page, limit int, total int64) *Meta {
 // unchanged when no row exists, and that would differ from the message — so we
 // check whether the result equals the key and fall back to the original message).
 func I18nError(c *fiber.Ctx, appErr *errors.AppError, lang string) error {
+	if appErr.Internal != nil {
+		logger.Logger.Error().
+			Err(appErr.Internal).
+			Str("app_error_code", appErr.Code).
+			Int("status", appErr.StatusCode).
+			Str("lang", lang).
+			Msg(appErr.Message)
+	}
+
 	translated := i18n.T(lang, appErr.Code)
 	// i18n.T returns the key unchanged when no translation is found.
 	// In that case fall back to the original English message.

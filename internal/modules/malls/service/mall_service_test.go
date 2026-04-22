@@ -16,6 +16,7 @@ import (
 type mockMallRepository struct {
 	listFn            func(ctx context.Context, filter mallrepo.MallFilter) ([]mallmodels.Mall, error)
 	getByIDFn         func(ctx context.Context, id uuid.UUID) (*mallmodels.Mall, error)
+	deleteFn          func(ctx context.Context, id uuid.UUID) error
 	listStoresFn      func(ctx context.Context, mallID uuid.UUID) ([]storemodels.Store, error)
 	getMallMetricsFn  func(ctx context.Context, mallIDs []uuid.UUID) (map[uuid.UUID]mallrepo.MallMetrics, error)
 	getStoreRatingsFn func(ctx context.Context, storeIDs []uuid.UUID) (map[uuid.UUID]float64, error)
@@ -25,6 +26,12 @@ func (m *mockMallRepository) Create(ctx context.Context, mall *mallmodels.Mall, 
 	return errors.New("not implemented")
 }
 func (m *mockMallRepository) Update(ctx context.Context, mall *mallmodels.Mall, translations []mallmodels.MallTranslation, images []mallmodels.MallImage, socialLinks []mallmodels.MallSocialLink, categoryIDs []uuid.UUID, replaceImages bool, replaceSocialLinks bool, upsertTranslations bool, replaceCategories bool) error {
+	return errors.New("not implemented")
+}
+func (m *mockMallRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	if m.deleteFn != nil {
+		return m.deleteFn(ctx, id)
+	}
 	return errors.New("not implemented")
 }
 func (m *mockMallRepository) GetByID(ctx context.Context, id uuid.UUID) (*mallmodels.Mall, error) {
@@ -218,5 +225,52 @@ func TestMallServiceAdminGetByID_ReturnsAllTranslations(t *testing.T) {
 	}
 	if resp.Translations[1].Lang != "ar" || resp.Translations[1].Description != "وصف عربي" {
 		t.Fatalf("unexpected second translation: %+v", resp.Translations[1])
+	}
+}
+
+func TestMallServiceDelete_Success(t *testing.T) {
+	id := uuid.New()
+	called := false
+
+	svc := &MallService{
+		repo: &mockMallRepository{
+			getByIDFn: func(ctx context.Context, mallID uuid.UUID) (*mallmodels.Mall, error) {
+				m := &mallmodels.Mall{Address: "Mall Address"}
+				m.ID = mallID
+				return m, nil
+			},
+			deleteFn: func(ctx context.Context, mallID uuid.UUID) error {
+				called = true
+				if mallID != id {
+					t.Fatalf("unexpected id passed to delete: %s", mallID)
+				}
+				return nil
+			},
+		},
+	}
+
+	err := svc.Delete(context.Background(), id)
+	if err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+	if !called {
+		t.Fatal("expected delete to be called")
+	}
+}
+
+func TestMallServiceDelete_NotFound(t *testing.T) {
+	id := uuid.New()
+
+	svc := &MallService{
+		repo: &mockMallRepository{
+			getByIDFn: func(ctx context.Context, mallID uuid.UUID) (*mallmodels.Mall, error) {
+				return nil, errors.New("not found")
+			},
+		},
+	}
+
+	err := svc.Delete(context.Background(), id)
+	if err == nil {
+		t.Fatal("expected error, got nil")
 	}
 }

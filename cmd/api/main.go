@@ -188,6 +188,21 @@ func validateConfig(cfg *config.Config) {
 		errs = append(errs, "FACEBOOK_REDIRECT_URL must be set")
 	}
 
+	if cfg.Server.Environment == "production" || cfg.Server.Environment == "prod" {
+		if cfg.Email.SMTPHost == "" {
+			errs = append(errs, "SMTP_HOST must be set in production")
+		}
+		if cfg.Email.SMTPPort <= 0 {
+			errs = append(errs, "SMTP_PORT must be set to a valid port in production")
+		}
+		if cfg.Email.SMTPUser == "" {
+			errs = append(errs, "SMTP_USER must be set in production")
+		}
+		if cfg.Email.SMTPPassword == "" {
+			errs = append(errs, "SMTP_PASSWORD must be set in production")
+		}
+	}
+
 	if len(errs) > 0 {
 		for _, e := range errs {
 			fmt.Fprintf(os.Stderr, "CONFIG ERROR: %s\n", e)

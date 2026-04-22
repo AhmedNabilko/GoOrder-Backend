@@ -13,6 +13,7 @@ import (
 type ActivityRepository interface {
 	Create(ctx context.Context, activity *activitymodels.Activity, translations []activitymodels.ActivityTranslation, images []activitymodels.ActivityImage) error
 	Update(ctx context.Context, activity *activitymodels.Activity, translations []activitymodels.ActivityTranslation, images []activitymodels.ActivityImage, replaceImages bool, upsertTranslations bool) error
+	Delete(ctx context.Context, id uuid.UUID) error
 	GetByID(ctx context.Context, id uuid.UUID) (*activitymodels.Activity, error)
 	List(ctx context.Context, filter ActivityFilter) ([]activitymodels.Activity, error)
 }
@@ -99,6 +100,10 @@ func (r *gormActivityRepository) Update(ctx context.Context, activity *activitym
 
 		return nil
 	})
+}
+
+func (r *gormActivityRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Delete(&activitymodels.Activity{}, "id = ?", id).Error
 }
 
 func (r *gormActivityRepository) GetByID(ctx context.Context, id uuid.UUID) (*activitymodels.Activity, error) {

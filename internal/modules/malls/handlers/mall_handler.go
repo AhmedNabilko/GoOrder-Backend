@@ -430,6 +430,50 @@ func (h *MallHandler) GetOverview(c *fiber.Ctx) error {
 	return responses.OK(c, "Mall overview fetched successfully", overview)
 }
 
+// AdminDelete godoc
+// @Summary Delete a mall (Admin)
+// @Description Soft-delete a mall by UUID. Associated images are removed from storage after a successful delete.
+// @ID admin-delete-mall
+// @Tags malls
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Mall UUID"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success 200 {object} responses.Response "Mall deleted successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid mall ID"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Mall not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/malls/{id} [delete]
+func (h *MallHandler) AdminDelete(c *fiber.Ctx) error {
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid mall ID", err))
+	}
+
+	existing, err := h.mallService.GetByID(c.Context(), id, contextutil.GetLang(c))
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.NotFound("Mall not found", err))
+	}
+
+	if err := h.mallService.Delete(c.Context(), id); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to delete mall", err))
+	}
+
+	for _, image := range existing.Images {
+		_ = h.imageService.DeleteStoreImage(c.Context(), image.ImageURL)
+	}
+
+	return responses.OK(c, "Mall deleted successfully", nil)
+}
+
 func RegisterMallRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.Handler, adminOnly fiber.Handler, h *MallHandler) {
 	public := v1.Group("/malls", prefLang)
 	public.Get("", h.List)
@@ -439,6 +483,7 @@ func RegisterMallRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.Hand
 	admin := v1.Group("/malls", auth, prefLang, adminOnly)
 	admin.Post("", h.Create)
 	admin.Put("/:id", h.Update)
+	admin.Delete("/:id", h.AdminDelete)
 
 	adminDedicated := v1.Group("/admin/malls", auth, prefLang, adminOnly)
 	adminDedicated.Get("/:id", h.AdminGetByID)

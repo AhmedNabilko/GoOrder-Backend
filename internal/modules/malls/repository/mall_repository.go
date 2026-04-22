@@ -14,6 +14,7 @@ import (
 type MallRepository interface {
 	Create(ctx context.Context, mall *mallmodels.Mall, translations []mallmodels.MallTranslation, images []mallmodels.MallImage, socialLinks []mallmodels.MallSocialLink, categoryIDs []uuid.UUID) error
 	Update(ctx context.Context, mall *mallmodels.Mall, translations []mallmodels.MallTranslation, images []mallmodels.MallImage, socialLinks []mallmodels.MallSocialLink, categoryIDs []uuid.UUID, replaceImages bool, replaceSocialLinks bool, upsertTranslations bool, replaceCategories bool) error
+	Delete(ctx context.Context, id uuid.UUID) error
 	GetByID(ctx context.Context, id uuid.UUID) (*mallmodels.Mall, error)
 	List(ctx context.Context, filter MallFilter) ([]mallmodels.Mall, error)
 	ListStores(ctx context.Context, mallID uuid.UUID) ([]storemodels.Store, error)
@@ -140,6 +141,10 @@ func (r *gormMallRepository) Update(ctx context.Context, mall *mallmodels.Mall, 
 
 		return nil
 	})
+}
+
+func (r *gormMallRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Delete(&mallmodels.Mall{}, "id = ?", id).Error
 }
 
 func (r *gormMallRepository) GetByID(ctx context.Context, id uuid.UUID) (*mallmodels.Mall, error) {
