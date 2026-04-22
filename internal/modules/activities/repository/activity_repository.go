@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	activitymodels "github.com/robaa12/goorder-backend/internal/modules/activities/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ActivityRepository interface {
@@ -71,14 +72,18 @@ func (r *gormActivityRepository) Update(ctx context.Context, activity *activitym
 		}
 
 		if upsertTranslations {
-			if err := tx.Where("activity_id = ?", activity.ID).Delete(&activitymodels.ActivityTranslation{}).Error; err != nil {
-				return err
-			}
 			for i := range translations {
 				translations[i].ActivityID = activity.ID
 			}
 			if len(translations) > 0 {
-				if err := tx.Create(&translations).Error; err != nil {
+				if err := tx.Clauses(clause.OnConflict{
+					Columns: []clause.Column{{Name: "activity_id"}, {Name: "field"}, {Name: "lang"}},
+					DoUpdates: clause.Assignments(map[string]interface{}{
+						"value":      gorm.Expr("EXCLUDED.value"),
+						"updated_at": gorm.Expr("CURRENT_TIMESTAMP"),
+						"deleted_at": nil,
+					}),
+				}).Create(&translations).Error; err != nil {
 					return err
 				}
 			}
