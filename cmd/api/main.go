@@ -1,4 +1,4 @@
-// @title GoOrder Backend API
+// @title GoOrder Backend API v1
 // @version 1.0
 // @description Multi-role delivery application backend API
 // @termsOfService http://swagger.io/terms/
@@ -224,7 +224,7 @@ func main() {
 
 	// Initialize logger early so validation/startup failures are visible.
 	logger.InitLogger(cfg.Server.Environment)
-	logger.Info("Starting GoOrder Backend API")
+	logger.Info("Starting GoOrder Backend API v1")
 
 	// Validate critical configuration values before starting
 	validateConfig(cfg)
