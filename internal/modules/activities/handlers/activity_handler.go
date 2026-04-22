@@ -389,7 +389,7 @@ func (h *ActivityHandler) GetByID(c *fiber.Ctx) error {
 // @Summary Get activity by ID for admin
 // @Description Get an activity with all its localized translations (unresolved array), perfectly suited for edit forms.
 // @ID admin-get-activity
-// @Tags admin
+// @Tags activities
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Activity UUID"

@@ -589,7 +589,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "admin"
+                    "activities"
                 ],
                 "summary": "Get activity by ID for admin",
                 "operationId": "admin-get-activity",

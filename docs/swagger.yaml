@@ -3259,7 +3259,7 @@ paths:
       - BearerAuth: []
       summary: Get activity by ID for admin
       tags:
-      - admin
+      - activities
   /api/v1/admin/drivers/{driverId}/profile:
     get:
       consumes:
