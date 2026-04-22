@@ -5,6 +5,7 @@ import (
 
 	"github.com/robaa12/goorder-backend/internal/config"
 	"github.com/robaa12/goorder-backend/internal/pkg/email/templates"
+	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	"gopkg.in/gomail.v2"
 )
 
@@ -38,5 +39,17 @@ func (s *EmailService) sendEmail(to, subject, body string) error {
 	msg.SetHeader("To", to)
 	msg.SetHeader("Subject", subject)
 	msg.SetBody("text/html", body)
-	return s.client.DialAndSend(msg)
+
+	err := s.client.DialAndSend(msg)
+	if err != nil {
+		logger.Logger.Error().
+			Err(err).
+			Str("smtp_host", s.cfg.SMTPHost).
+			Int("smtp_port", s.cfg.SMTPPort).
+			Str("to", to).
+			Str("subject", subject).
+			Msg("Failed to send email via SMTP")
+	}
+
+	return err
 }
