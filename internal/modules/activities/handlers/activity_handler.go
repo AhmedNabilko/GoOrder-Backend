@@ -385,6 +385,39 @@ func (h *ActivityHandler) GetByID(c *fiber.Ctx) error {
 	return responses.OK(c, "Activity fetched successfully", item)
 }
 
+// AdminGetByID godoc
+// @Summary Get activity by ID for admin
+// @Description Get an activity with all its localized translations (unresolved array), perfectly suited for edit forms.
+// @ID admin-get-activity
+// @Tags admin
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Activity UUID"
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success 200 {object} responses.Response{data=activitydto.AdminActivityResponse} "Activity fetched successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid activity ID"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} responses.ErrorResponse "Activity not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/admin/activities/{id} [get]
+func (h *ActivityHandler) AdminGetByID(c *fiber.Ctx) error {
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid activity ID", err))
+	}
+
+	item, err := h.activityService.AdminGetByID(c.Context(), id)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.NotFound("Activity not found", err))
+	}
+
+	return responses.OK(c, "Activity fetched successfully", item)
+}
+
 func RegisterActivityRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.Handler, adminOnly fiber.Handler, h *ActivityHandler) {
 	public := v1.Group("/activities", prefLang)
 	public.Get("", h.List)
@@ -393,6 +426,9 @@ func RegisterActivityRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.
 	admin := v1.Group("/activities", auth, prefLang, adminOnly)
 	admin.Post("", h.Create)
 	admin.Put("/:id", h.Update)
+
+	adminDedicated := v1.Group("/admin/activities", auth, prefLang, adminOnly)
+	adminDedicated.Get("/:id", h.AdminGetByID)
 }
 
 func parseTranslations(raw string, required bool) ([]activitymodels.ActivityTranslation, *apperrors.AppError) {

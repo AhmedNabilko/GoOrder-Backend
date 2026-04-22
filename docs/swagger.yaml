@@ -68,6 +68,13 @@ definitions:
       sort_order:
         type: integer
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityLangTranslation:
+    properties:
+      lang:
+        type: string
+      name:
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityResponse:
     properties:
       address:
@@ -92,6 +99,37 @@ definitions:
         type: string
       price:
         type: number
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_activities_dto.AdminActivityResponse:
+    properties:
+      address:
+        type: string
+      category:
+        type: string
+      city_id:
+        type: string
+      created_at:
+        type: string
+      date:
+        type: string
+      id:
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityImageResponse'
+        type: array
+      is_active:
+        type: boolean
+      map_url:
+        type: string
+      price:
+        type: number
+      translations:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.ActivityLangTranslation'
+        type: array
+      updated_at:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_admin_dto.DriverProfileResponse:
     properties:
@@ -3122,6 +3160,59 @@ paths:
       summary: Update an activity
       tags:
       - activities
+  /api/v1/admin/activities/{id}:
+    get:
+      description: Get an activity with all its localized translations (unresolved
+        array), perfectly suited for edit forms.
+      operationId: admin-get-activity
+      parameters:
+      - description: Activity UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Activity fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_activities_dto.AdminActivityResponse'
+              type: object
+        "400":
+          description: Invalid activity ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Activity not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get activity by ID for admin
+      tags:
+      - admin
   /api/v1/admin/drivers/{driverId}/profile:
     get:
       consumes:

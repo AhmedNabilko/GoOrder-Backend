@@ -27,6 +27,11 @@ type ActivityImageResponse struct {
 	SortOrder int       `json:"sort_order"`
 }
 
+type ActivityLangTranslation struct {
+	Lang string `json:"lang"`
+	Name string `json:"name"`
+}
+
 type ActivityResponse struct {
 	ID       uuid.UUID               `json:"id"`
 	Name     string                  `json:"name"`
@@ -38,4 +43,19 @@ type ActivityResponse struct {
 	MapURL   *string                 `json:"map_url,omitempty"`
 	IsActive bool                    `json:"is_active"`
 	Images   []ActivityImageResponse `json:"images"`
+}
+
+type AdminActivityResponse struct {
+	ID           uuid.UUID                 `json:"id"`
+	Category     string                    `json:"category"`
+	Price        float64                   `json:"price"`
+	Date         time.Time                 `json:"date"`
+	Address      string                    `json:"address"`
+	CityID       uuid.UUID                 `json:"city_id"`
+	MapURL       *string                   `json:"map_url,omitempty"`
+	IsActive     bool                      `json:"is_active"`
+	Images       []ActivityImageResponse   `json:"images"`
+	Translations []ActivityLangTranslation `json:"translations"`
+	CreatedAt    time.Time                 `json:"created_at"`
+	UpdatedAt    time.Time                 `json:"updated_at"`
 }

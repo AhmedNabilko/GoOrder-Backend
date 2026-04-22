@@ -62,6 +62,15 @@ func (s *ActivityService) GetByID(ctx context.Context, id uuid.UUID, lang string
 	return toResponse(activity, lang), nil
 }
 
+func (s *ActivityService) AdminGetByID(ctx context.Context, id uuid.UUID) (*activitydto.AdminActivityResponse, error) {
+	activity, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, apperrors.NotFound("Activity not found", err)
+	}
+
+	return toAdminResponse(activity), nil
+}
+
 func (s *ActivityService) List(ctx context.Context, lang string, req *activitydto.ActivityListRequest) ([]activitydto.ActivityResponse, error) {
 	filter := activityrepo.ActivityFilter{Lang: lang, Sort: "date", Order: "desc"}
 	if req != nil {
@@ -125,6 +134,34 @@ func toResponse(activity *activitymodels.Activity, lang string) *activitydto.Act
 	return resp
 }
 
+func toAdminResponse(activity *activitymodels.Activity) *activitydto.AdminActivityResponse {
+	resp := &activitydto.AdminActivityResponse{
+		ID:           activity.ID,
+		Category:     string(activity.Category),
+		Price:        activity.Price,
+		Date:         activity.Date,
+		Address:      activity.Address,
+		CityID:       activity.CityID,
+		MapURL:       activity.MapURL,
+		IsActive:     activity.IsActive,
+		Images:       make([]activitydto.ActivityImageResponse, 0, len(activity.Images)),
+		Translations: mapTranslations(activity.Translations),
+		CreatedAt:    activity.CreatedAt,
+		UpdatedAt:    activity.UpdatedAt,
+	}
+
+	for _, image := range activity.Images {
+		resp.Images = append(resp.Images, activitydto.ActivityImageResponse{
+			ID:        image.ID,
+			ImageURL:  image.ImageURL,
+			IsDefault: image.IsDefault,
+			SortOrder: image.SortOrder,
+		})
+	}
+
+	return resp
+}
+
 func getTranslation(translations []activitymodels.ActivityTranslation, field, lang string) string {
 	for _, t := range translations {
 		if t.Field == field && t.Lang == lang {
@@ -137,4 +174,29 @@ func getTranslation(translations []activitymodels.ActivityTranslation, field, la
 		}
 	}
 	return ""
+}
+
+func mapTranslations(translations []activitymodels.ActivityTranslation) []activitydto.ActivityLangTranslation {
+	byLang := make(map[string]*activitydto.ActivityLangTranslation)
+	ordered := make([]string, 0)
+
+	for _, row := range translations {
+		item, exists := byLang[row.Lang]
+		if !exists {
+			item = &activitydto.ActivityLangTranslation{Lang: row.Lang}
+			byLang[row.Lang] = item
+			ordered = append(ordered, row.Lang)
+		}
+
+		if row.Field == "name" {
+			item.Name = row.Value
+		}
+	}
+
+	result := make([]activitydto.ActivityLangTranslation, 0, len(ordered))
+	for _, lang := range ordered {
+		result = append(result, *byLang[lang])
+	}
+
+	return result
 }
