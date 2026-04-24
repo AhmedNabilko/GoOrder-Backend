@@ -1,7 +1,8 @@
 package handlers
 
 import (
-	"bufio"
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -301,32 +302,57 @@ func (h *CategoryHandler) Delete(c *fiber.Ctx) error {
 }
 
 // ExportCSV godoc
-// @Summary      Export categories as CSV
-// @Description  Streams all categories as a CSV file (id, name, slug). Pass `published=true` to export only published categories.
+// @Summary      Export categories as ZIP (CSV inside)
+// @Description  Exports all categories as a CSV file compressed inside a ZIP archive. Pass `published=true` to export only published categories.
 // @ID           export-categories-csv
 // @Tags         categories
-// @Produce      text/csv
+// @Produce      application/zip
 // @Security     BearerAuth
 // @Param        published query bool false "Export only published categories" default(false)
-// @Success      200 {string} string "CSV file"
+// @Success      200 {file} file "ZIP archive containing CSV"
 // @Failure      401 {object} responses.Response "Unauthorized"
 // @Failure      403 {object} responses.Response "Forbidden"
 // @Failure      500 {object} responses.Response "Internal server error"
 // @Router       /api/v1/categories/export [get]
 func (h *CategoryHandler) ExportCSV(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	publishedOnly := c.Query("published") == "true"
 
-	filename := fmt.Sprintf("categories_export_%s.csv", time.Now().Format("20060102_1504"))
-	c.Set("Content-Type", "text/csv; charset=utf-8")
-	c.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+	timestamp := time.Now().Format("20060102_1504")
+	csvFilename := fmt.Sprintf("categories_export_%s.csv", timestamp)
+	zipFilename := fmt.Sprintf("categories_export_%s.zip", timestamp)
 
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
-		if err := h.svc.ExportCSV(c.Context(), w, publishedOnly); err != nil {
-			log.Error().Err(err).Msg("Failed to export categories CSV")
-		}
-	})
+	// Write CSV into an in-memory buffer
+	var csvBuf bytes.Buffer
+	if err := h.svc.ExportCSV(c.Context(), &csvBuf, publishedOnly); err != nil {
+		log.Error().Err(err).Msg("Failed to export categories CSV")
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to export categories", err), lang)
+	}
 
-	return nil
+	// Create ZIP archive containing the CSV
+	var zipBuf bytes.Buffer
+	zipWriter := zip.NewWriter(&zipBuf)
+
+	entry, err := zipWriter.Create(csvFilename)
+	if err != nil {
+		log.Error().Err(err).Msg("Failed to create ZIP entry")
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to create export archive", err), lang)
+	}
+
+	if _, err := entry.Write(csvBuf.Bytes()); err != nil {
+		log.Error().Err(err).Msg("Failed to write CSV into ZIP")
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to create export archive", err), lang)
+	}
+
+	if err := zipWriter.Close(); err != nil {
+		log.Error().Err(err).Msg("Failed to finalize ZIP archive")
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to create export archive", err), lang)
+	}
+
+	c.Set("Content-Type", "application/zip")
+	c.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, zipFilename))
+
+	return c.Send(zipBuf.Bytes())
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
