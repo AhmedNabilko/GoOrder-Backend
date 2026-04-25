@@ -1,4 +1,4 @@
-// @title GoOrder Backend API v1
+// @title GoOrder Backend API
 // @version 1.0
 // @description Multi-role delivery application backend API
 // @termsOfService http://swagger.io/terms/
@@ -224,7 +224,7 @@ func main() {
 
 	// Initialize logger early so validation/startup failures are visible.
 	logger.InitLogger(cfg.Server.Environment)
-	logger.Info("Starting GoOrder Backend API v1")
+	logger.Info("Starting GoOrder Backend API")
 
 	// Validate critical configuration values before starting
 	validateConfig(cfg)
@@ -859,7 +859,7 @@ func healthCheckHandler(c *fiber.Ctx) error {
 	return responses.OK(c, "Service is healthy", fiber.Map{
 		"status":    "ok",
 		"timestamp": time.Now().Unix(),
-		"service":   "GoOrder Backend API v1",
+		"service":   "GoOrder Backend API",
 	})
 }
 

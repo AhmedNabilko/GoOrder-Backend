@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "description": "Multi-role delivery application backend API",
-    "title": "GoOrder Backend API v1",
+    "title": "GoOrder Backend API",
     "termsOfService": "http://swagger.io/terms/",
     "contact": {
       "name": "GoOrder Support",

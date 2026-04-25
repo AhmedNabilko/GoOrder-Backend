@@ -16589,7 +16589,7 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "localhost:8080",
 	BasePath:         "/",
 	Schemes:          []string{},
-	Title:            "GoOrder Backend API v1",
+	Title:            "GoOrder Backend API",
 	Description:      "Multi-role delivery application backend API",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,

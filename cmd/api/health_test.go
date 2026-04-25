@@ -18,7 +18,7 @@ func TestHealthCheckWithoutDB(t *testing.T) {
 	app.Get("/api/v1/health", func(c *fiber.Ctx) error {
 		return responses.OK(c, "Service is running", fiber.Map{
 			"status":  "ok",
-			"service": "GoOrder Backend API v1",
+			"service": "GoOrder Backend API",
 		})
 	})
 

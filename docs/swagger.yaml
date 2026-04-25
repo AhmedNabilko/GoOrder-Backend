@@ -2829,7 +2829,7 @@ info:
   license:
     name: MIT
   termsOfService: http://swagger.io/terms/
-  title: GoOrder Backend API v1
+  title: GoOrder Backend API
   version: "1.0"
 paths:
   /api/v1/activities:
