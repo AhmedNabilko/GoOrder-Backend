@@ -12,6 +12,7 @@ func SetupUserRoutes(users fiber.Router, handler *handlers.UserHandler) {
 
 	users.Get("/profile", handler.GetProfile)
 	users.Put("/profile", handler.UpdateProfile)
+	users.Delete("/profile", handler.DeleteMyAccount)
 
 	// Addresses
 	users.Post("/addresses", handler.CreateAddress)

@@ -10612,6 +10612,41 @@ paths:
       tags:
       - users
   /api/v1/users/profile:
+    delete:
+      description: |-
+        Soft-deletes the authenticated user's account and removes related user-owned data.
+        Historical orders are preserved for audit and reporting.
+      operationId: delete-my-account
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Account deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete my account
+      tags:
+      - users
     get:
       consumes:
       - application/json
