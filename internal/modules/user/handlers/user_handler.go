@@ -143,6 +143,37 @@ func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 	return responses.OK(c, "Profile updated successfully", result)
 }
 
+// DeleteMyAccount godoc
+// @Summary      Delete my account
+// @Description  Soft-deletes the authenticated user's account and removes related user-owned data.
+// @Description  Historical orders are preserved for audit and reporting.
+// @ID           delete-my-account
+// @Tags         users
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language header string false "Response language (en or ar)" default(en)
+// @Success      200 {object} responses.Response "Account deleted successfully"
+// @Failure      401 {object} responses.ErrorResponse "Missing or invalid authentication token"
+// @Failure      404 {object} responses.ErrorResponse "User not found"
+// @Failure      500 {object} responses.ErrorResponse "Internal server error"
+// @Router       /api/v1/users/profile [delete]
+func (h *UserHandler) DeleteMyAccount(c *fiber.Ctx) error {
+	lang := getLang(c)
+	userID, err := getUserIDFromContext(c)
+	if err != nil {
+		return responses.I18nError(c, errors.Unauthorized("Unauthorized", err), lang)
+	}
+
+	if err := h.userService.DeleteMyAccount(userID); err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Failed to delete account", err), lang)
+	}
+
+	return responses.OK(c, "Account deleted successfully", nil)
+}
+
 // CreateAddress godoc
 // @Summary Create a new address
 // @Description Create a new delivery address for the authenticated user. Can optionally set this address as the default for future deliveries.

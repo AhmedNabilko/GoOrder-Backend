@@ -48,16 +48,9 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "description": "Filter by category",
-                        "name": "category",
+                        "description": "Filter by category UUID",
+                        "name": "category_id",
                         "in": "query"
                     },
                     {
@@ -167,17 +160,9 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "default": "SPORTS",
-                        "description": "Activity category",
-                        "name": "category",
+                        "description": "Category UUID (from categories module)",
+                        "name": "category_id",
                         "in": "formData",
                         "required": true
                     },
@@ -358,7 +343,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update activity fields with multipart form-data. If ` + "`" + `images[]` + "`" + ` is provided, existing images are replaced with the uploaded set.",
+                "description": "Update activity fields with multipart form-data. Use ` + "`" + `old_image_ids` + "`" + ` to remove specific existing images and ` + "`" + `new_images` + "`" + ` to upload additional files.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -393,16 +378,9 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "description": "Activity category",
-                        "name": "category",
+                        "description": "Category UUID (from categories module)",
+                        "name": "category_id",
                         "in": "formData"
                     },
                     {
@@ -442,15 +420,27 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
                         "type": "integer",
                         "default": 0,
-                        "description": "Index of default image in images[]",
+                        "description": "Index of default image in new_images[]",
                         "name": "default_image_index",
                         "in": "formData"
                     },
                     {
                         "type": "file",
-                        "description": "Activity images (multiple files, replace all)",
+                        "description": "New activity images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
                         "name": "images",
                         "in": "formData"
                     }
@@ -1766,6 +1756,24 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Featured status",
                         "name": "is_featured",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New gallery images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
+                        "name": "images",
                         "in": "formData"
                     },
                     {
@@ -5849,7 +5857,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update mall data with multipart form data. If ` + "`" + `images[]` + "`" + ` is provided, existing images are replaced and the uploaded set becomes the new gallery.",
+                "description": "Update mall data with multipart form data. Use ` + "`" + `old_image_ids` + "`" + ` to remove specific existing images and ` + "`" + `new_images` + "`" + ` to upload additional files.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -5925,15 +5933,27 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
                         "type": "integer",
                         "default": 0,
-                        "description": "Index of default image in images[]",
+                        "description": "Index of default image in new_images[]",
                         "name": "default_image_index",
                         "in": "formData"
                     },
                     {
                         "type": "file",
-                        "description": "Mall images (multiple files, replace all)",
+                        "description": "New mall images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
                         "name": "images",
                         "in": "formData"
                     }
@@ -8745,6 +8765,24 @@ const docTemplate = `{
                         "type": "string",
                         "description": "JSON object of operating hours",
                         "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New gallery images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
+                        "name": "images",
                         "in": "formData"
                     },
                     {
@@ -11903,6 +11941,57 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Soft-deletes the authenticated user's account and removes related user-owned data.\nHistorical orders are preserved for audit and reporting.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Delete my account",
+                "operationId": "delete-my-account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Account deleted successfully",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid authentication token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/api/v1/users/{id}/role": {
@@ -12550,7 +12639,7 @@ const docTemplate = `{
                 "address": {
                     "type": "string"
                 },
-                "category": {
+                "category_id": {
                     "type": "string"
                 },
                 "city_id": {
@@ -12588,7 +12677,7 @@ const docTemplate = `{
                 "address": {
                     "type": "string"
                 },
-                "category": {
+                "category_id": {
                     "type": "string"
                 },
                 "city_id": {

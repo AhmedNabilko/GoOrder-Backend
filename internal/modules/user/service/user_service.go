@@ -91,6 +91,31 @@ func (s *UserService) GetProfile(userID uuid.UUID, lang string) (*dto.ProfileRes
 	return resp, nil
 }
 
+func (s *UserService) DeleteMyAccount(userID uuid.UUID) error {
+	user, err := s.userRepo.FindByID(userID)
+	if err != nil {
+		return errors.InternalServerError("Failed to find user", err)
+	}
+	if user == nil {
+		return errors.ErrUserNotFound
+	}
+
+	if user.Avatar != nil && strings.TrimSpace(*user.Avatar) != "" {
+		key := parseAvatarKey(*user.Avatar)
+		if key != "" {
+			if err := s.storage.DeleteFile(context.Background(), key); err != nil {
+				logger.Info(fmt.Sprintf("[Avatar] failed to delete avatar during account deletion — userID=%s key=%s err=%v", userID, key, err))
+			}
+		}
+	}
+
+	if err := s.userRepo.SelfDeleteAccount(userID); err != nil {
+		return errors.InternalServerError("Failed to delete account", err)
+	}
+
+	return nil
+}
+
 func (s *UserService) UpdateProfileWithAvatar(userID uuid.UUID, req *dto.UpdateProfileRequest, avatarFile multipart.File, avatarHeader *multipart.FileHeader) (*usermodels.PublicUser, error) {
 	user, err := s.userRepo.FindByID(userID)
 	if err != nil {

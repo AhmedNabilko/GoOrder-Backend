@@ -3,6 +3,9 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
@@ -104,6 +107,118 @@ func (r *UserRepository) HardDelete(id uuid.UUID) error {
 		return apperrors.InternalServerError("Failed to delete user", err)
 	}
 	return nil
+}
+
+// SelfDeleteAccount anonymizes and soft-deletes a user while removing related user-owned data.
+// Orders are preserved by design because the user row is soft-deleted, not hard-deleted.
+func (r *UserRepository) SelfDeleteAccount(id uuid.UUID) error {
+	now := time.Now().UTC()
+
+	rawID := strings.ReplaceAll(id.String(), "-", "")
+	if len(rawID) < 17 {
+		return apperrors.BadRequest("Invalid user ID", nil)
+	}
+
+	anonymizedEmail := fmt.Sprintf("deleted+%s@goorder.local", id.String())
+	anonymizedPhone := fmt.Sprintf("del%s", rawID[:17])
+	anonymizedPassword := fmt.Sprintf("deleted-account-%s", id.String())
+
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("user_id = ?", id).Delete(&usermodels.UserSession{}).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user sessions", err)
+		}
+
+		if err := tx.Exec(
+			"UPDATE user_fcm_tokens SET deleted_at = ? WHERE user_id = ? AND deleted_at IS NULL",
+			now,
+			id,
+		).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user FCM tokens", err)
+		}
+
+		if err := tx.Exec(
+			"UPDATE addresses SET is_default = false, deleted_at = ? WHERE user_id = ? AND deleted_at IS NULL",
+			now,
+			id,
+		).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user addresses", err)
+		}
+
+		if err := tx.Exec(
+			"UPDATE user_cards SET is_default = false, deleted_at = ? WHERE user_id = ? AND deleted_at IS NULL",
+			now,
+			id,
+		).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user cards", err)
+		}
+
+		if err := tx.Exec(
+			"UPDATE carts SET deleted_at = ? WHERE customer_id = ? AND deleted_at IS NULL",
+			now,
+			id,
+		).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user cart", err)
+		}
+
+		if err := tx.Exec(
+			"UPDATE user_preferences SET deleted_at = ? WHERE user_id = ? AND deleted_at IS NULL",
+			now,
+			id,
+		).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user preferences", err)
+		}
+
+		if err := tx.Exec(
+			"UPDATE driver_profiles SET deleted_at = ? WHERE user_id = ? AND deleted_at IS NULL",
+			now,
+			id,
+		).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete driver profile", err)
+		}
+
+		if err := tx.Exec("DELETE FROM oauth_providers WHERE user_id = ?", id).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete OAuth providers", err)
+		}
+
+		if err := tx.Exec("DELETE FROM user_otps WHERE user_id = ?", id).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user OTP records", err)
+		}
+
+		if err := tx.Model(&usermodels.User{}).
+			Where("id = ?", id).
+			Updates(map[string]interface{}{
+				"email":          anonymizedEmail,
+				"phone":          anonymizedPhone,
+				"password_hash":  anonymizedPassword,
+				"first_name":     "Deleted",
+				"last_name":      "User",
+				"status":         usermodels.StatusInactive,
+				"email_verified": false,
+				"phone_verified": false,
+				"avatar":         nil,
+				"provider_id":    nil,
+				"date_of_birth":  nil,
+				"gender":         nil,
+				"street":         nil,
+				"city":           nil,
+				"state":          nil,
+				"postal_code":    nil,
+				"country":        nil,
+				"latitude":       nil,
+				"longitude":      nil,
+				"last_login_at":  nil,
+				"token_version":  gorm.Expr("token_version + 1"),
+				"updated_at":     now,
+			}).Error; err != nil {
+			return apperrors.InternalServerError("Failed to anonymize user account", err)
+		}
+
+		if err := tx.Delete(&usermodels.User{}, id).Error; err != nil {
+			return apperrors.InternalServerError("Failed to delete user", err)
+		}
+
+		return nil
+	})
 }
 
 // List retrieves users with pagination and optional filters

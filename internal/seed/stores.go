@@ -9,7 +9,6 @@ import (
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 
-	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	mallmodels "github.com/robaa12/goorder-backend/internal/modules/malls/models"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
@@ -362,15 +361,6 @@ func findCityIDByEnglishName(db *gorm.DB, cityName string) (uuid.UUID, error) {
 	}
 
 	return translation.CityID, nil
-}
-
-func findCategoryIDBySlug(db *gorm.DB, slug string) (uuid.UUID, error) {
-	var category categorymodels.Category
-	if err := db.Where("slug = ?", slug).First(&category).Error; err != nil {
-		return uuid.Nil, fmt.Errorf("failed finding category %s: %w", slug, err)
-	}
-
-	return category.ID, nil
 }
 
 func findCategoryIDsBySlugs(db *gorm.DB, slugs []string) ([]uuid.UUID, error) {

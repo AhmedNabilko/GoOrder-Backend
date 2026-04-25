@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"mime/multipart"
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -164,6 +165,9 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10-180)"
 // @Param store_ui_type formData string false "Store UI type" Enums(normal, quick)
 // @Param operating_hours formData string false "JSON object of operating hours"
+// @Param old_image_ids formData string false "JSON array or CSV of existing gallery image UUIDs to delete"
+// @Param new_images formData file false "New gallery images to upload and append"
+// @Param images formData file false "Deprecated alias for new_images"
 // @Param logo formData file false "Store logo image (JPEG, PNG, WebP, max 5MB)"
 // @Param cover formData file false "Store cover image (JPEG, PNG, WebP, max 5MB)"
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store updated successfully"
@@ -190,6 +194,16 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	form, err := c.MultipartForm()
 	if err != nil {
 		return responses.I18nError(c, apperrors.BadRequest("Invalid form data", err), lang)
+	}
+
+	oldImageIDs, parseErr := parseImageIDs(c.FormValue("old_image_ids"))
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	newImageFiles := form.File["new_images"]
+	if len(newImageFiles) == 0 {
+		newImageFiles = form.File["images"]
 	}
 
 	req, err := h.parseUpdateStoreRequest(c, form)
@@ -260,6 +274,30 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	if req.CoverURL != nil && currentStore.Branding.CoverURL != nil {
 		old := *currentStore.Branding.CoverURL
 		go func() { _ = h.imageService.DeleteStoreImage(context.Background(), old) }()
+	}
+
+	for _, imageID := range oldImageIDs {
+		if err := h.storeService.DeleteStoreGalleryImage(c.Context(), storeID, imageID, ownerID, lang); err != nil {
+			if appErr, ok := err.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to delete gallery image", err), lang)
+		}
+	}
+
+	addedImageIDs := make([]uuid.UUID, 0, len(newImageFiles))
+	for _, file := range newImageFiles {
+		added, addErr := h.storeService.AddStoreGalleryImage(c.Context(), storeID, file, ownerID, lang)
+		if addErr != nil {
+			for _, addedID := range addedImageIDs {
+				_ = h.storeService.DeleteStoreGalleryImage(context.Background(), storeID, addedID, ownerID, lang)
+			}
+			if appErr, ok := addErr.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to upload gallery image", addErr), lang)
+		}
+		addedImageIDs = append(addedImageIDs, added.ID)
 	}
 
 	return responses.OK(c, i18n.T(lang, "store.updated"), store)
@@ -1038,6 +1076,40 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 	}
 
 	return &req, nil
+}
+
+func parseImageIDs(raw string) ([]uuid.UUID, *apperrors.AppError) {
+	if raw == "" {
+		return []uuid.UUID{}, nil
+	}
+
+	ids := []uuid.UUID{}
+	if err := json.Unmarshal([]byte(raw), &ids); err == nil {
+		return ids, nil
+	}
+
+	parts := []string{}
+	for _, part := range strings.Split(raw, ",") {
+		v := strings.TrimSpace(part)
+		if v != "" {
+			parts = append(parts, v)
+		}
+	}
+
+	if len(parts) == 0 {
+		return []uuid.UUID{}, nil
+	}
+
+	ids = make([]uuid.UUID, 0, len(parts))
+	for _, part := range parts {
+		id, err := uuid.Parse(part)
+		if err != nil {
+			return nil, apperrors.BadRequest("old_image_ids must be a JSON array of UUIDs or a comma-separated list of UUIDs", err)
+		}
+		ids = append(ids, id)
+	}
+
+	return ids, nil
 }
 
 // Helper function to upload and validate store image

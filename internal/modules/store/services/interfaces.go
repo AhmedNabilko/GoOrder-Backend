@@ -13,6 +13,8 @@ import (
 // AdminStoreService defines operations allowed for store admins
 type AdminStoreService interface {
 	AdminUpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminUpdateStoreRequest, lang string) (*dto.StoreResponse, error)
+	AdminAddStoreGalleryImage(ctx context.Context, storeID uuid.UUID, file *multipart.FileHeader, lang string) (*dto.GalleryImageResponse, error)
+	AdminDeleteStoreGalleryImage(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, lang string) error
 	CreateAdminStore(ctx context.Context, req *dto.AdminStoreCreateRequest, lang string) (*dto.AdminStoreResponse, error)
 	AdminGetStoreByID(ctx context.Context, id uuid.UUID, lang string) (*dto.StoreResponse, error)
 	ApproveStore(ctx context.Context, storeID uuid.UUID, req *dto.AdminApproveRequest, lang string) (*dto.StoreResponse, error)
