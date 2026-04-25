@@ -92,7 +92,7 @@ jobs:
       run: |
         if [ -n "${{ secrets.VPS_SSH_PORT }}" ]; then PORT="-p ${{ secrets.VPS_SSH_PORT }}"; else PORT=""; fi
         REPO_URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-        ENV_B64=$(printf "%s" "${{ secrets.APP_ENV_FILE }}" | base64 -w0)
+        ENV_B64=$(printf "%s" "${{ secrets.APP_ENV }}" | base64 -w0)
         ssh $PORT -i ~/.ssh/id_rsa "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "mkdir -p '${{ secrets.VPS_DEPLOY_DIR }}' && \
           if [ -d '${{ secrets.VPS_DEPLOY_DIR }}/.git' ]; then \
             cd '${{ secrets.VPS_DEPLOY_DIR }}' && git remote set-url origin '$REPO_URL' && git pull --rebase origin main; \
@@ -100,4 +100,7 @@ jobs:
             git clone '$REPO_URL' '${{ secrets.VPS_DEPLOY_DIR }}'; \
           fi && \
           cd '${{ secrets.VPS_DEPLOY_DIR }}' && printf '%s' "$ENV_B64" | base64 -d > .env && chmod 600 .env && \
-          cd '${{ secrets.VPS_DEPLOY_DIR }}' && make dev-infra && make migrate-docker-up && docker compose up -d --build app"
+          cd '${{ secrets.VPS_DEPLOY_DIR }}' && make dev-infra && make migrate-docker-up && \
+          (docker compose rm -sf app || true) && \
+          docker compose build --no-cache app && \
+          docker compose up -d --force-recreate app"
