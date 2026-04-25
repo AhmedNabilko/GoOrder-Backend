@@ -18,8 +18,8 @@ type Config struct {
 	PayMob     PayMobConfig
 	OAuth      OAuthConfig
 	FCM        FCMConfig
-	Firebase  FirebaseConfig
-	Email     EmailConfig
+	Firebase   FirebaseConfig
+	Email      EmailConfig
 	Promotions PromotionsConfig
 	App        AppConfig
 	SMS        SMSConfig
@@ -121,6 +121,8 @@ type SMSConfig struct {
 	ApiPassword string
 	SenderID    string
 	Timeout     time.Duration
+	CACertPEM   string
+	InsecureTLS bool
 }
 
 type BunnyConfig struct {
@@ -250,6 +252,8 @@ func LoadConfig() (*Config, error) {
 			ApiPassword: viper.GetString("SMS_API_PASSWORD"),
 			SenderID:    viper.GetString("SMS_SENDER_ID"),
 			Timeout:     viper.GetDuration("SMS_TIMEOUT") * time.Second,
+			CACertPEM:   viper.GetString("SMS_CA_CERT_PEM"),
+			InsecureTLS: viper.GetBool("SMS_INSECURE_SKIP_VERIFY"),
 		},
 		Bunny: BunnyConfig{
 			StorageKey:  viper.GetString("BUNNY_STORAGE_KEY"),

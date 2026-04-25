@@ -1,9 +1,12 @@
 package sms
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 
 	"github.com/robaa12/goorder-backend/internal/config"
@@ -16,10 +19,32 @@ type SMSService struct {
 }
 
 func NewSMSService(cfg *config.SMSConfig) *SMSService {
+	transport := &http.Transport{}
+	tlsConfig := &tls.Config{
+		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify: cfg.InsecureTLS,
+	}
+
+	if cfg.CACertPEM != "" {
+		pool, err := x509.SystemCertPool()
+		if err != nil || pool == nil {
+			pool = x509.NewCertPool()
+		}
+
+		if pemData, readErr := os.ReadFile(cfg.CACertPEM); readErr == nil {
+			if pool.AppendCertsFromPEM(pemData) {
+				tlsConfig.RootCAs = pool
+			}
+		}
+	}
+
+	transport.TLSClientConfig = tlsConfig
+
 	return &SMSService{
 		cfg: cfg,
 		client: &http.Client{
-			Timeout: cfg.Timeout,
+			Timeout:   cfg.Timeout,
+			Transport: transport,
 		},
 	}
 }
