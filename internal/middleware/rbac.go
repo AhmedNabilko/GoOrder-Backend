@@ -29,6 +29,11 @@ func RequireRole(allowedRoles ...usermodels.UserRole) fiber.Handler {
 			return responses.I18nError(c, errors.ErrTokenInvalid, lang)
 		}
 
+		// Admin can access everything (role bypass)
+		if userRole == usermodels.RoleAdmin {
+			return c.Next()
+		}
+
 		// Check if user's role is in the allowed roles
 		for _, allowedRole := range allowedRoles {
 			if userRole == allowedRole {
