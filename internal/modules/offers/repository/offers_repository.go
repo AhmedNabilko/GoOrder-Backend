@@ -6,12 +6,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/database"
 	offermodels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
+	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
 type OffersRepository interface {
 	CouponExistsForStore(ctx context.Context, storeID uuid.UUID, code string) (bool, error)
+	StoreExists(ctx context.Context, storeID uuid.UUID) (bool, error)
 	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
 }
 
@@ -34,6 +36,14 @@ func (r *gormOffersRepository) CouponExistsForStore(ctx context.Context, storeID
 		storeID, code,
 	).Row()
 	if err := row.Scan(&count); err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (r *gormOffersRepository) StoreExists(ctx context.Context, storeID uuid.UUID) (bool, error) {
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&storemodels.Store{}).Where("id = ? AND deleted_at IS NULL", storeID).Count(&count).Error; err != nil {
 		return false, err
 	}
 	return count > 0, nil

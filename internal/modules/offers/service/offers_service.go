@@ -27,6 +27,14 @@ func NewOffersService(repo offerrepo.OffersRepository, menuRepo repository.MenuR
 }
 
 func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string) (*offermodels.Offer, error) {
+	// ensure store exists
+	exists, err := s.repo.StoreExists(ctx, req.StoreID)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to validate store", err)
+	}
+	if !exists {
+		return nil, apperrors.ErrStoreNotFound
+	}
 	// Basic business validations
 	// translations must include en and ar
 	foundEn, foundAr := false, false
