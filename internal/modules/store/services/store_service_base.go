@@ -169,6 +169,40 @@ func (s *storeServiceBase) AddStoreGalleryImage(ctx context.Context, storeID uui
 	return &dto.GalleryImageResponse{ID: image.ID, URL: image.URL, SortOrder: image.SortOrder}, nil
 }
 
+func (s *storeServiceBase) AdminAddStoreGalleryImage(ctx context.Context, storeID uuid.UUID, file *multipart.FileHeader, lang string) (*dto.GalleryImageResponse, error) {
+	if _, err := s.storeRepo.GetByID(ctx, storeID); err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, commonErrors.NotFound("Store not found", err)
+		}
+		return nil, commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+
+	count, err := s.storeRepo.CountGalleryImages(ctx, storeID)
+	if err != nil {
+		return nil, commonErrors.InternalServerError("Failed to count gallery images", err)
+	}
+	if count >= 20 {
+		return nil, commonErrors.BadRequest("Store gallery can contain at most 20 images", nil)
+	}
+
+	imageURL, err := s.imageSvc.UploadStoreImage(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+
+	image := &models.StoreGalleryImage{
+		StoreID:   storeID,
+		URL:       imageURL,
+		SortOrder: int(count),
+	}
+	if err := s.storeRepo.CreateGalleryImage(ctx, image); err != nil {
+		_ = s.imageSvc.DeleteStoreImage(ctx, imageURL)
+		return nil, commonErrors.InternalServerError("Failed to save gallery image", err)
+	}
+
+	return &dto.GalleryImageResponse{ID: image.ID, URL: image.URL, SortOrder: image.SortOrder}, nil
+}
+
 func (s *storeServiceBase) DeleteStoreGalleryImage(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, ownerID uuid.UUID, lang string) error {
 	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
 	if err != nil {
@@ -183,6 +217,38 @@ func (s *storeServiceBase) DeleteStoreGalleryImage(ctx context.Context, storeID 
 
 	var image models.StoreGalleryImage
 	err = s.storeRepo.GetDB().WithContext(ctx).
+		Where("id = ? AND store_id = ?", imageID, storeID).
+		First(&image).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Gallery image not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch gallery image", err)
+	}
+
+	if err := s.storeRepo.DeleteGalleryImage(ctx, imageID, storeID); err != nil {
+		return commonErrors.InternalServerError("Failed to delete gallery image", err)
+	}
+
+	if image.URL != "" {
+		go func() {
+			_ = s.imageSvc.DeleteStoreImage(context.Background(), image.URL)
+		}()
+	}
+
+	return nil
+}
+
+func (s *storeServiceBase) AdminDeleteStoreGalleryImage(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, lang string) error {
+	if _, err := s.storeRepo.GetByID(ctx, storeID); err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Store not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+
+	var image models.StoreGalleryImage
+	err := s.storeRepo.GetDB().WithContext(ctx).
 		Where("id = ? AND store_id = ?", imageID, storeID).
 		First(&image).Error
 	if err != nil {

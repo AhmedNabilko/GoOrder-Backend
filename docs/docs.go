@@ -358,7 +358,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update activity fields with multipart form-data. If ` + "`" + `images[]` + "`" + ` is provided, existing images are replaced with the uploaded set.",
+                "description": "Update activity fields with multipart form-data. Use ` + "`" + `old_image_ids` + "`" + ` to remove specific existing images and ` + "`" + `new_images` + "`" + ` to upload additional files.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -442,15 +442,27 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
                         "type": "integer",
                         "default": 0,
-                        "description": "Index of default image in images[]",
+                        "description": "Index of default image in new_images[]",
                         "name": "default_image_index",
                         "in": "formData"
                     },
                     {
                         "type": "file",
-                        "description": "Activity images (multiple files, replace all)",
+                        "description": "New activity images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
                         "name": "images",
                         "in": "formData"
                     }
@@ -1766,6 +1778,24 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Featured status",
                         "name": "is_featured",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New gallery images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
+                        "name": "images",
                         "in": "formData"
                     },
                     {
@@ -5849,7 +5879,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update mall data with multipart form data. If ` + "`" + `images[]` + "`" + ` is provided, existing images are replaced and the uploaded set becomes the new gallery.",
+                "description": "Update mall data with multipart form data. Use ` + "`" + `old_image_ids` + "`" + ` to remove specific existing images and ` + "`" + `new_images` + "`" + ` to upload additional files.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -5925,15 +5955,27 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
                         "type": "integer",
                         "default": 0,
-                        "description": "Index of default image in images[]",
+                        "description": "Index of default image in new_images[]",
                         "name": "default_image_index",
                         "in": "formData"
                     },
                     {
                         "type": "file",
-                        "description": "Mall images (multiple files, replace all)",
+                        "description": "New mall images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
                         "name": "images",
                         "in": "formData"
                     }
@@ -8745,6 +8787,24 @@ const docTemplate = `{
                         "type": "string",
                         "description": "JSON object of operating hours",
                         "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New gallery images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
+                        "name": "images",
                         "in": "formData"
                     },
                     {
