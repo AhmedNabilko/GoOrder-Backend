@@ -6422,7 +6422,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create a new offer (coupon or bundle)",
+                "description": "Create a new offer. Offer types: `coupon` (code-based discount), `bundle` (pre-packaged set of products). Discount types: `value` (fixed amount), `percentage` (percent off), `free_shipping` (free shipping). For `coupon` type, `coupon_code` is required and must be unique per store. For `bundle` type, `bundle_items` is required; each `product_id` must exist and be available in the store.",
                 "consumes": [
                     "application/json"
                 ],
@@ -14548,11 +14548,15 @@
             ],
             "properties": {
                 "product_id": {
-                    "type": "string"
+                    "description": "Product UUID (menu item)",
+                    "type": "string",
+                    "example": "00000000-0000-0000-0000-000000000000"
                 },
                 "quantity": {
+                    "description": "Quantity required in the bundle (must be \u003e=1)",
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "example": 1
                 }
             }
         },
@@ -14567,47 +14571,65 @@
             ],
             "properties": {
                 "bundle_items": {
+                    "description": "Bundle-specific items",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO"
                     }
                 },
                 "coupon_code": {
-                    "type": "string"
+                    "description": "Coupon-specific",
+                    "type": "string",
+                    "example": "WELCOME10"
                 },
                 "discount_type": {
-                    "type": "string"
+                    "description": "Discount application: `value`, `percentage`, or `free_shipping`",
+                    "type": "string",
+                    "example": "percentage"
                 },
                 "end_at": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "2026-05-31T23:59:59Z"
                 },
                 "max_of_usages": {
-                    "type": "integer"
+                    "description": "Optional caps",
+                    "type": "integer",
+                    "example": 100
                 },
                 "max_per_user": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 2
                 },
                 "start_at": {
-                    "type": "string"
+                    "description": "Offer validity window",
+                    "type": "string",
+                    "example": "2026-05-01T10:00:00Z"
                 },
                 "store_id": {
-                    "type": "string"
+                    "description": "Store UUID that owns this offer",
+                    "type": "string",
+                    "example": "00000000-0000-0000-0000-000000000000"
                 },
                 "translations": {
+                    "description": "Localized name \u0026 description entries (must contain both en and ar)",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.TranslationDTO"
                     }
                 },
                 "type": {
+                    "description": "Offer type: `coupon` or `bundle`",
                     "type": "string",
                     "enum": [
                         "coupon",
                         "bundle"
-                    ]
+                    ],
+                    "example": "coupon"
                 },
                 "value": {
-                    "type": "number"
+                    "description": "Numeric discount value (meaning depends on DiscountType)",
+                    "type": "number",
+                    "example": 10
                 }
             }
         },
@@ -14620,17 +14642,23 @@
             ],
             "properties": {
                 "description": {
-                    "type": "string"
+                    "description": "Localized description",
+                    "type": "string",
+                    "example": "10% off for new customers"
                 },
                 "lang": {
+                    "description": "Language code (en or ar)",
                     "type": "string",
                     "enum": [
                         "en",
                         "ar"
-                    ]
+                    ],
+                    "example": "en"
                 },
                 "name": {
-                    "type": "string"
+                    "description": "Localized name",
+                    "type": "string",
+                    "example": "Welcome 10%"
                 }
             }
         },

@@ -1433,8 +1433,12 @@ definitions:
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO:
     properties:
       product_id:
+        description: Product UUID (menu item)
+        example: 00000000-0000-0000-0000-000000000000
         type: string
       quantity:
+        description: Quantity required in the bundle (must be >=1)
+        example: 1
         minimum: 1
         type: integer
     required:
@@ -1444,33 +1448,52 @@ definitions:
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest:
     properties:
       bundle_items:
+        description: Bundle-specific items
         items:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO'
         type: array
       coupon_code:
+        description: Coupon-specific
+        example: WELCOME10
         type: string
       discount_type:
+        description: 'Discount application: `value`, `percentage`, or `free_shipping`'
+        example: percentage
         type: string
       end_at:
+        example: "2026-05-31T23:59:59Z"
         type: string
       max_of_usages:
+        description: Optional caps
+        example: 100
         type: integer
       max_per_user:
+        example: 2
         type: integer
       start_at:
+        description: Offer validity window
+        example: "2026-05-01T10:00:00Z"
         type: string
       store_id:
+        description: Store UUID that owns this offer
+        example: 00000000-0000-0000-0000-000000000000
         type: string
       translations:
+        description: Localized name & description entries (must contain both en and
+          ar)
         items:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.TranslationDTO'
         type: array
       type:
+        description: 'Offer type: `coupon` or `bundle`'
         enum:
         - coupon
         - bundle
+        example: coupon
         type: string
       value:
+        description: Numeric discount value (meaning depends on DiscountType)
+        example: 10
         type: number
     required:
     - discount_type
@@ -1482,13 +1505,19 @@ definitions:
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.TranslationDTO:
     properties:
       description:
+        description: Localized description
+        example: 10% off for new customers
         type: string
       lang:
+        description: Language code (en or ar)
         enum:
         - en
         - ar
+        example: en
         type: string
       name:
+        description: Localized name
+        example: Welcome 10%
         type: string
     required:
     - description
@@ -7155,7 +7184,12 @@ paths:
     post:
       consumes:
       - application/json
-      description: Create a new offer (coupon or bundle)
+      description: 'Create a new offer. Offer types: `coupon` (code-based discount),
+        `bundle` (pre-packaged set of products). Discount types: `value` (fixed amount),
+        `percentage` (percent off), `free_shipping` (free shipping). For `coupon`
+        type, `coupon_code` is required and must be unique per store. For `bundle`
+        type, `bundle_items` is required; each `product_id` must exist and be available
+        in the store.'
       parameters:
       - description: Offer payload
         in: body
