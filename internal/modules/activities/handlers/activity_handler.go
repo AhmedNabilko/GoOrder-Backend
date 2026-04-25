@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"mime/multipart"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -132,7 +133,7 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 
 // Update godoc
 // @Summary Update an activity
-// @Description Update activity fields with multipart form-data. If `images[]` is provided, existing images are replaced with the uploaded set.
+// @Description Update activity fields with multipart form-data. Use `old_image_ids` to remove specific existing images and `new_images` to upload additional files.
 // @ID update-activity
 // @Tags activities
 // @Accept multipart/form-data
@@ -148,8 +149,10 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 // @Param city_id formData string false "City UUID"
 // @Param map_url formData string false "Google Maps or map URL"
 // @Param is_active formData boolean false "Whether the activity is active"
-// @Param default_image_index formData int false "Index of default image in images[]" default(0)
-// @Param images formData file false "Activity images (multiple files, replace all)"
+// @Param old_image_ids formData string false "JSON array or CSV of existing image UUIDs to delete"
+// @Param default_image_index formData int false "Index of default image in new_images[]" default(0)
+// @Param new_images formData file false "New activity images to upload and append"
+// @Param images formData file false "Deprecated alias for new_images"
 // @Success 200 {object} responses.Response{data=activitydto.ActivityResponse} "Activity updated successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid ID, form data, or JSON payload"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized"
@@ -242,14 +245,61 @@ func (h *ActivityHandler) Update(c *fiber.Ctx) error {
 		}
 	}
 
-	replaceImages := len(form.File["images"]) > 0
+	oldImageIDs, parseErr := parseImageIDs(c.FormValue("old_image_ids"))
+	if parseErr != nil {
+		return responses.Error(c, parseErr)
+	}
+
+	newImageFiles := form.File["new_images"]
+	if len(newImageFiles) == 0 {
+		newImageFiles = form.File["images"]
+	}
+
+	replaceImages := len(oldImageIDs) > 0 || len(newImageFiles) > 0
 	images := []activitymodels.ActivityImage{}
 	uploadedURLs := []string{}
+	imageURLsToDelete := []string{}
 	if replaceImages {
-		var uploadErr *apperrors.AppError
-		images, uploadedURLs, uploadErr = h.uploadImages(c, form.File["images"], c.FormValue("default_image_index"))
-		if uploadErr != nil {
-			return responses.Error(c, uploadErr)
+		removeByID := make(map[uuid.UUID]struct{}, len(oldImageIDs))
+		for _, imageID := range oldImageIDs {
+			removeByID[imageID] = struct{}{}
+		}
+
+		seenRemovals := make(map[uuid.UUID]bool, len(removeByID))
+		for _, existingImage := range existing.Images {
+			if _, shouldDelete := removeByID[existingImage.ID]; shouldDelete {
+				seenRemovals[existingImage.ID] = true
+				imageURLsToDelete = append(imageURLsToDelete, existingImage.ImageURL)
+				continue
+			}
+
+			images = append(images, activitymodels.ActivityImage{
+				ImageURL:  existingImage.ImageURL,
+				IsDefault: existingImage.IsDefault,
+			})
+		}
+
+		for _, imageID := range oldImageIDs {
+			if !seenRemovals[imageID] {
+				return responses.Error(c, apperrors.BadRequest("old_image_ids contains an image that does not belong to this activity", nil))
+			}
+		}
+
+		if len(newImageFiles) > 0 {
+			var uploadErr *apperrors.AppError
+			var newImages []activitymodels.ActivityImage
+			newImages, uploadedURLs, uploadErr = h.uploadImages(c, newImageFiles, c.FormValue("default_image_index"))
+			if uploadErr != nil {
+				return responses.Error(c, uploadErr)
+			}
+			images = append(images, newImages...)
+		}
+
+		defaultIndexProvided := c.FormValue("default_image_index") != ""
+		normalizeActivityImages(images, defaultIndexProvided)
+
+		if len(images) == 0 {
+			replaceImages = true
 		}
 	}
 
@@ -262,10 +312,8 @@ func (h *ActivityHandler) Update(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.InternalServerError("Failed to update activity", err))
 	}
 
-	if replaceImages {
-		for _, image := range existing.Images {
-			_ = h.imageService.DeleteStoreImage(c.Context(), image.ImageURL)
-		}
+	for _, imageURL := range imageURLsToDelete {
+		_ = h.imageService.DeleteStoreImage(c.Context(), imageURL)
 	}
 
 	return responses.OK(c, "Activity updated successfully", result)
@@ -598,6 +646,71 @@ func parseBool(raw string, required bool) (bool, *apperrors.AppError) {
 	}
 
 	return value, nil
+}
+
+func parseImageIDs(raw string) ([]uuid.UUID, *apperrors.AppError) {
+	if raw == "" {
+		return []uuid.UUID{}, nil
+	}
+
+	ids := []uuid.UUID{}
+	if err := json.Unmarshal([]byte(raw), &ids); err == nil {
+		return ids, nil
+	}
+
+	parts := []string{}
+	for _, part := range strings.Split(raw, ",") {
+		v := strings.TrimSpace(part)
+		if v != "" {
+			parts = append(parts, v)
+		}
+	}
+
+	if len(parts) == 0 {
+		return []uuid.UUID{}, nil
+	}
+
+	ids = make([]uuid.UUID, 0, len(parts))
+	for _, part := range parts {
+		id, err := uuid.Parse(part)
+		if err != nil {
+			return nil, apperrors.BadRequest("old_image_ids must be a JSON array of UUIDs or a comma-separated list of UUIDs", err)
+		}
+		ids = append(ids, id)
+	}
+
+	return ids, nil
+}
+
+func normalizeActivityImages(images []activitymodels.ActivityImage, defaultIndexProvided bool) {
+	if len(images) == 0 {
+		return
+	}
+
+	selectedDefault := -1
+	for i := range images {
+		if images[i].IsDefault {
+			if defaultIndexProvided {
+				selectedDefault = i
+				continue
+			}
+			if selectedDefault == -1 {
+				selectedDefault = i
+			}
+		}
+	}
+
+	if selectedDefault == -1 {
+		selectedDefault = 0
+	}
+
+	for i := range images {
+		images[i].IsDefault = i == selectedDefault
+	}
+
+	for i := range images {
+		images[i].SortOrder = i
+	}
 }
 
 func getENName(rows []activitymodels.ActivityTranslation) string {
