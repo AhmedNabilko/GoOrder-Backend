@@ -135,6 +135,9 @@ import (
 	orderRepository "github.com/robaa12/goorder-backend/internal/modules/order/repository"
 	orderService "github.com/robaa12/goorder-backend/internal/modules/order/service"
 	promotionsHandlers "github.com/robaa12/goorder-backend/internal/modules/promotions/handlers"
+	offersHandlers "github.com/robaa12/goorder-backend/internal/modules/offers/handlers"
+	offersRepo "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
+	offersService "github.com/robaa12/goorder-backend/internal/modules/offers/service"
 	promotionsRepo "github.com/robaa12/goorder-backend/internal/modules/promotions/repository"
 	promotionsService "github.com/robaa12/goorder-backend/internal/modules/promotions/service"
 	reviewHandlers "github.com/robaa12/goorder-backend/internal/modules/review/handlers"
@@ -791,6 +794,11 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	promotionCommitHandler := promotionsHandlers.NewCheckoutCommitHandler(promotionCommitService)
 	promotionPerformanceHandler := promotionsHandlers.NewPerformanceHandler(promotionPerformanceService)
 
+	// Offers module wiring
+	offersRepositoryInst := offersRepo.NewGORMOffersRepository(db)
+	offersSvc := offersService.NewOffersService(offersRepositoryInst, menuRepo)
+	offersHandler := offersHandlers.NewOffersHandler(offersSvc)
+
 	// Update module
 	// Register public update routes before any empty-prefix authenticated groups.
 	// In Fiber, Group("", handlers...) behaves like Use and can affect subsequently
@@ -813,6 +821,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		promotionCommitHandler,
 		promotionPerformanceHandler,
 	)
+	offersHandlers.RegisterOfferRoutes(promotionsAdmin, offersHandler)
 
 	// Serve React frontend static files
 	webDistPath := webDistDir()

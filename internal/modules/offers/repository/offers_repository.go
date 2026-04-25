@@ -1,0 +1,95 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/database"
+	offermodels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+type OffersRepository interface {
+	CouponExistsForStore(ctx context.Context, storeID uuid.UUID, code string) (bool, error)
+	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
+}
+
+type gormOffersRepository struct {
+	db *gorm.DB
+}
+
+func NewGORMOffersRepository(db *gorm.DB) OffersRepository {
+	return &gormOffersRepository{db: db}
+}
+
+func (r *gormOffersRepository) CouponExistsForStore(ctx context.Context, storeID uuid.UUID, code string) (bool, error) {
+	var count int64
+	// Use raw SQL to avoid GORM adding implicit soft-delete checks on the coupon model
+	// (some legacy tables may not have deleted_at). Count coupons joined to offers
+	row := r.db.WithContext(ctx).Raw(
+		`SELECT COUNT(1) FROM offers_coupons c
+		 JOIN offers o ON o.id = c.offer_id
+		 WHERE o.store_id = ? AND c.code = ? AND o.deleted_at IS NULL`,
+		storeID, code,
+	).Row()
+	if err := row.Scan(&count); err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (r *gormOffersRepository) CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(offer).Error; err != nil {
+			return err
+		}
+
+		// attach translations
+		for i := range translations {
+			translations[i].OfferID = offer.ID
+		}
+		if len(translations) > 0 {
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "offer_id"}, {Name: "field"}, {Name: "lang"}},
+				DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+			}).Create(&translations).Error; err != nil {
+				return err
+			}
+		}
+
+		if coupon != nil {
+			coupon.OfferID = offer.ID
+			if err := tx.Create(coupon).Error; err != nil {
+				return err
+			}
+		}
+		if bundle != nil {
+			bundle.OfferID = offer.ID
+			if err := tx.Create(bundle).Error; err != nil {
+				return err
+			}
+			for i := range bundleProducts {
+				bundleProducts[i].BundleID = bundle.OfferID // bundle table uses offer id? model uses BundleID field; ensure correct
+				// Note: BundleProduct.BundleID maps to offers_bundle_products.bundle_id — we set to bundle.OfferID (bundle has OfferID)
+				// but bundle model's ID is generated; ensure we set to bundle.ID if using BaseModel
+			}
+			// The Bundle model embeds BaseModel so bundle.ID is the bundle primary key; however the join table naming uses BundleID field to reference bundle. Use bundle.ID
+			for i := range bundleProducts {
+				bundleProducts[i].BundleID = bundle.ID
+			}
+			if len(bundleProducts) > 0 {
+				if err := tx.Create(&bundleProducts).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	})
+}
+
+// convenience constructor used by setup in main
+func NewDefaultOffersRepository() OffersRepository {
+	return NewGORMOffersRepository(database.GetDB())
+}

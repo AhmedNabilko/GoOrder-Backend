@@ -6421,6 +6421,69 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/offers": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new offer (coupon or bundle)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Create offer",
+                "parameters": [
+                    {
+                        "description": "Offer payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/orders": {
             "get": {
                 "security": [
@@ -14480,6 +14543,100 @@ const docTemplate = `{
                         "ios",
                         "web"
                     ]
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO": {
+            "type": "object",
+            "required": [
+                "product_id",
+                "quantity"
+            ],
+            "properties": {
+                "product_id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest": {
+            "type": "object",
+            "required": [
+                "discount_type",
+                "start_at",
+                "store_id",
+                "translations",
+                "type"
+            ],
+            "properties": {
+                "bundle_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO"
+                    }
+                },
+                "coupon_code": {
+                    "type": "string"
+                },
+                "discount_type": {
+                    "type": "string"
+                },
+                "end_at": {
+                    "type": "string"
+                },
+                "max_of_usages": {
+                    "type": "integer"
+                },
+                "max_per_user": {
+                    "type": "integer"
+                },
+                "start_at": {
+                    "type": "string"
+                },
+                "store_id": {
+                    "type": "string"
+                },
+                "translations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.TranslationDTO"
+                    }
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "coupon",
+                        "bundle"
+                    ]
+                },
+                "value": {
+                    "type": "number"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.TranslationDTO": {
+            "type": "object",
+            "required": [
+                "description",
+                "lang",
+                "name"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "lang": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ]
+                },
+                "name": {
+                    "type": "string"
                 }
             }
         },
