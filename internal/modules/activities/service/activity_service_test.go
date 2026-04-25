@@ -48,11 +48,12 @@ func (m *mockActivityRepository) List(ctx context.Context, filter activityrepo.A
 
 func TestActivityServiceAdminGetByID_ReturnsAllTranslations(t *testing.T) {
 	activityID := uuid.New()
+	categoryID := uuid.New()
 	svc := &ActivityService{
 		repo: &mockActivityRepository{
 			getByIDFn: func(ctx context.Context, id uuid.UUID) (*activitymodels.Activity, error) {
 				a := &activitymodels.Activity{
-					Category: activitymodels.ActivityCategorySports,
+					CategoryID: categoryID,
 					Price:    150,
 					Address:  "New Cairo",
 					Translations: []activitymodels.ActivityTranslation{
@@ -74,8 +75,8 @@ func TestActivityServiceAdminGetByID_ReturnsAllTranslations(t *testing.T) {
 	if resp.ID != activityID {
 		t.Fatalf("expected activity ID %s, got %s", activityID, resp.ID)
 	}
-	if resp.Category != string(activitymodels.ActivityCategorySports) {
-		t.Fatalf("expected category %s, got %s", activitymodels.ActivityCategorySports, resp.Category)
+	if resp.CategoryID != categoryID {
+		t.Fatalf("expected category_id %s, got %s", categoryID, resp.CategoryID)
 	}
 	if len(resp.Translations) != 2 {
 		t.Fatalf("expected 2 translations, got %d", len(resp.Translations))
@@ -135,7 +136,7 @@ func TestActivityServiceDelete_NotFound(t *testing.T) {
 
 func TestActivityServiceList_MapsFilters(t *testing.T) {
 	query := "football"
-	category := "SPORTS"
+	categoryID := uuid.New()
 	cityID := uuid.New()
 	isActive := true
 	captured := activityrepo.ActivityFilter{}
@@ -145,7 +146,7 @@ func TestActivityServiceList_MapsFilters(t *testing.T) {
 			listFn: func(ctx context.Context, filter activityrepo.ActivityFilter) ([]activitymodels.Activity, error) {
 				captured = filter
 				return []activitymodels.Activity{{
-					Category: activitymodels.ActivityCategorySports,
+					CategoryID: categoryID,
 					Address:  "Address",
 					Translations: []activitymodels.ActivityTranslation{
 						{Field: "name", Lang: "en", Value: "Football Tournament"},
@@ -157,7 +158,7 @@ func TestActivityServiceList_MapsFilters(t *testing.T) {
 
 	_, err := svc.List(context.Background(), "ar", &activitydto.ActivityListRequest{
 		Query:    &query,
-		Category: &category,
+		CategoryID: &categoryID,
 		CityID:   &cityID,
 		IsActive: &isActive,
 		Sort:     "name",
@@ -173,8 +174,8 @@ func TestActivityServiceList_MapsFilters(t *testing.T) {
 	if captured.Query == nil || *captured.Query != query {
 		t.Fatal("expected query filter to be propagated")
 	}
-	if captured.Category == nil || *captured.Category != category {
-		t.Fatal("expected category filter to be propagated")
+	if captured.CategoryID == nil || *captured.CategoryID != categoryID {
+		t.Fatal("expected category_id filter to be propagated")
 	}
 	if captured.CityID == nil || *captured.CityID != cityID {
 		t.Fatal("expected city filter to be propagated")

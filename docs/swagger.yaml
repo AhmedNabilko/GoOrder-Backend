@@ -79,7 +79,7 @@ definitions:
     properties:
       address:
         type: string
-      category:
+      category_id:
         type: string
       city_id:
         type: string
@@ -104,7 +104,7 @@ definitions:
     properties:
       address:
         type: string
-      category:
+      category_id:
         type: string
       city_id:
         type: string
@@ -2847,15 +2847,9 @@ paths:
         in: query
         name: query
         type: string
-      - description: Filter by category
-        enum:
-        - SPORTS
-        - MUSIC
-        - ART
-        - EDUCATION
-        - ENTERTAINMENT
+      - description: Filter by category UUID
         in: query
-        name: category
+        name: category_id
         type: string
       - description: Filter by city UUID
         in: query
@@ -2928,16 +2922,9 @@ paths:
         name: translations
         required: true
         type: string
-      - default: SPORTS
-        description: Activity category
-        enum:
-        - SPORTS
-        - MUSIC
-        - ART
-        - EDUCATION
-        - ENTERTAINMENT
+      - description: Category UUID (from categories module)
         in: formData
-        name: category
+        name: category_id
         required: true
         type: string
       - default: 150
@@ -3127,15 +3114,9 @@ paths:
         in: formData
         name: translations
         type: string
-      - description: Activity category
-        enum:
-        - SPORTS
-        - MUSIC
-        - ART
-        - EDUCATION
-        - ENTERTAINMENT
+      - description: Category UUID (from categories module)
         in: formData
-        name: category
+        name: category_id
         type: string
       - description: Activity price
         in: formData

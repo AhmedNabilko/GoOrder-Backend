@@ -8,7 +8,7 @@ import (
 
 type ActivityListRequest struct {
 	Query    *string    `json:"query,omitempty"`
-	Category *string    `json:"category,omitempty"`
+	CategoryID *uuid.UUID `json:"category_id,omitempty"`
 	CityID   *uuid.UUID `json:"city_id,omitempty"`
 	IsActive *bool      `json:"is_active,omitempty"`
 	Sort     string     `json:"sort,omitempty"`
@@ -35,7 +35,7 @@ type ActivityLangTranslation struct {
 type ActivityResponse struct {
 	ID       uuid.UUID               `json:"id"`
 	Name     string                  `json:"name"`
-	Category string                  `json:"category"`
+	CategoryID uuid.UUID             `json:"category_id"`
 	Price    float64                 `json:"price"`
 	Date     time.Time               `json:"date"`
 	Address  string                  `json:"address"`
@@ -47,7 +47,7 @@ type ActivityResponse struct {
 
 type AdminActivityResponse struct {
 	ID           uuid.UUID                 `json:"id"`
-	Category     string                    `json:"category"`
+	CategoryID   uuid.UUID                 `json:"category_id"`
 	Price        float64                   `json:"price"`
 	Date         time.Time                 `json:"date"`
 	Address      string                    `json:"address"`

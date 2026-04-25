@@ -42,16 +42,9 @@
                         "in": "query"
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "description": "Filter by category",
-                        "name": "category",
+                        "description": "Filter by category UUID",
+                        "name": "category_id",
                         "in": "query"
                     },
                     {
@@ -161,17 +154,9 @@
                         "required": true
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "default": "SPORTS",
-                        "description": "Activity category",
-                        "name": "category",
+                        "description": "Category UUID (from categories module)",
+                        "name": "category_id",
                         "in": "formData",
                         "required": true
                     },
@@ -387,16 +372,9 @@
                         "in": "formData"
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "description": "Activity category",
-                        "name": "category",
+                        "description": "Category UUID (from categories module)",
+                        "name": "category_id",
                         "in": "formData"
                     },
                     {
@@ -12655,7 +12633,7 @@
                 "address": {
                     "type": "string"
                 },
-                "category": {
+                "category_id": {
                     "type": "string"
                 },
                 "city_id": {
@@ -12693,7 +12671,7 @@
                 "address": {
                     "type": "string"
                 },
-                "category": {
+                "category_id": {
                     "type": "string"
                 },
                 "city_id": {

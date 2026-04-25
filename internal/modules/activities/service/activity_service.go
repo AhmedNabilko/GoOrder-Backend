@@ -75,7 +75,7 @@ func (s *ActivityService) List(ctx context.Context, lang string, req *activitydt
 	filter := activityrepo.ActivityFilter{Lang: lang, Sort: "date", Order: "desc"}
 	if req != nil {
 		filter.Query = req.Query
-		filter.Category = req.Category
+		filter.CategoryID = req.CategoryID
 		filter.CityID = req.CityID
 		filter.IsActive = req.IsActive
 		if req.Sort != "" {
@@ -125,7 +125,7 @@ func toResponse(activity *activitymodels.Activity, lang string) *activitydto.Act
 	resp := &activitydto.ActivityResponse{
 		ID:       activity.ID,
 		Name:     name,
-		Category: string(activity.Category),
+		CategoryID: activity.CategoryID,
 		Price:    activity.Price,
 		Date:     activity.Date,
 		Address:  activity.Address,
@@ -150,7 +150,7 @@ func toResponse(activity *activitymodels.Activity, lang string) *activitydto.Act
 func toAdminResponse(activity *activitymodels.Activity) *activitydto.AdminActivityResponse {
 	resp := &activitydto.AdminActivityResponse{
 		ID:           activity.ID,
-		Category:     string(activity.Category),
+		CategoryID:   activity.CategoryID,
 		Price:        activity.Price,
 		Date:         activity.Date,
 		Address:      activity.Address,

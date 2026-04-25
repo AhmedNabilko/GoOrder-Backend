@@ -48,16 +48,9 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "description": "Filter by category",
-                        "name": "category",
+                        "description": "Filter by category UUID",
+                        "name": "category_id",
                         "in": "query"
                     },
                     {
@@ -167,17 +160,9 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "default": "SPORTS",
-                        "description": "Activity category",
-                        "name": "category",
+                        "description": "Category UUID (from categories module)",
+                        "name": "category_id",
                         "in": "formData",
                         "required": true
                     },
@@ -393,16 +378,9 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
-                        "enum": [
-                            "SPORTS",
-                            "MUSIC",
-                            "ART",
-                            "EDUCATION",
-                            "ENTERTAINMENT"
-                        ],
                         "type": "string",
-                        "description": "Activity category",
-                        "name": "category",
+                        "description": "Category UUID (from categories module)",
+                        "name": "category_id",
                         "in": "formData"
                     },
                     {
@@ -12661,7 +12639,7 @@ const docTemplate = `{
                 "address": {
                     "type": "string"
                 },
-                "category": {
+                "category_id": {
                     "type": "string"
                 },
                 "city_id": {
@@ -12699,7 +12677,7 @@ const docTemplate = `{
                 "address": {
                     "type": "string"
                 },
-                "category": {
+                "category_id": {
                     "type": "string"
                 },
                 "city_id": {

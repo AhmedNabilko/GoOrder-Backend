@@ -38,7 +38,7 @@ func NewActivityHandler(activityService *activityservice.ActivityService, imageS
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param translations formData string true "JSON array of translations [{lang,name}]" default([{"lang":"en","name":"Football Tournament"},{"lang":"ar","name":"بطولة كرة قدم"}])
-// @Param category formData string true "Activity category" Enums(SPORTS,MUSIC,ART,EDUCATION,ENTERTAINMENT) default(SPORTS)
+// @Param category_id formData string true "Category UUID (from categories module)"
 // @Param price formData number true "Activity price" default(150)
 // @Param date formData string true "Activity date (RFC3339 or YYYY-MM-DD)" default(2026-05-01T18:00:00Z)
 // @Param address formData string true "Activity address" default(5th Settlement, New Cairo, Egypt)
@@ -71,7 +71,7 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("English translation for name is required", nil))
 	}
 
-	category, parseErr := parseCategory(c.FormValue("category"), true)
+	categoryID, parseErr := parseCategoryID(c.FormValue("category_id"), true)
 	if parseErr != nil {
 		return responses.Error(c, parseErr)
 	}
@@ -102,7 +102,7 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 	}
 
 	activity := &activitymodels.Activity{
-		Category: category,
+		CategoryID: categoryID,
 		Price:    price,
 		Date:     date,
 		Address:  address,
@@ -142,7 +142,7 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 // @Param id path string true "Activity UUID"
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param translations formData string false "JSON array of translations [{lang,name}]" default([{"lang":"en","name":"Updated Activity Name"},{"lang":"ar","name":"اسم نشاط محدث"}])
-// @Param category formData string false "Activity category" Enums(SPORTS,MUSIC,ART,EDUCATION,ENTERTAINMENT)
+// @Param category_id formData string false "Category UUID (from categories module)"
 // @Param price formData number false "Activity price"
 // @Param date formData string false "Activity date (RFC3339 or YYYY-MM-DD)"
 // @Param address formData string false "Activity address"
@@ -182,7 +182,7 @@ func (h *ActivityHandler) Update(c *fiber.Ctx) error {
 	}
 
 	activity := &activitymodels.Activity{
-		Category: activitymodels.ActivityCategory(existing.Category),
+		CategoryID: existing.CategoryID,
 		Price:    existing.Price,
 		Date:     existing.Date,
 		Address:  existing.Address,
@@ -192,12 +192,12 @@ func (h *ActivityHandler) Update(c *fiber.Ctx) error {
 	}
 	activity.ID = id
 
-	if v := c.FormValue("category"); v != "" {
-		parsedCategory, parseErr := parseCategory(v, false)
+	if v := c.FormValue("category_id"); v != "" {
+		parsedCategoryID, parseErr := parseCategoryID(v, false)
 		if parseErr != nil {
 			return responses.Error(c, parseErr)
 		}
-		activity.Category = parsedCategory
+		activity.CategoryID = parsedCategoryID
 	}
 	if v := c.FormValue("price"); v != "" {
 		parsedPrice, parseErr := parsePrice(v, false)
@@ -327,7 +327,7 @@ func (h *ActivityHandler) Update(c *fiber.Ctx) error {
 // @Produce json
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param query query string false "Search in translated activity name (partial match)"
-// @Param category query string false "Filter by category" Enums(SPORTS,MUSIC,ART,EDUCATION,ENTERTAINMENT)
+// @Param category_id query string false "Filter by category UUID"
 // @Param city_id query string false "Filter by city UUID"
 // @Param is_active query boolean false "Filter by active status"
 // @Param sort query string false "Sort field: date, created_at, or name" Enums(date,created_at,name) default(date)
@@ -348,14 +348,13 @@ func (h *ActivityHandler) List(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid order. Allowed values: asc, desc", nil))
 	}
 
-	var category *string
-	if v := c.Query("category"); v != "" {
-		parsedCategory, err := parseCategory(v, false)
+	var categoryID *uuid.UUID
+	if v := c.Query("category_id"); v != "" {
+		parsed, err := uuid.Parse(v)
 		if err != nil {
-			return responses.Error(c, err)
+			return responses.Error(c, apperrors.BadRequest("Invalid category_id", err))
 		}
-		categoryString := string(parsedCategory)
-		category = &categoryString
+		categoryID = &parsed
 	}
 
 	var cityID *uuid.UUID
@@ -383,7 +382,7 @@ func (h *ActivityHandler) List(c *fiber.Ctx) error {
 
 	listReq := &activitydto.ActivityListRequest{
 		Query:    query,
-		Category: category,
+		CategoryID: categoryID,
 		CityID:   cityID,
 		IsActive: isActive,
 		Sort:     sort,
@@ -558,24 +557,20 @@ func parseTranslations(raw string, required bool) ([]activitymodels.ActivityTran
 	return out, nil
 }
 
-func parseCategory(raw string, required bool) (activitymodels.ActivityCategory, *apperrors.AppError) {
+func parseCategoryID(raw string, required bool) (uuid.UUID, *apperrors.AppError) {
 	if raw == "" {
 		if required {
-			return "", apperrors.BadRequest("category is required", nil)
+			return uuid.Nil, apperrors.BadRequest("category_id is required", nil)
 		}
-		return "", nil
+		return uuid.Nil, nil
 	}
 
-	category := activitymodels.ActivityCategory(raw)
-	if category != activitymodels.ActivityCategorySports &&
-		category != activitymodels.ActivityCategoryMusic &&
-		category != activitymodels.ActivityCategoryArt &&
-		category != activitymodels.ActivityCategoryEducation &&
-		category != activitymodels.ActivityCategoryEntertainment {
-		return "", apperrors.BadRequest("Invalid category. Allowed values: SPORTS, MUSIC, ART, EDUCATION, ENTERTAINMENT", nil)
+	id, err := uuid.Parse(raw)
+	if err != nil {
+		return uuid.Nil, apperrors.BadRequest("Invalid category_id", err)
 	}
 
-	return category, nil
+	return id, nil
 }
 
 func parsePrice(raw string, required bool) (float64, *apperrors.AppError) {

@@ -21,7 +21,7 @@ type ActivityRepository interface {
 
 type ActivityFilter struct {
 	Query    *string
-	Category *string
+	CategoryID *uuid.UUID
 	CityID   *uuid.UUID
 	IsActive *bool
 	Lang     string
@@ -131,8 +131,8 @@ func (r *gormActivityRepository) GetByID(ctx context.Context, id uuid.UUID) (*ac
 func (r *gormActivityRepository) List(ctx context.Context, filter ActivityFilter) ([]activitymodels.Activity, error) {
 	q := r.db.WithContext(ctx).Model(&activitymodels.Activity{})
 
-	if filter.Category != nil && *filter.Category != "" {
-		q = q.Where("activities.category = ?", *filter.Category)
+	if filter.CategoryID != nil && *filter.CategoryID != uuid.Nil {
+		q = q.Where("activities.category_id = ?", *filter.CategoryID)
 	}
 
 	if filter.CityID != nil {

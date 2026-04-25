@@ -14,7 +14,7 @@ import (
 type activitySeed struct {
 	NameEn    string
 	NameAr    string
-	Category  activitymodels.ActivityCategory
+	CategorySlug string
 	Price     float64
 	Date      time.Time
 	Address   string
@@ -28,7 +28,7 @@ var demoActivities = []activitySeed{
 	{
 		NameEn:   "Sunrise Yoga in the Park",
 		NameAr:   "يوجا الصباح في الحديقة",
-		Category: activitymodels.ActivityCategorySports,
+		CategorySlug: "sports",
 		Price:    120,
 		Date:     time.Date(2026, time.May, 10, 7, 30, 0, 0, time.UTC),
 		Address:  "Al Azhar Park Main Lawn, Cairo",
@@ -43,7 +43,7 @@ var demoActivities = []activitySeed{
 	{
 		NameEn:   "Live Jazz Night",
 		NameAr:   "ليلة جاز حية",
-		Category: activitymodels.ActivityCategoryMusic,
+		CategorySlug: "music",
 		Price:    250,
 		Date:     time.Date(2026, time.May, 14, 20, 0, 0, 0, time.UTC),
 		Address:  "Stanley Hall, Alexandria",
@@ -58,7 +58,7 @@ var demoActivities = []activitySeed{
 	{
 		NameEn:   "Kids Creative Art Workshop",
 		NameAr:   "ورشة فن إبداعي للأطفال",
-		Category: activitymodels.ActivityCategoryArt,
+		CategorySlug: "art",
 		Price:    90,
 		Date:     time.Date(2026, time.May, 21, 15, 0, 0, 0, time.UTC),
 		Address:  "Smart Village Arts Center, Giza",
@@ -81,7 +81,12 @@ func SeedActivities(db *gorm.DB) (int, error) {
 			return created, fmt.Errorf("failed resolving city for activity %s: %w", activityData.NameEn, err)
 		}
 
-		activity, exists, err := findActivityForSeed(db, activityData, cityID)
+		categoryID, err := findCategoryIDBySlug(db, activityData.CategorySlug)
+		if err != nil {
+			return created, fmt.Errorf("failed resolving category for activity %s: %w", activityData.NameEn, err)
+		}
+
+		activity, exists, err := findActivityForSeed(db, activityData, cityID, categoryID)
 		if err != nil {
 			return created, err
 		}
@@ -89,7 +94,7 @@ func SeedActivities(db *gorm.DB) (int, error) {
 		mapURL := activityData.MapURL
 		if !exists {
 			activity = activitymodels.Activity{
-				Category: activityData.Category,
+				CategoryID: categoryID,
 				Price:    activityData.Price,
 				Date:     activityData.Date,
 				Address:  activityData.Address,
@@ -139,14 +144,19 @@ func SeedActivityTranslations(db *gorm.DB) (int, error) {
 			return created, fmt.Errorf("failed resolving city for activity %s: %w", activityData.NameEn, err)
 		}
 
-		activity, exists, err := findActivityForSeed(db, activityData, cityID)
+		categoryID, err := findCategoryIDBySlug(db, activityData.CategorySlug)
+		if err != nil {
+			return created, fmt.Errorf("failed resolving category for activity %s: %w", activityData.NameEn, err)
+		}
+
+		activity, exists, err := findActivityForSeed(db, activityData, cityID, categoryID)
 		if err != nil {
 			return created, err
 		}
 		if !exists {
 			mapURL := activityData.MapURL
 			activity = activitymodels.Activity{
-				Category: activityData.Category,
+				CategoryID: categoryID,
 				Price:    activityData.Price,
 				Date:     activityData.Date,
 				Address:  activityData.Address,
@@ -194,7 +204,7 @@ func SeedActivityTranslations(db *gorm.DB) (int, error) {
 	return created, nil
 }
 
-func findActivityForSeed(db *gorm.DB, activityData activitySeed, cityID uuid.UUID) (activitymodels.Activity, bool, error) {
+func findActivityForSeed(db *gorm.DB, activityData activitySeed, cityID uuid.UUID, categoryID uuid.UUID) (activitymodels.Activity, bool, error) {
 	var activity activitymodels.Activity
 	err := db.Where("id = (?)", db.Table("activity_translations").
 		Select("activity_id").
@@ -208,7 +218,7 @@ func findActivityForSeed(db *gorm.DB, activityData activitySeed, cityID uuid.UUI
 		return activity, false, fmt.Errorf("failed checking activity %s by translation: %w", activityData.NameEn, err)
 	}
 
-	err = db.Where("category = ? AND date = ? AND address = ? AND city_id = ?", activityData.Category, activityData.Date, activityData.Address, cityID).
+	err = db.Where("category_id = ? AND date = ? AND address = ? AND city_id = ?", categoryID, activityData.Date, activityData.Address, cityID).
 		First(&activity).Error
 	if err == nil {
 		return activity, true, nil
@@ -218,4 +228,14 @@ func findActivityForSeed(db *gorm.DB, activityData activitySeed, cityID uuid.UUI
 	}
 
 	return activity, false, nil
+}
+
+func findCategoryIDBySlug(db *gorm.DB, slug string) (uuid.UUID, error) {
+	var row struct {
+		ID uuid.UUID
+	}
+	if err := db.Table("categories").Select("id").Where("slug = ?", slug).Take(&row).Error; err != nil {
+		return uuid.Nil, err
+	}
+	return row.ID, nil
 }
