@@ -52,9 +52,9 @@ func (h *OffersHandler) Create(c *fiber.Ctx) error {
 	if err := validators.ValidateRequest(c, &req); err != nil {
 		return err
 	}
-	actorIDStr, _ := parseActorAndRole(c)
+	actorIDStr, roleStr := parseActorAndRole(c)
 
-	offer, err := h.svc.Create(c.Context(), &req, actorIDStr)
+	offer, err := h.svc.Create(c.Context(), &req, actorIDStr, roleStr)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)

@@ -13,7 +13,7 @@ import (
 )
 
 type OffersService interface {
-	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string) (*offermodels.Offer, error)
+	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
 	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
 	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 	Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
@@ -28,7 +28,7 @@ func NewOffersService(repo offerrepo.OffersRepository, menuRepo repository.MenuR
 	return &offersService{repo: repo, menuRepo: menuRepo}
 }
 
-func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string) (*offermodels.Offer, error) {
+func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string, role string) (*offermodels.Offer, error) {
 	// ensure store exists
 	exists, err := s.repo.StoreExists(ctx, req.StoreID)
 	if err != nil {
@@ -36,6 +36,12 @@ func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest,
 	}
 	if !exists {
 		return nil, apperrors.ErrStoreNotFound
+	}
+
+	// Authorization: only admin or store_owner (who owns the store) can create offers
+	authOffer := &offermodels.Offer{StoreID: req.StoreID}
+	if err := s.authorizeActorForStore(ctx, authOffer, actorID, role); err != nil {
+		return nil, err
 	}
 	// Basic business validations
 	// translations must include en and ar
