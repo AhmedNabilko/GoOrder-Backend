@@ -6,15 +6,19 @@ import (
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	menumodels "github.com/robaa12/goorder-backend/internal/modules/menu/models"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/dto"
 	offermodels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
 	offerrepo "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
+	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 )
 
 type OffersService interface {
 	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
 	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
+	// List returns offers matching filters with translations resolved to preferred lang
+	List(ctx context.Context, req *dto.ListOffersRequest, actorID string, role string, lang string) ([]dto.OfferResponse, int64, error)
 	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 	// Delete removes an offer (soft-delete). Only allowed for admin or store owner of the store, and only when offer.Status == draft.
 	Delete(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
@@ -243,6 +247,130 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 	}
 
 	return offer, nil
+}
+
+func (s *offersService) List(ctx context.Context, req *dto.ListOffersRequest, actorID string, role string, lang string) ([]dto.OfferResponse, int64, error) {
+	// build repository filter
+	var filter offerrepo.ListOffersFilter
+	filter.Lang = lang
+	filter.ActorRole = role
+	if actorID != "" {
+		if id, err := uuid.Parse(actorID); err == nil {
+			filter.ActorID = &id
+		}
+	}
+	if req != nil {
+		if req.Search != "" {
+			s := req.Search
+			filter.Search = &s
+		}
+		filter.StoreID = req.StoreID
+		filter.Type = req.Type
+		filter.Status = req.Status
+		filter.DiscountType = req.DiscountType
+		filter.StartAtFrom = req.StartAtFrom
+		filter.StartAtTo = req.StartAtTo
+		filter.EndAtFrom = req.EndAtFrom
+		filter.EndAtTo = req.EndAtTo
+		filter.Limit = req.Limit
+		filter.Offset = req.Offset
+	}
+
+	// public customers should only see active running bundles
+	if role == "customer" || role == "" {
+		filter.OnlyActiveBundles = true
+	}
+
+	offers, total, err := s.repo.ListOffers(ctx, filter)
+	if err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to list offers", err)
+	}
+
+	// map to response
+	resp := make([]dto.OfferResponse, 0, len(offers))
+	for _, o := range offers {
+		item := dto.OfferResponse{
+			ID:           o.ID,
+			StoreID:      o.StoreID,
+			Type:         string(o.Type),
+			Status:       string(o.Status),
+			DiscountType: string(o.DiscountType),
+			Value:        o.Value,
+			StartAt:      o.StartAt,
+			EndAt:        o.EndAt,
+			MaxOfUsages:  o.MaxOfUsages,
+			MaxPerUser:   o.MaxPerUser,
+			Name:         getOfferTranslation(o.Translations, "name", lang),
+			Description:  getOfferTranslation(o.Translations, "description", lang),
+		}
+
+		// store name
+		if o.Store != nil {
+			item.StoreName = getStoreTranslation(o.Store.Translations, "name", lang)
+		}
+
+		// coupon
+		if o.Coupon != nil {
+			item.CouponCode = &o.Coupon.Code
+		}
+
+		// bundle products
+		if o.Bundle != nil {
+			for _, bp := range o.Bundle.BundleProducts {
+				bpResp := dto.BundleProductResponse{ProductID: bp.ProductID, Quantity: bp.Quantity}
+				if bp.Product != nil {
+					bpResp.ProductName = getMenuItemTranslation(bp.Product.Translations, "name", lang)
+				}
+				item.BundleProducts = append(item.BundleProducts, bpResp)
+			}
+		}
+
+		resp = append(resp, item)
+	}
+
+	return resp, total, nil
+}
+
+func getOfferTranslation(translations []offermodels.OfferTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
+}
+
+func getStoreTranslation(translations []storemodels.StoreTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
+}
+
+func getMenuItemTranslation(translations []menumodels.MenuItemTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
 }
 
 // authorizeActorForStore centralizes authorization for actions tied to a store-owned resource.

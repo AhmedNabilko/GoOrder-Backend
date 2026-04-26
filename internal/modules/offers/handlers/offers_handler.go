@@ -2,11 +2,13 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/service"
+	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
 
 type OffersHandler struct {
@@ -206,4 +208,53 @@ func (h *OffersHandler) Activate(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, "Offer activated successfully", nil)
+}
+
+// ListOffers godoc
+// @Summary List offers
+// @Description Returns a paginated list of offers. Public users see only running bundle offers. Admins and store owners can filter and search.
+// @Tags offers
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred response language (en or ar). Default: en" default(en)
+// @Param search query string false "Search by offer name (admin/store_owner)"
+// @Param store_id query string false "Filter by store id"
+// @Param type query string false "Offer type"
+// @Param status query string false "Offer status"
+// @Param discount_type query string false "Discount type"
+// @Param start_at_from query string false "Start at from (RFC3339)"
+// @Param start_at_to query string false "Start at to (RFC3339)"
+// @Param end_at_from query string false "End at from (RFC3339)"
+// @Param end_at_to query string false "End at to (RFC3339)"
+// @Param limit query int false "Limit"
+// @Param offset query int false "Offset"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/offers/get [get]
+func (h *OffersHandler) List(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	var req dto.ListOffersRequest
+	if err := c.QueryParser(&req); err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid query parameters", err))
+	}
+
+	// if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+	// 	return err
+	// }
+
+	actorIDStr, roleStr := parseActorAndRole(c)
+
+	items, total, err := h.svc.List(c.Context(), &req, actorIDStr, roleStr, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to list offers", err))
+	}
+
+	// simple meta: offset/limit/total
+	meta := responses.NewMeta(0, req.Limit, total)
+	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "offers.fetched"), items, meta)
 }

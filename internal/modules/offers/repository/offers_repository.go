@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,6 +27,27 @@ type OffersRepository interface {
 	// ActivateOffer sets offer status to active and updates start_at
 	ActivateOffer(ctx context.Context, offerID uuid.UUID, startAt time.Time) error
 	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
+	// ListOffers returns offers matching the provided filter and total count
+	ListOffers(ctx context.Context, filter ListOffersFilter) ([]offermodels.Offer, int64, error)
+}
+
+// ListOffersFilter contains filtering and pagination options for listing offers
+type ListOffersFilter struct {
+	Lang              string
+	ActorRole         string
+	ActorID           *uuid.UUID
+	Search            *string
+	StoreID           *uuid.UUID
+	Type              *offermodels.OfferType
+	Status            *offermodels.OfferStatus
+	DiscountType      *offermodels.DiscountType
+	StartAtFrom       *time.Time
+	StartAtTo         *time.Time
+	EndAtFrom         *time.Time
+	EndAtTo           *time.Time
+	OnlyActiveBundles bool
+	Limit             int
+	Offset            int
 }
 
 type gormOffersRepository struct {
@@ -135,6 +157,101 @@ func (r *gormOffersRepository) GetByID(ctx context.Context, id uuid.UUID) (*offe
 		return nil, err
 	}
 	return &offer, nil
+}
+
+func (r *gormOffersRepository) ListOffers(ctx context.Context, filter ListOffersFilter) ([]offermodels.Offer, int64, error) {
+	var offers []offermodels.Offer
+	db := r.db.WithContext(ctx).Model(&offermodels.Offer{})
+
+	// base: not deleted
+	db = db.Where("offers.deleted_at IS NULL")
+
+	now := time.Now().UTC()
+
+	fmt.Println("role:", filter.ActorRole)
+
+	// role-based constraints
+	switch filter.ActorRole {
+	case "store_owner":
+		// If ActorID specified, ensure offers belong to stores owned by actor.
+		// Use join to stores table to filter by owner.
+		if filter.ActorID != nil {
+			db = db.Joins("JOIN stores s ON s.id = offers.store_id AND s.deleted_at IS NULL").Where("s.owner_id = ?", *filter.ActorID)
+		}
+	case "customer", "":
+		// public view: only active running bundles
+		db = db.Where("offers.status = ?", offermodels.OfferStatusActive)
+		db = db.Where("offers.type = ?", offermodels.OfferTypeBundle)
+		db = db.Where("offers.start_at <= ?", now)
+		db = db.Where("(offers.end_at IS NULL OR offers.end_at >= ?)", now)
+		// allow optional store filter for customers
+		if filter.StoreID != nil {
+			db = db.Where("offers.store_id = ?", *filter.StoreID)
+		}
+	case "admin":
+		// no extra constraints
+	default:
+		// treat unknown roles as customer
+		db = db.Where("offers.status = ?", offermodels.OfferStatusActive)
+		db = db.Where("offers.type = ?", offermodels.OfferTypeBundle)
+		db = db.Where("offers.start_at <= ?", now)
+		db = db.Where("(offers.end_at IS NULL OR offers.end_at >= ?)", now)
+	}
+
+	// filters
+	if filter.Type != nil {
+		db = db.Where("offers.type = ?", *filter.Type)
+	}
+	if filter.Status != nil {
+		db = db.Where("offers.status = ?", *filter.Status)
+	}
+	if filter.DiscountType != nil {
+		db = db.Where("offers.discount_type = ?", *filter.DiscountType)
+	}
+	if filter.StartAtFrom != nil {
+		db = db.Where("offers.start_at >= ?", *filter.StartAtFrom)
+	}
+	if filter.StartAtTo != nil {
+		db = db.Where("offers.start_at <= ?", *filter.StartAtTo)
+	}
+	if filter.EndAtFrom != nil {
+		db = db.Where("offers.end_at >= ?", *filter.EndAtFrom)
+	}
+	if filter.EndAtTo != nil {
+		db = db.Where("offers.end_at <= ?", *filter.EndAtTo)
+	}
+
+	// search by translated name (admin and store_owner only)
+	if filter.Search != nil && *filter.Search != "" && (filter.ActorRole == "admin" || filter.ActorRole == "store_owner") {
+		// join best-effort: prefer requested lang first, but search both lang and en
+		// Use offer_translations table
+		db = db.Joins("JOIN offer_translations t ON t.offer_id = offers.id AND t.field = 'name'")
+		db = db.Where("(t.lang = ? OR t.lang = 'en') AND t.value ILIKE ?", filter.Lang, "%"+*filter.Search+"%")
+	}
+
+	// preload relations
+	db = db.Preload("Translations").Preload("Coupon").Preload("Bundle").Preload("Bundle.BundleProducts").Preload("Bundle.BundleProducts.Product").Preload("Bundle.BundleProducts.Product.Translations").Preload("Store").Preload("Store.Translations")
+
+	// count total
+	var total int64
+	if err := db.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// pagination
+	if filter.Limit > 0 {
+		db = db.Limit(filter.Limit)
+	}
+	if filter.Offset > 0 {
+		db = db.Offset(filter.Offset)
+	}
+
+	// order by start_at desc then created_at
+	if err := db.Order("offers.start_at DESC").Order("offers.created_at DESC").Find(&offers).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return offers, total, nil
 }
 
 func (r *gormOffersRepository) UpdateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error {

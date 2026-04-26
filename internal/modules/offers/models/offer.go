@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
+	storeModels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 )
 
 // OfferType represents the kind of offer
@@ -54,6 +55,9 @@ type Offer struct {
 
 	// Translations for name and description (language-specific)
 	Translations []OfferTranslation `gorm:"foreignKey:OfferID" json:"-"`
+
+	// Relationship to store for response mapping
+	Store *storeModels.Store `gorm:"foreignKey:StoreID" json:"-"`
 }
 
 // TableName overrides the default table name
