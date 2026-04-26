@@ -2,13 +2,11 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
-	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/service"
-	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 type OffersHandler struct {
@@ -54,17 +52,7 @@ func (h *OffersHandler) Create(c *fiber.Ctx) error {
 	if err := validators.ValidateRequest(c, &req); err != nil {
 		return err
 	}
-
-	// Extract actor ID from context. Auth middleware may set it as string or uuid.UUID.
-	var actorIDStr string
-	switch v := c.Locals("userID").(type) {
-	case string:
-		actorIDStr = v
-	case interface{ String() string }:
-		actorIDStr = v.String()
-	default:
-		actorIDStr = ""
-	}
+	actorIDStr, _ := parseActorAndRole(c)
 
 	offer, err := h.svc.Create(c.Context(), &req, actorIDStr)
 	if err != nil {
@@ -103,22 +91,13 @@ func (h *OffersHandler) Update(c *fiber.Ctx) error {
 	}
 
 	// parse offer id
-	offerIDStr := c.Params("offer_id")
-	offerID, err := uuid.Parse(offerIDStr)
+	offerID, err := parseUUIDParam(c, "offer_id")
 	if err != nil {
-		return apperrors.BadRequest("invalid offer id", err)
+		return err
 	}
 
 	// Extract actor ID
-	var actorIDStr string
-	switch v := c.Locals("userID").(type) {
-	case string:
-		actorIDStr = v
-	case interface{ String() string }:
-		actorIDStr = v.String()
-	default:
-		actorIDStr = ""
-	}
+	actorIDStr, _ := parseActorAndRole(c)
 
 	offer, err := h.svc.Update(c.Context(), offerID, &req, actorIDStr)
 	if err != nil {
@@ -146,33 +125,12 @@ func (h *OffersHandler) Update(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/offers/{offer_id}/deactivate [patch]
 func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
-	offerIDStr := c.Params("offer_id")
-	offerID, err := uuid.Parse(offerIDStr)
+	offerID, err := parseUUIDParam(c, "offer_id")
 	if err != nil {
-		return apperrors.BadRequest("invalid offer id", err)
+		return err
 	}
 
-	var actorIDStr string
-	switch v := c.Locals("userID").(type) {
-	case string:
-		actorIDStr = v
-	case interface{ String() string }:
-		actorIDStr = v.String()
-	default:
-		actorIDStr = ""
-	}
-
-	var roleStr string
-	switch v := c.Locals("role").(type) {
-	case string:
-		roleStr = v
-	case usermodels.UserRole:
-		roleStr = string(v)
-	case interface{ String() string }:
-		roleStr = v.String()
-	default:
-		roleStr = ""
-	}
+	actorIDStr, roleStr := parseActorAndRole(c)
 
 	if err := h.svc.Deactivate(c.Context(), offerID, actorIDStr, roleStr); err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
@@ -200,33 +158,12 @@ func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.Response
 // @Router /api/v1/offers/{offer_id}/activate [patch]
 func (h *OffersHandler) Activate(c *fiber.Ctx) error {
-	offerIDStr := c.Params("offer_id")
-	offerID, err := uuid.Parse(offerIDStr)
+	offerID, err := parseUUIDParam(c, "offer_id")
 	if err != nil {
-		return apperrors.BadRequest("invalid offer id", err)
+		return err
 	}
 
-	var actorIDStr string
-	switch v := c.Locals("userID").(type) {
-	case string:
-		actorIDStr = v
-	case interface{ String() string }:
-		actorIDStr = v.String()
-	default:
-		actorIDStr = ""
-	}
-
-	var roleStr string
-	switch v := c.Locals("role").(type) {
-	case string:
-		roleStr = v
-	case usermodels.UserRole:
-		roleStr = string(v)
-	case interface{ String() string }:
-		roleStr = v.String()
-	default:
-		roleStr = ""
-	}
+	actorIDStr, roleStr := parseActorAndRole(c)
 
 	if err := h.svc.Activate(c.Context(), offerID, actorIDStr, roleStr); err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
