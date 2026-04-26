@@ -232,17 +232,12 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 	return offer, nil
 }
 
-func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error {
-	// load existing offer
-	offer, err := s.repo.GetByID(ctx, offerID)
-	if err != nil {
-		return apperrors.InternalServerError("Failed to load offer", err)
-	}
-
-	// authorization: admin can act on any offer; store_owner only on their store
+// authorizeActorForStore centralizes authorization for actions tied to a store-owned resource.
+func (s *offersService) authorizeActorForStore(ctx context.Context, offer *offermodels.Offer, actorID string, role string) error {
 	if role == "admin" {
-		// allowed
-	} else if role == "store_owner" {
+		return nil
+	}
+	if role == "store_owner" {
 		ownerID, err := uuid.Parse(actorID)
 		if err != nil {
 			return apperrors.Forbidden("insufficient permissions", nil)
@@ -254,8 +249,21 @@ func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actor
 		if !ok {
 			return apperrors.Forbidden("you are not the owner of this store", nil)
 		}
-	} else {
-		return apperrors.Forbidden("insufficient permissions", nil)
+		return nil
+	}
+	return apperrors.Forbidden("insufficient permissions", nil)
+}
+
+func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error {
+	// load existing offer
+	offer, err := s.repo.GetByID(ctx, offerID)
+	if err != nil {
+		return apperrors.InternalServerError("Failed to load offer", err)
+	}
+
+	// authorization: admin can act on any offer; store_owner only on their store
+	if err := s.authorizeActorForStore(ctx, offer, actorID, role); err != nil {
+		return err
 	}
 
 	if err := s.repo.DeactivateOffer(ctx, offerID); err != nil {
@@ -272,22 +280,8 @@ func (s *offersService) Activate(ctx context.Context, offerID uuid.UUID, actorID
 	}
 
 	// authorization
-	if role == "admin" {
-		// allowed
-	} else if role == "store_owner" {
-		ownerID, err := uuid.Parse(actorID)
-		if err != nil {
-			return apperrors.Forbidden("insufficient permissions", nil)
-		}
-		ok, err := s.repo.StoreOwnedBy(ctx, offer.StoreID, ownerID)
-		if err != nil {
-			return apperrors.InternalServerError("Failed to validate store ownership", err)
-		}
-		if !ok {
-			return apperrors.Forbidden("you are not the owner of this store", nil)
-		}
-	} else {
-		return apperrors.Forbidden("insufficient permissions", nil)
+	if err := s.authorizeActorForStore(ctx, offer, actorID, role); err != nil {
+		return err
 	}
 
 	// only draft offers can be activated
