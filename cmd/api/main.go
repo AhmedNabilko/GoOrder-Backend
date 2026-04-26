@@ -799,6 +799,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	offersSvc := offersService.NewOffersService(offersRepositoryInst, menuRepo)
 	offersHandler := offersHandlers.NewOffersHandler(offersSvc)
 
+	// Public offers routes (customers) - register BEFORE protected empty-prefix groups
+	offersPublic := v1.Group("/offers")
+	offersPublic.Get("/bundles", offersHandler.ListBundles)
+
 	// Update module
 	// Register public update routes before any empty-prefix authenticated groups.
 	// In Fiber, Group("", handlers...) behaves like Use and can affect subsequently

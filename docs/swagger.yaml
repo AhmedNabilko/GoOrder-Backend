@@ -7437,6 +7437,46 @@ paths:
       summary: Deactivate offer
       tags:
       - offers
+  /api/v1/offers/bundles:
+    get:
+      description: Returns a paginated list of running bundle offers. No authentication
+        required. Customers can filter by `store_id` and pagination params.
+      parameters:
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Filter by store id
+        in: query
+        name: store_id
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      summary: List public bundle offers
+      tags:
+      - offers
   /api/v1/offers/get:
     get:
       description: Returns a paginated list of offers. Public users see only running

@@ -7,6 +7,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/dto"
+	offermodels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
@@ -255,6 +256,46 @@ func (h *OffersHandler) List(c *fiber.Ctx) error {
 	}
 
 	// simple meta: offset/limit/total
+	meta := responses.NewMeta(0, req.Limit, total)
+	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "offers.fetched"), items, meta)
+}
+
+// ListBundles godoc
+// @Summary List public bundle offers
+// @Description Returns a paginated list of running bundle offers. No authentication required. Customers can filter by `store_id` and pagination params.
+// @Tags offers
+// @Produce json
+// @Param Accept-Language header string false "Preferred response language (en or ar). Default: en" default(en)
+// @Param store_id query string false "Filter by store id"
+// @Param limit query int false "Limit"
+// @Param offset query int false "Offset"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/offers/bundles [get]
+func (h *OffersHandler) ListBundles(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	var req dto.ListOffersRequest
+	if err := c.QueryParser(&req); err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid query parameters", err))
+	}
+
+	// Force type to bundle for public endpoint
+	t := offermodels.OfferTypeBundle
+	req.Type = &t
+
+	// No required auth: parseActorAndRole may return empty strings if unauthenticated
+	actorIDStr, roleStr := parseActorAndRole(c)
+
+	items, total, err := h.svc.List(c.Context(), &req, actorIDStr, roleStr, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to list offers", err))
+	}
+
 	meta := responses.NewMeta(0, req.Limit, total)
 	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "offers.fetched"), items, meta)
 }
