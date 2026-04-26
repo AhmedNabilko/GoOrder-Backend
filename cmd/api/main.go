@@ -91,6 +91,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -870,6 +871,14 @@ type categorySlugAdapter struct {
 
 func (a *categorySlugAdapter) SlugExists(ctx context.Context, slug string) (bool, error) {
 	return a.repo.SlugExists(ctx, slug, nil)
+}
+
+func (a *categorySlugAdapter) GetIDBySlug(ctx context.Context, slug string) (uuid.UUID, error) {
+	cat, err := a.repo.GetBySlug(ctx, slug)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("category slug '%s' not found: %w", slug, err)
+	}
+	return cat.ID, nil
 }
 
 // errorHandler is a custom error handler for Fiber
