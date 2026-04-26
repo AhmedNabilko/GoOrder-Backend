@@ -8,6 +8,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/service"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 type OffersHandler struct {
@@ -165,6 +166,8 @@ func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 	switch v := c.Locals("role").(type) {
 	case string:
 		roleStr = v
+	case usermodels.UserRole:
+		roleStr = string(v)
 	case interface{ String() string }:
 		roleStr = v.String()
 	default:
@@ -217,6 +220,8 @@ func (h *OffersHandler) Activate(c *fiber.Ctx) error {
 	switch v := c.Locals("role").(type) {
 	case string:
 		roleStr = v
+	case usermodels.UserRole:
+		roleStr = string(v)
 	case interface{ String() string }:
 		roleStr = v.String()
 	default:

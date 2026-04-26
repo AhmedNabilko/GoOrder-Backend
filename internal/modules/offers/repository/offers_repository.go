@@ -125,10 +125,10 @@ func (r *gormOffersRepository) CreateOfferWithRelations(ctx context.Context, off
 func (r *gormOffersRepository) GetByID(ctx context.Context, id uuid.UUID) (*offermodels.Offer, error) {
 	var offer offermodels.Offer
 	if err := r.db.WithContext(ctx).
-		Preload("Translations").
-		Preload("Coupon").
-		Preload("Bundle").
-		Preload("Bundle.BundleProducts").
+		// Preload("Translations").
+		// Preload("Coupon").
+		// Preload("Bundle").
+		// Preload("Bundle.BundleProducts").
 		First(&offer, "id = ? AND deleted_at IS NULL", id).Error; err != nil {
 		return nil, err
 	}

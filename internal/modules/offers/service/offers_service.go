@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -139,7 +138,6 @@ func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest,
 
 	// Persist in transaction
 	if err := s.repo.CreateOfferWithRelations(ctx, offer, translations, coupon, bundle, bundleProducts); err != nil {
-		fmt.Println("Error: ", err)
 		return nil, apperrors.InternalServerError("Failed to persist offer", err)
 	}
 
