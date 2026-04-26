@@ -1524,6 +1524,43 @@ definitions:
     - lang
     - name
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferRequest:
+    properties:
+      bundle_items:
+        description: Bundle-specific replacement list (optional)
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO'
+        type: array
+      coupon_code:
+        description: Coupon-specific editable field (only when type == coupon)
+        type: string
+      discount_type:
+        description: 'Editable only in draft: DiscountType'
+        enum:
+        - value
+        - percentage
+        - free_shipping
+        type: string
+      end_at:
+        description: 'Editable at any status: EndAt'
+        type: string
+      max_of_usages:
+        description: Editable at any status
+        type: integer
+      max_per_user:
+        type: integer
+      start_at:
+        description: 'Editable only in draft: StartAt'
+        type: string
+      translations:
+        description: Translations replacement / upsert (optional)
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.TranslationDTO'
+        type: array
+      value:
+        description: 'Editable only in draft: Value'
+        type: number
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_order_dto.AssignDriverRequest:
     properties:
       driver_id:
@@ -7223,6 +7260,97 @@ paths:
       security:
       - BearerAuth: []
       summary: Create offer
+      tags:
+      - offers
+  /api/v1/offers/{offer_id}:
+    patch:
+      consumes:
+      - application/json
+      description: |-
+        Update an existing offer. Admins can update any offer; store owners can update offers belonging to their store. Editable fields depend on offer status:
+        - Editable at any status: `name` (via `translations`), `end_at`, `max_of_usages`, `max_per_user`.
+        - Editable only when `status == draft`: `discount_type`, `value`, `start_at`, `coupon_code` (for coupon offers).
+        - Never editable: `store_id`, `type`.
+        Provide only fields you want to change; partial updates are supported.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      - description: Update payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update offer
+      tags:
+      - offers
+  /api/v1/offers/{offer_id}/deactivate:
+    patch:
+      consumes:
+      - application/json
+      description: Deactivate an existing offer. Admins can deactivate any offer;
+        store owners can deactivate offers belonging to their store. This sets the
+        offer status back to `draft`.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Deactivate offer
       tags:
       - offers
   /api/v1/orders:

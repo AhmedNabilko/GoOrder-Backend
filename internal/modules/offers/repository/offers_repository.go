@@ -13,7 +13,11 @@ import (
 
 type OffersRepository interface {
 	CouponExistsForStore(ctx context.Context, storeID uuid.UUID, code string) (bool, error)
+	CouponExistsForStoreExcept(ctx context.Context, storeID uuid.UUID, code string, exceptOfferID uuid.UUID) (bool, error)
 	StoreExists(ctx context.Context, storeID uuid.UUID) (bool, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*offermodels.Offer, error)
+	UpdateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
+	DeactivateOffer(ctx context.Context, id uuid.UUID) error
 	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
 }
 
@@ -34,6 +38,20 @@ func (r *gormOffersRepository) CouponExistsForStore(ctx context.Context, storeID
 		 JOIN offers o ON o.id = c.offer_id
 		 WHERE o.store_id = ? AND c.code = ? AND o.deleted_at IS NULL`,
 		storeID, code,
+	).Row()
+	if err := row.Scan(&count); err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (r *gormOffersRepository) CouponExistsForStoreExcept(ctx context.Context, storeID uuid.UUID, code string, exceptOfferID uuid.UUID) (bool, error) {
+	var count int64
+	row := r.db.WithContext(ctx).Raw(
+		`SELECT COUNT(1) FROM offers_coupons c
+		 JOIN offers o ON o.id = c.offer_id
+		 WHERE o.store_id = ? AND c.code = ? AND o.deleted_at IS NULL AND o.id != ?`,
+		storeID, code, exceptOfferID,
 	).Row()
 	if err := row.Scan(&count); err != nil {
 		return false, err
@@ -97,6 +115,62 @@ func (r *gormOffersRepository) CreateOfferWithRelations(ctx context.Context, off
 
 		return nil
 	})
+}
+
+func (r *gormOffersRepository) GetByID(ctx context.Context, id uuid.UUID) (*offermodels.Offer, error) {
+	var offer offermodels.Offer
+	if err := r.db.WithContext(ctx).
+		Preload("Translations").
+		Preload("Coupon").
+		Preload("Bundle").
+		Preload("Bundle.BundleProducts").
+		First(&offer, "id = ? AND deleted_at IS NULL", id).Error; err != nil {
+		return nil, err
+	}
+	return &offer, nil
+}
+
+func (r *gormOffersRepository) UpdateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Save main offer fields
+		if err := tx.Save(offer).Error; err != nil {
+			return err
+		}
+
+		// Upsert translations
+		for i := range translations {
+			translations[i].OfferID = offer.ID
+		}
+		if len(translations) > 0 {
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "offer_id"}, {Name: "field"}, {Name: "lang"}},
+				DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
+			}).Create(&translations).Error; err != nil {
+				return err
+			}
+		}
+
+		// Only act on coupon when an explicit coupon struct is provided.
+		// Do not delete existing coupon when coupon == nil (preserve existing coupon on partial update).
+		if coupon != nil {
+			coupon.OfferID = offer.ID
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "offer_id"}},
+				DoUpdates: clause.AssignmentColumns([]string{"code", "updated_at", "deleted_at"}),
+			}).Create(coupon).Error; err != nil {
+				return err
+			}
+		}
+
+		// Bundles are not modified by UpdateOfferWithRelations as bundle updates
+		// are managed separately. Preserve any existing bundle and products.
+
+		return nil
+	})
+}
+
+func (r *gormOffersRepository) DeactivateOffer(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Model(&offermodels.Offer{}).Where("id = ?", id).Updates(map[string]interface{}{"status": offermodels.OfferStatusDraft}).Error
 }
 
 // convenience constructor used by setup in main

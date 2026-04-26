@@ -6484,6 +6484,137 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/offers/{offer_id}": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing offer. Admins can update any offer; store owners can update offers belonging to their store. Editable fields depend on offer status:\n- Editable at any status: ` + "`" + `name` + "`" + ` (via ` + "`" + `translations` + "`" + `), ` + "`" + `end_at` + "`" + `, ` + "`" + `max_of_usages` + "`" + `, ` + "`" + `max_per_user` + "`" + `.\n- Editable only when ` + "`" + `status == draft` + "`" + `: ` + "`" + `discount_type` + "`" + `, ` + "`" + `value` + "`" + `, ` + "`" + `start_at` + "`" + `, ` + "`" + `coupon_code` + "`" + ` (for coupon offers).\n- Never editable: ` + "`" + `store_id` + "`" + `, ` + "`" + `type` + "`" + `.\nProvide only fields you want to change; partial updates are supported.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Update offer",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Offer UUID",
+                        "name": "offer_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/offers/{offer_id}/deactivate": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Deactivate an existing offer. Admins can deactivate any offer; store owners can deactivate offers belonging to their store. This sets the offer status back to ` + "`" + `draft` + "`" + `.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Deactivate offer",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Offer UUID",
+                        "name": "offer_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/orders": {
             "get": {
                 "security": [
@@ -14665,6 +14796,57 @@ const docTemplate = `{
                     "description": "Localized name",
                     "type": "string",
                     "example": "Welcome 10%"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferRequest": {
+            "type": "object",
+            "properties": {
+                "bundle_items": {
+                    "description": "Bundle-specific replacement list (optional)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO"
+                    }
+                },
+                "coupon_code": {
+                    "description": "Coupon-specific editable field (only when type == coupon)",
+                    "type": "string"
+                },
+                "discount_type": {
+                    "description": "Editable only in draft: DiscountType",
+                    "type": "string",
+                    "enum": [
+                        "value",
+                        "percentage",
+                        "free_shipping"
+                    ]
+                },
+                "end_at": {
+                    "description": "Editable at any status: EndAt",
+                    "type": "string"
+                },
+                "max_of_usages": {
+                    "description": "Editable at any status",
+                    "type": "integer"
+                },
+                "max_per_user": {
+                    "type": "integer"
+                },
+                "start_at": {
+                    "description": "Editable only in draft: StartAt",
+                    "type": "string"
+                },
+                "translations": {
+                    "description": "Translations replacement / upsert (optional)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.TranslationDTO"
+                    }
+                },
+                "value": {
+                    "description": "Editable only in draft: Value",
+                    "type": "number"
                 }
             }
         },

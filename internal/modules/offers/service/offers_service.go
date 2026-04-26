@@ -15,6 +15,8 @@ import (
 
 type OffersService interface {
 	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string) (*offermodels.Offer, error)
+	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string) (*offermodels.Offer, error)
+	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string) error
 }
 
 type offersService struct {
@@ -134,4 +136,100 @@ func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest,
 	}
 
 	return offer, nil
+}
+
+func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string) (*offermodels.Offer, error) {
+	// load existing
+	offer, err := s.repo.GetByID(ctx, offerID)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load offer", err)
+	}
+
+	// Editable only when draft: discount_type, value, start_at, coupon.code (for coupon type)
+	if offer.Status != offermodels.OfferStatusDraft {
+		if req.DiscountType != nil || req.Value != nil || req.StartAt != nil {
+			return nil, apperrors.BadRequest("Only draft offers can modify discount_type, value or start_at", nil)
+		}
+		if offer.Type == offermodels.OfferTypeCoupon && req.CouponCode != nil {
+			return nil, apperrors.BadRequest("Only draft offers can modify coupon code", nil)
+		}
+	}
+
+	// Always editable: end_at, max_of_usages, max_per_user, translations
+	if req.EndAt != nil {
+		offer.EndAt = *req.EndAt
+	}
+	if req.MaxOfUsages != nil {
+		offer.MaxOfUsages = req.MaxOfUsages
+	}
+	if req.MaxPerUser != nil {
+		offer.MaxPerUser = req.MaxPerUser
+	}
+
+	// Draft-only editable
+	if req.DiscountType != nil {
+		offer.DiscountType = offermodels.DiscountType(*req.DiscountType)
+	}
+	if req.Value != nil {
+		offer.Value = req.Value
+	}
+	if req.StartAt != nil {
+		if !req.StartAt.After(time.Now()) {
+			return nil, apperrors.BadRequest("start_at must be in the future", nil)
+		}
+		offer.StartAt = *req.StartAt
+	}
+
+	// Translations handling
+	var translations []offermodels.OfferTranslation
+	if req.Translations != nil {
+		foundEn, foundAr := false, false
+		for _, t := range *req.Translations {
+			if t.Lang == "en" {
+				foundEn = true
+			}
+			if t.Lang == "ar" {
+				foundAr = true
+			}
+			translations = append(translations, offermodels.OfferTranslation{Field: "name", Lang: t.Lang, Value: t.Name})
+			translations = append(translations, offermodels.OfferTranslation{Field: "description", Lang: t.Lang, Value: t.Description})
+		}
+		if !foundEn || !foundAr {
+			return nil, apperrors.BadRequest("Both 'en' and 'ar' translations are required", nil)
+		}
+	}
+
+	// Coupon uniqueness check
+	var coupon *offermodels.Coupon
+	if req.CouponCode != nil {
+		if offer.Type != offermodels.OfferTypeCoupon {
+			return nil, apperrors.BadRequest("coupon_code can only be set for coupon offers", nil)
+		}
+		exists, err := s.repo.CouponExistsForStoreExcept(ctx, offer.StoreID, *req.CouponCode, offer.ID)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Failed to validate coupon code", err)
+		}
+		if exists {
+			return nil, apperrors.Conflict("coupon code already exists for this store", nil)
+		}
+		coupon = &offermodels.Coupon{Code: *req.CouponCode}
+	}
+
+	// Persist (do not update bundle here)
+	if err := s.repo.UpdateOfferWithRelations(ctx, offer, translations, coupon, nil, nil); err != nil {
+		return nil, apperrors.InternalServerError("Failed to persist offer update", err)
+	}
+
+	return offer, nil
+}
+
+func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actorID string) error {
+	// load to ensure exists
+	if _, err := s.repo.GetByID(ctx, offerID); err != nil {
+		return apperrors.InternalServerError("Failed to load offer", err)
+	}
+	if err := s.repo.DeactivateOffer(ctx, offerID); err != nil {
+		return apperrors.InternalServerError("Failed to deactivate offer", err)
+	}
+	return nil
 }

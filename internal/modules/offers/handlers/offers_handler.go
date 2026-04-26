@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -73,4 +74,99 @@ func (h *OffersHandler) Create(c *fiber.Ctx) error {
 	}
 
 	return responses.Created(c, "Offer created successfully", fiber.Map{"id": offer.ID.String()})
+}
+
+// UpdateOffer godoc
+// @Summary Update offer
+// @Description Update an existing offer. Admins can update any offer; store owners can update offers belonging to their store. Editable fields depend on offer status:
+// @Description - Editable at any status: `name` (via `translations`), `end_at`, `max_of_usages`, `max_per_user`.
+// @Description - Editable only when `status == draft`: `discount_type`, `value`, `start_at`, `coupon_code` (for coupon offers).
+// @Description - Never editable: `store_id`, `type`.
+// @Description Provide only fields you want to change; partial updates are supported.
+// @Tags offers
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param offer_id path string true "Offer UUID"
+// @Param request body dto.UpdateOfferRequest true "Update payload"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/offers/{offer_id} [patch]
+func (h *OffersHandler) Update(c *fiber.Ctx) error {
+	var req dto.UpdateOfferRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	// parse offer id
+	offerIDStr := c.Params("offer_id")
+	offerID, err := uuid.Parse(offerIDStr)
+	if err != nil {
+		return apperrors.BadRequest("invalid offer id", err)
+	}
+
+	// Extract actor ID
+	var actorIDStr string
+	switch v := c.Locals("userID").(type) {
+	case string:
+		actorIDStr = v
+	case interface{ String() string }:
+		actorIDStr = v.String()
+	default:
+		actorIDStr = ""
+	}
+
+	offer, err := h.svc.Update(c.Context(), offerID, &req, actorIDStr)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to update offer", err))
+	}
+
+	return responses.OK(c, "Offer updated successfully", fiber.Map{"id": offer.ID.String()})
+}
+
+// DeactivateOffer godoc
+// @Summary Deactivate offer
+// @Description Deactivate an existing offer. Admins can deactivate any offer; store owners can deactivate offers belonging to their store. This sets the offer status back to `draft`.
+// @Tags offers
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param offer_id path string true "Offer UUID"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/offers/{offer_id}/deactivate [patch]
+func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
+	offerIDStr := c.Params("offer_id")
+	offerID, err := uuid.Parse(offerIDStr)
+	if err != nil {
+		return apperrors.BadRequest("invalid offer id", err)
+	}
+
+	var actorIDStr string
+	switch v := c.Locals("userID").(type) {
+	case string:
+		actorIDStr = v
+	case interface{ String() string }:
+		actorIDStr = v.String()
+	default:
+		actorIDStr = ""
+	}
+
+	if err := h.svc.Deactivate(c.Context(), offerID, actorIDStr); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to deactivate offer", err))
+	}
+
+	return responses.OK(c, "Offer deactivated successfully", nil)
 }
