@@ -16,7 +16,7 @@ type UpdateOfferRequest struct {
 	// Editable only in draft: StartAt
 	StartAt *time.Time `json:"start_at,omitempty"`
 	// Editable at any status: EndAt
-	EndAt **time.Time `json:"end_at,omitempty"`
+	EndAt *time.Time `json:"end_at,omitempty"`
 	// Editable at any status
 	MaxOfUsages *int `json:"max_of_usages,omitempty"`
 	MaxPerUser  *int `json:"max_per_user,omitempty"`

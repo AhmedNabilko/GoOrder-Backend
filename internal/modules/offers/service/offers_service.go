@@ -174,7 +174,7 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 
 	// Always editable: end_at, max_of_usages, max_per_user, translations
 	if req.EndAt != nil {
-		offer.EndAt = *req.EndAt
+		offer.EndAt = req.EndAt
 	}
 	if req.MaxOfUsages != nil {
 		offer.MaxOfUsages = req.MaxOfUsages
