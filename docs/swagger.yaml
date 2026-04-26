@@ -1430,11 +1430,6 @@ definitions:
     - fcm_token
     - platform
     type: object
-  github_com_robaa12_goorder-backend_internal_modules_offers_dto.ActivateOfferRequest:
-    properties:
-      start_at:
-        type: string
-    type: object
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO:
     properties:
       product_id:
@@ -7323,19 +7318,13 @@ paths:
       - application/json
       description: Activate an existing offer. Admins can activate any offer; store
         owners can activate offers belonging to their store. Activation only allowed
-        when current status is `draft`. When activated, `start_at` will be set to
-        provided `start_at` or current time.
+        when current status is `draft`.
       parameters:
       - description: Offer UUID
         in: path
         name: offer_id
         required: true
         type: string
-      - description: Activate payload
-        in: body
-        name: request
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.ActivateOfferRequest'
       produces:
       - application/json
       responses:

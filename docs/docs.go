@@ -6561,7 +6561,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Activate an existing offer. Admins can activate any offer; store owners can activate offers belonging to their store. Activation only allowed when current status is ` + "`" + `draft` + "`" + `. When activated, ` + "`" + `start_at` + "`" + ` will be set to provided ` + "`" + `start_at` + "`" + ` or current time.",
+                "description": "Activate an existing offer. Admins can activate any offer; store owners can activate offers belonging to their store. Activation only allowed when current status is ` + "`" + `draft` + "`" + `.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6579,14 +6579,6 @@ const docTemplate = `{
                         "name": "offer_id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "Activate payload",
-                        "name": "request",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.ActivateOfferRequest"
-                        }
                     }
                 ],
                 "responses": {
@@ -14743,14 +14735,6 @@ const docTemplate = `{
                         "ios",
                         "web"
                     ]
-                }
-            }
-        },
-        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.ActivateOfferRequest": {
-            "type": "object",
-            "properties": {
-                "start_at": {
-                    "type": "string"
                 }
             }
         },

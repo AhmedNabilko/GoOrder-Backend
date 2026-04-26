@@ -17,7 +17,7 @@ type OffersService interface {
 	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string) (*offermodels.Offer, error)
 	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string) (*offermodels.Offer, error)
 	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
-	Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string, startAt *time.Time) error
+	Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 }
 
 type offersService struct {
@@ -53,12 +53,18 @@ func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest,
 		return nil, apperrors.BadRequest("Both 'en' and 'ar' translations are required", nil)
 	}
 
-	// StartAt must be in the future
-	if !req.StartAt.After(time.Now()) {
-		return nil, apperrors.BadRequest("start_at must be in the future", nil)
+	// Normalize times to UTC and ensure reasonable start/end
+	now := time.Now().UTC()
+	req.StartAt = req.StartAt.UTC()
+	if !req.StartAt.After(now) {
+		// if provided start is in the past, default to now to avoid drafts
+		req.StartAt = now
 	}
-	if req.EndAt != nil && !req.EndAt.After(req.StartAt) {
-		return nil, apperrors.BadRequest("end_at must be after start_at", nil)
+	if req.EndAt != nil {
+		*req.EndAt = req.EndAt.UTC()
+		if !req.EndAt.After(req.StartAt) {
+			return nil, apperrors.BadRequest("end_at must be after start_at", nil)
+		}
 	}
 
 	// Type-specific checks
@@ -97,7 +103,8 @@ func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest,
 	offer := &offermodels.Offer{}
 	offer.StoreID = req.StoreID
 	offer.Type = offermodels.OfferType(req.Type)
-	offer.Status = offermodels.OfferStatusDraft
+	// Newly created offers are active by default
+	offer.Status = offermodels.OfferStatusActive
 	offer.DiscountType = offermodels.DiscountType(req.DiscountType)
 	offer.Value = req.Value
 	offer.StartAt = req.StartAt
@@ -175,7 +182,10 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 		offer.Value = req.Value
 	}
 	if req.StartAt != nil {
-		if !req.StartAt.After(time.Now()) {
+		// normalize to UTC and validate against now in UTC
+		*req.StartAt = req.StartAt.UTC()
+		now := time.Now().UTC()
+		if !req.StartAt.After(now) {
 			return nil, apperrors.BadRequest("start_at must be in the future", nil)
 		}
 		offer.StartAt = *req.StartAt
@@ -256,7 +266,7 @@ func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actor
 	return nil
 }
 
-func (s *offersService) Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string, startAt *time.Time) error {
+func (s *offersService) Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error {
 	// load existing offer
 	offer, err := s.repo.GetByID(ctx, offerID)
 	if err != nil {
@@ -287,17 +297,15 @@ func (s *offersService) Activate(ctx context.Context, offerID uuid.UUID, actorID
 		return apperrors.BadRequest("only draft offers can be activated", nil)
 	}
 
-	var start time.Time
-	if startAt != nil {
-		if !startAt.After(time.Now()) {
-			return apperrors.BadRequest("start_at must be in the future", nil)
+	// compute activation time in UTC and validate against end_at
+	now := time.Now().UTC()
+	if offer.EndAt != nil {
+		if !now.Before(offer.EndAt.UTC()) {
+			return apperrors.BadRequest("cannot activate: offer already ended", nil)
 		}
-		start = *startAt
-	} else {
-		start = time.Now().UTC()
 	}
 
-	if err := s.repo.ActivateOffer(ctx, offerID, start); err != nil {
+	if err := s.repo.ActivateOffer(ctx, offerID, now); err != nil {
 		return apperrors.InternalServerError("Failed to activate offer", err)
 	}
 	return nil

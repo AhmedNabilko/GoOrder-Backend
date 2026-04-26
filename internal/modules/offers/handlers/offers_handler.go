@@ -183,13 +183,13 @@ func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 
 // ActivateOffer godoc
 // @Summary Activate offer
-// @Description Activate an existing offer. Admins can activate any offer; store owners can activate offers belonging to their store. Activation only allowed when current status is `draft`. When activated, `start_at` will be set to provided `start_at` or current time.
+// @Description Activate an existing offer. Admins can activate any offer; store owners can activate offers belonging to their store. Activation only allowed when current status is `draft`.
 // @Tags offers
 // @Accept json
 // @Produce json
 // @Security BearerAuth
 // @Param offer_id path string true "Offer UUID"
-// @Param request body dto.ActivateOfferRequest false "Activate payload"
+// (no request body required; `start_at` is set by server)
 // @Success 200 {object} responses.Response
 // @Failure 400 {object} responses.Response
 // @Failure 401 {object} responses.Response
@@ -201,11 +201,6 @@ func (h *OffersHandler) Activate(c *fiber.Ctx) error {
 	offerID, err := uuid.Parse(offerIDStr)
 	if err != nil {
 		return apperrors.BadRequest("invalid offer id", err)
-	}
-
-	var req dto.ActivateOfferRequest
-	if err := validators.ValidateRequest(c, &req); err != nil {
-		return err
 	}
 
 	var actorIDStr string
@@ -228,7 +223,7 @@ func (h *OffersHandler) Activate(c *fiber.Ctx) error {
 		roleStr = ""
 	}
 
-	if err := h.svc.Activate(c.Context(), offerID, actorIDStr, roleStr, req.StartAt); err != nil {
+	if err := h.svc.Activate(c.Context(), offerID, actorIDStr, roleStr); err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
 		}
