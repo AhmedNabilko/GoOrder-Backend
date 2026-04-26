@@ -14,7 +14,7 @@ import (
 
 type OffersService interface {
 	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string) (*offermodels.Offer, error)
-	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string) (*offermodels.Offer, error)
+	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
 	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 	Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 }
@@ -144,11 +144,16 @@ func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest,
 	return offer, nil
 }
 
-func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string) (*offermodels.Offer, error) {
+func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string, role string) (*offermodels.Offer, error) {
 	// load existing
 	offer, err := s.repo.GetByID(ctx, offerID)
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to load offer", err)
+	}
+
+	// authorization: admin can update any offer; store_owner only on their store
+	if err := s.authorizeActorForStore(ctx, offer, actorID, role); err != nil {
+		return nil, err
 	}
 
 	// Editable only when draft: discount_type, value, start_at, coupon.code (for coupon type)

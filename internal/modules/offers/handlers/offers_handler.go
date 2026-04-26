@@ -96,10 +96,10 @@ func (h *OffersHandler) Update(c *fiber.Ctx) error {
 		return err
 	}
 
-	// Extract actor ID
-	actorIDStr, _ := parseActorAndRole(c)
+	// Extract actor ID and role
+	actorIDStr, roleStr := parseActorAndRole(c)
 
-	offer, err := h.svc.Update(c.Context(), offerID, &req, actorIDStr)
+	offer, err := h.svc.Update(c.Context(), offerID, &req, actorIDStr, roleStr)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
