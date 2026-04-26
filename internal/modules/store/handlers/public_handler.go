@@ -5,6 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
@@ -25,7 +26,6 @@ func NewPublicHandler(storeService services.PublicStoreService) *PublicHandler {
 	}
 }
 
-// ListStores godoc
 // @Summary List and search stores
 // @Description Returns a paginated list of approved stores. Supports filtering by category, city (UUID or name), full-text search, proximity search, featured status, open status, and max delivery fee. All filters can be combined.
 // @ID list-stores
@@ -34,7 +34,9 @@ func NewPublicHandler(storeService services.PublicStoreService) *PublicHandler {
 // @Param Accept-Language header  string  false "Response language (en or ar) - affects translated fields" default(en)
 // @Param query           query   string  false "Full-text search across store name and description"
 // @Param category_id     query   string  false "Filter by category UUID"
+// @Param mall_id         query   string  false "Filter by mall UUID"
 // @Param city_id         query   string  false "Filter by city UUID"
+// @Param zone_id         query   string  false "Filter by zone UUID"
 // @Param city            query   string  false "Filter by city name (partial match)"                       example(Cairo)
 // @Param latitude        query   number  false "User latitude for proximity search (requires longitude and radius_km)" minimum(-90) maximum(90)
 // @Param longitude       query   number  false "User longitude for proximity search (requires latitude and radius_km)" minimum(-180) maximum(180)
@@ -65,10 +67,25 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 		}
 	}
 
+	// Optional zone filter
+	var zoneID *uuid.UUID
+	if zStr := c.Query("zone_id"); zStr != "" {
+		if zUUID, err := uuid.Parse(zStr); err == nil {
+			zoneID = &zUUID
+		}
+	}
+
 	var cityID *uuid.UUID
 	if cityIDStr := c.Query("city_id"); cityIDStr != "" {
 		if cityUUID, err := uuid.Parse(cityIDStr); err == nil {
 			cityID = &cityUUID
+		}
+	}
+
+	var mallID *uuid.UUID
+	if mallIDStr := c.Query("mall_id"); mallIDStr != "" {
+		if mallUUID, err := uuid.Parse(mallIDStr); err == nil {
+			mallID = &mallUUID
 		}
 	}
 
@@ -130,7 +147,9 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 		Query:          query,
 		CategoryID:     categoryID,
 		CityID:         cityID,
+		MallID:         mallID,
 		CityName:       cityName,
+		ZoneID:         zoneID,
 		Latitude:       latitude,
 		Longitude:      longitude,
 		RadiusKM:       radiusKM,
@@ -158,8 +177,7 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 	for i, s := range result.Stores {
 		publicStores[i] = dto.PublicStoreResponse{
 			ID:             s.ID,
-			CategoryID:     s.CategoryID,
-			CategoryName:   s.CategoryName,
+			Categories:     s.Categories,
 			Status:         s.Status,
 			StoreUIType:    s.StoreUIType,
 			IsOpen:         s.IsOpen,
@@ -244,8 +262,7 @@ func (h *PublicHandler) GetStoreByID(c *fiber.Ctx) error {
 	// Strip owner_id from public response
 	public := &dto.PublicStoreResponse{
 		ID:             store.ID,
-		CategoryID:     store.CategoryID,
-		CategoryName:   store.CategoryName,
+		Categories:     store.Categories,
 		Status:         store.Status,
 		StoreUIType:    store.StoreUIType,
 		IsOpen:         store.IsOpen,

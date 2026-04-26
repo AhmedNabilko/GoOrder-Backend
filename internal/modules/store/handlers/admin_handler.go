@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -45,6 +46,7 @@ func NewAdminHandler(storeService services.AdminStoreService, imageService *serv
 // @Param city_id      query string  false "Filter by city UUID"                                           example(a1b2c3d4-5678-90ab-cdef-1234567890ab)
 // @Param city         query string  false "Filter by city name (partial match)"                           example(Cairo)
 // @Param category     query string  false "Filter by category UUID"                                       example(b3e1c2d4-1234-5678-abcd-ef0123456789)
+// @Param zone_id      query string  false "Filter by zone UUID"                                           example(c1d2e3f4-5678-90ab-cdef-1234567890ab)
 // @Param search       query string  false "Search in store name or description"                           example(pizza)
 // @Param is_featured  query boolean false "Filter by featured status"
 // @Param is_open      query boolean false "Filter by open/closed status"
@@ -174,8 +176,9 @@ func (h *AdminHandler) AdminGetStore(c *fiber.Ctx) error {
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID to update"
 // @Param owner_id formData string false "New owner user UUID"
-// @Param category_id formData string false "Category UUID"
+// @Param categories formData string false "JSON array of category UUIDs (replace all when provided)"
 // @Param city_id formData string false "City UUID"
+// @Param zone_id formData string false "Zone UUID"
 // @Param translations formData string false "JSON array of translations [{lang,name,description}]"
 // @Param phone formData string false "Store phone in E.164 format"
 // @Param email formData string false "Store contact email"
@@ -192,6 +195,9 @@ func (h *AdminHandler) AdminGetStore(c *fiber.Ctx) error {
 // @Param store_ui_type formData string false "UI type: normal or quick" Enums(normal,quick)
 // @Param operating_hours formData string false "Operating hours JSON string"
 // @Param is_featured formData boolean false "Featured status"
+// @Param old_image_ids formData string false "JSON array or CSV of existing gallery image UUIDs to delete"
+// @Param new_images formData file false "New gallery images to upload and append"
+// @Param images formData file false "Deprecated alias for new_images"
 // @Param logo formData file false "Store logo image (JPEG/PNG/WebP, max 5 MB)"
 // @Param cover formData file false "Store cover image (JPEG/PNG/WebP, max 5 MB)"
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store updated successfully"
@@ -214,6 +220,16 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 		return responses.I18nError(c, apperrors.BadRequest("Invalid multipart form", err), lang)
 	}
 
+	oldImageIDs, parseErr := parseStoreImageIDs(c.FormValue("old_image_ids"))
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	newImageFiles := form.File["new_images"]
+	if len(newImageFiles) == 0 {
+		newImageFiles = form.File["images"]
+	}
+
 	req := dto.AdminUpdateStoreRequest{}
 
 	if v := c.FormValue("owner_id"); v != "" {
@@ -223,11 +239,10 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 			return responses.I18nError(c, apperrors.BadRequest("Invalid owner_id UUID", nil), lang)
 		}
 	}
-	if v := c.FormValue("category_id"); v != "" {
-		if id, err := uuid.Parse(v); err == nil {
-			req.CategoryID = &id
-		} else {
-			return responses.I18nError(c, apperrors.BadRequest("Invalid category_id UUID", nil), lang)
+	if v := c.FormValue("categories"); v != "" {
+		req.CategoriesProvided = true
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err), lang)
 		}
 	}
 	if v := c.FormValue("city_id"); v != "" {
@@ -235,6 +250,13 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 			req.CityID = &id
 		} else {
 			return responses.I18nError(c, apperrors.BadRequest("Invalid city_id UUID", nil), lang)
+		}
+	}
+	if v := c.FormValue("zone_id"); v != "" {
+		if id, err := uuid.Parse(v); err == nil {
+			req.ZoneID = &id
+		} else {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid zone_id UUID", nil), lang)
 		}
 	}
 	if v := c.FormValue("translations"); v != "" {
@@ -316,6 +338,30 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 		return responses.I18nError(c, apperrors.InternalServerError("Failed to update store", err), lang)
 	}
 
+	for _, imageID := range oldImageIDs {
+		if err := h.storeService.AdminDeleteStoreGalleryImage(c.Context(), storeID, imageID, lang); err != nil {
+			if appErr, ok := err.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to delete gallery image", err), lang)
+		}
+	}
+
+	addedImageIDs := make([]uuid.UUID, 0, len(newImageFiles))
+	for _, file := range newImageFiles {
+		added, addErr := h.storeService.AdminAddStoreGalleryImage(c.Context(), storeID, file, lang)
+		if addErr != nil {
+			for _, addedID := range addedImageIDs {
+				_ = h.storeService.AdminDeleteStoreGalleryImage(c.Context(), storeID, addedID, lang)
+			}
+			if appErr, ok := addErr.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to upload gallery image", addErr), lang)
+		}
+		addedImageIDs = append(addedImageIDs, added.ID)
+	}
+
 	return responses.OK(c, i18n.T(lang, "store.updated"), store)
 }
 
@@ -391,8 +437,9 @@ func (h *AdminHandler) UpdateStoreStatus(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language header  string false "Response language (en or ar)" default(en)
 // @Param owner_id                formData string  true  "Owner user UUID"                                    default(00000000-0000-0000-0000-000000000000)
-// @Param category_id             formData string  true  "Category UUID"                                      default(00000000-0000-0000-0000-000000000000)
+// @Param categories              formData string  false "JSON array of category UUIDs"                       default(["d2f1c2d4-1234-5678-abcd-ef0123456789","e3f1c2d4-1234-5678-abcd-ef0123456789"])
 // @Param city_id                 formData string  true  "City UUID"                                          default(00000000-0000-0000-0000-000000000000)
+// @Param zone_id                 formData string  false "Zone UUID"                                          default(00000000-0000-0000-0000-000000000000)
 // @Param translations            formData string  true  "JSON array of translations [{lang,name,description}]" default([{"lang":"en","name":"My Store","description":"Fresh food"},{"lang":"ar","name":"متجري","description":"طعام طازج"}])
 // @Param phone                   formData string  true  "Store phone in E.164 format"                        default(+201001234567)
 // @Param address                 formData string  true  "Physical address"                                   default(5 Nile Corniche, Garden City)
@@ -439,14 +486,19 @@ func (h *AdminHandler) CreateStore(c *fiber.Ctx) error {
 			req.OwnerID = ownerID
 		}
 	}
-	if categoryIDStr := c.FormValue("category_id"); categoryIDStr != "" {
-		if categoryID, err := uuid.Parse(categoryIDStr); err == nil {
-			req.CategoryID = categoryID
+	if v := c.FormValue("categories"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err), lang)
 		}
 	}
 	if cityIDStr := c.FormValue("city_id"); cityIDStr != "" {
 		if cityID, err := uuid.Parse(cityIDStr); err == nil {
 			req.CityID = cityID
+		}
+	}
+	if zoneIDStr := c.FormValue("zone_id"); zoneIDStr != "" {
+		if zoneID, err := uuid.Parse(zoneIDStr); err == nil {
+			req.ZoneID = &zoneID
 		}
 	}
 
@@ -626,6 +678,11 @@ func (h *AdminHandler) buildStoreFilter(req *dto.AdminStoreListRequest, lang str
 		filter.CategoryID = req.CategoryID
 	}
 
+	// Zone filter
+	if req.ZoneID != nil {
+		filter.ZoneID = req.ZoneID
+	}
+
 	if req.CityID != nil {
 		filter.CityID = req.CityID
 	}
@@ -665,4 +722,38 @@ func (h *AdminHandler) buildStoreFilter(req *dto.AdminStoreListRequest, lang str
 	}
 
 	return filter
+}
+
+func parseStoreImageIDs(raw string) ([]uuid.UUID, *apperrors.AppError) {
+	if raw == "" {
+		return []uuid.UUID{}, nil
+	}
+
+	ids := []uuid.UUID{}
+	if err := json.Unmarshal([]byte(raw), &ids); err == nil {
+		return ids, nil
+	}
+
+	parts := []string{}
+	for _, part := range strings.Split(raw, ",") {
+		v := strings.TrimSpace(part)
+		if v != "" {
+			parts = append(parts, v)
+		}
+	}
+
+	if len(parts) == 0 {
+		return []uuid.UUID{}, nil
+	}
+
+	ids = make([]uuid.UUID, 0, len(parts))
+	for _, part := range parts {
+		id, err := uuid.Parse(part)
+		if err != nil {
+			return nil, apperrors.BadRequest("old_image_ids must be a JSON array of UUIDs or a comma-separated list of UUIDs", err)
+		}
+		ids = append(ids, id)
+	}
+
+	return ids, nil
 }

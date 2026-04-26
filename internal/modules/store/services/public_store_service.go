@@ -56,6 +56,8 @@ func (s *storeServiceBase) ListStores(ctx context.Context, req *dto.StoreSearchR
 	baseFilter := repository.StoreFilter{
 		CategoryID:     req.CategoryID,
 		CityID:         req.CityID,
+		MallID:         req.MallID,
+		ZoneID:         req.ZoneID,
 		CityName:       req.CityName,
 		Status:         statusPtr(models.StatusApproved),
 		IsFeatured:     req.IsFeatured,

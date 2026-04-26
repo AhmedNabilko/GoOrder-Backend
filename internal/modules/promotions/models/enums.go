@@ -45,8 +45,17 @@ type BenefitType string
 const (
 	BenefitTypePercentageDiscount BenefitType = "percentage_discount"
 	BenefitTypeFixedDiscount      BenefitType = "fixed_discount"
-	BenefitTypeFreeShipping       BenefitType = "free_shipping"
+	BenefitTypeFreeShipping      BenefitType = "free_shipping"
 )
+
+func (bt BenefitType) IsStackable() bool {
+	switch bt {
+	case BenefitTypeFreeShipping:
+		return false
+	default:
+		return true
+	}
+}
 
 type BundleType string
 

@@ -72,8 +72,7 @@ type User struct {
 	Longitude  *float64 `json:"longitude,omitempty"`
 
 	// Additional Settings
-	Language string  `gorm:"size:10;not null;default:'en'" json:"language"`
-	FCMToken *string `gorm:"size:500" json:"-"` // Firebase Cloud Messaging token
+	Language string `gorm:"size:10;not null;default:'en'" json:"language"`
 
 	// Security
 	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`

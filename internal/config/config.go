@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/spf13/viper"
@@ -16,6 +18,7 @@ type Config struct {
 	PayMob     PayMobConfig
 	OAuth      OAuthConfig
 	FCM        FCMConfig
+	Firebase   FirebaseConfig
 	Email      EmailConfig
 	Promotions PromotionsConfig
 	App        AppConfig
@@ -65,10 +68,11 @@ type AWSConfig struct {
 }
 
 type PayMobConfig struct {
-	APIKey        string
-	IntegrationID string
-	IFrameID      string
-	HMAC          string
+	APIKey         string
+	SecretKey      string
+	IntegrationID  string
+	BaseURL        string
+	PaymentMethods []int
 }
 
 type OAuthConfig struct {
@@ -85,6 +89,10 @@ type OAuthProvider struct {
 type FCMConfig struct {
 	ServerKey string
 	SenderID  string
+}
+
+type FirebaseConfig struct {
+	ServiceAccount string
 }
 
 type EmailConfig struct {
@@ -113,6 +121,8 @@ type SMSConfig struct {
 	ApiPassword string
 	SenderID    string
 	Timeout     time.Duration
+	CACertPEM   string
+	InsecureTLS bool
 }
 
 type BunnyConfig struct {
@@ -194,10 +204,11 @@ func LoadConfig() (*Config, error) {
 			R2PublicDomain:  viper.GetString("R2_PUBLIC_DOMAIN"),
 		},
 		PayMob: PayMobConfig{
-			APIKey:        viper.GetString("PAYMOB_API_KEY"),
-			IntegrationID: viper.GetString("PAYMOB_INTEGRATION_ID"),
-			IFrameID:      viper.GetString("PAYMOB_IFRAME_ID"),
-			HMAC:          viper.GetString("PAYMOB_HMAC"),
+			APIKey:         viper.GetString("PAYMOB_API_KEY"),
+			SecretKey:      viper.GetString("PAYMOB_SECRET_KEY"),
+			IntegrationID:  viper.GetString("PAYMOB_INTEGRATION_ID"),
+			BaseURL:        viper.GetString("PAYMOB_BASE_URL"),
+			PaymentMethods: parseIntSlice(viper.GetString("PAYMOB_PAYMENT_METHODS")),
 		},
 		OAuth: OAuthConfig{
 			Google: OAuthProvider{
@@ -214,6 +225,9 @@ func LoadConfig() (*Config, error) {
 		FCM: FCMConfig{
 			ServerKey: viper.GetString("FCM_SERVER_KEY"),
 			SenderID:  viper.GetString("FCM_SENDER_ID"),
+		},
+		Firebase: FirebaseConfig{
+			ServiceAccount: viper.GetString("FIREBASE_SERVICE_ACCOUNT"),
 		},
 		Email: EmailConfig{
 			SMTPHost:     viper.GetString("SMTP_HOST"),
@@ -238,6 +252,8 @@ func LoadConfig() (*Config, error) {
 			ApiPassword: viper.GetString("SMS_API_PASSWORD"),
 			SenderID:    viper.GetString("SMS_SENDER_ID"),
 			Timeout:     viper.GetDuration("SMS_TIMEOUT") * time.Second,
+			CACertPEM:   viper.GetString("SMS_CA_CERT_PEM"),
+			InsecureTLS: viper.GetBool("SMS_INSECURE_SKIP_VERIFY"),
 		},
 		Bunny: BunnyConfig{
 			StorageKey:  viper.GetString("BUNNY_STORAGE_KEY"),
@@ -289,4 +305,21 @@ func (c *DatabaseConfig) GetDSN() string {
 
 func (c *RedisConfig) GetAddress() string {
 	return fmt.Sprintf("%s:%s", c.Host, c.Port)
+}
+
+func parseIntSlice(value string) []int {
+	if value == "" {
+		return nil
+	}
+	result := []int{}
+	for s := range strings.SplitSeq(value, ",") {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		if n, err := strconv.Atoi(s); err == nil {
+			result = append(result, n)
+		}
+	}
+	return result
 }

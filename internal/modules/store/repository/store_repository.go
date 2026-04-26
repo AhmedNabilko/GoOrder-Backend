@@ -14,8 +14,8 @@ import (
 // StoreRepository defines the database operations for stores
 type StoreRepository interface {
 	// Create operations
-	Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation) error
-	CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation) error
+	Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation, categoryIDs []uuid.UUID) error
+	CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation, categoryIDs []uuid.UUID) error
 
 	// Read operations
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Store, error)
@@ -29,6 +29,7 @@ type StoreRepository interface {
 	ToggleOpen(ctx context.Context, id uuid.UUID, isOpen bool) error
 	UpdateImage(ctx context.Context, id uuid.UUID, imageType string, imageURL string) error
 	UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error
+	ReplaceCategories(ctx context.Context, storeID uuid.UUID, categoryIDs []uuid.UUID) error
 
 	// Gallery operations
 	CreateGalleryImage(ctx context.Context, image *models.StoreGalleryImage) error
@@ -58,7 +59,9 @@ type StoreRepository interface {
 type StoreFilter struct {
 	CategoryID     *uuid.UUID
 	CityID         *uuid.UUID
+	MallID         *uuid.UUID
 	CityName       *string // Search by city name in city_translations
+	ZoneID         *uuid.UUID
 	Status         *models.StoreStatus
 	IsFeatured     *bool
 	IsOpen         *bool
@@ -90,7 +93,7 @@ func (r *GORMStoreRepository) GetDB() *gorm.DB {
 }
 
 // CreateWithTx inserts a new store and its translations using an existing transaction
-func (r *GORMStoreRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation) error {
+func (r *GORMStoreRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation, categoryIDs []uuid.UUID) error {
 	if err := tx.Create(store).Error; err != nil {
 		return err
 	}
@@ -102,11 +105,14 @@ func (r *GORMStoreRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, sto
 			return err
 		}
 	}
+	if err := r.replaceCategoriesWithTx(tx, store.ID, categoryIDs); err != nil {
+		return err
+	}
 	return nil
 }
 
 // Create inserts a new store and its translations within a transaction
-func (r *GORMStoreRepository) Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation) error {
+func (r *GORMStoreRepository) Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation, categoryIDs []uuid.UUID) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(store).Error; err != nil {
 			return err
@@ -119,6 +125,9 @@ func (r *GORMStoreRepository) Create(ctx context.Context, store *models.Store, t
 				return err
 			}
 		}
+		if err := r.replaceCategoriesWithTx(tx, store.ID, categoryIDs); err != nil {
+			return err
+		}
 		return nil
 	})
 }
@@ -128,7 +137,7 @@ func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 	var store models.Store
 	err := r.db.WithContext(ctx).
 		Preload("Translations").
-		Preload("Category.Translations").
+		Preload("Categories.Translations").
 		Preload("City.Translations").
 		Preload("Owner").
 		Preload("GalleryImages", func(db *gorm.DB) *gorm.DB {
@@ -150,7 +159,7 @@ func (r *GORMStoreRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UUI
 	var store models.Store
 	err := r.db.WithContext(ctx).
 		Preload("Translations").
-		Preload("Category.Translations").
+		Preload("Categories.Translations").
 		Preload("City.Translations").
 		Preload("GalleryImages", func(db *gorm.DB) *gorm.DB {
 			return db.Order("sort_order ASC, created_at DESC")
@@ -210,7 +219,7 @@ func (r *GORMStoreRepository) List(ctx context.Context, filter StoreFilter) ([]m
 	var stores []models.Store
 	err := q.
 		Preload("Translations").
-		Preload("Category.Translations").
+		Preload("Categories.Translations").
 		Preload("City.Translations").
 		Order(orderClause).
 		Find(&stores).Error
@@ -247,7 +256,7 @@ func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, ra
 	var stores []models.Store
 	err := q.
 		Preload("Translations").
-		Preload("Category.Translations").
+		Preload("Categories.Translations").
 		Preload("City.Translations").
 		Order("created_at DESC").
 		Find(&stores).Error
@@ -334,6 +343,26 @@ func (r *GORMStoreRepository) UpsertTranslations(ctx context.Context, translatio
 	})
 }
 
+func (r *GORMStoreRepository) ReplaceCategories(ctx context.Context, storeID uuid.UUID, categoryIDs []uuid.UUID) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return r.replaceCategoriesWithTx(tx, storeID, categoryIDs)
+	})
+}
+
+func (r *GORMStoreRepository) replaceCategoriesWithTx(tx *gorm.DB, storeID uuid.UUID, categoryIDs []uuid.UUID) error {
+	if err := tx.Where("store_id = ?", storeID).Delete(&models.StoreOptionalCategory{}).Error; err != nil {
+		return err
+	}
+	if len(categoryIDs) == 0 {
+		return nil
+	}
+	rows := make([]models.StoreOptionalCategory, 0, len(categoryIDs))
+	for _, categoryID := range categoryIDs {
+		rows = append(rows, models.StoreOptionalCategory{StoreID: storeID, CategoryID: categoryID})
+	}
+	return tx.Create(&rows).Error
+}
+
 func (r *GORMStoreRepository) CreateGalleryImage(ctx context.Context, image *models.StoreGalleryImage) error {
 	return r.db.WithContext(ctx).Create(image).Error
 }
@@ -417,10 +446,15 @@ func (r *GORMStoreRepository) OwnerHasStore(ctx context.Context, ownerID uuid.UU
 // applyFilters is a helper to apply common filters to a query
 func (r *GORMStoreRepository) applyFilters(q *gorm.DB, filter StoreFilter) *gorm.DB {
 	if filter.CategoryID != nil {
-		q = q.Where("stores.category_id = ?", *filter.CategoryID)
+		q = q.Joins("JOIN store_optional_categories soc_filter ON soc_filter.store_id = stores.id").
+			Where("soc_filter.category_id = ?", *filter.CategoryID).
+			Distinct()
 	}
 	if filter.CityID != nil {
 		q = q.Where("stores.city_id = ?", *filter.CityID)
+	}
+	if filter.MallID != nil {
+		q = q.Where("stores.mall_id = ?", *filter.MallID)
 	}
 	if filter.CityName != nil && *filter.CityName != "" {
 		// Search by city name via city_translations (alias ct_city to avoid conflicts)
@@ -430,6 +464,10 @@ func (r *GORMStoreRepository) applyFilters(q *gorm.DB, filter StoreFilter) *gorm
 	}
 	if filter.Status != nil {
 		q = q.Where("stores.status = ?", *filter.Status)
+	}
+	// Filter by zone if provided
+	if filter.ZoneID != nil {
+		q = q.Where("stores.zone_id = ?", *filter.ZoneID)
 	}
 	if filter.IsFeatured != nil {
 		q = q.Where("stores.is_featured = ?", *filter.IsFeatured)

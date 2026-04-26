@@ -1,0 +1,40 @@
+package models
+
+import (
+	"github.com/google/uuid"
+	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
+)
+
+type Cart struct {
+	commonModels.BaseModel
+
+	CustomerID          uuid.UUID              `gorm:"type:uuid;not null;uniqueIndex" json:"customer_id"`
+	StoreID             *uuid.UUID             `gorm:"type:uuid;index" json:"store_id,omitempty"`
+	Items               []CartItem             `gorm:"foreignKey:CartID" json:"items,omitempty"`
+	DiscountAmount      float64                `gorm:"type:decimal(12,2);not null;default:0" json:"discount_amount"`
+	FreeShipping        bool                   `gorm:"not null;default:false" json:"free_shipping"`
+	AppliedPromotions  []CartAppliedPromotion `gorm:"foreignKey:CartID" json:"applied_promotions,omitempty"`
+}
+
+type CartAppliedPromotion struct {
+	commonModels.BaseModel
+	CartID         uuid.UUID `gorm:"type:uuid;not null;index" json:"cart_id"`
+	CampaignID     uuid.UUID `gorm:"type:uuid;not null;index" json:"campaign_id"`
+	CampaignType   string    `gorm:"type:varchar(20);not null" json:"campaign_type"`
+	CampaignName   string    `gorm:"type:varchar(120);not null" json:"campaign_name"`
+	DiscountAmount float64   `gorm:"type:decimal(12,2);not null;default:0" json:"discount_amount"`
+	IsStackable    bool      `gorm:"not null;default:false" json:"is_stackable"`
+}
+
+type CartItem struct {
+	commonModels.BaseModel
+
+	CartID      uuid.UUID `gorm:"type:uuid;not null;index" json:"cart_id"`
+	MenuItemID  uuid.UUID `gorm:"type:uuid;not null;index" json:"menu_item_id"`
+	Quantity    int       `gorm:"not null;default:1" json:"quantity"`
+	UnitPrice   float64   `gorm:"type:decimal(10,2);not null;default:0.00" json:"unit_price"`
+	TotalPrice  float64   `gorm:"type:decimal(10,2);not null;default:0.00" json:"total_price"`
+	ItemName    string    `gorm:"type:text;not null" json:"item_name"`
+	ItemDetails string    `gorm:"type:text" json:"item_details,omitempty"`
+	ImageURL    string    `gorm:"type:text" json:"image_url,omitempty"`
+}

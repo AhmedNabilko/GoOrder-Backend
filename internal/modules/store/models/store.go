@@ -30,7 +30,6 @@ type Store struct {
 
 	// Ownership & Status
 	OwnerID         uuid.UUID   `gorm:"type:uuid;not null;uniqueIndex" json:"owner_id" example:"660e8400-e29b-41d4-a716-446655440001"`
-	CategoryID      uuid.UUID   `gorm:"type:uuid;not null;index" json:"category_id" example:"770e8400-e29b-41d4-a716-446655440002"`
 	Status          StoreStatus `gorm:"type:varchar(20);not null;default:'pending';index" json:"status" example:"approved" enums:"pending,approved,rejected,suspended"`
 	RejectionReason *string     `gorm:"type:text" json:"rejection_reason,omitempty" example:"Missing business license document"`
 	IsOpen          bool        `gorm:"not null;default:false;index" json:"is_open" example:"true"`
@@ -40,11 +39,13 @@ type Store struct {
 	Email *string `gorm:"type:varchar(255)" json:"email,omitempty" example:"contact@ahmeds-restaurant.com"`
 
 	// Physical Address
-	CityID     uuid.UUID `gorm:"type:uuid;not null;index" json:"city_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Address    string    `gorm:"type:text;not null" json:"address" example:"123 Tahrir Square, Downtown"`
-	State      *string   `gorm:"type:varchar(100)" json:"state,omitempty" example:"Cairo Governorate"`
-	Country    string    `gorm:"type:varchar(100);not null" json:"country" example:"Egypt"`
-	PostalCode *string   `gorm:"type:varchar(20)" json:"postal_code,omitempty" example:"11511"`
+	CityID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"city_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	MallID     *uuid.UUID `gorm:"type:uuid;index" json:"mall_id,omitempty" example:"660e8400-e29b-41d4-a716-446655440003"`
+	ZoneID     *uuid.UUID `gorm:"type:uuid;index" json:"zone_id,omitempty"`
+	Address    string     `gorm:"type:text;not null" json:"address" example:"123 Tahrir Square, Downtown"`
+	State      *string    `gorm:"type:varchar(100)" json:"state,omitempty" example:"Cairo Governorate"`
+	Country    string     `gorm:"type:varchar(100);not null" json:"country" example:"Egypt"`
+	PostalCode *string    `gorm:"type:varchar(20)" json:"postal_code,omitempty" example:"11511"`
 
 	// Geolocation (for proximity search, optional)
 	Latitude  *float64 `gorm:"type:decimal(10,8);index" json:"latitude,omitempty" example:"30.0444"`
@@ -76,12 +77,12 @@ type Store struct {
 	IsFeatured   bool    `gorm:"not null;default:false;index" json:"is_featured" example:"true"`
 
 	// Relationships (not serialized directly)
-	Owner         *userModels.User         `gorm:"foreignKey:OwnerID" json:"-"`
-	Category      *categoryModels.Category `gorm:"foreignKey:CategoryID" json:"-"`
-	City          *cityModels.City         `gorm:"foreignKey:CityID" json:"-"`
-	Translations  []StoreTranslation       `gorm:"foreignKey:StoreID" json:"-"`
-	GalleryImages []StoreGalleryImage      `gorm:"foreignKey:StoreID" json:"-"`
-	SocialLinks   []StoreSocialLink        `gorm:"foreignKey:StoreID" json:"-"`
+	Owner         *userModels.User          `gorm:"foreignKey:OwnerID" json:"-"`
+	Categories    []categoryModels.Category `gorm:"many2many:store_optional_categories;" json:"-"`
+	City          *cityModels.City          `gorm:"foreignKey:CityID" json:"-"`
+	Translations  []StoreTranslation        `gorm:"foreignKey:StoreID" json:"-"`
+	GalleryImages []StoreGalleryImage       `gorm:"foreignKey:StoreID" json:"-"`
+	SocialLinks   []StoreSocialLink         `gorm:"foreignKey:StoreID" json:"-"`
 }
 
 // TableName overrides the default table name

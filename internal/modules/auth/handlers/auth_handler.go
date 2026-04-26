@@ -477,8 +477,8 @@ func setRefreshCookie(c *fiber.Ctx, token string, maxAge int) {
 		Path:     "/api/v1/auth",
 		MaxAge:   maxAge,
 		HTTPOnly: true,
-		Secure:   c.Protocol() == "https",
-		SameSite: "Strict",
+		Secure:   true, // Required for SameSite=None
+		SameSite: "None",
 	})
 }
 
@@ -491,7 +491,7 @@ func clearRefreshCookie(c *fiber.Ctx) {
 		MaxAge:   -1,
 		Expires:  time.Now().Add(-24 * time.Hour),
 		HTTPOnly: true,
-		Secure:   c.Protocol() == "https",
-		SameSite: "Strict",
+		Secure:   true, // Required for SameSite=None
+		SameSite: "None",
 	})
 }

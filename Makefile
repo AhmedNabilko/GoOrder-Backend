@@ -1,4 +1,4 @@
-.PHONY: help build run test clean docker-build docker-up docker-down migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get seed seed-reset
+.PHONY: help build run test clean docker-build docker-up docker-down migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get seed seed-docker seed-reset
 
 # Variables
 APP_NAME=goorder-backend
@@ -45,9 +45,15 @@ migrate-docker-up: ## Run goose migrations via Docker migrate service
 	@echo "Running goose migrations (docker migrate service)..."
 	@docker compose up migrate
 
+# Rollback goose migrations using Docker migrate service
+migrate-docker-down: ## Rollback goose migrations via Docker migrate service
+	@echo "Rolling back goose migrations (docker migrate_rollback service)..."
+	@docker compose run --rm migrate_rollback
+
 # Recommended fast local workflow: infra in Docker + app locally
 dev-local: ## Start infra with Docker, run migrations, then run app locally
 	@$(MAKE) dev-infra
+	@$(MAKE) swagger
 	@$(MAKE) migrate-docker-up
 	@echo "Starting API locally (fast iteration mode)..."
 	@go run $(MAIN_PATH)
@@ -225,6 +231,20 @@ seed: ## Seed database with demo data
 	@echo "Seeding database with demo data..."
 	@go run cmd/seed/main.go
 
+# Seed database with demo data using Dockerized Go toolchain
+seed-docker: ## Seed database with demo data using Docker
+	@echo "Seeding database with demo data via Docker..."
+	@docker compose up -d postgres redis
+	@docker run --rm \
+		--network "$$(docker inspect -f '{{range $$k, $$v := .NetworkSettings.Networks}}{{$$k}}{{end}}' goorder_postgres)" \
+		--env-file .env \
+		-e DB_HOST=postgres \
+		-e DB_PORT=5432 \
+		-v "$$(pwd):/app" \
+		-w /app \
+		golang:1.25-alpine \
+		sh -c "apk add --no-cache git >/dev/null && go run cmd/seed/main.go"
+
 # Reset database and seed with demo data
 seed-reset: ## Drop database, run migrations, then seed with demo data
 	@echo "Resetting database and seeding with demo data..."
@@ -234,5 +254,5 @@ seed-reset: ## Drop database, run migrations, then seed with demo data
 	@sleep 3
 	@$(MAKE) migrate-docker-up
 	@echo "Running seeding script..."
-	@go run cmd/seed/main.go
+	@$(MAKE) seed-docker
 	@echo "Database reset and seeding complete"

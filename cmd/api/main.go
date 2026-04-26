@@ -52,6 +52,12 @@
 // @tag.name menu-items
 // @tag.description Menu item management with options, images, and translations
 
+// @tag.name malls
+// @tag.description Mall management, branding images, opening hours, and social links
+
+// @tag.name activities
+// @tag.description Activities management with images and localized names
+
 // @tag.name driver
 // @tag.description Driver registration and profile management
 
@@ -60,6 +66,13 @@
 
 // @tag.name promotions
 // @tag.description Offers, bundles, vouchers lifecycle and checkout evaluation
+
+// @tag.name orders
+// @tag.description Order placement, status management, and history
+
+// @tag.name notifications
+// @tag.description FCM token registration and push notifications
+
 // @tag.name updates
 // @tag.description Public mobile app update status checks
 
@@ -87,6 +100,9 @@ import (
 	"github.com/robaa12/goorder-backend/internal/config"
 	"github.com/robaa12/goorder-backend/internal/database"
 	"github.com/robaa12/goorder-backend/internal/middleware"
+	activityHandlers "github.com/robaa12/goorder-backend/internal/modules/activities/handlers"
+	activityRepository "github.com/robaa12/goorder-backend/internal/modules/activities/repository"
+	activityService "github.com/robaa12/goorder-backend/internal/modules/activities/service"
 	adminDriverHandlers "github.com/robaa12/goorder-backend/internal/modules/admin/handlers"
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authRepo "github.com/robaa12/goorder-backend/internal/modules/auth/repository"
@@ -94,6 +110,9 @@ import (
 	bannerHandlers "github.com/robaa12/goorder-backend/internal/modules/banners/handlers"
 	bannerRepository "github.com/robaa12/goorder-backend/internal/modules/banners/repository"
 	bannerService "github.com/robaa12/goorder-backend/internal/modules/banners/service"
+	cartHandlers "github.com/robaa12/goorder-backend/internal/modules/cart/handlers"
+	cartRepository "github.com/robaa12/goorder-backend/internal/modules/cart/repository"
+	cartService "github.com/robaa12/goorder-backend/internal/modules/cart/service"
 	catalogimportHandlers "github.com/robaa12/goorder-backend/internal/modules/catalogimport/handlers"
 	catalogimportRepo "github.com/robaa12/goorder-backend/internal/modules/catalogimport/repository"
 	catalogimportService "github.com/robaa12/goorder-backend/internal/modules/catalogimport/service"
@@ -109,12 +128,24 @@ import (
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
+	mallHandlers "github.com/robaa12/goorder-backend/internal/modules/malls/handlers"
+	mallRepository "github.com/robaa12/goorder-backend/internal/modules/malls/repository"
+	mallService "github.com/robaa12/goorder-backend/internal/modules/malls/service"
 	menuHandlers "github.com/robaa12/goorder-backend/internal/modules/menu/handlers"
 	menuRepository "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
+	notifHandlerSvc "github.com/robaa12/goorder-backend/internal/modules/notifications/handlers"
+	notificationRepo "github.com/robaa12/goorder-backend/internal/modules/notifications/repository"
+	notificationSvc "github.com/robaa12/goorder-backend/internal/modules/notifications/service"
+	orderHandlers "github.com/robaa12/goorder-backend/internal/modules/order/handlers"
+	orderRepository "github.com/robaa12/goorder-backend/internal/modules/order/repository"
+	orderService "github.com/robaa12/goorder-backend/internal/modules/order/service"
 	promotionsHandlers "github.com/robaa12/goorder-backend/internal/modules/promotions/handlers"
 	promotionsRepo "github.com/robaa12/goorder-backend/internal/modules/promotions/repository"
 	promotionsService "github.com/robaa12/goorder-backend/internal/modules/promotions/service"
+	reviewHandlers "github.com/robaa12/goorder-backend/internal/modules/review/handlers"
+	reviewRepository "github.com/robaa12/goorder-backend/internal/modules/review/repository"
+	reviewService "github.com/robaa12/goorder-backend/internal/modules/review/service"
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
@@ -126,13 +157,18 @@ import (
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
+	zoneHandlers "github.com/robaa12/goorder-backend/internal/modules/zones/handlers"
+	zoneRepository "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
+	zoneService "github.com/robaa12/goorder-backend/internal/modules/zones/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/bunny"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
 	"github.com/robaa12/goorder-backend/internal/pkg/email"
+	"github.com/robaa12/goorder-backend/internal/pkg/fcm"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 	"github.com/robaa12/goorder-backend/internal/pkg/oauth"
+	paymobService "github.com/robaa12/goorder-backend/internal/pkg/paymob"
 	"github.com/robaa12/goorder-backend/internal/pkg/sms"
 	"github.com/robaa12/goorder-backend/internal/seed"
 )
@@ -156,6 +192,21 @@ func validateConfig(cfg *config.Config) {
 	}
 	if cfg.OAuth.Facebook.RedirectURL == "" {
 		errs = append(errs, "FACEBOOK_REDIRECT_URL must be set")
+	}
+
+	if cfg.Server.Environment == "production" || cfg.Server.Environment == "prod" {
+		if cfg.Email.SMTPHost == "" {
+			errs = append(errs, "SMTP_HOST must be set in production")
+		}
+		if cfg.Email.SMTPPort <= 0 {
+			errs = append(errs, "SMTP_PORT must be set to a valid port in production")
+		}
+		if cfg.Email.SMTPUser == "" {
+			errs = append(errs, "SMTP_USER must be set in production")
+		}
+		if cfg.Email.SMTPPassword == "" {
+			errs = append(errs, "SMTP_PASSWORD must be set in production")
+		}
 	}
 
 	if len(errs) > 0 {
@@ -466,6 +517,11 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	bannerSvc := bannerService.NewBannerService(bannerRepo, bunnySvc, bannerCityChecker)
 	bannerHandler := bannerHandlers.NewBannerHandler(bannerSvc, bunnySvc)
 
+	// Zones
+	zoneRepo := zoneRepository.NewZoneRepository(db)
+	zoneSvc := zoneService.NewZoneService(zoneRepo, cityRepo)
+	zoneHandler := zoneHandlers.NewZoneHandler(zoneSvc)
+
 	// Public city routes — delivery-check MUST be registered before /:id
 	cityRoutes := v1.Group("/cities")
 	cityRoutes.Get("/delivery-check", cityHandler.DeliveryCheck)
@@ -474,6 +530,35 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	cityBannerRoutes := v1.Group("/cities/:city_id/banners")
 	cityBannerRoutes.Get("", bannerHandler.ListCityActive)
+	// Public zone routes
+	zones := v1.Group("/zones")
+	zones.Get("", zoneHandler.List)
+	zones.Get("/:id", zoneHandler.GetByID)
+
+	// Admin zone routes
+	adminZone := v1.Group("/zones",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminZone.Post("", zoneHandler.Create)
+	adminZone.Put("/:id", zoneHandler.Update)
+	adminZone.Delete("/:id", zoneHandler.Delete)
+
+	adminZoneDedicated := v1.Group("/admin/zones",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminZoneDedicated.Get("/:id", zoneHandler.AdminGetByID)
+
+	// Admin zone routes
+	// adminZone := v1.Group("/zones",
+	// 	authMW,
+	// 	prefLang,
+	// 	middleware.RequireAdmin(),
+	// )
+	// adminZone.Put("/:id", zoneHandler.Update)
 
 	// Admin city routes
 	adminCity := v1.Group("/cities",
@@ -522,13 +607,21 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeRepo := storeRepository.NewStoreRepository(db)
 	userServiceAdapter := storeService.NewUserServiceAdapter(userRepository)
 	imageStoreSvc := storeService.NewImageService(bunnySvc)
-	adminStoreSvc := storeService.NewAdminStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
-	ownerStoreSvc := storeService.NewOwnerStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
-	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, userServiceAdapter, imageStoreSvc)
+	adminStoreSvc := storeService.NewAdminStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
+	ownerStoreSvc := storeService.NewOwnerStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
+	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(publicStoreSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc)
 	adminStoreHandler := storeHandlers.NewAdminHandler(adminStoreSvc, imageStoreSvc)
+	mallsRepo := mallRepository.NewMallRepository(db)
+	mallsSvc := mallService.NewMallService(mallsRepo, categorySvc)
+	mallsHandler := mallHandlers.NewMallHandler(mallsSvc, imageStoreSvc)
+	mallHandlers.RegisterMallRoutes(v1, authMW, prefLang, middleware.RequireAdmin(), mallsHandler)
+	activitiesRepo := activityRepository.NewActivityRepository(db)
+	activitiesSvc := activityService.NewActivityService(activitiesRepo, cityRepo)
+	activitiesHandler := activityHandlers.NewActivityHandler(activitiesSvc, imageStoreSvc)
+	activityHandlers.RegisterActivityRoutes(v1, authMW, prefLang, middleware.RequireAdmin(), activitiesHandler)
 
 	menuRepo := menuRepository.NewGORMMenuRepository(db)
 	menuBaseSvc := menuService.NewMenuServiceBase(menuRepo, categorySvc, bunnySvc)
@@ -536,6 +629,50 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	ownerMenuSvc := menuService.NewOwnerMenuService(menuBaseSvc)
 	publicMenuSvc := menuService.NewPublicMenuService(menuBaseSvc)
 	menuHandler := menuHandlers.NewMenuHandler(adminMenuSvc, ownerMenuSvc, publicMenuSvc, bunnySvc)
+
+	cartRepo := cartRepository.NewCartRepository(db)
+	promotionRepository := promotionsRepo.NewPromotionsRepository(db)
+	offerBenefitRepository := promotionsRepo.NewOfferBenefitRepository(db)
+	bundleRepository := promotionsRepo.NewBundleRepository(db)
+	voucherRepository := promotionsRepo.NewVoucherRepository(db)
+
+	cartPromotionSvc := cartService.NewPromotionService(
+		db,
+		cartRepo,
+		cartService.NewCartPromotionService(
+			promotionRepository,
+			promotionRepository,
+			offerBenefitRepository,
+			bundleRepository,
+			voucherRepository,
+		),
+	)
+	cartSvc := cartService.NewCartService(cartRepo, menuRepo, cartPromotionSvc)
+
+	// Notifications module
+	notifRepo := notificationRepo.NewNotificationRepository(db)
+	fcmTokenRepo := userRepo.NewFCMTokenRepository(db)
+	fcmCfg := &fcm.FirebaseConfig{
+		ServiceAccount: cfg.Firebase.ServiceAccount,
+	}
+	fcmClient := fcm.NewClient(fcmCfg)
+	notifSvc := notificationSvc.NewNotificationService(notifRepo, fcmClient, fcmTokenRepo)
+	notifHandler := notifHandlerSvc.NewNotificationHandler(notifSvc)
+	notifHandlerSvc.RegisterNotificationRoutes(v1, authMW, notifHandler)
+
+	// Order module
+	orderRepo := orderRepository.NewOrderRepository(db)
+	paymobSvc := paymobService.NewPaymobService(&cfg.PayMob)
+	orderSvc := orderService.NewOrderService(db, orderRepo, cartRepo, userRepository, storeRepo, driverRepo, paymobSvc, notifSvc)
+	orderHandler := orderHandlers.NewOrderHandler(orderSvc)
+	orderHandlers.RegisterOrderRoutes(v1, authMW, prefLang, orderHandler)
+	orderHandlers.RegisterWebhookRoutes(v1, orderHandler)
+
+	// Review module wiring (store reviews; extensible to malls later)
+	reviewRepo := reviewRepository.NewReviewRepository(db)
+	reviewSvc := reviewService.NewReviewService(reviewRepo, storeRepo, userRepository)
+	reviewHandler := reviewHandlers.NewReviewHandler(reviewSvc)
+	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
 
 	// In Fiber v2, Group(prefix, handlers...) calls app.Use(prefix, handlers...) internally.
 	// This means any authenticated group on /stores registers its middleware as a Use handler
@@ -641,10 +778,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	translations.Put("/:key", translationHandler.UpdateTranslation)
 	translations.Delete("/:key", translationHandler.DeleteTranslation)
 
-	promotionRepository := promotionsRepo.NewPromotionsRepository(db)
-	offerBenefitRepository := promotionsRepo.NewOfferBenefitRepository(db)
-	bundleRepository := promotionsRepo.NewBundleRepository(db)
-	voucherRepository := promotionsRepo.NewVoucherRepository(db)
+	cartHandlers.RegisterCartRoutes(v1, authMW, prefLang, cartSvc, cartPromotionSvc)
+
 	promotionCoreService := promotionsService.NewPromotionsService(promotionRepository)
 	ownershipPolicyService := promotionsService.NewOwnershipPolicyService()
 	promotionManagementService := promotionsService.NewCampaignManagementService(

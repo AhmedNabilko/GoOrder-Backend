@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"mime/multipart"
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -44,12 +45,13 @@ func NewStoreOwnerHandler(
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param category_id formData string true "Category UUID" default(b3e1c2d4-1234-5678-abcd-ef0123456789)
+// @Param categories formData string false "JSON array of category UUIDs" default(["d2f1c2d4-1234-5678-abcd-ef0123456789","e3f1c2d4-1234-5678-abcd-ef0123456789"])
 // @Param translations formData string true "JSON array of translations [{lang, name, description}]" default([{"lang":"en","name":"Cairo Grill","description":"Authentic Egyptian grilled meats and sides delivered fast."},{"lang":"ar","name":"كايرو جريل","description":"لحوم مشوية مصرية أصيلة تُسلَّم بسرعة."}])
 // @Param phone formData string true "Phone number (E.164 format)" default(+201001234567)
 // @Param email formData string false "Email address" default(store@example.com)
 // @Param address formData string true "Physical address" default(12 Tahrir Square, Downtown)
 // @Param city_id formData string true "City UUID" default(a1b2c3d4-5678-90ab-cdef-1234567890ab)
+// @Param zone_id formData string false "Zone UUID" default(00000000-0000-0000-0000-000000000000)
 // @Param state formData string false "State/Province" default(Cairo Governorate)
 // @Param country formData string true "Country name" default(Egypt)
 // @Param postal_code formData string false "Postal/ZIP code" default(11511)
@@ -60,6 +62,7 @@ func NewStoreOwnerHandler(
 // @Param minimum_order formData number true "Minimum order amount (0-10000)" default(50.00)
 // @Param estimated_delivery_time_minutes formData integer true "Estimated delivery time in minutes (10-180)" default(30)
 // @Param operating_hours formData string false "JSON object of operating hours" default({"monday":{"open":"09:00","close":"22:00","closed":false},"friday":{"open":"14:00","close":"23:00","closed":false}})
+// @Param zone_id formData string false "Zone UUID" default(00000000-0000-0000-0000-000000000000)
 // @Param logo formData file false "Store logo image (JPG, PNG, WEBP, max 5MB)"
 // @Param cover formData file false "Store cover image (JPG, PNG, WEBP, max 5MB)"
 // @Success 201 {object} responses.Response{data=dto.StoreResponse} "Store registered successfully - awaiting admin approval"
@@ -144,7 +147,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 
 // UpdateStore godoc
 // @Summary Update store representational data
-// @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location, category, and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
+// @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
 // @ID update-store
 // @Tags stores-owner
 // @Accept multipart/form-data
@@ -153,6 +156,7 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param id path string true "Store UUID to update"
 // @Param translations formData string false "JSON array of translations [{lang, name, description}]"
+// @Param categories formData string false "JSON array of category UUIDs (replace all when provided)"
 // @Param phone formData string false "Phone number (E.164 format)"
 // @Param email formData string false "Email address"
 // @Param has_delivery formData boolean false "Whether the store offers delivery"
@@ -161,6 +165,9 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Param estimated_delivery_time_minutes formData integer false "Estimated delivery time in minutes (10-180)"
 // @Param store_ui_type formData string false "Store UI type" Enums(normal, quick)
 // @Param operating_hours formData string false "JSON object of operating hours"
+// @Param old_image_ids formData string false "JSON array or CSV of existing gallery image UUIDs to delete"
+// @Param new_images formData file false "New gallery images to upload and append"
+// @Param images formData file false "Deprecated alias for new_images"
 // @Param logo formData file false "Store logo image (JPEG, PNG, WebP, max 5MB)"
 // @Param cover formData file false "Store cover image (JPEG, PNG, WebP, max 5MB)"
 // @Success 200 {object} responses.Response{data=dto.StoreResponse} "Store updated successfully"
@@ -187,6 +194,16 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	form, err := c.MultipartForm()
 	if err != nil {
 		return responses.I18nError(c, apperrors.BadRequest("Invalid form data", err), lang)
+	}
+
+	oldImageIDs, parseErr := parseImageIDs(c.FormValue("old_image_ids"))
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	newImageFiles := form.File["new_images"]
+	if len(newImageFiles) == 0 {
+		newImageFiles = form.File["images"]
 	}
 
 	req, err := h.parseUpdateStoreRequest(c, form)
@@ -257,6 +274,30 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	if req.CoverURL != nil && currentStore.Branding.CoverURL != nil {
 		old := *currentStore.Branding.CoverURL
 		go func() { _ = h.imageService.DeleteStoreImage(context.Background(), old) }()
+	}
+
+	for _, imageID := range oldImageIDs {
+		if err := h.storeService.DeleteStoreGalleryImage(c.Context(), storeID, imageID, ownerID, lang); err != nil {
+			if appErr, ok := err.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to delete gallery image", err), lang)
+		}
+	}
+
+	addedImageIDs := make([]uuid.UUID, 0, len(newImageFiles))
+	for _, file := range newImageFiles {
+		added, addErr := h.storeService.AddStoreGalleryImage(c.Context(), storeID, file, ownerID, lang)
+		if addErr != nil {
+			for _, addedID := range addedImageIDs {
+				_ = h.storeService.DeleteStoreGalleryImage(context.Background(), storeID, addedID, ownerID, lang)
+			}
+			if appErr, ok := addErr.(*apperrors.AppError); ok {
+				return responses.I18nError(c, appErr, lang)
+			}
+			return responses.I18nError(c, apperrors.InternalServerError("Failed to upload gallery image", addErr), lang)
+		}
+		addedImageIDs = append(addedImageIDs, added.ID)
 	}
 
 	return responses.OK(c, i18n.T(lang, "store.updated"), store)
@@ -842,14 +883,10 @@ func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipar
 	var req dto.CreateStoreRequest
 	var err error
 
-	// Parse category_id
-	categoryIDStr := c.FormValue("category_id")
-	if categoryIDStr == "" {
-		return nil, apperrors.BadRequest("category_id is required", nil)
-	}
-	req.CategoryID, err = uuid.Parse(categoryIDStr)
-	if err != nil {
-		return nil, apperrors.BadRequest("Invalid category_id format", err)
+	if v := c.FormValue("categories"); v != "" {
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return nil, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err)
+		}
 	}
 
 	// Parse translations (JSON array)
@@ -884,6 +921,16 @@ func (h *StoreOwnerHandler) parseCreateStoreRequest(c *fiber.Ctx, form *multipar
 	req.CityID, err = uuid.Parse(cityIDStr)
 	if err != nil {
 		return nil, apperrors.BadRequest("Invalid city_id format", err)
+	}
+
+	// Optional zone_id
+	zoneIDStr := c.FormValue("zone_id")
+	if zoneIDStr != "" {
+		zid, err := uuid.Parse(zoneIDStr)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid zone_id", err)
+		}
+		req.ZoneID = &zid
 	}
 
 	if state := c.FormValue("state"); state != "" {
@@ -974,11 +1021,24 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 			return nil, apperrors.BadRequest("Invalid translations format. Expected JSON array", err)
 		}
 	}
+	if v := c.FormValue("categories"); v != "" {
+		req.CategoriesProvided = true
+		if err := json.Unmarshal([]byte(v), &req.Categories); err != nil {
+			return nil, apperrors.BadRequest("Invalid categories format. Expected JSON array of UUIDs", err)
+		}
+	}
 	if v := c.FormValue("phone"); v != "" {
 		req.Phone = &v
 	}
 	if v := c.FormValue("email"); v != "" {
 		req.Email = &v
+	}
+	if v := c.FormValue("zone_id"); v != "" {
+		if id, err := uuid.Parse(v); err == nil {
+			req.ZoneID = &id
+		} else {
+			return nil, apperrors.BadRequest("Invalid zone_id", err)
+		}
 	}
 	if v := c.FormValue("delivery_fee"); v != "" {
 		f, err := strconv.ParseFloat(v, 64)
@@ -1016,6 +1076,40 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 	}
 
 	return &req, nil
+}
+
+func parseImageIDs(raw string) ([]uuid.UUID, *apperrors.AppError) {
+	if raw == "" {
+		return []uuid.UUID{}, nil
+	}
+
+	ids := []uuid.UUID{}
+	if err := json.Unmarshal([]byte(raw), &ids); err == nil {
+		return ids, nil
+	}
+
+	parts := []string{}
+	for _, part := range strings.Split(raw, ",") {
+		v := strings.TrimSpace(part)
+		if v != "" {
+			parts = append(parts, v)
+		}
+	}
+
+	if len(parts) == 0 {
+		return []uuid.UUID{}, nil
+	}
+
+	ids = make([]uuid.UUID, 0, len(parts))
+	for _, part := range parts {
+		id, err := uuid.Parse(part)
+		if err != nil {
+			return nil, apperrors.BadRequest("old_image_ids must be a JSON array of UUIDs or a comma-separated list of UUIDs", err)
+		}
+		ids = append(ids, id)
+	}
+
+	return ids, nil
 }
 
 // Helper function to upload and validate store image

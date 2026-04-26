@@ -10,12 +10,14 @@ import (
 
 	"github.com/google/uuid"
 	commonErrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	categoryModels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	catService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityRepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
+	zoneRepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
 	"gorm.io/gorm"
 )
 
@@ -25,6 +27,7 @@ type storeServiceBase struct {
 	storeRepo   repository.StoreRepository
 	categorySvc catService.CategoryService
 	cityRepo    cityRepo.CityRepository
+	zoneRepo    zoneRepo.ZoneRepository
 	validator   *StoreValidator
 	distCalc    *DistanceCalculator
 	userService UserService
@@ -35,6 +38,7 @@ func NewAdminStoreService(
 	storeRepo repository.StoreRepository,
 	categorySvc catService.CategoryService,
 	cityRepo cityRepo.CityRepository,
+	zoneRepo zoneRepo.ZoneRepository,
 	userService UserService,
 	imageSvc *ImageService,
 ) AdminStoreService {
@@ -42,6 +46,7 @@ func NewAdminStoreService(
 		storeRepo:   storeRepo,
 		categorySvc: categorySvc,
 		cityRepo:    cityRepo,
+		zoneRepo:    zoneRepo,
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
 		userService: userService,
@@ -53,6 +58,7 @@ func NewOwnerStoreService(
 	storeRepo repository.StoreRepository,
 	categorySvc catService.CategoryService,
 	cityRepo cityRepo.CityRepository,
+	zoneRepo zoneRepo.ZoneRepository,
 	userService UserService,
 	imageSvc *ImageService,
 ) OwnerStoreService {
@@ -60,6 +66,7 @@ func NewOwnerStoreService(
 		storeRepo:   storeRepo,
 		categorySvc: categorySvc,
 		cityRepo:    cityRepo,
+		zoneRepo:    zoneRepo,
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
 		userService: userService,
@@ -71,6 +78,7 @@ func NewPublicStoreService(
 	storeRepo repository.StoreRepository,
 	categorySvc catService.CategoryService,
 	cityRepo cityRepo.CityRepository,
+	zoneRepo zoneRepo.ZoneRepository,
 	userService UserService,
 	imageSvc *ImageService,
 ) PublicStoreService {
@@ -78,6 +86,7 @@ func NewPublicStoreService(
 		storeRepo:   storeRepo,
 		categorySvc: categorySvc,
 		cityRepo:    cityRepo,
+		zoneRepo:    zoneRepo,
 		validator:   NewStoreValidator(),
 		distCalc:    NewDistanceCalculator(),
 		userService: userService,
@@ -98,6 +107,30 @@ func (s *storeServiceBase) validateTranslationCoverage(inputs []dto.TranslationI
 	return nil
 }
 
+func (s *storeServiceBase) validateCategoryIDs(ctx context.Context, categoryIDs []uuid.UUID, lang string) ([]uuid.UUID, error) {
+	if len(categoryIDs) == 0 {
+		return []uuid.UUID{}, nil
+	}
+
+	unique := make(map[uuid.UUID]struct{}, len(categoryIDs))
+	filtered := make([]uuid.UUID, 0, len(categoryIDs))
+	for _, id := range categoryIDs {
+		if id == uuid.Nil {
+			continue
+		}
+		if _, exists := unique[id]; exists {
+			continue
+		}
+		if _, err := s.categorySvc.GetByID(ctx, id, lang); err != nil {
+			return nil, commonErrors.BadRequest("Invalid or inactive category", nil)
+		}
+		unique[id] = struct{}{}
+		filtered = append(filtered, id)
+	}
+
+	return filtered, nil
+}
+
 func (s *storeServiceBase) AddStoreGalleryImage(ctx context.Context, storeID uuid.UUID, file *multipart.FileHeader, ownerID uuid.UUID, lang string) (*dto.GalleryImageResponse, error) {
 	store, err := s.storeRepo.GetByOwnerID(ctx, ownerID)
 	if err != nil {
@@ -108,6 +141,40 @@ func (s *storeServiceBase) AddStoreGalleryImage(ctx context.Context, storeID uui
 	}
 	if store.ID != storeID {
 		return nil, commonErrors.Forbidden("You do not own this store", nil)
+	}
+
+	count, err := s.storeRepo.CountGalleryImages(ctx, storeID)
+	if err != nil {
+		return nil, commonErrors.InternalServerError("Failed to count gallery images", err)
+	}
+	if count >= 20 {
+		return nil, commonErrors.BadRequest("Store gallery can contain at most 20 images", nil)
+	}
+
+	imageURL, err := s.imageSvc.UploadStoreImage(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+
+	image := &models.StoreGalleryImage{
+		StoreID:   storeID,
+		URL:       imageURL,
+		SortOrder: int(count),
+	}
+	if err := s.storeRepo.CreateGalleryImage(ctx, image); err != nil {
+		_ = s.imageSvc.DeleteStoreImage(ctx, imageURL)
+		return nil, commonErrors.InternalServerError("Failed to save gallery image", err)
+	}
+
+	return &dto.GalleryImageResponse{ID: image.ID, URL: image.URL, SortOrder: image.SortOrder}, nil
+}
+
+func (s *storeServiceBase) AdminAddStoreGalleryImage(ctx context.Context, storeID uuid.UUID, file *multipart.FileHeader, lang string) (*dto.GalleryImageResponse, error) {
+	if _, err := s.storeRepo.GetByID(ctx, storeID); err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, commonErrors.NotFound("Store not found", err)
+		}
+		return nil, commonErrors.InternalServerError("Failed to fetch store", err)
 	}
 
 	count, err := s.storeRepo.CountGalleryImages(ctx, storeID)
@@ -150,6 +217,38 @@ func (s *storeServiceBase) DeleteStoreGalleryImage(ctx context.Context, storeID 
 
 	var image models.StoreGalleryImage
 	err = s.storeRepo.GetDB().WithContext(ctx).
+		Where("id = ? AND store_id = ?", imageID, storeID).
+		First(&image).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Gallery image not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch gallery image", err)
+	}
+
+	if err := s.storeRepo.DeleteGalleryImage(ctx, imageID, storeID); err != nil {
+		return commonErrors.InternalServerError("Failed to delete gallery image", err)
+	}
+
+	if image.URL != "" {
+		go func() {
+			_ = s.imageSvc.DeleteStoreImage(context.Background(), image.URL)
+		}()
+	}
+
+	return nil
+}
+
+func (s *storeServiceBase) AdminDeleteStoreGalleryImage(ctx context.Context, storeID uuid.UUID, imageID uuid.UUID, lang string) error {
+	if _, err := s.storeRepo.GetByID(ctx, storeID); err != nil {
+		if stdErrors.Is(err, gorm.ErrRecordNotFound) {
+			return commonErrors.NotFound("Store not found", err)
+		}
+		return commonErrors.InternalServerError("Failed to fetch store", err)
+	}
+
+	var image models.StoreGalleryImage
+	err := s.storeRepo.GetDB().WithContext(ctx).
 		Where("id = ? AND store_id = ?", imageID, storeID).
 		First(&image).Error
 	if err != nil {
@@ -370,24 +469,6 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 	name := s.getTranslation(store.Translations, "name", lang)
 	description := s.getTranslation(store.Translations, "description", lang)
 
-	categoryName := ""
-	if store.Category != nil {
-		for _, t := range store.Category.Translations {
-			if t.Field == "name" && t.Lang == lang {
-				categoryName = t.Value
-				break
-			}
-		}
-		if categoryName == "" {
-			for _, t := range store.Category.Translations {
-				if t.Field == "name" && t.Lang == "en" {
-					categoryName = t.Value
-					break
-				}
-			}
-		}
-	}
-
 	cityName := ""
 	if store.City != nil && len(store.City.Translations) > 0 {
 		cityName = s.getCityTranslation(store.City.Translations, "name", lang)
@@ -418,27 +499,27 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 	}
 
 	return &dto.StoreResponse{
-		ID:           store.ID,
-		OwnerID:      store.OwnerID,
-		CategoryID:   store.CategoryID,
-		CategoryName: categoryName,
-		Status:       string(store.Status),
-		StoreUIType:  string(store.StoreUIType),
-		IsOpen:       store.IsOpen,
-		Name:         name,
-		Description:  description,
-		Phone:        store.Phone,
-		Email:        store.Email,
-		CityID:       store.CityID,
-		CityName:     cityName,
-		Address:      store.Address,
-		State:        store.State,
-		Country:      store.Country,
-		PostalCode:   store.PostalCode,
-		Latitude:     store.Latitude,
-		Longitude:    store.Longitude,
-		Distance:     distance,
-		HasDelivery:  store.HasDelivery,
+		ID:          store.ID,
+		OwnerID:     store.OwnerID,
+		Categories:  s.extractCategories(store.Categories, lang),
+		Status:      string(store.Status),
+		StoreUIType: string(store.StoreUIType),
+		IsOpen:      store.IsOpen,
+		Name:        name,
+		Description: description,
+		Phone:       store.Phone,
+		Email:       store.Email,
+		CityID:      store.CityID,
+		CityName:    cityName,
+		Address:     store.Address,
+		State:       store.State,
+		Country:     store.Country,
+		PostalCode:  store.PostalCode,
+		Latitude:    store.Latitude,
+		Longitude:   store.Longitude,
+		Distance:    distance,
+		HasDelivery: store.HasDelivery,
+		ZoneID:      store.ZoneID,
 		DeliveryInfo: dto.DeliveryInfoResponse{
 			Fee:                          store.DeliveryFee,
 			MinimumOrder:                 store.MinimumOrder,
@@ -462,9 +543,24 @@ func (s *storeServiceBase) toStoreResponse(store *models.Store, lang string, dis
 	}
 }
 
+func (s *storeServiceBase) extractCategories(categories []categoryModels.Category, lang string) []dto.StoreAssignedCategory {
+	if len(categories) == 0 {
+		return []dto.StoreAssignedCategory{}
+	}
+	items := make([]dto.StoreAssignedCategory, 0, len(categories))
+	for _, category := range categories {
+		name := s.getCategoryTranslation(category.Translations, "name", lang)
+		items = append(items, dto.StoreAssignedCategory{
+			ID:   category.ID,
+			Slug: category.Slug,
+			Name: name,
+		})
+	}
+	return items
+}
+
 func (s *storeServiceBase) toAdminStoreResponse(store *models.Store, lang string, distance *float64) *dto.StoreResponse {
 	resp := s.toStoreResponse(store, lang, distance)
-	resp.Translations = s.getAllTranslations(store.Translations)
 	if store.Owner != nil {
 		resp.Owner = &dto.OwnerResponse{
 			ID:        store.Owner.ID,
@@ -477,24 +573,18 @@ func (s *storeServiceBase) toAdminStoreResponse(store *models.Store, lang string
 	return resp
 }
 
-func (s *storeServiceBase) getAllTranslations(rows []models.StoreTranslation) []dto.StoreLangTranslation {
-	byLang := make(map[string]*dto.StoreLangTranslation)
-	for _, t := range rows {
-		if _, ok := byLang[t.Lang]; !ok {
-			byLang[t.Lang] = &dto.StoreLangTranslation{Lang: t.Lang}
-		}
-		switch t.Field {
-		case "name":
-			byLang[t.Lang].Name = t.Value
-		case "description":
-			byLang[t.Lang].Description = t.Value
+func (s *storeServiceBase) getCategoryTranslation(translations []categoryModels.CategoryTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
 		}
 	}
-	result := make([]dto.StoreLangTranslation, 0, len(byLang))
-	for _, tr := range byLang {
-		result = append(result, *tr)
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
 	}
-	return result
+	return ""
 }
 
 func (s *storeServiceBase) getTranslation(translations []models.StoreTranslation, field, lang string) string {

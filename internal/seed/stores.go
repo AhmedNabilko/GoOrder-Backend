@@ -9,8 +9,8 @@ import (
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 
-	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
+	mallmodels "github.com/robaa12/goorder-backend/internal/modules/malls/models"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
@@ -18,7 +18,8 @@ import (
 type storeSeed struct {
 	Phone                 string
 	OwnerEmail            string
-	CategorySlug          string
+	CategorySlugs         []string
+	MallNameEn            string
 	CityNameEn            string
 	Status                storemodels.StoreStatus
 	IsOpen                bool
@@ -48,7 +49,8 @@ var demoStores = []storeSeed{
 	{
 		Phone:                 "+20223334444",
 		OwnerEmail:            DemoOwnerEmail,
-		CategorySlug:          "pizza",
+		CategorySlugs:         []string{"pizza", "food-beverages"},
+		MallNameEn:            "Nile City Mall",
 		CityNameEn:            "Cairo",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
@@ -76,7 +78,8 @@ var demoStores = []storeSeed{
 	{
 		Phone:                 "+20335556666",
 		OwnerEmail:            DemoOwner2Email,
-		CategorySlug:          "burgers",
+		CategorySlugs:         []string{"burgers", "food-beverages"},
+		MallNameEn:            "Nile City Mall",
 		CityNameEn:            "Alexandria",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
@@ -104,7 +107,8 @@ var demoStores = []storeSeed{
 	{
 		Phone:                 "+20226667777",
 		OwnerEmail:            DemoOwner3Email,
-		CategorySlug:          "fresh-produce",
+		CategorySlugs:         []string{"fresh-produce", "groceries-essentials", "dairy"},
+		MallNameEn:            "Mall of Arabia",
 		CityNameEn:            "Giza",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
@@ -132,7 +136,8 @@ var demoStores = []storeSeed{
 	{
 		Phone:                 "+20227778888",
 		OwnerEmail:            DemoAdminEmail,
-		CategorySlug:          "medicines",
+		CategorySlugs:         []string{"medicines", "health-wellness"},
+		MallNameEn:            "Nile City Mall",
 		CityNameEn:            "Cairo",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
@@ -160,7 +165,8 @@ var demoStores = []storeSeed{
 	{
 		Phone:                 "+20228889999",
 		OwnerEmail:            DemoDriverEmail,
-		CategorySlug:          "desserts",
+		CategorySlugs:         []string{"desserts", "food-beverages"},
+		MallNameEn:            "Mall of Arabia",
 		CityNameEn:            "Giza",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
@@ -191,12 +197,10 @@ func SeedStores(db *gorm.DB) (int, error) {
 	created := 0
 
 	for _, storeData := range demoStores {
-		var existing storemodels.Store
-		err := db.Where("phone = ?", storeData.Phone).First(&existing).Error
-		if err == nil {
-			continue
-		}
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
+		var store storemodels.Store
+		err := db.Where("phone = ?", storeData.Phone).First(&store).Error
+		storeExists := err == nil
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return created, fmt.Errorf("failed checking store %s: %w", storeData.Phone, err)
 		}
 
@@ -210,9 +214,18 @@ func SeedStores(db *gorm.DB) (int, error) {
 			return created, err
 		}
 
-		categoryID, err := findCategoryIDBySlug(db, storeData.CategorySlug)
+		categoryIDs, err := findCategoryIDsBySlugs(db, storeData.CategorySlugs)
 		if err != nil {
 			return created, err
+		}
+
+		var mallID *uuid.UUID
+		if storeData.MallNameEn != "" {
+			resolvedMallID, err := findMallIDByName(db, storeData.MallNameEn)
+			if err != nil {
+				return created, err
+			}
+			mallID = &resolvedMallID
 		}
 
 		email := storeData.Email
@@ -225,37 +238,60 @@ func SeedStores(db *gorm.DB) (int, error) {
 		mo := storeData.MinimumOrder
 		et := storeData.EstimatedDeliveryTime
 
-		store := storemodels.Store{
-			OwnerID:               ownerID,
-			CategoryID:            categoryID,
-			CityID:                cityID,
-			Status:                storeData.Status,
-			IsOpen:                storeData.IsOpen,
-			Phone:                 storeData.Phone,
-			Email:                 &email,
-			Address:               storeData.Address,
-			Country:               storeData.Country,
-			Latitude:              &latitude,
-			Longitude:             &longitude,
-			HasDelivery:           true,
-			DeliveryFee:           &df,
-			MinimumOrder:          &mo,
-			EstimatedDeliveryTime: &et,
-			StoreUIType:           storeData.StoreUIType,
-			OperatingHours:        storeData.OperatingHours,
-			LogoURL:               &logoURL,
-			CoverURL:              &coverURL,
-			Rating:                storeData.Rating,
-			TotalReviews:          storeData.TotalReviews,
-			TotalOrders:           storeData.TotalOrders,
-			IsFeatured:            storeData.IsFeatured,
+		if !storeExists {
+			store = storemodels.Store{
+				OwnerID:               ownerID,
+				CityID:                cityID,
+				MallID:                mallID,
+				Status:                storeData.Status,
+				IsOpen:                storeData.IsOpen,
+				Phone:                 storeData.Phone,
+				Email:                 &email,
+				Address:               storeData.Address,
+				Country:               storeData.Country,
+				Latitude:              &latitude,
+				Longitude:             &longitude,
+				HasDelivery:           true,
+				DeliveryFee:           &df,
+				MinimumOrder:          &mo,
+				EstimatedDeliveryTime: &et,
+				StoreUIType:           storeData.StoreUIType,
+				OperatingHours:        storeData.OperatingHours,
+				LogoURL:               &logoURL,
+				CoverURL:              &coverURL,
+				Rating:                storeData.Rating,
+				TotalReviews:          storeData.TotalReviews,
+				TotalOrders:           storeData.TotalOrders,
+				IsFeatured:            storeData.IsFeatured,
+			}
+
+			if err := db.Create(&store).Error; err != nil {
+				return created, fmt.Errorf("failed creating store %s: %w", storeData.Phone, err)
+			}
+
+			created++
+		} else if mallID != nil && store.MallID == nil {
+			if err := db.Model(&store).Update("mall_id", *mallID).Error; err != nil {
+				return created, fmt.Errorf("failed assigning mall for store %s: %w", storeData.Phone, err)
+			}
+			store.MallID = mallID
 		}
 
-		if err := db.Create(&store).Error; err != nil {
-			return created, fmt.Errorf("failed creating store %s: %w", storeData.Phone, err)
-		}
+		for _, categoryID := range categoryIDs {
+			var link storemodels.StoreOptionalCategory
+			err := db.Where("store_id = ? AND category_id = ?", store.ID, categoryID).First(&link).Error
+			if err == nil {
+				continue
+			}
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				return created, fmt.Errorf("failed checking category link for store %s: %w", storeData.Phone, err)
+			}
 
-		created++
+			link = storemodels.StoreOptionalCategory{StoreID: store.ID, CategoryID: categoryID}
+			if err := db.Create(&link).Error; err != nil {
+				return created, fmt.Errorf("failed linking store %s to category: %w", storeData.Phone, err)
+			}
+		}
 	}
 
 	return created, nil
@@ -327,13 +363,42 @@ func findCityIDByEnglishName(db *gorm.DB, cityName string) (uuid.UUID, error) {
 	return translation.CityID, nil
 }
 
-func findCategoryIDBySlug(db *gorm.DB, slug string) (uuid.UUID, error) {
-	var category categorymodels.Category
-	if err := db.Where("slug = ?", slug).First(&category).Error; err != nil {
-		return uuid.Nil, fmt.Errorf("failed finding category %s: %w", slug, err)
+func findCategoryIDsBySlugs(db *gorm.DB, slugs []string) ([]uuid.UUID, error) {
+	if len(slugs) == 0 {
+		return []uuid.UUID{}, nil
 	}
 
-	return category.ID, nil
+	ids := make([]uuid.UUID, 0, len(slugs))
+	seen := make(map[string]struct{}, len(slugs))
+	for _, slug := range slugs {
+		if slug == "" {
+			continue
+		}
+		if _, ok := seen[slug]; ok {
+			continue
+		}
+		id, err := findCategoryIDBySlug(db, slug)
+		if err != nil {
+			return nil, err
+		}
+		seen[slug] = struct{}{}
+		ids = append(ids, id)
+	}
+
+	return ids, nil
+}
+
+func findMallIDByName(db *gorm.DB, mallName string) (uuid.UUID, error) {
+	var mall mallmodels.Mall
+	if err := db.Where("id = (?)", db.Table("mall_translations").
+		Select("mall_id").
+		Where("field = ? AND lang = ? AND value = ?", "name", "en", mallName).
+		Limit(1)).
+		First(&mall).Error; err != nil {
+		return uuid.Nil, fmt.Errorf("failed finding mall %s: %w", mallName, err)
+	}
+
+	return mall.ID, nil
 }
 
 func mustJSON(v interface{}) datatypes.JSON {

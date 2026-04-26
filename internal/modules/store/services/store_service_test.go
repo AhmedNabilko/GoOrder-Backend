@@ -18,13 +18,13 @@ type MockStoreRepository struct {
 	mock.Mock
 }
 
-func (m *MockStoreRepository) Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation) error {
-	args := m.Called(ctx, store, translations)
+func (m *MockStoreRepository) Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation, optionalCategoryIDs []uuid.UUID) error {
+	args := m.Called(ctx, store, translations, optionalCategoryIDs)
 	return args.Error(0)
 }
 
-func (m *MockStoreRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation) error {
-	args := m.Called(ctx, tx, store, translations)
+func (m *MockStoreRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, store *models.Store, translations []models.StoreTranslation, optionalCategoryIDs []uuid.UUID) error {
+	args := m.Called(ctx, tx, store, translations, optionalCategoryIDs)
 	return args.Error(0)
 }
 
@@ -76,6 +76,11 @@ func (m *MockStoreRepository) UpdateImage(ctx context.Context, id uuid.UUID, ima
 
 func (m *MockStoreRepository) UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error {
 	args := m.Called(ctx, translations)
+	return args.Error(0)
+}
+
+func (m *MockStoreRepository) ReplaceCategories(ctx context.Context, storeID uuid.UUID, categoryIDs []uuid.UUID) error {
+	args := m.Called(ctx, storeID, categoryIDs)
 	return args.Error(0)
 }
 
