@@ -21,6 +21,8 @@ type OffersRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*offermodels.Offer, error)
 	UpdateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
 	DeactivateOffer(ctx context.Context, id uuid.UUID) error
+	// DeleteOffer performs a soft-delete of the offer and its related records
+	DeleteOffer(ctx context.Context, id uuid.UUID) error
 	// ActivateOffer sets offer status to active and updates start_at
 	ActivateOffer(ctx context.Context, offerID uuid.UUID, startAt time.Time) error
 	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
@@ -192,6 +194,49 @@ func (r *gormOffersRepository) StoreOwnedBy(ctx context.Context, storeID, ownerI
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (r *gormOffersRepository) DeleteOffer(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Soft-delete translations
+		if err := tx.Where("offer_id = ?", id).Delete(&offermodels.OfferTranslation{}).Error; err != nil {
+			return err
+		}
+
+		// Soft-delete coupon
+		if err := tx.Where("offer_id = ?", id).Delete(&offermodels.Coupon{}).Error; err != nil {
+			return err
+		}
+
+		// Find bundles for this offer
+		var bundles []offermodels.Bundle
+		if err := tx.Where("offer_id = ?", id).Find(&bundles).Error; err != nil {
+			return err
+		}
+		var bundleIDs []uuid.UUID
+		for _, b := range bundles {
+			bundleIDs = append(bundleIDs, b.ID)
+		}
+
+		// Soft-delete bundle products
+		if len(bundleIDs) > 0 {
+			if err := tx.Where("bundle_id IN ?", bundleIDs).Delete(&offermodels.BundleProduct{}).Error; err != nil {
+				return err
+			}
+		}
+
+		// Soft-delete bundles
+		if err := tx.Where("offer_id = ?", id).Delete(&offermodels.Bundle{}).Error; err != nil {
+			return err
+		}
+
+		// Finally soft-delete the offer itself
+		if err := tx.Where("id = ?", id).Delete(&offermodels.Offer{}).Error; err != nil {
+			return err
+		}
+
+		return nil
+	})
 }
 
 // convenience constructor used by setup in main

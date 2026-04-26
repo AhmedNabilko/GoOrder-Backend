@@ -142,6 +142,39 @@ func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 	return responses.OK(c, "Offer deactivated successfully", nil)
 }
 
+// DeleteOffer godoc
+// @Summary Delete offer
+// @Description Delete an existing offer. Only admins and store owners (for their store) can delete. Only offers with status `draft` can be deleted.
+// @Tags offers
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param offer_id path string true "Offer UUID"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 404 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/offers/{offer_id} [delete]
+func (h *OffersHandler) Delete(c *fiber.Ctx) error {
+	offerID, err := parseUUIDParam(c, "offer_id")
+	if err != nil {
+		return err
+	}
+
+	actorIDStr, roleStr := parseActorAndRole(c)
+
+	if err := h.svc.Delete(c.Context(), offerID, actorIDStr, roleStr); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to delete offer", err))
+	}
+
+	return responses.OK(c, "Offer deleted successfully", nil)
+}
+
 // ActivateOffer godoc
 // @Summary Activate offer
 // @Description Activate an existing offer. Admins can activate any offer; store owners can activate offers belonging to their store. Activation only allowed when current status is `draft`.

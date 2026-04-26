@@ -16,6 +16,8 @@ type OffersService interface {
 	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
 	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
 	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
+	// Delete removes an offer (soft-delete). Only allowed for admin or store owner of the store, and only when offer.Status == draft.
+	Delete(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 	Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 }
 
@@ -280,6 +282,36 @@ func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actor
 	if err := s.repo.DeactivateOffer(ctx, offerID); err != nil {
 		return apperrors.InternalServerError("Failed to deactivate offer", err)
 	}
+	return nil
+}
+
+func (s *offersService) Delete(ctx context.Context, offerID uuid.UUID, actorID string, role string) error {
+	// load existing
+	offer, err := s.repo.GetByID(ctx, offerID)
+	if err != nil {
+		return apperrors.InternalServerError("Failed to load offer or offer not found", err)
+	}
+
+	// Not found handling: repo.GetByID returns error; assume caller expects NotFound when appropriate
+	if offer == nil || offer.ID == uuid.Nil {
+		return apperrors.NotFound("offer not found", nil)
+	}
+
+	// authorization
+	if err := s.authorizeActorForStore(ctx, offer, actorID, role); err != nil {
+		return err
+	}
+
+	// only draft offers can be deleted
+	if offer.Status != offermodels.OfferStatusDraft {
+		return apperrors.BadRequest("only draft offers can be deleted", nil)
+	}
+
+	// perform soft-delete via repository
+	if err := s.repo.DeleteOffer(ctx, offerID); err != nil {
+		return apperrors.InternalServerError("Failed to delete offer", err)
+	}
+
 	return nil
 }
 
