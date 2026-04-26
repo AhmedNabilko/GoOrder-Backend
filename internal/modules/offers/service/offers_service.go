@@ -16,7 +16,8 @@ import (
 type OffersService interface {
 	Create(ctx context.Context, req *dto.CreateOfferRequest, actorID string) (*offermodels.Offer, error)
 	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string) (*offermodels.Offer, error)
-	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string) error
+	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
+	Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string, startAt *time.Time) error
 }
 
 type offersService struct {
@@ -223,13 +224,81 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 	return offer, nil
 }
 
-func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actorID string) error {
-	// load to ensure exists
-	if _, err := s.repo.GetByID(ctx, offerID); err != nil {
+func (s *offersService) Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error {
+	// load existing offer
+	offer, err := s.repo.GetByID(ctx, offerID)
+	if err != nil {
 		return apperrors.InternalServerError("Failed to load offer", err)
 	}
+
+	// authorization: admin can act on any offer; store_owner only on their store
+	if role == "admin" {
+		// allowed
+	} else if role == "store_owner" {
+		ownerID, err := uuid.Parse(actorID)
+		if err != nil {
+			return apperrors.Forbidden("insufficient permissions", nil)
+		}
+		ok, err := s.repo.StoreOwnedBy(ctx, offer.StoreID, ownerID)
+		if err != nil {
+			return apperrors.InternalServerError("Failed to validate store ownership", err)
+		}
+		if !ok {
+			return apperrors.Forbidden("you are not the owner of this store", nil)
+		}
+	} else {
+		return apperrors.Forbidden("insufficient permissions", nil)
+	}
+
 	if err := s.repo.DeactivateOffer(ctx, offerID); err != nil {
 		return apperrors.InternalServerError("Failed to deactivate offer", err)
+	}
+	return nil
+}
+
+func (s *offersService) Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string, startAt *time.Time) error {
+	// load existing offer
+	offer, err := s.repo.GetByID(ctx, offerID)
+	if err != nil {
+		return apperrors.InternalServerError("Failed to load offer", err)
+	}
+
+	// authorization
+	if role == "admin" {
+		// allowed
+	} else if role == "store_owner" {
+		ownerID, err := uuid.Parse(actorID)
+		if err != nil {
+			return apperrors.Forbidden("insufficient permissions", nil)
+		}
+		ok, err := s.repo.StoreOwnedBy(ctx, offer.StoreID, ownerID)
+		if err != nil {
+			return apperrors.InternalServerError("Failed to validate store ownership", err)
+		}
+		if !ok {
+			return apperrors.Forbidden("you are not the owner of this store", nil)
+		}
+	} else {
+		return apperrors.Forbidden("insufficient permissions", nil)
+	}
+
+	// only draft offers can be activated
+	if offer.Status != offermodels.OfferStatusDraft {
+		return apperrors.BadRequest("only draft offers can be activated", nil)
+	}
+
+	var start time.Time
+	if startAt != nil {
+		if !startAt.After(time.Now()) {
+			return apperrors.BadRequest("start_at must be in the future", nil)
+		}
+		start = *startAt
+	} else {
+		start = time.Now().UTC()
+	}
+
+	if err := s.repo.ActivateOffer(ctx, offerID, start); err != nil {
+		return apperrors.InternalServerError("Failed to activate offer", err)
 	}
 	return nil
 }

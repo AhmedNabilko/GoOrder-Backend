@@ -161,7 +161,17 @@ func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 		actorIDStr = ""
 	}
 
-	if err := h.svc.Deactivate(c.Context(), offerID, actorIDStr); err != nil {
+	var roleStr string
+	switch v := c.Locals("role").(type) {
+	case string:
+		roleStr = v
+	case interface{ String() string }:
+		roleStr = v.String()
+	default:
+		roleStr = ""
+	}
+
+	if err := h.svc.Deactivate(c.Context(), offerID, actorIDStr, roleStr); err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
 		}
@@ -169,4 +179,61 @@ func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, "Offer deactivated successfully", nil)
+}
+
+// ActivateOffer godoc
+// @Summary Activate offer
+// @Description Activate an existing offer. Admins can activate any offer; store owners can activate offers belonging to their store. Activation only allowed when current status is `draft`. When activated, `start_at` will be set to provided `start_at` or current time.
+// @Tags offers
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param offer_id path string true "Offer UUID"
+// @Param request body dto.ActivateOfferRequest false "Activate payload"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/offers/{offer_id}/activate [patch]
+func (h *OffersHandler) Activate(c *fiber.Ctx) error {
+	offerIDStr := c.Params("offer_id")
+	offerID, err := uuid.Parse(offerIDStr)
+	if err != nil {
+		return apperrors.BadRequest("invalid offer id", err)
+	}
+
+	var req dto.ActivateOfferRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	var actorIDStr string
+	switch v := c.Locals("userID").(type) {
+	case string:
+		actorIDStr = v
+	case interface{ String() string }:
+		actorIDStr = v.String()
+	default:
+		actorIDStr = ""
+	}
+
+	var roleStr string
+	switch v := c.Locals("role").(type) {
+	case string:
+		roleStr = v
+	case interface{ String() string }:
+		roleStr = v.String()
+	default:
+		roleStr = ""
+	}
+
+	if err := h.svc.Activate(c.Context(), offerID, actorIDStr, roleStr, req.StartAt); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to activate offer", err))
+	}
+
+	return responses.OK(c, "Offer activated successfully", nil)
 }

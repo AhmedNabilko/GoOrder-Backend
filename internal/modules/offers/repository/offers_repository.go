@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/database"
@@ -15,9 +16,13 @@ type OffersRepository interface {
 	CouponExistsForStore(ctx context.Context, storeID uuid.UUID, code string) (bool, error)
 	CouponExistsForStoreExcept(ctx context.Context, storeID uuid.UUID, code string, exceptOfferID uuid.UUID) (bool, error)
 	StoreExists(ctx context.Context, storeID uuid.UUID) (bool, error)
+	// StoreOwnedBy checks whether the given store is owned by the provided owner id
+	StoreOwnedBy(ctx context.Context, storeID, ownerID uuid.UUID) (bool, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*offermodels.Offer, error)
 	UpdateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
 	DeactivateOffer(ctx context.Context, id uuid.UUID) error
+	// ActivateOffer sets offer status to active and updates start_at
+	ActivateOffer(ctx context.Context, offerID uuid.UUID, startAt time.Time) error
 	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
 }
 
@@ -171,6 +176,22 @@ func (r *gormOffersRepository) UpdateOfferWithRelations(ctx context.Context, off
 
 func (r *gormOffersRepository) DeactivateOffer(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Model(&offermodels.Offer{}).Where("id = ?", id).Updates(map[string]interface{}{"status": offermodels.OfferStatusDraft}).Error
+}
+
+func (r *gormOffersRepository) ActivateOffer(ctx context.Context, offerID uuid.UUID, startAt time.Time) error {
+	return r.db.WithContext(ctx).Model(&offermodels.Offer{}).
+		Where("id = ? AND deleted_at IS NULL", offerID).
+		Updates(map[string]interface{}{"status": offermodels.OfferStatusActive, "start_at": startAt}).Error
+}
+
+func (r *gormOffersRepository) StoreOwnedBy(ctx context.Context, storeID, ownerID uuid.UUID) (bool, error) {
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&storemodels.Store{}).
+		Where("id = ? AND owner_id = ? AND deleted_at IS NULL", storeID, ownerID).
+		Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }
 
 // convenience constructor used by setup in main

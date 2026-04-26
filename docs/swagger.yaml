@@ -1430,6 +1430,11 @@ definitions:
     - fcm_token
     - platform
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.ActivateOfferRequest:
+    properties:
+      start_at:
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO:
     properties:
       product_id:
@@ -7310,6 +7315,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Update offer
+      tags:
+      - offers
+  /api/v1/offers/{offer_id}/activate:
+    patch:
+      consumes:
+      - application/json
+      description: Activate an existing offer. Admins can activate any offer; store
+        owners can activate offers belonging to their store. Activation only allowed
+        when current status is `draft`. When activated, `start_at` will be set to
+        provided `start_at` or current time.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      - description: Activate payload
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.ActivateOfferRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Activate offer
       tags:
       - offers
   /api/v1/offers/{offer_id}/deactivate:
