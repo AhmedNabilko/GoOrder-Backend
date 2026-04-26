@@ -79,6 +79,9 @@
 // @tag.name updates-admin
 // @tag.description Admin update configuration management
 
+// @tag.name analytics
+// @tag.description Admin and store owner analytics for platform and store performance
+
 package main
 
 import (
@@ -94,6 +97,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
@@ -153,6 +157,10 @@ import (
 	updateHandlers "github.com/robaa12/goorder-backend/internal/modules/update/handlers"
 	updateRepository "github.com/robaa12/goorder-backend/internal/modules/update/repository"
 	updateService "github.com/robaa12/goorder-backend/internal/modules/update/service"
+	analyticsHandlers "github.com/robaa12/goorder-backend/internal/modules/analytics/handlers"
+	analyticsRepository "github.com/robaa12/goorder-backend/internal/modules/analytics/repository"
+	analyticsService "github.com/robaa12/goorder-backend/internal/modules/analytics/service"
+	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/user"
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
@@ -674,6 +682,13 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	reviewHandler := reviewHandlers.NewReviewHandler(reviewSvc)
 	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
 
+	// Analytics module
+	analyticsRepo := analyticsRepository.NewAnalyticsRepository(db)
+	storeRepoAdapter := &storeRepoAdapter{repo: storeRepo}
+	analyticsSvc := analyticsService.NewAnalyticsService(analyticsRepo, storeRepoAdapter)
+	analyticsHandler := analyticsHandlers.NewAnalyticsHandler(analyticsSvc)
+	analyticsHandlers.RegisterAnalyticsRoutes(v1.Group(""), authMW, middleware.RequireAdmin(), middleware.RequireAdminOrStoreOwner(), analyticsHandler)
+
 	// In Fiber v2, Group(prefix, handlers...) calls app.Use(prefix, handlers...) internally.
 	// This means any authenticated group on /stores registers its middleware as a Use handler
 	// for ALL subsequent /stores/* requests — including routes added on other groups later.
@@ -962,4 +977,16 @@ func gracefulShutdown(app *fiber.App, redisClient *cache.RedisClient, cancelRoot
 	}
 
 	logger.Info("Server stopped")
+}
+
+type storeRepoAdapter struct {
+	repo storeRepository.StoreRepository
+}
+
+func (a *storeRepoAdapter) GetByID(ctx context.Context, id uuid.UUID) (*storemodels.Store, error) {
+	return a.repo.GetByID(ctx, id)
+}
+
+func (a *storeRepoAdapter) GetByOwnerID(ctx context.Context, ownerID uuid.UUID) (*storemodels.Store, error) {
+	return a.repo.GetByOwnerID(ctx, ownerID)
 }
