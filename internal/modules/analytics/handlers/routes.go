@@ -33,10 +33,7 @@ func NewAnalyticsHandler(svc service.AnalyticsService) *AnalyticsHandler {
 // @Failure 403 {object} fiber.Map "Forbidden - admin role required"
 // @Router /api/v1/admin/analytics [get]
 func (h *AnalyticsHandler) GetPlatformAnalytics(c *fiber.Ctx) error {
-	role, ok := c.Locals("role").(string)
-	if !ok {
-		return fiber.NewError(fiber.StatusUnauthorized, "invalid user context")
-	}
+	role := c.Locals("role").(string)
 
 	var req analyticsdto.AnalyticsPeriodRequest
 	if err := c.QueryParser(&req); err != nil {
@@ -75,10 +72,7 @@ func (h *AnalyticsHandler) GetPlatformAnalytics(c *fiber.Ctx) error {
 // @Failure 404 {object} fiber.Map "Not found - store not found"
 // @Router /api/v1/stores/{store_id}/analytics [get]
 func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
-	role, ok := c.Locals("role").(string)
-	if !ok {
-		return fiber.NewError(fiber.StatusUnauthorized, "invalid user context")
-	}
+	role := c.Locals("role").(string)
 
 	userIDVal := c.Locals("userID")
 	var userID string
