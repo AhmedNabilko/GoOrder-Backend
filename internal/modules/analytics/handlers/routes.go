@@ -3,6 +3,7 @@ package handlers
 import (
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	analyticsdto "github.com/robaa12/goorder-backend/internal/modules/analytics/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/analytics/service"
 )
@@ -33,14 +34,14 @@ func NewAnalyticsHandler(svc service.AnalyticsService) *AnalyticsHandler {
 // @Failure 403 {object} fiber.Map "Forbidden - admin role required"
 // @Router /api/v1/admin/analytics [get]
 func (h *AnalyticsHandler) GetPlatformAnalytics(c *fiber.Ctx) error {
-	role := c.Locals("role").(string)
+	role := contextutil.GetUserRole(c)
 
 	var req analyticsdto.AnalyticsPeriodRequest
 	if err := c.QueryParser(&req); err != nil {
 		return err
 	}
 
-	data, err := h.service.GetPlatformAnalytics(c.Context(), role, &req)
+	data, err := h.service.GetPlatformAnalytics(c.Context(), string(role), &req)
 	if err != nil {
 		return err
 	}
@@ -72,15 +73,10 @@ func (h *AnalyticsHandler) GetPlatformAnalytics(c *fiber.Ctx) error {
 // @Failure 404 {object} fiber.Map "Not found - store not found"
 // @Router /api/v1/stores/{store_id}/analytics [get]
 func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
-	role := c.Locals("role").(string)
-
-	userIDVal := c.Locals("userID")
-	var userID string
-	switch v := userIDVal.(type) {
-	case string:
-		userID = v
-	default:
-		return fiber.NewError(fiber.StatusUnauthorized, "invalid user context")
+	role := contextutil.GetUserRole(c)
+	userID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return err
 	}
 
 	storeIDStr := c.Params("store_id")
@@ -93,7 +89,7 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 		return err
 	}
 
-	data, err := h.service.GetStoreAnalytics(c.Context(), storeIDStr, role, userID, &req)
+	data, err := h.service.GetStoreAnalytics(c.Context(), storeIDStr, string(role), userID.String(), &req)
 	if err != nil {
 		return err
 	}
