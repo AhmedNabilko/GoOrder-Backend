@@ -5,12 +5,15 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/google/uuid"
+
 	"github.com/robaa12/goorder-backend/internal/modules/catalogimport/dto"
 )
 
-// CategoryLookup is an interface for checking if a category slug exists.
+// CategoryLookup is an interface for checking if a category slug exists and resolving it to an ID.
 type CategoryLookup interface {
 	SlugExists(ctx context.Context, slug string) (bool, error)
+	GetIDBySlug(ctx context.Context, slug string) (uuid.UUID, error)
 }
 
 // Validator performs relational validation across all parsed CSV data.
