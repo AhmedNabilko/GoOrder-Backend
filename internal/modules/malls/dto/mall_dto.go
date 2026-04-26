@@ -51,6 +51,7 @@ type MallResponse struct {
 	Name         string                 `json:"name"`
 	Description  *string                `json:"description,omitempty"`
 	CityID       uuid.UUID              `json:"city_id"`
+	CityName     string                 `json:"city_name"`
 	StoresCount  int                    `json:"stores_count"`
 	AvgRating    float64                `json:"avg_rating"`
 	Categories   []MallAssignedCategory `json:"categories,omitempty"`

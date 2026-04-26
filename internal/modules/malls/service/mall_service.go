@@ -8,6 +8,7 @@ import (
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	catservice "github.com/robaa12/goorder-backend/internal/modules/categories/service"
+	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	malldto "github.com/robaa12/goorder-backend/internal/modules/malls/dto"
 	mallmodels "github.com/robaa12/goorder-backend/internal/modules/malls/models"
 	mallrepo "github.com/robaa12/goorder-backend/internal/modules/malls/repository"
@@ -236,11 +237,17 @@ func toResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics
 		description = &descValue
 	}
 
+	cityName := ""
+	if mall.City.ID != uuid.Nil && len(mall.City.Translations) > 0 {
+		cityName = getCityTranslation(mall.City.Translations, "name", lang)
+	}
+
 	res := &malldto.MallResponse{
 		ID:          mall.ID,
 		Name:        name,
 		Description: description,
 		CityID:      mall.CityID,
+		CityName:    cityName,
 		StoresCount: metrics.StoresCount,
 		AvgRating:   metrics.AvgRating,
 		Categories:  extractCategories(mall.Categories, lang),
@@ -408,6 +415,20 @@ func mapTranslations(translations []mallmodels.MallTranslation) []malldto.MallLa
 }
 
 func getStoreTranslation(translations []storemodels.StoreTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
+}
+
+func getCityTranslation(translations []citymodels.CityTranslation, field, lang string) string {
 	for _, t := range translations {
 		if t.Field == field && t.Lang == lang {
 			return t.Value

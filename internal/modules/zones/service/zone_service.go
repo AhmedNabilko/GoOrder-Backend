@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityrepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/zones/dto"
 	zonesmodels "github.com/robaa12/goorder-backend/internal/modules/zones/models"
@@ -169,10 +170,16 @@ func (s *zoneService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 		return nil, apperrors.InternalServerError("Failed to fetch zone", err)
 	}
 
+	cityName := ""
+	if z.City != nil && z.City.ID != uuid.Nil && len(z.City.Translations) > 0 {
+		cityName = getCityTranslation(z.City.Translations, "name", lang)
+	}
+
 	resp := &dto.ZoneResponse{
 		ID:        z.ID.String(),
 		Name:      name,
 		CityID:    z.CityID.String(),
+		CityName:  cityName,
 		Latitude:  z.Latitude,
 		Longitude: z.Longitude,
 		CreatedAt: z.CreatedAt,
@@ -232,10 +239,15 @@ func (s *zoneService) List(ctx context.Context, params ListParams, lang string) 
 		if i < len(names) {
 			name = names[i]
 		}
+		cityName := ""
+		if z.City != nil && z.City.ID != uuid.Nil && len(z.City.Translations) > 0 {
+			cityName = getCityTranslation(z.City.Translations, "name", lang)
+		}
 		resp = append(resp, dto.ZoneListItem{
 			ID:        z.ID.String(),
 			Name:      name,
 			CityID:    z.CityID.String(),
+			CityName:  cityName,
 			Latitude:  z.Latitude,
 			Longitude: z.Longitude,
 			CreatedAt: z.CreatedAt,
@@ -293,4 +305,18 @@ func resolveInputName(inputs []dto.ZoneTranslationInput, preferred string) strin
 		}
 	}
 	return enName
+}
+
+func getCityTranslation(translations []citymodels.CityTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
 }

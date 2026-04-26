@@ -22,554 +22,6 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/api/v1/admin/banners": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "List banners with optional filters by city and active status. Returns city_name for each banner.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "banners"
-                ],
-                "summary": "List city banners (Admin)",
-                "operationId": "admin-list-banners",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "City UUID",
-                        "name": "city_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "Store UUID (optional)",
-                        "name": "store_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Filter by active status",
-                        "name": "is_active",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "Page number",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 20,
-                        "description": "Items per page",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Banners retrieved successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid query params",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - admin role required",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Create a city banner in one multipart request. At least one of ` + "`" + `image` + "`" + ` or a localized ` + "`" + `heading` + "`" + ` in ` + "`" + `translations` + "`" + ` is required.",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "banners"
-                ],
-                "summary": "Create city banner (Admin)",
-                "operationId": "admin-create-banner",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "example": "8e2a8e67-4b4b-4f4e-9732-d3fcb39fa2c6",
-                        "description": "City UUID",
-                        "name": "city_id",
-                        "in": "formData",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "Store UUID (optional)",
-                        "name": "store_id",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Banner image (JPEG/PNG/WebP, max 5 MB)",
-                        "name": "image",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "example": "app://stores/123",
-                        "description": "URL or deep link action",
-                        "name": "action",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "default": "[{\"lang\":\"en\",\"heading\":\"Weekend Offers\",\"description\":\"Up to 30 percent off in your city.\",\"cta_action_text\":\"Shop now\"},{\"lang\":\"ar\",\"heading\":\"عروض نهاية الأسبوع\",\"description\":\"خصومات حتى 30 بالمائة في مدينتك.\",\"cta_action_text\":\"تسوق الآن\"}]",
-                        "description": "JSON array of localized content objects",
-                        "name": "translations",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "example": "#1A1A1A99",
-                        "description": "Overlay color",
-                        "name": "overlay_color",
-                        "in": "formData"
-                    },
-                    {
-                        "minimum": 0,
-                        "type": "integer",
-                        "example": 1,
-                        "description": "Carousel order (\u003e= 0)",
-                        "name": "display_order",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "boolean",
-                        "default": true,
-                        "description": "Banner active status",
-                        "name": "is_active",
-                        "in": "formData"
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Banner created successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Validation error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - admin role required",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "City not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/admin/banners/{id}": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Retrieve a single banner by UUID. Returns both language-resolved fields and full ` + "`" + `translations` + "`" + ` for admin edit forms.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "banners"
-                ],
-                "summary": "Get banner by id (Admin)",
-                "operationId": "admin-get-banner",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "Banner UUID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Banner retrieved successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid banner ID",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - admin role required",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Banner not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Update one or more banner fields in multipart form. Sending empty value clears clearable optional fields.",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "banners"
-                ],
-                "summary": "Update banner (Admin)",
-                "operationId": "admin-update-banner",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "Banner UUID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "City UUID",
-                        "name": "city_id",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "Store UUID (optional, empty clears)",
-                        "name": "store_id",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Banner image (JPEG/PNG/WebP, max 5 MB)",
-                        "name": "image",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "example": "https://zone.b-cdn.net/banners/new-banner.jpg",
-                        "description": "Image URL override or empty to clear",
-                        "name": "image_url",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "example": "app://stores/123",
-                        "description": "URL or deep link action",
-                        "name": "action",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "default": "[{\"lang\":\"en\",\"heading\":\"Weekend Offers Updated\",\"cta_action_text\":\"Order now\"},{\"lang\":\"ar\",\"heading\":\"عروض محدثة\",\"cta_action_text\":\"اطلب الآن\"}]",
-                        "description": "JSON array of localized content patch objects",
-                        "name": "translations",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "example": "#1A1A1A99",
-                        "description": "Overlay color (empty clears)",
-                        "name": "overlay_color",
-                        "in": "formData"
-                    },
-                    {
-                        "minimum": 0,
-                        "type": "integer",
-                        "example": 1,
-                        "description": "Carousel order (\u003e= 0, empty clears)",
-                        "name": "display_order",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Banner active status",
-                        "name": "is_active",
-                        "in": "formData"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Banner updated successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Validation error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - admin role required",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Banner or city not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Soft-delete a banner by UUID.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "banners"
-                ],
-                "summary": "Delete banner (Admin)",
-                "operationId": "admin-delete-banner",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "Banner UUID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Banner deleted successfully",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid banner ID",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - admin role required",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Banner not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/admin/drivers/{driverId}/profile": {
         "/api/v1/activities": {
             "get": {
                 "description": "List activities with localized names and optional filters by query, category, city, and active status. Supports sorting by date, created_at, or translated name.",
@@ -1186,6 +638,553 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Activity not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/banners": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "List banners with optional filters by city and active status. Returns city_name for each banner.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "banners"
+                ],
+                "summary": "List city banners (Admin)",
+                "operationId": "admin-list-banners",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "City UUID",
+                        "name": "city_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Store UUID (optional)",
+                        "name": "store_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter by active status",
+                        "name": "is_active",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Items per page",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Banners retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query params",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a city banner in one multipart request. At least one of ` + "`" + `image` + "`" + ` or a localized ` + "`" + `heading` + "`" + ` in ` + "`" + `translations` + "`" + ` is required.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "banners"
+                ],
+                "summary": "Create city banner (Admin)",
+                "operationId": "admin-create-banner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "8e2a8e67-4b4b-4f4e-9732-d3fcb39fa2c6",
+                        "description": "City UUID",
+                        "name": "city_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Store UUID (optional)",
+                        "name": "store_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Banner image (JPEG/PNG/WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "app://stores/123",
+                        "description": "URL or deep link action",
+                        "name": "action",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "default": "[{\"lang\":\"en\",\"heading\":\"Weekend Offers\",\"description\":\"Up to 30 percent off in your city.\",\"cta_action_text\":\"Shop now\"},{\"lang\":\"ar\",\"heading\":\"عروض نهاية الأسبوع\",\"description\":\"خصومات حتى 30 بالمائة في مدينتك.\",\"cta_action_text\":\"تسوق الآن\"}]",
+                        "description": "JSON array of localized content objects",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "#1A1A1A99",
+                        "description": "Overlay color",
+                        "name": "overlay_color",
+                        "in": "formData"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Carousel order (\u003e= 0)",
+                        "name": "display_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Banner active status",
+                        "name": "is_active",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Banner created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "City not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/banners/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a single banner by UUID. Returns both language-resolved fields and full ` + "`" + `translations` + "`" + ` for admin edit forms.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "banners"
+                ],
+                "summary": "Get banner by id (Admin)",
+                "operationId": "admin-get-banner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Banner UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Banner retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid banner ID",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Banner not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update one or more banner fields in multipart form. Sending empty value clears clearable optional fields.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "banners"
+                ],
+                "summary": "Update banner (Admin)",
+                "operationId": "admin-update-banner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Banner UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "City UUID",
+                        "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Store UUID (optional, empty clears)",
+                        "name": "store_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Banner image (JPEG/PNG/WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "https://zone.b-cdn.net/banners/new-banner.jpg",
+                        "description": "Image URL override or empty to clear",
+                        "name": "image_url",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "app://stores/123",
+                        "description": "URL or deep link action",
+                        "name": "action",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "default": "[{\"lang\":\"en\",\"heading\":\"Weekend Offers Updated\",\"cta_action_text\":\"Order now\"},{\"lang\":\"ar\",\"heading\":\"عروض محدثة\",\"cta_action_text\":\"اطلب الآن\"}]",
+                        "description": "JSON array of localized content patch objects",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "#1A1A1A99",
+                        "description": "Overlay color (empty clears)",
+                        "name": "overlay_color",
+                        "in": "formData"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Carousel order (\u003e= 0, empty clears)",
+                        "name": "display_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Banner active status",
+                        "name": "is_active",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Banner updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Banner or city not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Soft-delete a banner by UUID.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "banners"
+                ],
+                "summary": "Delete banner (Admin)",
+                "operationId": "admin-delete-banner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Banner UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Banner deleted successfully",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid banner ID",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Banner not found",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
@@ -5678,6 +5677,77 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/cities/{city_id}/banners": {
+            "get": {
+                "description": "Public endpoint that returns only active banners for a city in carousel order.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "banners"
+                ],
+                "summary": "List active city banners",
+                "operationId": "public-list-city-banners",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "City UUID",
+                        "name": "city_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Active city banners retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid city ID",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "City not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/cities/{id}": {
             "get": {
                 "description": "Fetch a single city by UUID. Name and description resolved for requested language (falls back to English).",
@@ -7989,80 +8059,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/cities/{city_id}/banners": {
-            "get": {
-                "description": "Public endpoint that returns only active banners for a city in carousel order.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "banners"
-                ],
-                "summary": "List active city banners",
-                "operationId": "public-list-city-banners",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "format": "uuid",
-                        "description": "City UUID",
-                        "name": "city_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Active city banners retrieved successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid city ID",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "City not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/cities/{id}": {
-            "get": {
-                "description": "Fetch a single city by UUID. Name and description resolved for requested language (falls back to English).",
         "/api/v1/promotions/checkout/evaluate": {
             "post": {
                 "security": [
@@ -9384,28 +9380,6 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
-                        "type": "number",
-                        "default": 15,
-                        "description": "Delivery fee (0-1000)",
-                        "name": "delivery_fee",
-                        "in": "formData",
-                        "required": true
-                    },
-                    {
-                        "type": "number",
-                        "default": 50,
-                        "description": "Minimum order amount (0-10000)",
-                        "name": "minimum_order",
-                        "in": "formData",
-                        "required": true
-                    },
-                    {
-                        "type": "integer",
-                        "default": 30,
-                        "description": "Estimated delivery time in minutes (10-180)",
-                        "name": "estimated_delivery_time_minutes",
-                        "in": "formData",
-                        "required": true
                         "type": "string",
                         "description": "JSON object of operating hours",
                         "name": "operating_hours",
@@ -13771,6 +13745,9 @@ const docTemplate = `{
                 },
                 "lang": {
                     "type": "string"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddCartItemRequest": {
             "type": "object",
             "required": [
@@ -14366,6 +14343,9 @@ const docTemplate = `{
                     }
                 },
                 "city_id": {
+                    "type": "string"
+                },
+                "city_name": {
                     "type": "string"
                 },
                 "description": {
@@ -17211,6 +17191,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
                 },
+                "city_name": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
                 "created_at": {
                     "type": "string",
                     "example": "2026-03-24T00:00:00Z"
@@ -17243,6 +17227,10 @@ const docTemplate = `{
                 "city_id": {
                     "type": "string",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "city_name": {
+                    "type": "string",
+                    "example": "Cairo"
                 },
                 "created_at": {
                     "type": "string",
