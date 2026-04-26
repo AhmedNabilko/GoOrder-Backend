@@ -46,6 +46,9 @@
 // @tag.name cities
 // @tag.description City management and delivery zone checks
 
+// @tag.name banners
+// @tag.description Admin-managed city banners and public city banner retrieval
+
 // @tag.name menu-items
 // @tag.description Menu item management with options, images, and translations
 
@@ -104,6 +107,9 @@ import (
 	authHandlers "github.com/robaa12/goorder-backend/internal/modules/auth/handlers"
 	authRepo "github.com/robaa12/goorder-backend/internal/modules/auth/repository"
 	authService "github.com/robaa12/goorder-backend/internal/modules/auth/service"
+	bannerHandlers "github.com/robaa12/goorder-backend/internal/modules/banners/handlers"
+	bannerRepository "github.com/robaa12/goorder-backend/internal/modules/banners/repository"
+	bannerService "github.com/robaa12/goorder-backend/internal/modules/banners/service"
 	cartHandlers "github.com/robaa12/goorder-backend/internal/modules/cart/handlers"
 	cartRepository "github.com/robaa12/goorder-backend/internal/modules/cart/repository"
 	cartService "github.com/robaa12/goorder-backend/internal/modules/cart/service"
@@ -506,6 +512,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	cityRepo := cityRepository.NewCityRepository(db)
 	citySvc := cityService.NewCityService(cityRepo)
 	cityHandler := cityHandlers.NewCityHandler(citySvc, bunnySvc)
+	bannerRepo := bannerRepository.NewBannerRepository(db)
+	bannerCityChecker := bannerService.NewCityExistenceChecker(cityRepo)
+	bannerSvc := bannerService.NewBannerService(bannerRepo, bunnySvc, bannerCityChecker)
+	bannerHandler := bannerHandlers.NewBannerHandler(bannerSvc, bunnySvc)
 
 	// Zones
 	zoneRepo := zoneRepository.NewZoneRepository(db)
@@ -518,6 +528,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	cityRoutes.Get("", cityHandler.List)
 	cityRoutes.Get("/:id", cityHandler.GetByID)
 
+	cityBannerRoutes := v1.Group("/cities/:city_id/banners")
+	cityBannerRoutes.Get("", bannerHandler.ListCityActive)
 	// Public zone routes
 	zones := v1.Group("/zones")
 	zones.Get("", zoneHandler.List)
@@ -557,6 +569,17 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminCity.Post("", cityHandler.Create)
 	adminCity.Put("/:id", cityHandler.Update)
 	adminCity.Delete("/:id", cityHandler.Delete)
+
+	adminBanners := v1.Group("/admin/banners",
+		authMW,
+		prefLang,
+		middleware.RequireAdmin(),
+	)
+	adminBanners.Post("", bannerHandler.Create)
+	adminBanners.Get("", bannerHandler.ListAdmin)
+	adminBanners.Get("/:id", bannerHandler.GetByID)
+	adminBanners.Put("/:id", bannerHandler.Update)
+	adminBanners.Delete("/:id", bannerHandler.Delete)
 
 	// Driver profile (admin-managed)
 	driverRepo := driverRepository.NewDriverRepository(db)

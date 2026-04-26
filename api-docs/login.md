@@ -1,6 +1,7 @@
 # Login Endpoint
 
 ## Overview
+
 The login endpoint authenticates users with email or phone and password credentials. Upon successful authentication, it returns JWT access and refresh tokens along with the user's profile information.
 
 ## Endpoint Details
@@ -11,27 +12,27 @@ The login endpoint authenticates users with email or phone and password credenti
 
 ## Request Headers
 
-| Header | Required | Description |
-|--------|----------|-------------|
-| `Accept-Language` | No | Preferred language for error messages (`en` or `ar`). Default: `en` |
-| `Content-Type` | Yes | Must be `application/json` |
+| Header            | Required | Description                                                         |
+| ----------------- | -------- | ------------------------------------------------------------------- |
+| `Accept-Language` | No       | Preferred language for error messages (`en` or `ar`). Default: `en` |
+| `Content-Type`    | Yes      | Must be `application/json`                                          |
 
 ## Request Body
 
 ```json
 {
   "phone": "+201001234567",
-  "password": "SecurePassword123"
+  "password": "Demo@123"
 }
 ```
 
 ### Field Specifications
 
-| Field | Type | Required | Validation | Example |
-|-------|------|----------|------------|---------|
-| `email` | string | **Conditionally** required | Valid email format; required when `phone` is absent | `ahmed.hassan@example.com` |
-| `phone` | string | **Conditionally** required | E.164 phone format; required when `email` is absent | `+201001234567` |
-| `password` | string | **Yes** | Required (no minimum length on login) | `SecurePassword123` |
+| Field      | Type   | Required                   | Validation                                          | Example                    |
+| ---------- | ------ | -------------------------- | --------------------------------------------------- | -------------------------- |
+| `email`    | string | **Conditionally** required | Valid email format; required when `phone` is absent | `demo-admin@goorder.local` |
+| `phone`    | string | **Conditionally** required | E.164 phone format; required when `email` is absent | `+201001234567`            |
+| `password` | string | **Yes**                    | Required (no minimum length on login)               | `Demo@123`                 |
 
 ## Response
 
@@ -48,7 +49,7 @@ The login endpoint authenticates users with email or phone and password credenti
     "expires_in": 900,
     "user": {
       "id": "550e8400-e29b-41d4-a716-446655440000",
-      "email": "ahmed.hassan@example.com",
+      "email": "demo-admin@goorder.local",
       "phone": "+201001234567",
       "first_name": "Ahmed",
       "last_name": "Hassan",
@@ -104,6 +105,7 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 400 Bad Request - Invalid Input
+
 ```json
 {
   "success": false,
@@ -115,6 +117,7 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 401 Unauthorized - Invalid Credentials
+
 ```json
 {
   "success": false,
@@ -126,7 +129,9 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 401 Unauthorized - OAuth Account
+
 When a user tries to log in with email/password but registered via OAuth (Google/Facebook):
+
 ```json
 {
   "success": false,
@@ -138,7 +143,9 @@ When a user tries to log in with email/password but registered via OAuth (Google
 ```
 
 ### 403 Forbidden - Account Not Active
+
 When the user account is inactive, suspended, or pending:
+
 ```json
 {
   "success": false,
@@ -150,6 +157,7 @@ When the user account is inactive, suspended, or pending:
 ```
 
 ### 422 Unprocessable Entity - Validation Error
+
 ```json
 {
   "success": false,
@@ -167,6 +175,7 @@ When the user account is inactive, suspended, or pending:
 ```
 
 ### 500 Internal Server Error
+
 ```json
 {
   "success": false,
@@ -179,7 +188,7 @@ When the user account is inactive, suspended, or pending:
 
 ## Important Notes for Frontend Implementation
 
-1. **Token Storage**: 
+1. **Token Storage**:
    - `access_token`: Use for API requests (15 min expiry)
    - `refresh_token`: Use to get new access tokens (7 days expiry)
    - Store both tokens securely (localStorage or httpOnly cookies)
@@ -203,6 +212,7 @@ When the user account is inactive, suspended, or pending:
 ## Usage Examples
 
 ### JavaScript/TypeScript (Axios)
+
 ```typescript
 interface LoginRequest {
   email?: string;
@@ -213,7 +223,7 @@ interface LoginRequest {
 interface LoginResponse {
   access_token: string;
   refresh_token: string;
-  token_type: 'Bearer';
+  token_type: "Bearer";
   expires_in: number;
   user: {
     id: string;
@@ -221,30 +231,27 @@ interface LoginResponse {
     phone: string | null;
     first_name: string;
     last_name: string;
-    role: 'customer' | 'store_owner' | 'driver' | 'admin';
-    status: 'active' | 'inactive' | 'suspended' | 'pending';
+    role: "customer" | "store_owner" | "driver" | "admin";
+    status: "active" | "inactive" | "suspended" | "pending";
     avatar: string | null;
     email_verified: boolean;
-    language: 'en' | 'ar';
+    language: "en" | "ar";
     created_at: string;
   };
 }
 
 async function login(data: LoginRequest): Promise<LoginResponse> {
-  const response = await axios.post(
-    '/api/v1/auth/login',
-    data,
-    {
-      headers: {
-        'Accept-Language': 'en' // or 'ar'
-      }
-    }
-  );
+  const response = await axios.post("/api/v1/auth/login", data, {
+    headers: {
+      "Accept-Language": "en", // or 'ar'
+    },
+  });
   return response.data.data;
 }
 ```
 
 ### React Hook Example
+
 ```typescript
 function useLogin() {
   const [loading, setLoading] = useState(false);
@@ -256,11 +263,11 @@ function useLogin() {
     try {
       const result = await loginApi(data);
       // Store tokens
-      localStorage.setItem('access_token', result.access_token);
-      localStorage.setItem('refresh_token', result.refresh_token);
+      localStorage.setItem("access_token", result.access_token);
+      localStorage.setItem("refresh_token", result.refresh_token);
       return result;
     } catch (err) {
-      const message = err.response?.data?.message || 'Login failed';
+      const message = err.response?.data?.message || "Login failed";
       setError(message);
       throw err;
     } finally {
@@ -273,20 +280,23 @@ function useLogin() {
 ```
 
 ### Form Validation Example
+
 ```typescript
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
 ```
 
 ## API Base URL
+
 - **Development**: `http://localhost:8080`
 - **Production**: Configure via environment variable
 
 ## Rate Limiting
+
 The `/api/v1/auth/login` endpoint has rate limiting enabled to prevent brute force attacks. Excessive requests will return `429 Too Many Requests`.
 
 ## Security Considerations
@@ -295,7 +305,7 @@ The `/api/v1/auth/login` endpoint has rate limiting enabled to prevent brute for
 
 2. **Password Handling**: Passwords are hashed with bcrypt before storage. The backend never returns password data.
 
-3. **Token Security**: 
+3. **Token Security**:
    - Access tokens expire after 15 minutes
    - Refresh tokens expire after 7 days (168 hours)
    - Refresh tokens are rotated on each use

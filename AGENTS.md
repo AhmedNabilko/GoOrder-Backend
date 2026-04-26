@@ -1,4 +1,4 @@
-# Agent Guidelines for GoOrder Backend
+﻿# Agent Guidelines for GoOrder Backend
 
 This document provides essential information for AI coding agents working on the GoOrder Backend project.
 
@@ -276,6 +276,8 @@ Copy `.env.example` to `.env` and configure:
 - PostgreSQL 15+ (primary), optional Redis untouched by this feature (001-multi-app-updates)
 - Go 1.25.0 + GORM (ORM), Fiber v2 (HTTP), go-playground/validator v10, zerolog (logging), Viper (config), go-redis v9 (001-db-seeding)
 - PostgreSQL 15+ (primary database with geospatial support), Redis (language preference caching - optional for seeding) (001-db-seeding)
+- Go 1.21+ + Fiber v2, GORM, go-playground/validator v10, project i18n package, Bunny storage service (001-admin-city-banners)
+- PostgreSQL 15+ (banner records), Bunny object storage (banner images) (001-admin-city-banners)
 
 ## Recent Changes
 - 001-add-translations: Added Go 1.21+ (module: `github.com/robaa12/goorder-backend`) + Fiber v2, GORM, go-playground/validator v10, zerolog, Viper, redis/go-redis/v9

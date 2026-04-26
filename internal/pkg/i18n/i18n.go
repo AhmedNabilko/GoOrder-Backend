@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -45,6 +46,39 @@ func Init(db *gorm.DB) error {
 		return fmt.Errorf("i18n: failed to load translations: %w", err)
 	}
 	Default = t
+	return nil
+}
+
+// InitFromFiles initializes the package-level translator directly from locale
+// files (en.json and ar.json). This is useful in tests that need deterministic
+// i18n behavior without requiring a live database.
+func InitFromFiles(localesDir string) error {
+	enData, err := readJSONFile(strings.TrimRight(localesDir, "/\\") + "/en.json")
+	if err != nil {
+		return fmt.Errorf("i18n: reading en.json: %w", err)
+	}
+	arData, err := readJSONFile(strings.TrimRight(localesDir, "/\\") + "/ar.json")
+	if err != nil {
+		return fmt.Errorf("i18n: reading ar.json: %w", err)
+	}
+
+	keys := make(map[string]struct{}, len(enData)+len(arData))
+	for k := range enData {
+		keys[k] = struct{}{}
+	}
+	for k := range arData {
+		keys[k] = struct{}{}
+	}
+
+	data := make(map[string]map[string]string, len(keys))
+	for k := range keys {
+		data[k] = map[string]string{
+			"en": enData[k],
+			"ar": arData[k],
+		}
+	}
+
+	Default = &Translator{data: data}
 	return nil
 }
 

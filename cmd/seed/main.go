@@ -58,6 +58,8 @@ func main() {
 		{name: "activity translations", run: func() (int, error) { return seed.SeedActivityTranslations(db) }},
 		{name: "stores", run: func() (int, error) { return seed.SeedStores(db) }},
 		{name: "store translations", run: func() (int, error) { return seed.SeedStoreTranslations(db) }},
+		{name: "banners", run: func() (int, error) { return seed.SeedBanners(db) }},
+		{name: "banner translations", run: func() (int, error) { return seed.SeedBannerTranslations(db) }},
 		{name: "promotion campaigns", run: func() (int, error) { return seed.SeedPromotionCampaigns(db) }},
 		{name: "promotion configurations", run: func() (int, error) { return seed.SeedPromotionConfigurations(db) }},
 		{name: "driver profiles", run: func() (int, error) { return seed.SeedDriverProfiles(db) }},

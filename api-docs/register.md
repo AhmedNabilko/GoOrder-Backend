@@ -1,6 +1,7 @@
 # Register Endpoint
 
 ## Overview
+
 The register endpoint creates a new user account with email/password authentication. Upon successful registration, it automatically logs the user in by returning JWT tokens and the user profile.
 
 ## Endpoint Details
@@ -11,17 +12,17 @@ The register endpoint creates a new user account with email/password authenticat
 
 ## Request Headers
 
-| Header | Required | Description |
-|--------|----------|-------------|
-| `Accept-Language` | No | Preferred language for error messages (`en` or `ar`). Default: `en` |
-| `Content-Type` | Yes | Must be `application/json` |
+| Header            | Required | Description                                                         |
+| ----------------- | -------- | ------------------------------------------------------------------- |
+| `Accept-Language` | No       | Preferred language for error messages (`en` or `ar`). Default: `en` |
+| `Content-Type`    | Yes      | Must be `application/json`                                          |
 
 ## Request Body
 
 ```json
 {
-  "email": "ahmed.hassan@example.com",
-  "password": "SecurePassword123",
+  "email": "demo-admin@goorder.local",
+  "password": "Demo@123",
   "first_name": "Ahmed",
   "last_name": "Hassan",
   "phone": "+201001234567",
@@ -31,16 +32,17 @@ The register endpoint creates a new user account with email/password authenticat
 
 ### Field Specifications
 
-| Field | Type | Required | Validation | Example |
-|-------|------|----------|------------|---------|
-| `email` | string | **Yes** | Valid email format | `ahmed.hassan@example.com` |
-| `password` | string | **Yes** | Minimum 8 characters | `SecurePassword123` |
-| `first_name` | string | **Yes** | 2-100 characters | `Ahmed` |
-| `last_name` | string | **Yes** | 2-100 characters | `Hassan` |
-| `phone` | string | No | E.164 format (international) | `+201001234567` |
-| `language` | string | No | Must be `en` or `ar` | `ar` |
+| Field        | Type   | Required | Validation                   | Example                    |
+| ------------ | ------ | -------- | ---------------------------- | -------------------------- |
+| `email`      | string | **Yes**  | Valid email format           | `demo-admin@goorder.local` |
+| `password`   | string | **Yes**  | Minimum 8 characters         | `Demo@123`                 |
+| `first_name` | string | **Yes**  | 2-100 characters             | `Ahmed`                    |
+| `last_name`  | string | **Yes**  | 2-100 characters             | `Hassan`                   |
+| `phone`      | string | No       | E.164 format (international) | `+201001234567`            |
+| `language`   | string | No       | Must be `en` or `ar`         | `ar`                       |
 
 ### Validation Rules
+
 - **Email**: Must be unique across all users
 - **Phone**: Must be unique if provided; format must be E.164 (e.g., `+201001234567` for Egypt)
 - **Language**: Defaults to `en` if not provided
@@ -60,7 +62,7 @@ The register endpoint creates a new user account with email/password authenticat
     "expires_in": 900,
     "user": {
       "id": "550e8400-e29b-41d4-a716-446655440000",
-      "email": "ahmed.hassan@example.com",
+      "email": "demo-admin@goorder.local",
       "phone": "+201001234567",
       "first_name": "Ahmed",
       "last_name": "Hassan",
@@ -116,6 +118,7 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 400 Bad Request - Invalid Input
+
 ```json
 {
   "success": false,
@@ -127,6 +130,7 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 409 Conflict - Email Already Exists
+
 ```json
 {
   "success": false,
@@ -138,6 +142,7 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 409 Conflict - Phone Already Exists
+
 ```json
 {
   "success": false,
@@ -149,6 +154,7 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 422 Unprocessable Entity - Validation Error
+
 ```json
 {
   "success": false,
@@ -166,6 +172,7 @@ The error response format uses an `error` object (not `errors` array):
 ```
 
 ### 500 Internal Server Error
+
 ```json
 {
   "success": false,
@@ -180,7 +187,7 @@ The error response format uses an `error` object (not `errors` array):
 
 1. **Automatic Login**: Registration automatically logs the user in. Store both tokens immediately after successful registration.
 
-2. **Token Storage**: 
+2. **Token Storage**:
    - `access_token`: Use for API requests (15 min expiry)
    - `refresh_token`: Use to get new access tokens (7 days expiry)
 
@@ -202,6 +209,7 @@ The error response format uses an `error` object (not `errors` array):
 ## Usage Examples
 
 ### JavaScript/TypeScript (Axios)
+
 ```typescript
 interface RegisterRequest {
   email: string;
@@ -209,13 +217,13 @@ interface RegisterRequest {
   first_name: string;
   last_name: string;
   phone?: string;
-  language?: 'en' | 'ar';
+  language?: "en" | "ar";
 }
 
 interface RegisterResponse {
   access_token: string;
   refresh_token: string;
-  token_type: 'Bearer';
+  token_type: "Bearer";
   expires_in: number;
   user: {
     id: string;
@@ -223,30 +231,27 @@ interface RegisterResponse {
     phone: string | null;
     first_name: string;
     last_name: string;
-    role: 'customer' | 'store_owner' | 'driver' | 'admin';
-    status: 'active' | 'inactive' | 'suspended' | 'pending';
+    role: "customer" | "store_owner" | "driver" | "admin";
+    status: "active" | "inactive" | "suspended" | "pending";
     avatar: string | null;
     email_verified: boolean;
-    language: 'en' | 'ar';
+    language: "en" | "ar";
     created_at: string;
   };
 }
 
 async function register(data: RegisterRequest): Promise<RegisterResponse> {
-  const response = await axios.post(
-    '/api/v1/auth/register',
-    data,
-    {
-      headers: {
-        'Accept-Language': data.language || 'en'
-      }
-    }
-  );
+  const response = await axios.post("/api/v1/auth/register", data, {
+    headers: {
+      "Accept-Language": data.language || "en",
+    },
+  });
   return response.data.data;
 }
 ```
 
 ### React Hook Example
+
 ```typescript
 function useRegister() {
   const [loading, setLoading] = useState(false);
@@ -258,11 +263,11 @@ function useRegister() {
     try {
       const result = await registerApi(data);
       // Store tokens
-      localStorage.setItem('access_token', result.access_token);
-      localStorage.setItem('refresh_token', result.refresh_token);
+      localStorage.setItem("access_token", result.access_token);
+      localStorage.setItem("refresh_token", result.refresh_token);
       return result;
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      setError(err.response?.data?.message || "Registration failed");
       throw err;
     } finally {
       setLoading(false);
@@ -274,8 +279,10 @@ function useRegister() {
 ```
 
 ## API Base URL
+
 - **Development**: `http://localhost:8080`
 - **Production**: Configure via environment variable
 
 ## Rate Limiting
+
 The `/api/v1/auth/register` endpoint has rate limiting enabled. Excessive requests will return `429 Too Many Requests`.

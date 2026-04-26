@@ -10,8 +10,8 @@ import (
 // RegisterRequest represents the registration request payload.
 // Role is intentionally absent — registrations always create a customer account.
 type RegisterRequest struct {
-	Email     string `json:"email" validate:"required,email" example:"ahmed.hassan@example.com"`
-	Password  string `json:"password" validate:"required,min=8" example:"SecurePassword123"`
+	Email     string `json:"email" validate:"required,email" example:"demo-admin@goorder.local"`
+	Password  string `json:"password" validate:"required,min=8" example:"Demo@123"`
 	FirstName string `json:"first_name" validate:"required,min=2,max=100" example:"Ahmed"`
 	LastName  string `json:"last_name" validate:"required,min=2,max=100" example:"Hassan"`
 	Phone     string `json:"phone" validate:"required,e164" example:"+201001234567"`
@@ -20,9 +20,9 @@ type RegisterRequest struct {
 
 // LoginRequest represents the login request payload
 type LoginRequest struct {
-	Email    string `json:"email" validate:"required_without=Phone,omitempty,email" example:"ahmed.hassan@example.com"`
+	Email    string `json:"email" validate:"required_without=Phone,omitempty,email" example:"demo-admin@goorder.local"`
 	Phone    string `json:"phone" validate:"required_without=Email,omitempty,e164" example:"+201001234567"`
-	Password string `json:"password" validate:"required" example:"SecurePassword123"`
+	Password string `json:"password" validate:"required" example:"Demo@123"`
 }
 
 // RefreshTokenRequest represents refresh token request payload
@@ -33,14 +33,14 @@ type RefreshTokenRequest struct {
 // ForgotPasswordRequest represents forgot password request payload
 // Either Email or Phone must be provided.
 type ForgotPasswordRequest struct {
-	Email string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"ahmed.hassan@example.com"`
+	Email string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"demo-admin@goorder.local"`
 	Phone string `json:"phone,omitempty" validate:"required_without=Email,omitempty,e164" example:"+201001234567"`
 }
 
 // ResetPasswordRequest represents reset password request payload
 // Either Email or Phone must be provided.
 type ResetPasswordRequest struct {
-	Email       string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"ahmed.hassan@example.com"`
+	Email       string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"demo-admin@goorder.local"`
 	Phone       string `json:"phone,omitempty" validate:"required_without=Email,omitempty,e164" example:"+201001234567"`
 	OTP         string `json:"otp" validate:"required,len=6,numeric" example:"123456"`
 	NewPassword string `json:"new_password" validate:"required,min=8" example:"NewSecurePassword456"`
@@ -66,7 +66,7 @@ type UpdateAddressRequest struct {
 // VerifyOTPRequest represents OTP verification request payload
 // Either Email or Phone must be provided.
 type VerifyOTPRequest struct {
-	Email string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"ahmed.hassan@example.com"`
+	Email string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"demo-admin@goorder.local"`
 	Phone string `json:"phone,omitempty" validate:"required_without=Email,omitempty,e164" example:"+201001234567"`
 	OTP   string `json:"otp" validate:"required,len=6,numeric" example:"123456"`
 }
@@ -74,7 +74,7 @@ type VerifyOTPRequest struct {
 // ResendOTPRequest represents an OTP resend request
 // Either Email or Phone must be provided.
 type ResendOTPRequest struct {
-	Email string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"ahmed.hassan@example.com"`
+	Email string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"demo-admin@goorder.local"`
 	Phone string `json:"phone,omitempty" validate:"required_without=Email,omitempty,e164" example:"+201001234567"`
 }
 
