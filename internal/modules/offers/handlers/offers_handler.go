@@ -227,12 +227,12 @@ func (h *OffersHandler) Activate(c *fiber.Ctx) error {
 // @Param start_at_to query string false "Start at to (RFC3339)"
 // @Param end_at_from query string false "End at from (RFC3339)"
 // @Param end_at_to query string false "End at to (RFC3339)"
-// @Param limit query int false "Limit"
-// @Param offset query int false "Offset"
+// @Param page_size query int false "page_size"
+// @Param page query int false "page"
 // @Success 200 {object} responses.Response
 // @Failure 400 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers/get [get]
+// @Router /api/v1/offers/all [get]
 func (h *OffersHandler) List(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -267,8 +267,8 @@ func (h *OffersHandler) List(c *fiber.Ctx) error {
 // @Produce json
 // @Param Accept-Language header string false "Preferred response language (en or ar). Default: en" default(en)
 // @Param store_id query string false "Filter by store id"
-// @Param limit query int false "Limit"
-// @Param offset query int false "Offset"
+// @Param page_size query int false "page_size"
+// @Param page query int false "page"
 // @Success 200 {object} responses.Response
 // @Failure 400 {object} responses.Response
 // @Failure 500 {object} responses.Response
