@@ -5,10 +5,9 @@ import (
 )
 
 func RegisterOfferRoutes(group fiber.Router, h *OffersHandler) {
-	g := group.Group("/offers")
+	g := group.Group("admin/offers")
 	g.Post("", h.Create)
-	g.Get("all", h.List)
-	g.Get(":offer_id", h.Get)
+	g.Get("", h.List)
 	g.Patch(":offer_id", h.Update)
 	g.Patch(":offer_id/deactivate", h.Deactivate)
 	g.Patch(":offer_id/activate", h.Activate)

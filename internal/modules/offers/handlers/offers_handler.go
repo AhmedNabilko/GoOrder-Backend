@@ -49,7 +49,7 @@ func NewOffersHandler(svc service.OffersService) *OffersHandler {
 // @Failure 401 {object} responses.Response
 // @Failure 403 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers [post]
+// @Router /api/v1/admin/offers [post]
 func (h *OffersHandler) Create(c *fiber.Ctx) error {
 	var req dto.CreateOfferRequest
 	if err := validators.ValidateRequest(c, &req); err != nil {
@@ -86,7 +86,7 @@ func (h *OffersHandler) Create(c *fiber.Ctx) error {
 // @Failure 401 {object} responses.Response
 // @Failure 403 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers/{offer_id} [patch]
+// @Router /api/v1/admin/offers/{offer_id} [patch]
 func (h *OffersHandler) Update(c *fiber.Ctx) error {
 	var req dto.UpdateOfferRequest
 	if err := validators.ValidateRequest(c, &req); err != nil {
@@ -126,7 +126,7 @@ func (h *OffersHandler) Update(c *fiber.Ctx) error {
 // @Failure 401 {object} responses.Response
 // @Failure 403 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers/{offer_id}/deactivate [patch]
+// @Router /api/v1/admin/offers/{offer_id}/deactivate [patch]
 func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 	offerID, err := parseUUIDParam(c, "offer_id")
 	if err != nil {
@@ -159,7 +159,7 @@ func (h *OffersHandler) Deactivate(c *fiber.Ctx) error {
 // @Failure 403 {object} responses.Response
 // @Failure 404 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers/{offer_id} [delete]
+// @Router /api/v1/admin/offers/{offer_id} [delete]
 func (h *OffersHandler) Delete(c *fiber.Ctx) error {
 	offerID, err := parseUUIDParam(c, "offer_id")
 	if err != nil {
@@ -192,7 +192,7 @@ func (h *OffersHandler) Delete(c *fiber.Ctx) error {
 // @Failure 401 {object} responses.Response
 // @Failure 403 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers/{offer_id}/activate [patch]
+// @Router /api/v1/admin/offers/{offer_id}/activate [patch]
 func (h *OffersHandler) Activate(c *fiber.Ctx) error {
 	offerID, err := parseUUIDParam(c, "offer_id")
 	if err != nil {
@@ -227,12 +227,12 @@ func (h *OffersHandler) Activate(c *fiber.Ctx) error {
 // @Param start_at_to query string false "Start at to (RFC3339)"
 // @Param end_at_from query string false "End at from (RFC3339)"
 // @Param end_at_to query string false "End at to (RFC3339)"
-// @Param page_size query int false "page_size"
-// @Param page query int false "page"
+// @Param page_size query int false "limit"
+// @Param page query int false "offset"
 // @Success 200 {object} responses.Response
 // @Failure 400 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers/all [get]
+// @Router /api/v1/admin/offers [get]
 func (h *OffersHandler) List(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
@@ -267,8 +267,8 @@ func (h *OffersHandler) List(c *fiber.Ctx) error {
 // @Produce json
 // @Param Accept-Language header string false "Preferred response language (en or ar). Default: en" default(en)
 // @Param store_id query string false "Filter by store id"
-// @Param page_size query int false "page_size"
-// @Param page query int false "page"
+// @Param page_size query int false "limit"
+// @Param page query int false "offset"
 // @Success 200 {object} responses.Response
 // @Failure 400 {object} responses.Response
 // @Failure 500 {object} responses.Response
@@ -301,11 +301,10 @@ func (h *OffersHandler) ListBundles(c *fiber.Ctx) error {
 }
 
 // GetOffer godoc
-// @Summary Get offer by ID
-// @Description Returns offer details. Access rules: customers only see active bundle offers; store owners only their store offers; admin can access any offer.
+// @Summary Get offer by ID (public)
+// @Description Returns offer details. Access rules: customers (including unauthenticated customers) only see active bundle offers; store owners only their store offers; admin can access any offer.
 // @Tags offers
 // @Produce json
-// @Security BearerAuth
 // @Param Accept-Language header string false "Preferred response language (en or ar). Default: en" default(en)
 // @Param offer_id path string true "Offer UUID"
 // @Success 200 {object} responses.Response
@@ -320,7 +319,7 @@ func (h *OffersHandler) Get(c *fiber.Ctx) error {
 
 	offerID, err := parseUUIDParam(c, "offer_id")
 	if err != nil {
-		return err
+		return responses.Error(c, apperrors.InternalServerError("Invalid offer id", err))
 	}
 
 	actorIDStr, roleStr := parseActorAndRole(c)

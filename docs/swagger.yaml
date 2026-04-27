@@ -3642,6 +3642,299 @@ paths:
       summary: Hard delete a menu item (Admin)
       tags:
       - menu-items
+  /api/v1/admin/offers:
+    get:
+      description: Returns a paginated list of offers. Public users see only running
+        bundle offers. Admins and store owners can filter and search.
+      parameters:
+      - default: en
+        description: 'Preferred response language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Search by offer name (admin/store_owner)
+        in: query
+        name: search
+        type: string
+      - description: Filter by store id
+        in: query
+        name: store_id
+        type: string
+      - description: Offer type
+        in: query
+        name: type
+        type: string
+      - description: Offer status
+        in: query
+        name: status
+        type: string
+      - description: Discount type
+        in: query
+        name: discount_type
+        type: string
+      - description: Start at from (RFC3339)
+        in: query
+        name: start_at_from
+        type: string
+      - description: Start at to (RFC3339)
+        in: query
+        name: start_at_to
+        type: string
+      - description: End at from (RFC3339)
+        in: query
+        name: end_at_from
+        type: string
+      - description: End at to (RFC3339)
+        in: query
+        name: end_at_to
+        type: string
+      - description: limit
+        in: query
+        name: page_size
+        type: integer
+      - description: offset
+        in: query
+        name: page
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List offers
+      tags:
+      - offers
+    post:
+      consumes:
+      - application/json
+      description: 'Create a new offer. Offer types: `coupon` (code-based discount),
+        `bundle` (pre-packaged set of products). Discount types: `value` (fixed amount),
+        `percentage` (percent off), `free_shipping` (free shipping). For `coupon`
+        type, `coupon_code` is required and must be unique per store. For `bundle`
+        type, `bundle_items` is required; each `product_id` must exist and be available
+        in the store.'
+      parameters:
+      - description: Offer payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Create offer
+      tags:
+      - offers
+  /api/v1/admin/offers/{offer_id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete an existing offer. Only admins and store owners (for their
+        store) can delete. Only offers with status `draft` can be deleted.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete offer
+      tags:
+      - offers
+    patch:
+      consumes:
+      - application/json
+      description: |-
+        Update an existing offer. Admins can update any offer; store owners can update offers belonging to their store. Editable fields depend on offer status:
+        - Editable at any status: `name` (via `translations`), `end_at`, `max_of_usages`, `max_per_user`.
+        - Editable only when `status == draft`: `discount_type`, `value`, `start_at`, `coupon_code` (for coupon offers).
+        - Never editable: `store_id`, `type`.
+        Provide only fields you want to change; partial updates are supported.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      - description: Update payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Update offer
+      tags:
+      - offers
+  /api/v1/admin/offers/{offer_id}/activate:
+    patch:
+      consumes:
+      - application/json
+      description: Activate an existing offer. Admins can activate any offer; store
+        owners can activate offers belonging to their store. Activation only allowed
+        when current status is `draft`.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Activate offer
+      tags:
+      - offers
+  /api/v1/admin/offers/{offer_id}/deactivate:
+    patch:
+      consumes:
+      - application/json
+      description: Deactivate an existing offer. Admins can deactivate any offer;
+        store owners can deactivate offers belonging to their store. This sets the
+        offer status back to `draft`.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Deactivate offer
+      tags:
+      - offers
   /api/v1/admin/stores:
     get:
       consumes:
@@ -7217,99 +7510,11 @@ paths:
       summary: Unregister device from push notifications
       tags:
       - notifications
-  /api/v1/offers:
-    post:
-      consumes:
-      - application/json
-      description: 'Create a new offer. Offer types: `coupon` (code-based discount),
-        `bundle` (pre-packaged set of products). Discount types: `value` (fixed amount),
-        `percentage` (percent off), `free_shipping` (free shipping). For `coupon`
-        type, `coupon_code` is required and must be unique per store. For `bundle`
-        type, `bundle_items` is required; each `product_id` must exist and be available
-        in the store.'
-      parameters:
-      - description: Offer payload
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Create offer
-      tags:
-      - offers
   /api/v1/offers/{offer_id}:
-    delete:
-      consumes:
-      - application/json
-      description: Delete an existing offer. Only admins and store owners (for their
-        store) can delete. Only offers with status `draft` can be deleted.
-      parameters:
-      - description: Offer UUID
-        in: path
-        name: offer_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Delete offer
-      tags:
-      - offers
     get:
-      description: 'Returns offer details. Access rules: customers only see active
-        bundle offers; store owners only their store offers; admin can access any
-        offer.'
+      description: 'Returns offer details. Access rules: customers (including unauthenticated
+        customers) only see active bundle offers; store owners only their store offers;
+        admin can access any offer.'
       parameters:
       - default: en
         description: 'Preferred response language (en or ar). Default: en'
@@ -7348,214 +7553,7 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Get offer by ID
-      tags:
-      - offers
-    patch:
-      consumes:
-      - application/json
-      description: |-
-        Update an existing offer. Admins can update any offer; store owners can update offers belonging to their store. Editable fields depend on offer status:
-        - Editable at any status: `name` (via `translations`), `end_at`, `max_of_usages`, `max_per_user`.
-        - Editable only when `status == draft`: `discount_type`, `value`, `start_at`, `coupon_code` (for coupon offers).
-        - Never editable: `store_id`, `type`.
-        Provide only fields you want to change; partial updates are supported.
-      parameters:
-      - description: Offer UUID
-        in: path
-        name: offer_id
-        required: true
-        type: string
-      - description: Update payload
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Update offer
-      tags:
-      - offers
-  /api/v1/offers/{offer_id}/activate:
-    patch:
-      consumes:
-      - application/json
-      description: Activate an existing offer. Admins can activate any offer; store
-        owners can activate offers belonging to their store. Activation only allowed
-        when current status is `draft`.
-      parameters:
-      - description: Offer UUID
-        in: path
-        name: offer_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Activate offer
-      tags:
-      - offers
-  /api/v1/offers/{offer_id}/deactivate:
-    patch:
-      consumes:
-      - application/json
-      description: Deactivate an existing offer. Admins can deactivate any offer;
-        store owners can deactivate offers belonging to their store. This sets the
-        offer status back to `draft`.
-      parameters:
-      - description: Offer UUID
-        in: path
-        name: offer_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: Deactivate offer
-      tags:
-      - offers
-  /api/v1/offers/all:
-    get:
-      description: Returns a paginated list of offers. Public users see only running
-        bundle offers. Admins and store owners can filter and search.
-      parameters:
-      - default: en
-        description: 'Preferred response language (en or ar). Default: en'
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Search by offer name (admin/store_owner)
-        in: query
-        name: search
-        type: string
-      - description: Filter by store id
-        in: query
-        name: store_id
-        type: string
-      - description: Offer type
-        in: query
-        name: type
-        type: string
-      - description: Offer status
-        in: query
-        name: status
-        type: string
-      - description: Discount type
-        in: query
-        name: discount_type
-        type: string
-      - description: Start at from (RFC3339)
-        in: query
-        name: start_at_from
-        type: string
-      - description: Start at to (RFC3339)
-        in: query
-        name: start_at_to
-        type: string
-      - description: End at from (RFC3339)
-        in: query
-        name: end_at_from
-        type: string
-      - description: End at to (RFC3339)
-        in: query
-        name: end_at_to
-        type: string
-      - description: page_size
-        in: query
-        name: page_size
-        type: integer
-      - description: page
-        in: query
-        name: page
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-      security:
-      - BearerAuth: []
-      summary: List offers
+      summary: Get offer by ID (public)
       tags:
       - offers
   /api/v1/offers/bundles:
@@ -7572,11 +7570,11 @@ paths:
         in: query
         name: store_id
         type: string
-      - description: page_size
+      - description: limit
         in: query
         name: page_size
         type: integer
-      - description: page
+      - description: offset
         in: query
         name: page
         type: integer
