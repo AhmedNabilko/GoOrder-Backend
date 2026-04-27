@@ -334,3 +334,22 @@ func (h *OffersHandler) Get(c *fiber.Ctx) error {
 
 	return responses.OK(c, i18n.T(lang, "offers.fetched"), resp)
 }
+
+// GetOffer godoc
+// @Summary Get offer by ID
+// @Description Returns offer details. Access rules: store owners only their store offers; admin can access any offer.
+// @Tags offers
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred response language (en or ar). Default: en" default(en)
+// @Param offer_id path string true "Offer UUID"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 404 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/admin/offers/{offer_id} [get]
+func (h *OffersHandler) GetById(c *fiber.Ctx) error {
+	return h.Get(c)
+}
