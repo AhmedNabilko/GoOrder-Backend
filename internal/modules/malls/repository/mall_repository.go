@@ -156,6 +156,7 @@ func (r *gormMallRepository) GetByID(ctx context.Context, id uuid.UUID) (*mallmo
 		Preload("Translations").
 		Preload("Categories.Translations").
 		Preload("SocialLinks").
+		Preload("City.Translations").
 		First(&mall, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -207,6 +208,7 @@ func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mal
 		Preload("Translations").
 		Preload("Categories.Translations").
 		Preload("SocialLinks").
+		Preload("City.Translations").
 		Order(orderClause).
 		Find(&malls).Error
 	if err != nil {

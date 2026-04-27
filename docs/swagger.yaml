@@ -950,6 +950,8 @@ definitions:
         type: array
       city_id:
         type: string
+      city_name:
+        type: string
       description:
         type: string
       id:
@@ -2922,6 +2924,9 @@ definitions:
       city_id:
         example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
         type: string
+      city_name:
+        example: Cairo
+        type: string
       created_at:
         example: "2026-03-24T00:00:00Z"
         type: string
@@ -2945,6 +2950,9 @@ definitions:
     properties:
       city_id:
         example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      city_name:
+        example: Cairo
         type: string
       created_at:
         example: "2026-03-24T00:00:00Z"

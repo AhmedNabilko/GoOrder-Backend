@@ -14806,6 +14806,9 @@ const docTemplate = `{
                 "city_id": {
                     "type": "string"
                 },
+                "city_name": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -17649,6 +17652,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
                 },
+                "city_name": {
+                    "type": "string",
+                    "example": "Cairo"
+                },
                 "created_at": {
                     "type": "string",
                     "example": "2026-03-24T00:00:00Z"
@@ -17681,6 +17688,10 @@ const docTemplate = `{
                 "city_id": {
                     "type": "string",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "city_name": {
+                    "type": "string",
+                    "example": "Cairo"
                 },
                 "created_at": {
                     "type": "string",

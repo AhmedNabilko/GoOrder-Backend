@@ -10,6 +10,7 @@ type ZoneResponse struct {
 	ID        string    `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Name      string    `json:"name" example:"Downtown"`
 	CityID    string    `json:"city_id" example:"a1b2c3d4-e5f6-7890-abcd-ef1234567890"`
+	CityName  string    `json:"city_name" example:"Cairo"`
 	Latitude  *float64  `json:"latitude,omitempty" example:"30.0444"`
 	Longitude *float64  `json:"longitude,omitempty" example:"31.2357"`
 	CreatedAt time.Time `json:"created_at" example:"2026-03-24T00:00:00Z"`
@@ -22,6 +23,7 @@ type ZoneListItem struct {
 	ID        string    `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Name      string    `json:"name" example:"Downtown"`
 	CityID    string    `json:"city_id" example:"a1b2c3d4-e5f6-7890-abcd-ef1234567890"`
+	CityName  string    `json:"city_name" example:"Cairo"`
 	Latitude  *float64  `json:"latitude,omitempty" example:"30.0444"`
 	Longitude *float64  `json:"longitude,omitempty" example:"31.2357"`
 	CreatedAt time.Time `json:"created_at" example:"2026-03-24T00:00:00Z"`
