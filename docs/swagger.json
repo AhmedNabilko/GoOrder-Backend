@@ -16,6 +16,137 @@
     "host": "localhost:8080",
     "basePath": "/",
     "paths": {
+        "/admin/analytics": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns aggregated analytics for the entire platform across all stores.\n\n**Scope**: `platform` — data is never limited to a single store.\n\n**Period resolution**:\n- Omit `range_key` to default to the last 7 days.\n- Use `range_key=custom` together with both `from_date` and `to_date` (RFC 3339, UTC).\n- All date boundaries are UTC half-open intervals: `[from_date, to_date)`.\n\n**Charts returned**:\n- `revenue_orders` — daily/weekly/monthly revenue totals.\n- `order_status` — count per order status (completed, cancelled, …).\n- `revenue_by_city` — top-10 cities by revenue in the selected period.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "analytics"
+                ],
+                "summary": "Platform-wide analytics (admin)",
+                "parameters": [
+                    {
+                        "enum": [
+                            "en",
+                            "ar"
+                        ],
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "enum": [
+                            "today",
+                            "yesterday",
+                            "last_7_days",
+                            "last_30_days",
+                            "this_month",
+                            "last_month",
+                            "custom"
+                        ],
+                        "type": "string",
+                        "default": "last_7_days",
+                        "description": "Preset date range",
+                        "name": "range_key",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-04-19T00:00:00Z",
+                        "description": "Range start — RFC 3339 UTC, required when range_key=custom",
+                        "name": "from_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-04-26T00:00:00Z",
+                        "description": "Range end   — RFC 3339 UTC, required when range_key=custom",
+                        "name": "to_date",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "previous_period",
+                            "previous_year",
+                            "none"
+                        ],
+                        "type": "string",
+                        "default": "none",
+                        "description": "Comparison strategy against a prior period",
+                        "name": "compare_mode",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "day",
+                            "week",
+                            "month"
+                        ],
+                        "type": "string",
+                        "default": "day",
+                        "description": "Chart time-axis bucketing",
+                        "name": "granularity",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Analytics retrieved",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.PlatformAnalyticsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or missing query parameters (e.g. custom range without both dates, from_date ≥ to_date)",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid JWT token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/activities": {
             "get": {
                 "description": "List activities with localized names and optional filters by query, category, city, and active status. Supports sorting by date, created_at, or translated name.",
@@ -10644,6 +10775,24 @@
                         "description": "Items per page (max 100)",
                         "name": "page_size",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by exact order number",
+                        "name": "order_number",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by order status: pending, confirmed, preparing, ready, out_for_delivery, delivered, cancelled",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by payment status: pending, paid, failed, refunded",
+                        "name": "payment_status",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -13129,6 +13278,151 @@
                     }
                 }
             }
+        },
+        "/stores/{store_id}/analytics": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns analytics scoped to a single store identified by `store_id`.\n\n**Access rules**:\n- `store_owner` may only request analytics for stores they own; any other store returns 403.\n- `admin` may request analytics for any store.\n- Suspended stores return 403 with a clear message.\n- Non-existent stores return 404.\n\n**Period resolution**: identical to the platform endpoint.\n\n**Charts returned**:\n- `revenue_orders` — daily/weekly/monthly revenue totals for this store.\n- `top_menu_items` — top-10 menu items by quantity sold.\n- `peak_hours`     — order volume by hour of day (00:00–23:00).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "analytics"
+                ],
+                "summary": "Store analytics (owner or admin)",
+                "parameters": [
+                    {
+                        "enum": [
+                            "en",
+                            "ar"
+                        ],
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "660e8400-e29b-41d4-a716-446655440001",
+                        "description": "Target store UUID",
+                        "name": "store_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "today",
+                            "yesterday",
+                            "last_7_days",
+                            "last_30_days",
+                            "this_month",
+                            "last_month",
+                            "custom"
+                        ],
+                        "type": "string",
+                        "default": "last_7_days",
+                        "description": "Preset date range",
+                        "name": "range_key",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-04-19T00:00:00Z",
+                        "description": "Range start — RFC 3339 UTC, required when range_key=custom",
+                        "name": "from_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-04-26T00:00:00Z",
+                        "description": "Range end   — RFC 3339 UTC, required when range_key=custom",
+                        "name": "to_date",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "previous_period",
+                            "previous_year",
+                            "none"
+                        ],
+                        "type": "string",
+                        "default": "none",
+                        "description": "Comparison strategy against a prior period",
+                        "name": "compare_mode",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "day",
+                            "week",
+                            "month"
+                        ],
+                        "type": "string",
+                        "default": "day",
+                        "description": "Chart time-axis bucketing",
+                        "name": "granularity",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Analytics retrieved",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreAnalyticsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or missing query parameters",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid JWT token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Store owner requesting another store, or store is suspended",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Store not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -13380,6 +13674,173 @@
                 "vehicle_type": {
                     "type": "string",
                     "example": "motorcycle"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminChartsResponse": {
+            "type": "object",
+            "properties": {
+                "order_status": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries"
+                },
+                "revenue_by_city": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries"
+                },
+                "revenue_orders": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminSummaryResponse": {
+            "type": "object",
+            "properties": {
+                "cancel_rate": {
+                    "type": "number",
+                    "example": 0.03
+                },
+                "customers": {
+                    "type": "integer",
+                    "example": 800
+                },
+                "orders": {
+                    "type": "integer",
+                    "example": 1250
+                },
+                "revenue": {
+                    "type": "number",
+                    "example": 45000
+                },
+                "stores": {
+                    "type": "integer",
+                    "example": 42
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AnalyticsPeriodResponse": {
+            "type": "object",
+            "properties": {
+                "compare_mode": {
+                    "type": "string",
+                    "example": "none"
+                },
+                "from_date": {
+                    "type": "string",
+                    "example": "2026-04-19T00:00:00Z"
+                },
+                "granularity": {
+                    "type": "string",
+                    "example": "day"
+                },
+                "range_key": {
+                    "type": "string",
+                    "example": "last_7_days"
+                },
+                "to_date": {
+                    "type": "string",
+                    "example": "2026-04-26T00:00:00Z"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartPoint": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "example": "2026-04-19"
+                },
+                "value": {
+                    "type": "number",
+                    "example": 6200
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "example": "Revenue \u0026 Orders"
+                },
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartPoint"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.PlatformAnalyticsResponse": {
+            "type": "object",
+            "properties": {
+                "charts": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminChartsResponse"
+                },
+                "period": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AnalyticsPeriodResponse"
+                },
+                "scope": {
+                    "type": "string",
+                    "example": "platform"
+                },
+                "summary": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminSummaryResponse"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreAnalyticsResponse": {
+            "type": "object",
+            "properties": {
+                "charts": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreChartsResponse"
+                },
+                "period": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AnalyticsPeriodResponse"
+                },
+                "scope": {
+                    "type": "string",
+                    "example": "store"
+                },
+                "store_id": {
+                    "type": "string",
+                    "example": "660e8400-e29b-41d4-a716-446655440001"
+                },
+                "summary": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreSummaryResponse"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreChartsResponse": {
+            "type": "object",
+            "properties": {
+                "peak_hours": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries"
+                },
+                "revenue_orders": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries"
+                },
+                "top_menu_items": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreSummaryResponse": {
+            "type": "object",
+            "properties": {
+                "cancel_rate": {
+                    "type": "number",
+                    "example": 0.02
+                },
+                "customers": {
+                    "type": "integer",
+                    "example": 210
+                },
+                "orders": {
+                    "type": "integer",
+                    "example": 320
+                },
+                "revenue": {
+                    "type": "number",
+                    "example": 12000
                 }
             }
         },
@@ -17368,6 +17829,10 @@
         {
             "description": "Admin update configuration management",
             "name": "updates-admin"
+        },
+        {
+            "description": "Admin and store owner analytics for platform and store performance",
+            "name": "analytics"
         }
     ]
 }

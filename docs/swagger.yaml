@@ -170,6 +170,121 @@ definitions:
         example: motorcycle
         type: string
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminChartsResponse:
+    properties:
+      order_status:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries'
+      revenue_by_city:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries'
+      revenue_orders:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries'
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminSummaryResponse:
+    properties:
+      cancel_rate:
+        example: 0.03
+        type: number
+      customers:
+        example: 800
+        type: integer
+      orders:
+        example: 1250
+        type: integer
+      revenue:
+        example: 45000
+        type: number
+      stores:
+        example: 42
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AnalyticsPeriodResponse:
+    properties:
+      compare_mode:
+        example: none
+        type: string
+      from_date:
+        example: "2026-04-19T00:00:00Z"
+        type: string
+      granularity:
+        example: day
+        type: string
+      range_key:
+        example: last_7_days
+        type: string
+      to_date:
+        example: "2026-04-26T00:00:00Z"
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartPoint:
+    properties:
+      label:
+        example: "2026-04-19"
+        type: string
+      value:
+        example: 6200
+        type: number
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries:
+    properties:
+      name:
+        example: Revenue & Orders
+        type: string
+      points:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartPoint'
+        type: array
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.PlatformAnalyticsResponse:
+    properties:
+      charts:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminChartsResponse'
+      period:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AnalyticsPeriodResponse'
+      scope:
+        example: platform
+        type: string
+      summary:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AdminSummaryResponse'
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreAnalyticsResponse:
+    properties:
+      charts:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreChartsResponse'
+      period:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.AnalyticsPeriodResponse'
+      scope:
+        example: store
+        type: string
+      store_id:
+        example: 660e8400-e29b-41d4-a716-446655440001
+        type: string
+      summary:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreSummaryResponse'
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreChartsResponse:
+    properties:
+      peak_hours:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries'
+      revenue_orders:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries'
+      top_menu_items:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.ChartSeries'
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreSummaryResponse:
+    properties:
+      cancel_rate:
+        example: 0.02
+        type: number
+      customers:
+        example: 210
+        type: integer
+      orders:
+        example: 320
+        type: integer
+      revenue:
+        example: 12000
+        type: number
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse:
     properties:
       access_token:
@@ -2887,6 +3002,108 @@ info:
   title: GoOrder Backend API
   version: "1.0"
 paths:
+  /admin/analytics:
+    get:
+      consumes:
+      - application/json
+      description: |-
+        Returns aggregated analytics for the entire platform across all stores.
+
+        **Scope**: `platform` — data is never limited to a single store.
+
+        **Period resolution**:
+        - Omit `range_key` to default to the last 7 days.
+        - Use `range_key=custom` together with both `from_date` and `to_date` (RFC 3339, UTC).
+        - All date boundaries are UTC half-open intervals: `[from_date, to_date)`.
+
+        **Charts returned**:
+        - `revenue_orders` — daily/weekly/monthly revenue totals.
+        - `order_status` — count per order status (completed, cancelled, …).
+        - `revenue_by_city` — top-10 cities by revenue in the selected period.
+      parameters:
+      - default: en
+        description: Response language
+        enum:
+        - en
+        - ar
+        in: header
+        name: Accept-Language
+        type: string
+      - default: last_7_days
+        description: Preset date range
+        enum:
+        - today
+        - yesterday
+        - last_7_days
+        - last_30_days
+        - this_month
+        - last_month
+        - custom
+        in: query
+        name: range_key
+        type: string
+      - description: Range start — RFC 3339 UTC, required when range_key=custom
+        example: "2026-04-19T00:00:00Z"
+        in: query
+        name: from_date
+        type: string
+      - description: Range end   — RFC 3339 UTC, required when range_key=custom
+        example: "2026-04-26T00:00:00Z"
+        in: query
+        name: to_date
+        type: string
+      - default: none
+        description: Comparison strategy against a prior period
+        enum:
+        - previous_period
+        - previous_year
+        - none
+        in: query
+        name: compare_mode
+        type: string
+      - default: day
+        description: Chart time-axis bucketing
+        enum:
+        - day
+        - week
+        - month
+        in: query
+        name: granularity
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Analytics retrieved
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.PlatformAnalyticsResponse'
+              type: object
+        "400":
+          description: Invalid or missing query parameters (e.g. custom range without
+            both dates, from_date ≥ to_date)
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Missing or invalid JWT token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Platform-wide analytics (admin)
+      tags:
+      - analytics
   /api/v1/activities:
     get:
       description: List activities with localized names and optional filters by query,
@@ -9529,6 +9746,19 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: Filter by exact order number
+        in: query
+        name: order_number
+        type: string
+      - description: 'Filter by order status: pending, confirmed, preparing, ready,
+          out_for_delivery, delivered, cancelled'
+        in: query
+        name: status
+        type: string
+      - description: 'Filter by payment status: pending, paid, failed, refunded'
+        in: query
+        name: payment_status
+        type: string
       produces:
       - application/json
       responses:
@@ -11552,6 +11782,118 @@ paths:
       summary: Update a zone
       tags:
       - zones
+  /stores/{store_id}/analytics:
+    get:
+      consumes:
+      - application/json
+      description: |-
+        Returns analytics scoped to a single store identified by `store_id`.
+
+        **Access rules**:
+        - `store_owner` may only request analytics for stores they own; any other store returns 403.
+        - `admin` may request analytics for any store.
+        - Suspended stores return 403 with a clear message.
+        - Non-existent stores return 404.
+
+        **Period resolution**: identical to the platform endpoint.
+
+        **Charts returned**:
+        - `revenue_orders` — daily/weekly/monthly revenue totals for this store.
+        - `top_menu_items` — top-10 menu items by quantity sold.
+        - `peak_hours`     — order volume by hour of day (00:00–23:00).
+      parameters:
+      - default: en
+        description: Response language
+        enum:
+        - en
+        - ar
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Target store UUID
+        example: 660e8400-e29b-41d4-a716-446655440001
+        in: path
+        name: store_id
+        required: true
+        type: string
+      - default: last_7_days
+        description: Preset date range
+        enum:
+        - today
+        - yesterday
+        - last_7_days
+        - last_30_days
+        - this_month
+        - last_month
+        - custom
+        in: query
+        name: range_key
+        type: string
+      - description: Range start — RFC 3339 UTC, required when range_key=custom
+        example: "2026-04-19T00:00:00Z"
+        in: query
+        name: from_date
+        type: string
+      - description: Range end   — RFC 3339 UTC, required when range_key=custom
+        example: "2026-04-26T00:00:00Z"
+        in: query
+        name: to_date
+        type: string
+      - default: none
+        description: Comparison strategy against a prior period
+        enum:
+        - previous_period
+        - previous_year
+        - none
+        in: query
+        name: compare_mode
+        type: string
+      - default: day
+        description: Chart time-axis bucketing
+        enum:
+        - day
+        - week
+        - month
+        in: query
+        name: granularity
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Analytics retrieved
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_analytics_dto.StoreAnalyticsResponse'
+              type: object
+        "400":
+          description: Invalid or missing query parameters
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Missing or invalid JWT token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Store owner requesting another store, or store is suspended
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Store analytics (owner or admin)
+      tags:
+      - analytics
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and the JWT token
@@ -11603,3 +11945,5 @@ tags:
   name: updates
 - description: Admin update configuration management
   name: updates-admin
+- description: Admin and store owner analytics for platform and store performance
+  name: analytics

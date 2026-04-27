@@ -40,11 +40,14 @@ Retrieve a paginated list of orders for the specified store.
 |-----------|------|----------|---------|-------------|
 | `page` | integer | No | `1` | Page number for pagination |
 | `page_size` | integer | No | `20` | Items per page (maximum 100) |
+| `order_number` | string | No | - | Filter by exact order number |
+| `status` | string | No | - | Filter by order status: `pending`, `confirmed`, `preparing`, `ready`, `out_for_delivery`, `delivered`, `cancelled` |
+| `payment_status` | string | No | - | Filter by payment status: `pending`, `paid`, `failed`, `refunded` |
 
 ### Example Request (cURL)
 
 ```bash
-curl -X GET "http://localhost:8080/api/v1/stores/f47ac10b-58cc-4372-a567-0e02b2c3d479/orders?page=1&page_size=20" \
+curl -X GET "http://localhost:8080/api/v1/stores/f47ac10b-58cc-4372-a567-0e02b2c3d479/orders?page=1&page_size=20&order_number=ORD-12345&status=confirmed&payment_status=paid" \
   -H "Authorization: Bearer <access_token>" \
   -H "Accept-Language: en"
 ```
