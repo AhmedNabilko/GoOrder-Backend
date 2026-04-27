@@ -533,6 +533,7 @@ definitions:
         type: string
       lang:
         type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddCartItemRequest:
     properties:
       menu_item_id:
@@ -2848,395 +2849,6 @@ definitions:
     - StatusInactive
     - StatusSuspended
     - StatusPending
-host: localhost:8080
-info:
-  contact:
-    email: support@goorder.com
-    name: GoOrder Support
-  description: Multi-role delivery application backend API
-  license:
-    name: MIT
-  termsOfService: http://swagger.io/terms/
-  title: GoOrder Backend API
-  version: "1.0"
-paths:
-  /api/v1/admin/banners:
-    get:
-      description: List banners with optional filters by city and active status. Returns
-        city_name for each banner.
-      operationId: admin-list-banners
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: City UUID
-        format: uuid
-        in: query
-        name: city_id
-        type: string
-      - description: Store UUID (optional)
-        format: uuid
-        in: query
-        name: store_id
-        type: string
-      - description: Filter by active status
-        in: query
-        name: is_active
-        type: boolean
-      - default: 1
-        description: Page number
-        in: query
-        name: page
-        type: integer
-      - default: 20
-        description: Items per page
-        in: query
-        name: limit
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Banners retrieved successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
-                  type: array
-              type: object
-        "400":
-          description: Invalid query params
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "403":
-          description: Forbidden - admin role required
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: List city banners (Admin)
-      tags:
-      - banners
-    post:
-      consumes:
-      - multipart/form-data
-      description: Create a city banner in one multipart request. At least one of
-        `image` or a localized `heading` in `translations` is required.
-      operationId: admin-create-banner
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: City UUID
-        example: 8e2a8e67-4b4b-4f4e-9732-d3fcb39fa2c6
-        in: formData
-        name: city_id
-        required: true
-        type: string
-      - description: Store UUID (optional)
-        format: uuid
-        in: formData
-        name: store_id
-        type: string
-      - description: Banner image (JPEG/PNG/WebP, max 5 MB)
-        in: formData
-        name: image
-        type: file
-      - description: URL or deep link action
-        example: app://stores/123
-        in: formData
-        name: action
-        type: string
-      - default: '[{"lang":"en","heading":"Weekend Offers","description":"Up to 30
-          percent off in your city.","cta_action_text":"Shop now"},{"lang":"ar","heading":"عروض
-          نهاية الأسبوع","description":"خصومات حتى 30 بالمائة في مدينتك.","cta_action_text":"تسوق
-          الآن"}]'
-        description: JSON array of localized content objects
-        in: formData
-        name: translations
-        type: string
-      - description: Overlay color
-        example: '#1A1A1A99'
-        in: formData
-        name: overlay_color
-        type: string
-      - description: Carousel order (>= 0)
-        example: 1
-        in: formData
-        minimum: 0
-        name: display_order
-        type: integer
-      - default: true
-        description: Banner active status
-        in: formData
-        name: is_active
-        type: boolean
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Banner created successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
-              type: object
-        "400":
-          description: Validation error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "403":
-          description: Forbidden - admin role required
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "404":
-          description: City not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create city banner (Admin)
-      tags:
-      - banners
-  /api/v1/admin/banners/{id}:
-    delete:
-      description: Soft-delete a banner by UUID.
-      operationId: admin-delete-banner
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Banner UUID
-        format: uuid
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Banner deleted successfully
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-        "400":
-          description: Invalid banner ID
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "403":
-          description: Forbidden - admin role required
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "404":
-          description: Banner not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Delete banner (Admin)
-      tags:
-      - banners
-    get:
-      description: Retrieve a single banner by UUID. Returns both language-resolved
-        fields and full `translations` for admin edit forms.
-      operationId: admin-get-banner
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Banner UUID
-        format: uuid
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Banner retrieved successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
-              type: object
-        "400":
-          description: Invalid banner ID
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "403":
-          description: Forbidden - admin role required
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "404":
-          description: Banner not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get banner by id (Admin)
-      tags:
-      - banners
-    put:
-      consumes:
-      - multipart/form-data
-      description: Update one or more banner fields in multipart form. Sending empty
-        value clears clearable optional fields.
-      operationId: admin-update-banner
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Banner UUID
-        format: uuid
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: City UUID
-        format: uuid
-        in: formData
-        name: city_id
-        type: string
-      - description: Store UUID (optional, empty clears)
-        format: uuid
-        in: formData
-        name: store_id
-        type: string
-      - description: Banner image (JPEG/PNG/WebP, max 5 MB)
-        in: formData
-        name: image
-        type: file
-      - description: Image URL override or empty to clear
-        example: https://zone.b-cdn.net/banners/new-banner.jpg
-        in: formData
-        name: image_url
-        type: string
-      - description: URL or deep link action
-        example: app://stores/123
-        in: formData
-        name: action
-        type: string
-      - default: '[{"lang":"en","heading":"Weekend Offers Updated","cta_action_text":"Order
-          now"},{"lang":"ar","heading":"عروض محدثة","cta_action_text":"اطلب الآن"}]'
-        description: JSON array of localized content patch objects
-        in: formData
-        name: translations
-        type: string
-      - description: Overlay color (empty clears)
-        example: '#1A1A1A99'
-        in: formData
-        name: overlay_color
-        type: string
-      - description: Carousel order (>= 0, empty clears)
-        example: 1
-        in: formData
-        minimum: 0
-        name: display_order
-        type: integer
-      - description: Banner active status
-        in: formData
-        name: is_active
-        type: boolean
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Banner updated successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
-              type: object
-        "400":
-          description: Validation error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "403":
-          description: Forbidden - admin role required
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "404":
-          description: Banner or city not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Update banner (Admin)
-      tags:
-      - banners
-  /api/v1/admin/drivers/{driverId}/profile:
-    get:
-      consumes:
-      - application/json
-      description: |-
-        Returns the configured operational profile of a driver by user ID.
-        This endpoint is intended for admins and returns 404 when the driver profile does not exist.
-      operationId: admin-get-driver-profile
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse:
     properties:
       city_id:
@@ -3902,6 +3514,370 @@ paths:
       summary: Get activity by ID for admin
       tags:
       - activities
+  /api/v1/admin/banners:
+    get:
+      description: List banners with optional filters by city and active status. Returns
+        city_name for each banner.
+      operationId: admin-list-banners
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: City UUID
+        format: uuid
+        in: query
+        name: city_id
+        type: string
+      - description: Store UUID (optional)
+        format: uuid
+        in: query
+        name: store_id
+        type: string
+      - description: Filter by active status
+        in: query
+        name: is_active
+        type: boolean
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Banners retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
+                  type: array
+              type: object
+        "400":
+          description: Invalid query params
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List city banners (Admin)
+      tags:
+      - banners
+    post:
+      consumes:
+      - multipart/form-data
+      description: Create a city banner in one multipart request. At least one of
+        `image` or a localized `heading` in `translations` is required.
+      operationId: admin-create-banner
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: City UUID
+        example: 8e2a8e67-4b4b-4f4e-9732-d3fcb39fa2c6
+        in: formData
+        name: city_id
+        required: true
+        type: string
+      - description: Store UUID (optional)
+        format: uuid
+        in: formData
+        name: store_id
+        type: string
+      - description: Banner image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: URL or deep link action
+        example: app://stores/123
+        in: formData
+        name: action
+        type: string
+      - default: '[{"lang":"en","heading":"Weekend Offers","description":"Up to 30
+          percent off in your city.","cta_action_text":"Shop now"},{"lang":"ar","heading":"عروض
+          نهاية الأسبوع","description":"خصومات حتى 30 بالمائة في مدينتك.","cta_action_text":"تسوق
+          الآن"}]'
+        description: JSON array of localized content objects
+        in: formData
+        name: translations
+        type: string
+      - description: Overlay color
+        example: '#1A1A1A99'
+        in: formData
+        name: overlay_color
+        type: string
+      - description: Carousel order (>= 0)
+        example: 1
+        in: formData
+        minimum: 0
+        name: display_order
+        type: integer
+      - default: true
+        description: Banner active status
+        in: formData
+        name: is_active
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Banner created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
+              type: object
+        "400":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: City not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create city banner (Admin)
+      tags:
+      - banners
+  /api/v1/admin/banners/{id}:
+    delete:
+      description: Soft-delete a banner by UUID.
+      operationId: admin-delete-banner
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Banner UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Banner deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid banner ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Banner not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete banner (Admin)
+      tags:
+      - banners
+    get:
+      description: Retrieve a single banner by UUID. Returns both language-resolved
+        fields and full `translations` for admin edit forms.
+      operationId: admin-get-banner
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Banner UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Banner retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
+              type: object
+        "400":
+          description: Invalid banner ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Banner not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get banner by id (Admin)
+      tags:
+      - banners
+    put:
+      consumes:
+      - multipart/form-data
+      description: Update one or more banner fields in multipart form. Sending empty
+        value clears clearable optional fields.
+      operationId: admin-update-banner
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Banner UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: City UUID
+        format: uuid
+        in: formData
+        name: city_id
+        type: string
+      - description: Store UUID (optional, empty clears)
+        format: uuid
+        in: formData
+        name: store_id
+        type: string
+      - description: Banner image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      - description: Image URL override or empty to clear
+        example: https://zone.b-cdn.net/banners/new-banner.jpg
+        in: formData
+        name: image_url
+        type: string
+      - description: URL or deep link action
+        example: app://stores/123
+        in: formData
+        name: action
+        type: string
+      - default: '[{"lang":"en","heading":"Weekend Offers Updated","cta_action_text":"Order
+          now"},{"lang":"ar","heading":"عروض محدثة","cta_action_text":"اطلب الآن"}]'
+        description: JSON array of localized content patch objects
+        in: formData
+        name: translations
+        type: string
+      - description: Overlay color (empty clears)
+        example: '#1A1A1A99'
+        in: formData
+        name: overlay_color
+        type: string
+      - description: Carousel order (>= 0, empty clears)
+        example: 1
+        in: formData
+        minimum: 0
+        name: display_order
+        type: integer
+      - description: Banner active status
+        in: formData
+        name: is_active
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Banner updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
+              type: object
+        "400":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Banner or city not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update banner (Admin)
+      tags:
+      - banners
   /api/v1/admin/drivers/{driverId}/profile:
     get:
       consumes:
@@ -6833,6 +6809,52 @@ paths:
       summary: Create a city
       tags:
       - cities
+  /api/v1/cities/{city_id}/banners:
+    get:
+      description: Public endpoint that returns only active banners for a city in
+        carousel order.
+      operationId: public-list-city-banners
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: City UUID
+        format: uuid
+        in: path
+        name: city_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Active city banners retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
+                  type: array
+              type: object
+        "400":
+          description: Invalid city ID
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: City not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: List active city banners
+      tags:
+      - banners
   /api/v1/cities/{id}:
     delete:
       description: Soft-delete a city by UUID. City is immediately hidden from all
@@ -7793,58 +7815,6 @@ paths:
       - BearerAuth: []
       summary: List customer orders
       tags:
-      - cities
-  /api/v1/cities/{city_id}/banners:
-    get:
-      description: Public endpoint that returns only active banners for a city in
-        carousel order.
-      operationId: public-list-city-banners
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: City UUID
-        format: uuid
-        in: path
-        name: city_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Active city banners retrieved successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_banners_dto.BannerResponse'
-                  type: array
-              type: object
-        "400":
-          description: Invalid city ID
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "404":
-          description: City not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-      summary: List active city banners
-      tags:
-      - banners
-  /api/v1/cities/{id}:
-    delete:
-      description: Soft-delete a city by UUID. City is immediately hidden from all
-        public endpoints.
-      operationId: delete-city
       - orders
     post:
       consumes:
