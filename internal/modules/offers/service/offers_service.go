@@ -25,6 +25,9 @@ type OffersService interface {
 	// Delete removes an offer (soft-delete). Only allowed for admin or store owner of the store, and only when offer.Status == draft.
 	Delete(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 	Activate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
+	// Bundle products management
+	AddBundleProducts(ctx context.Context, offerID uuid.UUID, items []dto.BundleProductDTO, actorID string, role string) ([]dto.BundleProductResponse, error)
+	RemoveBundleProduct(ctx context.Context, offerID uuid.UUID, productID uuid.UUID, actorID string, role string) error
 }
 
 type offersService struct {
@@ -533,6 +536,98 @@ func (s *offersService) Activate(ctx context.Context, offerID uuid.UUID, actorID
 
 	if err := s.repo.ActivateOffer(ctx, offerID, now); err != nil {
 		return apperrors.InternalServerError("Failed to activate offer", err)
+	}
+	return nil
+}
+
+func (s *offersService) AddBundleProducts(ctx context.Context, offerID uuid.UUID, items []dto.BundleProductDTO, actorID string, role string) ([]dto.BundleProductResponse, error) {
+	// load existing offer
+	offer, err := s.repo.GetByID(ctx, offerID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, apperrors.NotFound("offer not found", nil)
+		}
+		return nil, apperrors.InternalServerError("Failed to load offer", err)
+	}
+
+	// ensure offer is a bundle
+	if offer.Type != offermodels.OfferTypeBundle {
+		return nil, apperrors.BadRequest("offer is not a bundle", nil)
+	}
+
+	// authorization
+	if err := s.authorizeActorForStore(ctx, offer, actorID, role); err != nil {
+		return nil, err
+	}
+
+	// only draft offers editable
+	if offer.Status != offermodels.OfferStatusDraft {
+		return nil, apperrors.BadRequest("only draft offers can be modified", nil)
+	}
+
+	// validate products and map to models
+	var products []offermodels.BundleProduct
+	for _, it := range items {
+		mi, err := s.menuRepo.GetByID(ctx, it.ProductID, offer.StoreID)
+		if err != nil {
+			return nil, apperrors.BadRequest("bundle product does not exist or not available in store", err)
+		}
+		if mi == nil || !mi.IsAvailable || !mi.IsActive {
+			return nil, apperrors.BadRequest("bundle product is not available", nil)
+		}
+		if it.Quantity < 1 {
+			return nil, apperrors.BadRequest("bundle product quantity must be >= 1", nil)
+		}
+		products = append(products, offermodels.BundleProduct{ProductID: it.ProductID, Quantity: it.Quantity})
+	}
+
+	if err := s.repo.AddBundleProducts(ctx, offerID, products); err != nil {
+		return nil, apperrors.InternalServerError("Failed to add bundle products", err)
+	}
+
+	// return updated bundle products (load detail with en translations)
+	detail, err := s.repo.GetDetailByID(ctx, offerID, "en")
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load updated bundle", err)
+	}
+
+	var resp []dto.BundleProductResponse
+	if detail.Bundle != nil {
+		for _, bp := range detail.Bundle.BundleProducts {
+			br := dto.BundleProductResponse{ProductID: bp.ProductID, Quantity: bp.Quantity}
+			if bp.Product != nil {
+				br.ProductName = getMenuItemTranslation(bp.Product.Translations, "name", "en")
+			}
+			resp = append(resp, br)
+		}
+	}
+	return resp, nil
+}
+
+func (s *offersService) RemoveBundleProduct(ctx context.Context, offerID uuid.UUID, productID uuid.UUID, actorID string, role string) error {
+	// load existing offer
+	offer, err := s.repo.GetByID(ctx, offerID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return apperrors.NotFound("offer not found", nil)
+		}
+		return apperrors.InternalServerError("Failed to load offer", err)
+	}
+
+	if offer.Type != offermodels.OfferTypeBundle {
+		return apperrors.BadRequest("offer is not a bundle", nil)
+	}
+
+	if err := s.authorizeActorForStore(ctx, offer, actorID, role); err != nil {
+		return err
+	}
+
+	if offer.Status != offermodels.OfferStatusDraft {
+		return apperrors.BadRequest("only draft offers can be modified", nil)
+	}
+
+	if err := s.repo.RemoveBundleProduct(ctx, offerID, productID); err != nil {
+		return apperrors.InternalServerError("Failed to remove bundle product", err)
 	}
 	return nil
 }

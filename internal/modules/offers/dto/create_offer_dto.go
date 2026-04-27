@@ -27,6 +27,11 @@ type BundleProductDTO struct {
 	Quantity int `json:"quantity" validate:"required,min=1" example:"1"`
 }
 
+// AddBundleProductsRequest is the payload for adding or updating bundle products
+type AddBundleProductsRequest struct {
+	Items []BundleProductDTO `json:"items" validate:"required,dive"`
+}
+
 // CreateOfferRequest is the payload for creating an offer
 // CreateOfferRequest represents the JSON body for POST /api/v1/offers.
 //

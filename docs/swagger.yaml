@@ -1430,6 +1430,15 @@ definitions:
     - fcm_token
     - platform
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.AddBundleProductsRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO'
+        type: array
+    required:
+    - items
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO:
     properties:
       product_id:
@@ -3938,6 +3947,98 @@ paths:
       security:
       - BearerAuth: []
       summary: Activate offer
+      tags:
+      - offers
+  /api/v1/admin/offers/{offer_id}/bundle/products:
+    post:
+      consumes:
+      - application/json
+      description: 'Adds or updates products in a bundle. Only admin or store_owner
+        (owner of store) allowed. Request body: { items: [{ product_id, quantity }]
+        }'
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      - description: Bundle items
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.AddBundleProductsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Add products to bundle
+      tags:
+      - offers
+  /api/v1/admin/offers/{offer_id}/bundle/products/{pid}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a product from a bundle. Only admin or store_owner (owner
+        of store) allowed.
+      parameters:
+      - description: Offer UUID
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      - description: Product UUID
+        in: path
+        name: pid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Remove product from bundle
       tags:
       - offers
   /api/v1/admin/offers/{offer_id}/deactivate:

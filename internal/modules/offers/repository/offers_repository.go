@@ -28,6 +28,9 @@ type OffersRepository interface {
 	// ActivateOffer sets offer status to active and updates start_at
 	ActivateOffer(ctx context.Context, offerID uuid.UUID, startAt time.Time) error
 	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
+	// Bundle products management
+	AddBundleProducts(ctx context.Context, offerID uuid.UUID, products []offermodels.BundleProduct) error
+	RemoveBundleProduct(ctx context.Context, offerID, productID uuid.UUID) error
 	// ListOffers returns offers matching the provided filter and total count
 	ListOffers(ctx context.Context, filter ListOffersFilter) ([]offermodels.Offer, int64, error)
 }
@@ -312,6 +315,59 @@ func (r *gormOffersRepository) UpdateOfferWithRelations(ctx context.Context, off
 		// Bundles are not modified by UpdateOfferWithRelations as bundle updates
 		// are managed separately. Preserve any existing bundle and products.
 
+		return nil
+	})
+}
+
+// AddBundleProducts adds or upserts bundle products for the bundle associated with the given offer.
+func (r *gormOffersRepository) AddBundleProducts(ctx context.Context, offerID uuid.UUID, products []offermodels.BundleProduct) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// find or create bundle for offer
+		var bundle offermodels.Bundle
+		if err := tx.Where("offer_id = ? AND deleted_at IS NULL", offerID).First(&bundle).Error; err != nil {
+			if err == gorm.ErrRecordNotFound {
+				// create bundle record
+				bundle = offermodels.Bundle{OfferID: offerID}
+				if err := tx.Create(&bundle).Error; err != nil {
+					return err
+				}
+			} else {
+				return err
+			}
+		}
+
+		// prepare products: ensure BundleID is set to bundle.ID
+		for i := range products {
+			products[i].BundleID = bundle.ID
+		}
+
+		if len(products) == 0 {
+			return nil
+		}
+
+		// upsert: on conflict update quantity
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "bundle_id"}, {Name: "product_id"}},
+			DoUpdates: clause.AssignmentColumns([]string{"quantity", "updated_at", "deleted_at"}),
+		}).Create(&products).Error; err != nil {
+			return err
+		}
+
+		return nil
+	})
+}
+
+// RemoveBundleProduct performs a soft-delete of a single bundle product for the given offer.
+func (r *gormOffersRepository) RemoveBundleProduct(ctx context.Context, offerID, productID uuid.UUID) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var bundle offermodels.Bundle
+		if err := tx.Where("offer_id = ? AND deleted_at IS NULL", offerID).First(&bundle).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Where("bundle_id = ? AND product_id = ?", bundle.ID, productID).Delete(&offermodels.BundleProduct{}).Error; err != nil {
+			return err
+		}
 		return nil
 	})
 }

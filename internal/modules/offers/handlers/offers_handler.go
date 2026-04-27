@@ -353,3 +353,79 @@ func (h *OffersHandler) Get(c *fiber.Ctx) error {
 func (h *OffersHandler) GetById(c *fiber.Ctx) error {
 	return h.Get(c)
 }
+
+// AddBundleProducts godoc
+// @Summary Add products to bundle
+// @Description Adds or updates products in a bundle. Only admin or store_owner (owner of store) allowed. Request body: { items: [{ product_id, quantity }] }
+// @Tags offers
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param offer_id path string true "Offer UUID"
+// @Param request body dto.AddBundleProductsRequest true "Bundle items"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/admin/offers/{offer_id}/bundle/products [post]
+func (h *OffersHandler) AddBundleProducts(c *fiber.Ctx) error {
+	var req struct {
+		Items []dto.BundleProductDTO `json:"items" validate:"required,dive"`
+	}
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	offerID, err := parseUUIDParam(c, "offer_id")
+	if err != nil {
+		return err
+	}
+	actorIDStr, roleStr := parseActorAndRole(c)
+
+	updated, err := h.svc.AddBundleProducts(c.Context(), offerID, req.Items, actorIDStr, roleStr)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to add bundle products", err))
+	}
+
+	return responses.OK(c, "Bundle products updated", updated)
+}
+
+// RemoveBundleProduct godoc
+// @Summary Remove product from bundle
+// @Description Removes a product from a bundle. Only admin or store_owner (owner of store) allowed.
+// @Tags offers
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param offer_id path string true "Offer UUID"
+// @Param pid path string true "Product UUID"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/admin/offers/{offer_id}/bundle/products/{pid} [delete]
+func (h *OffersHandler) RemoveBundleProduct(c *fiber.Ctx) error {
+	offerID, err := parseUUIDParam(c, "offer_id")
+	if err != nil {
+		return err
+	}
+	pid, err := parseUUIDParam(c, "pid")
+	if err != nil {
+		return err
+	}
+	actorIDStr, roleStr := parseActorAndRole(c)
+
+	if err := h.svc.RemoveBundleProduct(c.Context(), offerID, pid, actorIDStr, roleStr); err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to remove bundle product", err))
+	}
+
+	return responses.OK(c, "Bundle product removed", nil)
+}
