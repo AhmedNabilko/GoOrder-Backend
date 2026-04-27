@@ -95,7 +95,15 @@ func (s *ImportService) ImportCatalog(
 		return nil, &valErrors, nil
 	}
 
-	// 4. Download images (before transaction)
+	// 4. Resolve category slugs to UUIDs
+	categoryMap, err := s.resolveCategorySlugs(ctx, parseResult.Data.Items)
+	if err != nil {
+		log.Error().Err(err).Str("store_id", storeID.String()).Msg("Failed to resolve category slugs")
+		return nil, nil, errors.InternalServerError("Failed to resolve category slugs", err)
+	}
+	log.Debug().Int("resolved_categories", len(categoryMap)).Msg("Category slugs resolved")
+
+	// 5. Download images (before transaction)
 	log.Debug().Int("items_with_images", countImageURLs(parseResult.Data.Items)).Msg("Starting image download")
 	imageURLs, failedImages := s.imageProxy.DownloadAndUpload(ctx, storeID, parseResult.Data.Items)
 	log.Debug().
@@ -103,10 +111,10 @@ func (s *ImportService) ImportCatalog(
 		Int("failed", len(failedImages)).
 		Msg("Image download complete")
 
-	// 5. Resolve handles to UUIDs
+	// 6. Resolve handles to UUIDs
 	handleMap := s.resolveHandles(parseResult.Data)
 
-	// 6. Check existing handles (append-only)
+	// 7. Check existing handles (append-only)
 	existingHandles, err := s.repo.ExistingHandles(ctx, storeID)
 	if err != nil {
 		log.Error().Err(err).Str("store_id", storeID.String()).Msg("Failed to check existing handles")
@@ -115,10 +123,10 @@ func (s *ImportService) ImportCatalog(
 
 	skippedHandles := s.filterSkippedHandles(parseResult.Data, existingHandles, handleMap)
 
-	// 7. Build bulk insert data
-	insertData := s.buildBulkInsertData(storeID, parseResult.Data, handleMap, imageURLs, existingHandles)
+	// 8. Build bulk insert data
+	insertData := s.buildBulkInsertData(storeID, parseResult.Data, handleMap, imageURLs, existingHandles, categoryMap)
 
-	// 8. Bulk insert in atomic transaction
+	// 9. Bulk insert in atomic transaction
 	if err := s.repo.BulkInsert(ctx, storeID, insertData); err != nil {
 		log.Error().Err(err).Str("store_id", storeID.String()).Msg("Bulk insert transaction failed")
 		return nil, nil, errors.InternalServerError("Failed to import catalog", err)
@@ -131,7 +139,7 @@ func (s *ImportService) ImportCatalog(
 		Int("skipped", len(skippedHandles)).
 		Msg("Catalog import transaction committed")
 
-	// 9. Build success response
+	// 10. Build success response
 	result := s.buildResponse(insertData, skippedHandles, failedImages)
 
 	return result, nil, nil
@@ -146,6 +154,33 @@ func countImageURLs(items []dto.ItemRow) int {
 		}
 	}
 	return count
+}
+
+// resolveCategorySlugs collects unique category slugs from items and resolves
+// each slug to its category UUID via the CategoryLookup interface.
+// Returns a map of slug → category UUID.
+func (s *ImportService) resolveCategorySlugs(ctx context.Context, items []dto.ItemRow) (map[string]uuid.UUID, error) {
+	categoryMap := make(map[string]uuid.UUID)
+
+	// Collect unique slugs
+	slugSet := make(map[string]struct{})
+	for _, item := range items {
+		slug := strings.TrimSpace(item.CategorySlug)
+		if slug != "" {
+			slugSet[slug] = struct{}{}
+		}
+	}
+
+	// Resolve each slug to a UUID
+	for slug := range slugSet {
+		catID, err := s.categoryLookup.GetIDBySlug(ctx, slug)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve category slug '%s': %w", slug, err)
+		}
+		categoryMap[slug] = catID
+	}
+
+	return categoryMap, nil
 }
 
 // resolveHandles generates UUIDs for all handles in the parsed CSV data.
@@ -203,6 +238,7 @@ func (s *ImportService) buildBulkInsertData(
 	handleMap map[string]uuid.UUID,
 	imageURLs map[string]string,
 	existingHandles map[string]uuid.UUID,
+	categoryMap map[string]uuid.UUID,
 ) *repository.BulkInsertData {
 	result := &repository.BulkInsertData{}
 
@@ -219,6 +255,10 @@ func (s *ImportService) buildBulkInsertData(
 			CompareAtPrice: item.PriceCompareAt,
 			IsActive:       item.IsActive,
 			SortOrder:      item.SortOrder,
+		}
+		// Assign category if slug was resolved
+		if catID, ok := categoryMap[item.CategorySlug]; ok {
+			model.CategoryID = &catID
 		}
 		result.Items = append(result.Items, model)
 	}

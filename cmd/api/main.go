@@ -910,6 +910,14 @@ func (a *categorySlugAdapter) SlugExists(ctx context.Context, slug string) (bool
 	return a.repo.SlugExists(ctx, slug, nil)
 }
 
+func (a *categorySlugAdapter) GetIDBySlug(ctx context.Context, slug string) (uuid.UUID, error) {
+	cat, err := a.repo.GetBySlug(ctx, slug)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("category slug '%s' not found: %w", slug, err)
+	}
+	return cat.ID, nil
+}
+
 // errorHandler is a custom error handler for Fiber
 func errorHandler(c *fiber.Ctx, err error) error {
 	// Validation errors are already written to the response by ValidateRequest /
