@@ -30,10 +30,4 @@ type OfferResponse struct {
 	// Translated fields resolved to preferred lang
 	Name        string `json:"name"`
 	Description string `json:"description"`
-
-	// Coupon-specific
-	CouponCode *string `json:"coupon_code,omitempty"`
-
-	// Bundle-specific
-	BundleProducts []BundleProductResponse `json:"bundle_products,omitempty"`
 }

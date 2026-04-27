@@ -309,22 +309,6 @@ func (s *offersService) List(ctx context.Context, req *dto.ListOffersRequest, ac
 			item.StoreName = getStoreTranslation(o.Store.Translations, "name", lang)
 		}
 
-		// coupon
-		if o.Coupon != nil {
-			item.CouponCode = &o.Coupon.Code
-		}
-
-		// bundle products
-		if o.Bundle != nil {
-			for _, bp := range o.Bundle.BundleProducts {
-				bpResp := dto.BundleProductResponse{ProductID: bp.ProductID, Quantity: bp.Quantity}
-				if bp.Product != nil {
-					bpResp.ProductName = getMenuItemTranslation(bp.Product.Translations, "name", lang)
-				}
-				item.BundleProducts = append(item.BundleProducts, bpResp)
-			}
-		}
-
 		resp = append(resp, item)
 	}
 
