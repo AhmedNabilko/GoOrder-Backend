@@ -12,6 +12,7 @@ import (
 	offermodels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
 	offerrepo "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
+	"gorm.io/gorm"
 )
 
 type OffersService interface {
@@ -19,6 +20,7 @@ type OffersService interface {
 	Update(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID string, role string) (*offermodels.Offer, error)
 	// List returns offers matching filters with translations resolved to preferred lang
 	List(ctx context.Context, req *dto.ListOffersRequest, actorID string, role string, lang string) ([]dto.OfferResponse, int64, error)
+	Get(ctx context.Context, offerID uuid.UUID, actorID string, role string, lang string) (*dto.OfferDetailResponse, error)
 	Deactivate(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
 	// Delete removes an offer (soft-delete). Only allowed for admin or store owner of the store, and only when offer.Status == draft.
 	Delete(ctx context.Context, offerID uuid.UUID, actorID string, role string) error
@@ -313,6 +315,83 @@ func (s *offersService) List(ctx context.Context, req *dto.ListOffersRequest, ac
 	}
 
 	return resp, total, nil
+}
+
+func (s *offersService) Get(ctx context.Context, offerID uuid.UUID, actorID string, role string, lang string) (*dto.OfferDetailResponse, error) {
+	// load offer with relations scoped to requested language
+	offer, err := s.repo.GetDetailByID(ctx, offerID, lang)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, apperrors.NotFound("offer not found", nil)
+		}
+		return nil, apperrors.InternalServerError("Failed to load offer", err)
+	}
+
+	// Authorization and visibility rules
+	now := time.Now().UTC()
+
+	switch role {
+	case "admin":
+		// full access
+	case "store_owner":
+		// ensure store is owned by actor
+		ownerID, err := uuid.Parse(actorID)
+		if err != nil {
+			return nil, apperrors.Forbidden("insufficient permissions", nil)
+		}
+		ok, err := s.repo.StoreOwnedBy(ctx, offer.StoreID, ownerID)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Failed to validate store ownership", err)
+		}
+		if !ok {
+			return nil, apperrors.Forbidden("you are not the owner of this store", nil)
+		}
+	default:
+		// treat as customer: only active bundle offers within start/end
+		if offer.Type != offermodels.OfferTypeBundle || offer.Status != offermodels.OfferStatusActive {
+			return nil, apperrors.NotFound("offer not found", nil)
+		}
+		if offer.StartAt.After(now) {
+			return nil, apperrors.NotFound("offer not found", nil)
+		}
+		if offer.EndAt != nil && offer.EndAt.Before(now) {
+			return nil, apperrors.NotFound("offer not found", nil)
+		}
+	}
+
+	// map to DTO
+	resp := &dto.OfferDetailResponse{
+		ID:           offer.ID,
+		StoreID:      offer.StoreID,
+		Type:         string(offer.Type),
+		Status:       string(offer.Status),
+		DiscountType: string(offer.DiscountType),
+		Value:        offer.Value,
+		StartAt:      offer.StartAt,
+		EndAt:        offer.EndAt,
+		Name:         getOfferTranslation(offer.Translations, "name", lang),
+		Description:  getOfferTranslation(offer.Translations, "description", lang),
+	}
+	// Only expose MaxOfUsages and MaxPerUser to admin and store_owner
+	if role == "admin" || role == "store_owner" {
+		resp.MaxOfUsages = offer.MaxOfUsages
+		resp.MaxPerUser = offer.MaxPerUser
+	}
+	if offer.Store != nil {
+		resp.StoreName = getStoreTranslation(offer.Store.Translations, "name", lang)
+	}
+
+	if offer.Bundle != nil {
+		for _, bp := range offer.Bundle.BundleProducts {
+			bpResp := dto.BundleProductResponse{ProductID: bp.ProductID, Quantity: bp.Quantity}
+			if bp.Product != nil {
+				bpResp.ProductName = getMenuItemTranslation(bp.Product.Translations, "name", lang)
+			}
+			resp.BundleProducts = append(resp.BundleProducts, bpResp)
+		}
+	}
+
+	return resp, nil
 }
 
 func getOfferTranslation(translations []offermodels.OfferTranslation, field, lang string) string {

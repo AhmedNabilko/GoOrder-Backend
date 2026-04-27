@@ -299,3 +299,39 @@ func (h *OffersHandler) ListBundles(c *fiber.Ctx) error {
 	meta := responses.NewMeta(0, req.Limit, total)
 	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "offers.fetched"), items, meta)
 }
+
+// GetOffer godoc
+// @Summary Get offer by ID
+// @Description Returns offer details. Access rules: customers only see active bundle offers; store owners only their store offers; admin can access any offer.
+// @Tags offers
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Preferred response language (en or ar). Default: en" default(en)
+// @Param offer_id path string true "Offer UUID"
+// @Success 200 {object} responses.Response
+// @Failure 400 {object} responses.Response
+// @Failure 401 {object} responses.Response
+// @Failure 403 {object} responses.Response
+// @Failure 404 {object} responses.Response
+// @Failure 500 {object} responses.Response
+// @Router /api/v1/offers/{offer_id} [get]
+func (h *OffersHandler) Get(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	offerID, err := parseUUIDParam(c, "offer_id")
+	if err != nil {
+		return err
+	}
+
+	actorIDStr, roleStr := parseActorAndRole(c)
+
+	resp, err := h.svc.Get(c.Context(), offerID, actorIDStr, roleStr, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to get offer", err))
+	}
+
+	return responses.OK(c, i18n.T(lang, "offers.fetched"), resp)
+}

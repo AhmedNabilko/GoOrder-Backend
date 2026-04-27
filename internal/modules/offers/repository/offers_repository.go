@@ -19,6 +19,8 @@ type OffersRepository interface {
 	// StoreOwnedBy checks whether the given store is owned by the provided owner id
 	StoreOwnedBy(ctx context.Context, storeID, ownerID uuid.UUID) (bool, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*offermodels.Offer, error)
+	// GetDetailByID returns an offer with the minimal related entities needed for the detail endpoint.
+	GetDetailByID(ctx context.Context, id uuid.UUID, lang string) (*offermodels.Offer, error)
 	UpdateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
 	DeactivateOffer(ctx context.Context, id uuid.UUID) error
 	// DeleteOffer performs a soft-delete of the offer and its related records
@@ -153,6 +155,29 @@ func (r *gormOffersRepository) GetByID(ctx context.Context, id uuid.UUID) (*offe
 		// Preload("Bundle").
 		// Preload("Bundle.BundleProducts").
 		First(&offer, "id = ? AND deleted_at IS NULL", id).Error; err != nil {
+		return nil, err
+	}
+	return &offer, nil
+}
+
+func (r *gormOffersRepository) GetDetailByID(ctx context.Context, id uuid.UUID, lang string) (*offermodels.Offer, error) {
+	var offer offermodels.Offer
+
+	db := r.db.WithContext(ctx).Model(&offermodels.Offer{})
+
+	// base filter
+	db = db.Where("offers.id = ? AND offers.deleted_at IS NULL", id)
+
+	// preload translations (preferred lang then en)
+	db = db.Preload("Translations", "(lang = ? OR lang = 'en')", lang)
+
+	// preload store and its translations
+	db = db.Preload("Store").Preload("Store.Translations", "(lang = ? OR lang = 'en')", lang)
+
+	// preload bundle and bundle products and product translations (for bundle offers)
+	db = db.Preload("Bundle").Preload("Bundle.BundleProducts").Preload("Bundle.BundleProducts.Product").Preload("Bundle.BundleProducts.Product.Translations", "(lang = ? OR lang = 'en')", lang)
+
+	if err := db.First(&offer).Error; err != nil {
 		return nil, err
 	}
 	return &offer, nil
