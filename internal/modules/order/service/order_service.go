@@ -36,7 +36,7 @@ type OrderService interface {
 	PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput) (*ordermodels.Order, error)
 	GetOrderByID(ctx context.Context, orderID uuid.UUID) (*ordermodels.Order, error)
 	GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int) (*orderdto.PaginatedOrdersResponse, error)
-	GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int) (*orderdto.PaginatedOrdersResponse, error)
+	GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter) (*orderdto.PaginatedOrdersResponse, error)
 	UpdateOrderStatus(ctx context.Context, orderID uuid.UUID, status string) (*ordermodels.Order, error)
 	CancelOrder(ctx context.Context, orderID uuid.UUID, reason string) (*ordermodels.Order, error)
 	AssignDriver(ctx context.Context, orderID uuid.UUID, driverID uuid.UUID) (*ordermodels.Order, error)
@@ -330,15 +330,22 @@ func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UU
 	}, nil
 }
 
-func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int) (*orderdto.PaginatedOrdersResponse, error) {
+func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter) (*orderdto.PaginatedOrdersResponse, error) {
 	if page < 1 {
 		page = 1
 	}
 	if pageSize < 1 || pageSize > 100 {
 		pageSize = 20
 	}
+	if filters == nil {
+		filters = &orderdto.StoreOrdersFilter{}
+	}
 
-	orders, total, err := s.repo.GetByStoreID(ctx, storeID, page, pageSize)
+	orders, total, err := s.repo.GetByStoreID(ctx, storeID, page, pageSize, &orderrepo.StoreOrdersFilter{
+		OrderNumber:   filters.OrderNumber,
+		Status:        filters.Status,
+		PaymentStatus: filters.PaymentStatus,
+	})
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to get orders", err)
 	}

@@ -10781,6 +10781,24 @@ const docTemplate = `{
                         "description": "Items per page (max 100)",
                         "name": "page_size",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by exact order number",
+                        "name": "order_number",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by order status: pending, confirmed, preparing, ready, out_for_delivery, delivered, cancelled",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by payment status: pending, paid, failed, refunded",
+                        "name": "payment_status",
+                        "in": "query"
                     }
                 ],
                 "responses": {

@@ -82,6 +82,12 @@ type PaginatedOrdersResponse struct {
 	TotalPages int                 `json:"total_pages"`
 }
 
+type StoreOrdersFilter struct {
+	OrderNumber   string
+	Status        string
+	PaymentStatus string
+}
+
 func ToOrderResponse(order *ordermodels.Order) OrderResponse {
 	items := make([]OrderItemResponse, len(order.Items))
 	for i, item := range order.Items {

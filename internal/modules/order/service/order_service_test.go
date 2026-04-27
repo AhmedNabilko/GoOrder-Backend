@@ -15,7 +15,7 @@ import (
 type mockOrderRepository struct {
 	getByIDWithItemsFn func(ctx context.Context, id uuid.UUID) (*ordermodels.Order, error)
 	getByCustomerIDFn  func(ctx context.Context, customerID uuid.UUID, page, pageSize int) ([]ordermodels.Order, int64, error)
-	getByStoreIDFn     func(ctx context.Context, storeID uuid.UUID, page, pageSize int) ([]ordermodels.Order, int64, error)
+	getByStoreIDFn     func(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter) ([]ordermodels.Order, int64, error)
 }
 
 func (m *mockOrderRepository) Create(ctx context.Context, order *ordermodels.Order) error {
@@ -42,9 +42,9 @@ func (m *mockOrderRepository) GetByCustomerID(ctx context.Context, customerID uu
 	}
 	return nil, 0, errors.New("not implemented")
 }
-func (m *mockOrderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int) ([]ordermodels.Order, int64, error) {
+func (m *mockOrderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter) ([]ordermodels.Order, int64, error) {
 	if m.getByStoreIDFn != nil {
-		return m.getByStoreIDFn(ctx, storeID, page, pageSize)
+		return m.getByStoreIDFn(ctx, storeID, page, pageSize, filters)
 	}
 	return nil, 0, errors.New("not implemented")
 }
@@ -122,15 +122,21 @@ func TestOrderServiceGenerateOrderNumber(t *testing.T) {
 }
 
 func TestOrderServiceGetStoreOrders_Pagination(t *testing.T) {
+	var capturedFilters *orderrepo.StoreOrdersFilter
 	svc := &orderService{
 		repo: &mockOrderRepository{
-			getByStoreIDFn: func(ctx context.Context, storeID uuid.UUID, page, pageSize int) ([]ordermodels.Order, int64, error) {
+			getByStoreIDFn: func(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter) ([]ordermodels.Order, int64, error) {
+				capturedFilters = filters
 				return []ordermodels.Order{{OrderNumber: "ORD-2"}, {OrderNumber: "ORD-3"}}, 2, nil
 			},
 		},
 	}
 
-	resp, err := svc.GetStoreOrders(context.Background(), uuid.New(), 1, 10)
+	resp, err := svc.GetStoreOrders(context.Background(), uuid.New(), 1, 10, &orderdto.StoreOrdersFilter{
+		OrderNumber:   "ORD-2",
+		Status:        string(ordermodels.StatusConfirmed),
+		PaymentStatus: string(ordermodels.PaymentPaid),
+	})
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
@@ -139,6 +145,9 @@ func TestOrderServiceGetStoreOrders_Pagination(t *testing.T) {
 	}
 	if resp.TotalPages != 1 {
 		t.Fatalf("expected 1 page, got %d", resp.TotalPages)
+	}
+	if capturedFilters == nil || capturedFilters.OrderNumber != "ORD-2" || capturedFilters.Status != string(ordermodels.StatusConfirmed) || capturedFilters.PaymentStatus != string(ordermodels.PaymentPaid) {
+		t.Fatalf("expected filters to be forwarded, got %#v", capturedFilters)
 	}
 	_ = orderdto.PaginatedOrdersResponse{}
 }

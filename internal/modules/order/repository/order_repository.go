@@ -16,7 +16,7 @@ type OrderRepository interface {
 	GetByIDWithItems(ctx context.Context, id uuid.UUID) (*models.Order, error)
 	GetByIDWithStore(ctx context.Context, id uuid.UUID) (*models.Order, error)
 	GetByCustomerID(ctx context.Context, customerID uuid.UUID, page, pageSize int) ([]models.Order, int64, error)
-	GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int) ([]models.Order, int64, error)
+	GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *StoreOrdersFilter) ([]models.Order, int64, error)
 	GetByIDs(ctx context.Context, ids []uuid.UUID) ([]models.Order, error)
 	GetByIDsWithStoreCity(ctx context.Context, ids []uuid.UUID) ([]models.Order, error)
 	Update(ctx context.Context, order *models.Order) error
@@ -28,6 +28,12 @@ type OrderRepository interface {
 
 type orderRepository struct {
 	db *gorm.DB
+}
+
+type StoreOrdersFilter struct {
+	OrderNumber   string
+	Status        string
+	PaymentStatus string
 }
 
 func NewOrderRepository(db *gorm.DB) OrderRepository {
@@ -91,12 +97,24 @@ func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.U
 	return orders, total, nil
 }
 
-func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int) ([]models.Order, int64, error) {
+func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *StoreOrdersFilter) ([]models.Order, int64, error) {
 	var orders []models.Order
 	var total int64
 
 	query := r.db.WithContext(ctx).Model(&models.Order{}).
 		Where("store_id = ? AND deleted_at IS NULL", storeID)
+
+	if filters != nil {
+		if filters.OrderNumber != "" {
+			query = query.Where("order_number = ?", filters.OrderNumber)
+		}
+		if filters.Status != "" {
+			query = query.Where("status = ?", filters.Status)
+		}
+		if filters.PaymentStatus != "" {
+			query = query.Where("payment_status = ?", filters.PaymentStatus)
+		}
+	}
 
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err

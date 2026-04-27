@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"strings"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/middleware"
 	orderdto "github.com/robaa12/goorder-backend/internal/modules/order/dto"
+	ordermodels "github.com/robaa12/goorder-backend/internal/modules/order/models"
 	orderservice "github.com/robaa12/goorder-backend/internal/modules/order/service"
 )
 
@@ -64,11 +67,11 @@ func (h *OrderHandler) PlaceOrder(c *fiber.Ctx) error {
 	}
 
 	result, err := h.svc.PlaceOrderFromCart(c.Context(), &orderdto.PlaceOrderFromCartInput{
-		CustomerID:    userID,
-		AddressID:     addressID,
-		CardID:        cardID,
-		DeliveryNotes: &deliveryNotes,
-		PaymentMethod: req.PaymentMethod,
+		CustomerID:     userID,
+		AddressID:      addressID,
+		CardID:         cardID,
+		DeliveryNotes:  &deliveryNotes,
+		PaymentMethod:  req.PaymentMethod,
 		IdempotencyKey: idempotencyKey,
 	})
 	if err != nil {
@@ -157,6 +160,9 @@ func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
 // @Param store_id path string true "Store UUID"
 // @Param page query int false "Page number" default(1)
 // @Param page_size query int false "Items per page (max 100)" default(20)
+// @Param order_number query string false "Filter by exact order number"
+// @Param status query string false "Filter by order status: pending, confirmed, preparing, ready, out_for_delivery, delivered, cancelled"
+// @Param payment_status query string false "Filter by payment status: pending, paid, failed, refunded"
 // @Success 200 {object} responses.Response{data=orderdto.PaginatedOrdersResponse} "Orders retrieved successfully"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
 // @Failure 403 {object} responses.ErrorResponse "Forbidden - not authorized to view this store's orders"
@@ -170,8 +176,31 @@ func (h *OrderHandler) GetStoreOrders(c *fiber.Ctx) error {
 
 	page := c.QueryInt("page", 1)
 	pageSize := c.QueryInt("page_size", 20)
+	orderNumber := strings.TrimSpace(c.Query("order_number"))
+	status := strings.TrimSpace(c.Query("status"))
+	paymentStatus := strings.TrimSpace(c.Query("payment_status"))
 
-	result, err := h.svc.GetStoreOrders(c.Context(), storeID, page, pageSize)
+	if status != "" {
+		switch status {
+		case string(ordermodels.StatusPending), string(ordermodels.StatusConfirmed), string(ordermodels.StatusPreparing), string(ordermodels.StatusReady), string(ordermodels.StatusOutForDelivery), string(ordermodels.StatusDelivered), string(ordermodels.StatusCancelled):
+		default:
+			return responses.Error(c, errors.BadRequest("Invalid order status", nil))
+		}
+	}
+
+	if paymentStatus != "" {
+		switch paymentStatus {
+		case string(ordermodels.PaymentPending), string(ordermodels.PaymentPaid), string(ordermodels.PaymentFailed), string(ordermodels.PaymentRefunded):
+		default:
+			return responses.Error(c, errors.BadRequest("Invalid payment status", nil))
+		}
+	}
+
+	result, err := h.svc.GetStoreOrders(c.Context(), storeID, page, pageSize, &orderdto.StoreOrdersFilter{
+		OrderNumber:   orderNumber,
+		Status:        status,
+		PaymentStatus: paymentStatus,
+	})
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
