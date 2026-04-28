@@ -9,20 +9,14 @@ import (
 // to avoid Fiber's Group-with-middleware acting as Use() for all subsequent routes.
 func RegisterReviewRoutes(router fiber.Router, authMW fiber.Handler, prefLang fiber.Handler, handler *ReviewHandler) {
 	// === Store reviews ===
-	// Public GET - must be registered first on plain group
-	storesReviews := router.Group("/stores/:store_id/reviews")
-	storesReviews.Get("", prefLang, handler.ListReviews)
-
-	// Protected POST - after public routes are registered
-	storesAuth := router.Group("/stores/:store_id/reviews", authMW, prefLang)
-	storesAuth.Post("", handler.CreateReview)
+	// Use a single group for both routes to avoid Fiber routing issues
+	storeReviewsGroup := router.Group("/stores/:store_id/reviews")
+	storeReviewsGroup.Get("", prefLang, handler.ListReviews)           // Public GET
+	storeReviewsGroup.Post("", authMW, prefLang, handler.CreateReview) // Protected POST
 
 	// === Mall reviews ===
-	// Public GET - must be registered first on plain group
-	mallsReviews := router.Group("/malls/:mall_id/reviews")
-	mallsReviews.Get("", prefLang, handler.ListMallReviews)
-
-	// Protected POST - after public routes are registered
-	mallsAuth := router.Group("/malls/:mall_id/reviews", authMW, prefLang)
-	mallsAuth.Post("", handler.CreateMallReview)
+	// Use a single group for both routes to avoid Fiber routing issues
+	mallReviewsGroup := router.Group("/malls/:mall_id/reviews")
+	mallReviewsGroup.Get("", prefLang, handler.ListMallReviews)           // Public GET
+	mallReviewsGroup.Post("", authMW, prefLang, handler.CreateMallReview) // Protected POST
 }
