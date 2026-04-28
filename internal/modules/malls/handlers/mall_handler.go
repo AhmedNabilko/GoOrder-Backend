@@ -353,6 +353,15 @@ func (h *MallHandler) List(c *fiber.Ctx) error {
 		cityID = &parsedID
 	}
 
+	var zoneID *uuid.UUID
+	if zoneIDStr := c.Query("zone_id"); zoneIDStr != "" {
+		parsedID, err := uuid.Parse(zoneIDStr)
+		if err != nil {
+			return responses.Error(c, apperrors.BadRequest("Invalid zone_id", err))
+		}
+		zoneID = &parsedID
+	}
+
 	var query *string
 	if value := c.Query("query"); value != "" {
 		query = &value
@@ -362,6 +371,7 @@ func (h *MallHandler) List(c *fiber.Ctx) error {
 		Query:      query,
 		CategoryID: categoryID,
 		CityID:     cityID,
+		ZoneID:     zoneID,
 		Sort:       sort,
 		Order:      order,
 	}

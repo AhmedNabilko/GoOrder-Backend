@@ -31,6 +31,7 @@ type MallFilter struct {
 	Query      *string
 	CategoryID *uuid.UUID
 	CityID     *uuid.UUID
+	ZoneID     *uuid.UUID
 	Lang       string
 	Sort       string
 	Order      string
@@ -184,6 +185,10 @@ func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mal
 
 	if filter.CityID != nil {
 		q = q.Where("malls.city_id = ?", *filter.CityID)
+	}
+
+	if filter.ZoneID != nil {
+		q = q.Where("malls.city_id IN (SELECT city_id FROM zones WHERE id = ? AND deleted_at IS NULL)", *filter.ZoneID)
 	}
 
 	sortOrder := "DESC"

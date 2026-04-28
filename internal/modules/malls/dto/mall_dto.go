@@ -10,6 +10,7 @@ type MallListRequest struct {
 	Query      *string    `json:"query,omitempty"`
 	CategoryID *uuid.UUID `json:"category_id,omitempty"`
 	CityID     *uuid.UUID `json:"city_id,omitempty"`
+	ZoneID     *uuid.UUID `json:"zone_id,omitempty"`
 	Sort       string     `json:"sort,omitempty"`
 	Order      string     `json:"order,omitempty"`
 }
