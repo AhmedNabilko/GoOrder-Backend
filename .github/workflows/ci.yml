@@ -10,7 +10,6 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    needs: build
 
     steps:
     - name: Checkout code
@@ -31,7 +30,6 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
-    needs: build
 
     steps:
     - name: Checkout code
@@ -54,7 +52,7 @@ jobs:
   deploy:
     name: Deploy to VPS
     runs-on: ubuntu-latest
-    # needs: [build, test, lint]
+    # needs: [test, lint]
     if: github.ref == 'refs/heads/main'
 
     steps:
