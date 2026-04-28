@@ -12,8 +12,9 @@ import (
 type OfferType string
 
 const (
-	OfferTypeCoupon OfferType = "coupon"
-	OfferTypeBundle OfferType = "bundle"
+	OfferTypeCoupon   OfferType = "coupon"
+	OfferTypeBundle   OfferType = "bundle"
+	OfferTypeDiscount OfferType = "discount"
 )
 
 // OfferStatus represents lifecycle status of an offer
@@ -58,6 +59,9 @@ type Offer struct {
 
 	// Relationship to store for response mapping
 	Store *storeModels.Store `gorm:"foreignKey:StoreID" json:"-"`
+
+	// Discounted products linked to this offer
+	DiscountProducts []ProductDiscount `gorm:"foreignKey:OfferID" json:"-"`
 }
 
 // TableName overrides the default table name
