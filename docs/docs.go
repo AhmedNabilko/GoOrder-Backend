@@ -5154,14 +5154,14 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Streams all categories as a CSV file (id, name, slug). Pass ` + "`" + `published=true` + "`" + ` to export only published categories.",
+                "description": "Exports all categories as a CSV file compressed inside a ZIP archive. Pass ` + "`" + `published=true` + "`" + ` to export only published categories.",
                 "produces": [
-                    "text/csv"
+                    "application/zip"
                 ],
                 "tags": [
                     "categories"
                 ],
-                "summary": "Export categories as CSV",
+                "summary": "Export categories as ZIP (CSV inside)",
                 "operationId": "export-categories-csv",
                 "parameters": [
                     {
@@ -5174,9 +5174,9 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "CSV file",
+                        "description": "ZIP archive containing CSV",
                         "schema": {
-                            "type": "string"
+                            "type": "file"
                         }
                     },
                     "401": {
@@ -6273,6 +6273,201 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/favorites": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "List user's favorite stores and malls with optional search and filters",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "favorites"
+                ],
+                "summary": "List favorites",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search term",
+                        "name": "query",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by type (store or mall)",
+                        "name": "entity_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteListResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Add a store or mall to user's favorites",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "favorites"
+                ],
+                "summary": "Add a favorite",
+                "parameters": [
+                    {
+                        "description": "Favorite payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.AddFavoriteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/favorites/{entity_type}/{entity_id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Remove a store or mall from user's favorites",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "favorites"
+                ],
+                "summary": "Remove a favorite",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity UUID",
+                        "name": "entity_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Entity type (store or mall)",
+                        "name": "entity_type",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
@@ -14533,6 +14728,76 @@ const docTemplate = `{
                         "offline"
                     ],
                     "example": "online"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_favorites_dto.AddFavoriteRequest": {
+            "type": "object",
+            "required": [
+                "entity_id",
+                "entity_type"
+            ],
+            "properties": {
+                "entity_id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "entity_type": {
+                    "type": "string",
+                    "enum": [
+                        "mall",
+                        "store"
+                    ],
+                    "example": "store"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-04-28T12:00:00Z"
+                },
+                "entity_id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                },
+                "entity_image": {
+                    "type": "string",
+                    "example": "https://cdn.goorder.com/stores/logo.webp"
+                },
+                "entity_name": {
+                    "type": "string",
+                    "example": "Cairo Grill"
+                },
+                "entity_type": {
+                    "type": "string",
+                    "example": "store"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "f1a2b3c4-d5e6-7890-abcd-ef1234567890"
                 }
             }
         },

@@ -153,6 +153,9 @@ import (
 	reviewHandlers "github.com/robaa12/goorder-backend/internal/modules/review/handlers"
 	reviewRepository "github.com/robaa12/goorder-backend/internal/modules/review/repository"
 	reviewService "github.com/robaa12/goorder-backend/internal/modules/review/service"
+	favoriteHandlers "github.com/robaa12/goorder-backend/internal/modules/favorites/handlers"
+	favoriteRepository "github.com/robaa12/goorder-backend/internal/modules/favorites/repository"
+	favoriteService "github.com/robaa12/goorder-backend/internal/modules/favorites/service"
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
@@ -681,6 +684,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	reviewSvc := reviewService.NewReviewService(reviewRepo, storeRepo, userRepository)
 	reviewHandler := reviewHandlers.NewReviewHandler(reviewSvc)
 	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
+
+	// Favorites module
+	favoriteRepo := favoriteRepository.NewFavoriteRepository(db)
+	favoriteSvc := favoriteService.NewFavoriteService(favoriteRepo)
+	favoriteHandler := favoriteHandlers.NewFavoriteHandler(favoriteSvc)
+	favoriteHandlers.RegisterFavoriteRoutes(v1, authMW, favoriteHandler)
 
 	// Analytics module
 	analyticsRepo := analyticsRepository.NewAnalyticsRepository(db)

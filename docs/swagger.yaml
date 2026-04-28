@@ -765,6 +765,55 @@ definitions:
     required:
     - status
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_favorites_dto.AddFavoriteRequest:
+    properties:
+      entity_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      entity_type:
+        enum:
+        - mall
+        - store
+        example: store
+        type: string
+    required:
+    - entity_id
+    - entity_type
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteResponse:
+    properties:
+      created_at:
+        example: "2026-04-28T12:00:00Z"
+        type: string
+      entity_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        type: string
+      entity_image:
+        example: https://cdn.goorder.com/stores/logo.webp
+        type: string
+      entity_name:
+        example: Cairo Grill
+        type: string
+      entity_type:
+        example: store
+        type: string
+      id:
+        example: f1a2b3c4-d5e6-7890-abcd-ef1234567890
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_i18n_dto.CreateTranslationRequest:
     properties:
       ar:
@@ -6612,8 +6661,8 @@ paths:
       - categories
   /api/v1/categories/export:
     get:
-      description: Streams all categories as a CSV file (id, name, slug). Pass `published=true`
-        to export only published categories.
+      description: Exports all categories as a CSV file compressed inside a ZIP archive.
+        Pass `published=true` to export only published categories.
       operationId: export-categories-csv
       parameters:
       - default: false
@@ -6622,12 +6671,12 @@ paths:
         name: published
         type: boolean
       produces:
-      - text/csv
+      - application/zip
       responses:
         "200":
-          description: CSV file
+          description: ZIP archive containing CSV
           schema:
-            type: string
+            type: file
         "401":
           description: Unauthorized
           schema:
@@ -6642,7 +6691,7 @@ paths:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
       security:
       - BearerAuth: []
-      summary: Export categories as CSV
+      summary: Export categories as ZIP (CSV inside)
       tags:
       - categories
   /api/v1/cities:
@@ -7178,6 +7227,126 @@ paths:
       summary: Toggle driver availability status
       tags:
       - driver
+  /api/v1/favorites:
+    get:
+      consumes:
+      - application/json
+      description: List user's favorite stores and malls with optional search and
+        filters
+      parameters:
+      - description: Search term
+        in: query
+        name: query
+        type: string
+      - description: Filter by type (store or mall)
+        in: query
+        name: entity_type
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteListResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List favorites
+      tags:
+      - favorites
+    post:
+      consumes:
+      - application/json
+      description: Add a store or mall to user's favorites
+      parameters:
+      - description: Favorite payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.AddFavoriteRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_favorites_dto.FavoriteResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a favorite
+      tags:
+      - favorites
+  /api/v1/favorites/{entity_type}/{entity_id}:
+    delete:
+      consumes:
+      - application/json
+      description: Remove a store or mall from user's favorites
+      parameters:
+      - description: Entity UUID
+        in: path
+        name: entity_id
+        required: true
+        type: string
+      - description: Entity type (store or mall)
+        in: path
+        name: entity_type
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Remove a favorite
+      tags:
+      - favorites
   /api/v1/health:
     get:
       description: Check the health status of the API and database connection
