@@ -1,4 +1,4 @@
-.PHONY: help build run test clean docker-build docker-up docker-down docker-deploy migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get seed seed-docker seed-reset
+.PHONY: help build run test clean docker-build docker-up docker-down docker-deploy docker-deploy-manual migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get seed seed-docker seed-reset
 
 # Variables
 APP_NAME=goorder-backend
@@ -134,19 +134,22 @@ docker-restart: ## Rebuild and restart Docker containers
 
 docker-deploy: ## Deploy with minimal downtime (~5-10 seconds)
 	@echo "Starting downtime deployment..."
-	@echo "Step 1/6: Building new image (old container still running)..."
+	@echo "Step 1/7: Building new image (old container still running)..."
 	@docker build -t $(DOCKER_IMAGE)-new .
-	@echo "Step 2/6: Stopping old container..."
-	@docker-compose stop app
-	@echo "Step 3/6: Removing old container..."
-	@docker-compose rm -f app
-	@echo "Step 4/6: Tagging new image as latest..."
+	@echo "Step 2/7: Stopping old app container..."
+	@docker stop goorder_api 2>/dev/null || true
+	@echo "Step 3/7: Removing old app container..."
+	@docker rm goorder_api 2>/dev/null || true
+	@echo "Step 4/7: Tagging new image as latest..."
 	@docker tag $(DOCKER_IMAGE)-new $(DOCKER_IMAGE)
-	@echo "Step 5/6: Starting new container..."
-	@docker-compose up -d app
-	@echo "Step 6/6: Cleaning up old images..."
 	@docker rmi $(DOCKER_IMAGE)-new 2>/dev/null || true
-	@echo "Deployment complete!"
+	@echo "Step 5/7: Starting new app container..."
+	@docker-compose up -d --no-deps app
+	@echo "Step 6/7: Waiting for health check..."
+	@sleep 5
+	@echo "Step 7/7: Verifying deployment..."
+	@docker ps | grep goorder_api || (echo "Deployment failed!" && exit 1)
+	@echo "Deployment complete! Downtime: ~5-10 seconds"
 
 # Create a new migration
 migrate-create: ## Create a new migration (usage: make migrate-create name=migration_name)
