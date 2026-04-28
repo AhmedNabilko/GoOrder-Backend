@@ -23,6 +23,12 @@ type bundleOfferHandler struct{ svc *offersService }
 type discountOfferHandler struct{ svc *offersService }
 
 func (h *couponOfferHandler) ValidateCreate(ctx context.Context, req *dto.CreateOfferRequest) error {
+	if len(req.BundleItems) > 0 {
+		return apperrors.BadRequest("bundle_items are not allowed for coupon type", nil)
+	}
+	if len(req.DiscountItems) > 0 {
+		return apperrors.BadRequest("discount_items are not allowed for coupon type", nil)
+	}
 	if strings.TrimSpace(req.CouponCode) == "" {
 		return apperrors.BadRequest("coupon_code is required for coupon type", nil)
 	}
@@ -43,6 +49,12 @@ func (h *couponOfferHandler) BuildRelations(req *dto.CreateOfferRequest) (*offer
 }
 
 func (h *bundleOfferHandler) ValidateCreate(ctx context.Context, req *dto.CreateOfferRequest) error {
+	if strings.TrimSpace(req.CouponCode) != "" {
+		return apperrors.BadRequest("coupon_code is not allowed for bundle type", nil)
+	}
+	if len(req.DiscountItems) > 0 {
+		return apperrors.BadRequest("discount_items are not allowed for bundle type", nil)
+	}
 	if len(req.BundleItems) == 0 {
 		return apperrors.BadRequest("bundle_items are required for bundle type", nil)
 	}
@@ -60,6 +72,12 @@ func (h *bundleOfferHandler) BuildRelations(req *dto.CreateOfferRequest) (*offer
 }
 
 func (h *discountOfferHandler) ValidateCreate(ctx context.Context, req *dto.CreateOfferRequest) error {
+	if strings.TrimSpace(req.CouponCode) != "" {
+		return apperrors.BadRequest("coupon_code is not allowed for discount type", nil)
+	}
+	if len(req.BundleItems) > 0 {
+		return apperrors.BadRequest("bundle_items are not allowed for discount type", nil)
+	}
 	if len(req.DiscountItems) == 0 {
 		return apperrors.BadRequest("discount_items are required for discount type", nil)
 	}
@@ -140,20 +158,22 @@ func (s *offersService) validateOfferTranslations(translations []dto.Translation
 		return apperrors.BadRequest("Both 'en' and 'ar' translations are required", nil)
 	}
 
-	foundEn, foundAr := false, false
+	langs := map[string]int{}
 	for _, t := range translations {
-		if strings.TrimSpace(t.Lang) == "en" {
-			foundEn = true
-		}
-		if strings.TrimSpace(t.Lang) == "ar" {
-			foundAr = true
+		lang := strings.TrimSpace(t.Lang)
+		if lang == "" {
+			return apperrors.BadRequest("Translation language is required", nil)
 		}
 		if strings.TrimSpace(t.Name) == "" || strings.TrimSpace(t.Description) == "" {
 			return apperrors.BadRequest("Translation name and description are required for all languages", nil)
 		}
+		langs[lang]++
+		if langs[lang] > 1 {
+			return apperrors.BadRequest("duplicate translations for language are not allowed", nil)
+		}
 	}
 
-	if !foundEn || !foundAr {
+	if langs["en"] != 1 || langs["ar"] != 1 {
 		return apperrors.BadRequest("Both 'en' and 'ar' translations are required", nil)
 	}
 
