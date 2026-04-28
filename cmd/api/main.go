@@ -801,7 +801,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Public offers routes (customers) - register BEFORE protected empty-prefix groups
 	offersPublic := v1.Group("/offers")
-	offersPublic.Get("/bundles", offersHandler.ListBundles)
+	offersPublic.Get("/active", offersHandler.ListBundles)
 	// Public GET by ID for customers (no auth required)
 	offersPublic.Get("/:offer_id", offersHandler.Get)
 

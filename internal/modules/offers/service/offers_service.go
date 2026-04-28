@@ -82,19 +82,17 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 		return nil, err
 	}
 
-	// Editable only when draft: discount_type, value, start_at, coupon.code (for coupon type)
-	if offer.Status != offermodels.OfferStatusDraft {
-		if req.DiscountType != nil || req.Value != nil || req.StartAt != nil {
-			return nil, apperrors.BadRequest("Only draft offers can modify discount_type, value or start_at", nil)
-		}
-		if offer.Type == offermodels.OfferTypeCoupon && req.CouponCode != nil {
-			return nil, apperrors.BadRequest("Only draft offers can modify coupon code", nil)
-		}
+	if err := s.validateOfferUpdatePayload(offer, req); err != nil {
+		return nil, err
 	}
 
-	// Always editable: end_at, max_of_usages, max_per_user, translations
+	startAt, endAt, err := s.resolveOfferUpdateTimes(offer, req)
+	if err != nil {
+		return nil, err
+	}
+
 	if req.EndAt != nil {
-		offer.EndAt = req.EndAt
+		offer.EndAt = endAt
 	}
 	if req.MaxOfUsages != nil {
 		offer.MaxOfUsages = req.MaxOfUsages
@@ -103,7 +101,6 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 		offer.MaxPerUser = req.MaxPerUser
 	}
 
-	// Draft-only editable
 	if req.DiscountType != nil {
 		offer.DiscountType = offermodels.DiscountType(*req.DiscountType)
 	}
@@ -111,48 +108,17 @@ func (s *offersService) Update(ctx context.Context, offerID uuid.UUID, req *dto.
 		offer.Value = req.Value
 	}
 	if req.StartAt != nil {
-		// normalize to UTC and validate against now in UTC
-		*req.StartAt = req.StartAt.UTC()
-		now := time.Now().UTC()
-		if !req.StartAt.After(now) {
-			return nil, apperrors.BadRequest("start_at must be in the future", nil)
-		}
-		offer.StartAt = *req.StartAt
+		offer.StartAt = startAt
 	}
 
-	// Translations handling
-	var translations []offermodels.OfferTranslation
-	if req.Translations != nil {
-		foundEn, foundAr := false, false
-		for _, t := range *req.Translations {
-			if t.Lang == "en" {
-				foundEn = true
-			}
-			if t.Lang == "ar" {
-				foundAr = true
-			}
-			translations = append(translations, offermodels.OfferTranslation{Field: "name", Lang: t.Lang, Value: t.Name})
-			translations = append(translations, offermodels.OfferTranslation{Field: "description", Lang: t.Lang, Value: t.Description})
-		}
-		if !foundEn || !foundAr {
-			return nil, apperrors.BadRequest("Both 'en' and 'ar' translations are required", nil)
-		}
+	translations, err := s.buildOfferUpdateTranslations(req)
+	if err != nil {
+		return nil, err
 	}
 
-	// Coupon uniqueness check
-	var coupon *offermodels.Coupon
-	if req.CouponCode != nil {
-		if offer.Type != offermodels.OfferTypeCoupon {
-			return nil, apperrors.BadRequest("coupon_code can only be set for coupon offers", nil)
-		}
-		exists, err := s.repo.CouponExistsForStoreExcept(ctx, offer.StoreID, *req.CouponCode, offer.ID)
-		if err != nil {
-			return nil, apperrors.InternalServerError("Failed to validate coupon code", err)
-		}
-		if exists {
-			return nil, apperrors.Conflict("coupon code already exists for this store", nil)
-		}
-		coupon = &offermodels.Coupon{Code: *req.CouponCode}
+	coupon, err := s.buildOfferUpdateCoupon(ctx, offer, req)
+	if err != nil {
+		return nil, err
 	}
 
 	// Persist (do not update bundle here)
@@ -304,48 +270,6 @@ func (s *offersService) Get(ctx context.Context, offerID uuid.UUID, actorID stri
 	}
 
 	return resp, nil
-}
-
-func getOfferTranslation(translations []offermodels.OfferTranslation, field, lang string) string {
-	for _, t := range translations {
-		if t.Field == field && t.Lang == lang {
-			return t.Value
-		}
-	}
-	for _, t := range translations {
-		if t.Field == field && t.Lang == "en" {
-			return t.Value
-		}
-	}
-	return ""
-}
-
-func getStoreTranslation(translations []storemodels.StoreTranslation, field, lang string) string {
-	for _, t := range translations {
-		if t.Field == field && t.Lang == lang {
-			return t.Value
-		}
-	}
-	for _, t := range translations {
-		if t.Field == field && t.Lang == "en" {
-			return t.Value
-		}
-	}
-	return ""
-}
-
-func getMenuItemTranslation(translations []menumodels.MenuItemTranslation, field, lang string) string {
-	for _, t := range translations {
-		if t.Field == field && t.Lang == lang {
-			return t.Value
-		}
-	}
-	for _, t := range translations {
-		if t.Field == field && t.Lang == "en" {
-			return t.Value
-		}
-	}
-	return ""
 }
 
 // authorizeActorForStore centralizes authorization for actions tied to a store-owned resource.
@@ -539,4 +463,46 @@ func (s *offersService) RemoveBundleProduct(ctx context.Context, offerID uuid.UU
 		return apperrors.InternalServerError("Failed to remove bundle product", err)
 	}
 	return nil
+}
+
+func getOfferTranslation(translations []offermodels.OfferTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
+}
+
+func getStoreTranslation(translations []storemodels.StoreTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
+}
+
+func getMenuItemTranslation(translations []menumodels.MenuItemTranslation, field, lang string) string {
+	for _, t := range translations {
+		if t.Field == field && t.Lang == lang {
+			return t.Value
+		}
+	}
+	for _, t := range translations {
+		if t.Field == field && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return ""
 }

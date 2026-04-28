@@ -221,6 +221,7 @@ func (r *gormOffersRepository) ListOffers(ctx context.Context, filter ListOffers
 	if filter.OnlyActiveBundles {
 		db = db.Where("offers.status = ?", offermodels.OfferStatusActive)
 		db = db.Where("offers.type = ?", offermodels.OfferTypeBundle)
+		db = db.Where("offers.type = ?", offermodels.OfferTypeDiscount)
 		db = db.Where("offers.start_at <= ?", now)
 		db = db.Where("(offers.end_at IS NULL OR offers.end_at >= ?)", now)
 		if filter.StoreID != nil {

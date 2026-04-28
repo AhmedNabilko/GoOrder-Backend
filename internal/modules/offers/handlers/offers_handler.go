@@ -22,7 +22,12 @@ func NewOffersHandler(svc service.OffersService) *OffersHandler {
 
 // CreateOffer godoc
 // @Summary Create offer
-// @Description Create a new offer. Offer types: `coupon` (code-based discount), `bundle` (pre-packaged set of products), `discount` (product-specific discount). Discount types: `value` (fixed amount), `percentage` (percent off), `free_shipping` (free shipping). For `coupon` type, `coupon_code` is required and must be unique per store. For `bundle` type, `bundle_items` is required; each `product_id` must exist and be available in the store. For `discount` type, `discount_items` is required; products must exist, be available, and not be in another active discount offer.
+// @Description Create a new offer.
+// @Description Offer types: `coupon` (code-based discount), `bundle` (pre-packaged set of products), `discount` (product-specific discount).
+// @Description Discount types: `value` (fixed amount), `percentage` (percent off), `free_shipping` (free shipping).
+// @Description For `coupon` type, `coupon_code` is required and must be unique per store.
+// @Description For `bundle` type, `bundle_items` is required; each `product_id` must exist and be available in the store.
+// @Description For `discount` type, `discount_items` is required; products must exist, be available, and not be in another active discount offer.
 //
 // Offer types:
 // - `coupon`: a code-based discount identified by `coupon_code`.
@@ -274,7 +279,7 @@ func (h *OffersHandler) List(c *fiber.Ctx) error {
 // @Success 200 {object} responses.Response
 // @Failure 400 {object} responses.Response
 // @Failure 500 {object} responses.Response
-// @Router /api/v1/offers/bundles [get]
+// @Router /api/v1/offers/active [get]
 func (h *OffersHandler) ListBundles(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
