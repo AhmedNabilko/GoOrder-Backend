@@ -81,9 +81,10 @@ type OAuthConfig struct {
 }
 
 type OAuthProvider struct {
-	ClientID     string
-	ClientSecret string
-	RedirectURL  string
+	ClientID        string
+	ClientSecret    string
+	RedirectURL     string
+	MobileClientIDs []string
 }
 
 type FCMConfig struct {
@@ -212,9 +213,10 @@ func LoadConfig() (*Config, error) {
 		},
 		OAuth: OAuthConfig{
 			Google: OAuthProvider{
-				ClientID:     viper.GetString("GOOGLE_CLIENT_ID"),
-				ClientSecret: viper.GetString("GOOGLE_CLIENT_SECRET"),
-				RedirectURL:  viper.GetString("GOOGLE_REDIRECT_URL"),
+				ClientID:        viper.GetString("GOOGLE_CLIENT_ID"),
+				ClientSecret:    viper.GetString("GOOGLE_CLIENT_SECRET"),
+				RedirectURL:     viper.GetString("GOOGLE_REDIRECT_URL"),
+				MobileClientIDs: parseStringSlice(viper.GetString("GOOGLE_MOBILE_CLIENT_IDS")),
 			},
 			Facebook: OAuthProvider{
 				ClientID:     viper.GetString("FACEBOOK_APP_ID"),
@@ -321,5 +323,26 @@ func parseIntSlice(value string) []int {
 			result = append(result, n)
 		}
 	}
+	return result
+}
+
+func parseStringSlice(value string) []string {
+	if value == "" {
+		return nil
+	}
+
+	result := []string{}
+	for s := range strings.SplitSeq(value, ",") {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		result = append(result, s)
+	}
+
+	if len(result) == 0 {
+		return nil
+	}
+
 	return result
 }

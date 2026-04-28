@@ -132,6 +132,9 @@ import (
 	driverHandlers "github.com/robaa12/goorder-backend/internal/modules/driver/handlers"
 	driverRepository "github.com/robaa12/goorder-backend/internal/modules/driver/repository"
 	driverService "github.com/robaa12/goorder-backend/internal/modules/driver/service"
+	favoriteHandlers "github.com/robaa12/goorder-backend/internal/modules/favorites/handlers"
+	favoriteRepository "github.com/robaa12/goorder-backend/internal/modules/favorites/repository"
+	favoriteService "github.com/robaa12/goorder-backend/internal/modules/favorites/service"
 	i18nHandlers "github.com/robaa12/goorder-backend/internal/modules/i18n/handlers"
 	i18nRepo "github.com/robaa12/goorder-backend/internal/modules/i18n/repository"
 	i18nService "github.com/robaa12/goorder-backend/internal/modules/i18n/service"
@@ -153,9 +156,6 @@ import (
 	reviewHandlers "github.com/robaa12/goorder-backend/internal/modules/review/handlers"
 	reviewRepository "github.com/robaa12/goorder-backend/internal/modules/review/repository"
 	reviewService "github.com/robaa12/goorder-backend/internal/modules/review/service"
-	favoriteHandlers "github.com/robaa12/goorder-backend/internal/modules/favorites/handlers"
-	favoriteRepository "github.com/robaa12/goorder-backend/internal/modules/favorites/repository"
-	favoriteService "github.com/robaa12/goorder-backend/internal/modules/favorites/service"
 	storeHandlers "github.com/robaa12/goorder-backend/internal/modules/store/handlers"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
@@ -412,6 +412,8 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	emailService := email.NewEmailService(&cfg.Email)
 	smsService := sms.NewSMSService(&cfg.SMS)
 	authSvc := authService.NewAuthService(userRepository, sessionRepository, verificationRepository, jwtManager, emailService, smsService)
+	googleAllowedAudiences := []string{cfg.OAuth.Google.ClientID}
+	googleAllowedAudiences = append(googleAllowedAudiences, cfg.OAuth.Google.MobileClientIDs...)
 	oauthSvc := authService.NewOAuthService(
 		userRepository,
 		oauthRepository,
@@ -419,7 +421,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		redisClient,
 		googleProvider,
 		facebookProvider,
-		cfg.OAuth.Google.ClientID,
+		googleAllowedAudiences,
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
 	translationSvc := i18nService.NewTranslationService(translationRepository)

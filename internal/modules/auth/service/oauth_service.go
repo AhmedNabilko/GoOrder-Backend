@@ -31,7 +31,7 @@ type OAuthService struct {
 	redisClient   *cache.RedisClient
 	googleOAuth   oauth.Provider
 	facebookOAuth oauth.Provider
-	googleClient  string
+	googleClients []string
 }
 
 // NewOAuthService creates a new OAuth service
@@ -42,7 +42,7 @@ func NewOAuthService(
 	redisClient *cache.RedisClient,
 	googleOAuth oauth.Provider,
 	facebookOAuth oauth.Provider,
-	googleClient string,
+	googleClients []string,
 ) *OAuthService {
 	return &OAuthService{
 		userRepo:      userRepo,
@@ -51,7 +51,7 @@ func NewOAuthService(
 		redisClient:   redisClient,
 		googleOAuth:   googleOAuth,
 		facebookOAuth: facebookOAuth,
-		googleClient:  googleClient,
+		googleClients: googleClients,
 	}
 }
 
@@ -168,8 +168,20 @@ func (s *OAuthService) LinkProvider(userID uuid.UUID, req *dto.OAuthLinkRequest)
 
 // VerifyGoogleMobile validates a Google ID token from a mobile app and returns an AuthResponse
 func (s *OAuthService) VerifyGoogleMobile(ctx context.Context, req *dto.GoogleVerifyRequest, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
-	payload, err := idtoken.Validate(ctx, req.IDToken, s.googleClient)
-	if err != nil {
+	var payload *idtoken.Payload
+	var err error
+
+	for _, audience := range s.googleClients {
+		if audience == "" {
+			continue
+		}
+		payload, err = idtoken.Validate(ctx, req.IDToken, audience)
+		if err == nil {
+			break
+		}
+	}
+
+	if payload == nil {
 		return nil, errors.Unauthorized("Invalid Google token", err)
 	}
 
