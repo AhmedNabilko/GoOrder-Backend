@@ -22,11 +22,12 @@ func NewOffersHandler(svc service.OffersService) *OffersHandler {
 
 // CreateOffer godoc
 // @Summary Create offer
-// @Description Create a new offer. Offer types: `coupon` (code-based discount), `bundle` (pre-packaged set of products). Discount types: `value` (fixed amount), `percentage` (percent off), `free_shipping` (free shipping). For `coupon` type, `coupon_code` is required and must be unique per store. For `bundle` type, `bundle_items` is required; each `product_id` must exist and be available in the store.
+// @Description Create a new offer. Offer types: `coupon` (code-based discount), `bundle` (pre-packaged set of products), `discount` (product-specific discount). Discount types: `value` (fixed amount), `percentage` (percent off), `free_shipping` (free shipping). For `coupon` type, `coupon_code` is required and must be unique per store. For `bundle` type, `bundle_items` is required; each `product_id` must exist and be available in the store. For `discount` type, `discount_items` is required; products must exist, be available, and not be in another active discount offer.
 //
 // Offer types:
 // - `coupon`: a code-based discount identified by `coupon_code`.
 // - `bundle`: a pre-packaged set of `bundle_items` (product IDs and quantities).
+// - `discount`: a discount applied to specific products identified by `discount_items`.
 //
 // Discount types:
 // - `value`: fixed monetary discount (use `value` for amount).
@@ -39,6 +40,7 @@ func NewOffersHandler(svc service.OffersService) *OffersHandler {
 // - `start_at` must be in the future and `end_at` (if provided) must be after `start_at`.
 // - For `coupon` type, `coupon_code` is required and must be unique per store.
 // - For `bundle` type, `bundle_items` is required; each `product_id` must exist and be available in the store.
+// - For `discount` type, `discount_items` is required; each `product_id` must exist and be available in the store.
 // @Tags offers
 // @Accept json
 // @Produce json

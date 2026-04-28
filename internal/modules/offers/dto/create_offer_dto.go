@@ -35,14 +35,14 @@ type AddBundleProductsRequest struct {
 // CreateOfferRequest is the payload for creating an offer
 // CreateOfferRequest represents the JSON body for POST /api/v1/offers.
 //
-// `type` must be one of: `coupon`, `bundle`.
+// `type` must be one of: `coupon`, `bundle`, `discount`.
 // `discount_type` must be one of: `value`, `percentage`, `free_shipping`.
 type CreateOfferRequest struct {
 	// Store UUID that owns this offer
 	StoreID uuid.UUID `json:"store_id" validate:"required" example:"00000000-0000-0000-0000-000000000000"`
 
-	// Offer type: `coupon` or `bundle`
-	Type string `json:"type" validate:"required,oneof=coupon bundle" example:"coupon"`
+	// Offer type: `coupon`, `bundle`, or `discount`
+	Type string `json:"type" validate:"required,oneof=coupon bundle discount" example:"coupon"`
 
 	// Discount application: `value`, `percentage`, or `free_shipping`
 	DiscountType string `json:"discount_type" validate:"required" example:"percentage"`
@@ -63,6 +63,9 @@ type CreateOfferRequest struct {
 
 	// Bundle-specific items
 	BundleItems []BundleProductDTO `json:"bundle_items,omitempty"`
+
+	// Discount-specific items
+	DiscountItems []BundleProductDTO `json:"discount_items,omitempty"`
 
 	// Localized name & description entries (must contain both en and ar)
 	Translations []TranslationDTO `json:"translations" validate:"required,dive"`

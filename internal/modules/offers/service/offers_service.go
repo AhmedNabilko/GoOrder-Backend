@@ -57,9 +57,13 @@ func (s *offersService) Create(ctx context.Context, req *dto.CreateOfferRequest,
 		return nil, err
 	}
 
-	offer, translations, coupon, bundle, bundleProducts := s.buildOfferModels(req, actorID, startAt, endAt)
+	coupon, bundle, bundleProducts, productDiscounts, err := s.buildOfferRelations(req)
+	if err != nil {
+		return nil, err
+	}
+	offer, translations := s.buildOfferModels(req, actorID, startAt, endAt)
 
-	if err := s.repo.CreateOfferWithRelations(ctx, offer, translations, coupon, bundle, bundleProducts); err != nil {
+	if err := s.repo.CreateOfferWithRelations(ctx, offer, translations, coupon, bundle, bundleProducts, productDiscounts); err != nil {
 		return nil, apperrors.InternalServerError("Failed to persist offer", err)
 	}
 

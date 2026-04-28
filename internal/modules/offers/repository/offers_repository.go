@@ -18,6 +18,7 @@ type OffersRepository interface {
 	StoreExists(ctx context.Context, storeID uuid.UUID) (bool, error)
 	// StoreOwnedBy checks whether the given store is owned by the provided owner id
 	StoreOwnedBy(ctx context.Context, storeID, ownerID uuid.UUID) (bool, error)
+	ActiveDiscountExistsForProducts(ctx context.Context, storeID uuid.UUID, productIDs []uuid.UUID) (bool, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*offermodels.Offer, error)
 	// GetDetailByID returns an offer with the minimal related entities needed for the detail endpoint.
 	GetDetailByID(ctx context.Context, id uuid.UUID, lang string) (*offermodels.Offer, error)
@@ -27,7 +28,7 @@ type OffersRepository interface {
 	DeleteOffer(ctx context.Context, id uuid.UUID) error
 	// ActivateOffer sets offer status to active and updates start_at
 	ActivateOffer(ctx context.Context, offerID uuid.UUID, startAt time.Time) error
-	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error
+	CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct, productDiscounts []offermodels.ProductDiscount) error
 	// Bundle products management
 	AddBundleProducts(ctx context.Context, offerID uuid.UUID, products []offermodels.BundleProduct) error
 	RemoveBundleProduct(ctx context.Context, offerID, productID uuid.UUID) error
@@ -92,6 +93,24 @@ func (r *gormOffersRepository) CouponExistsForStoreExcept(ctx context.Context, s
 	return count > 0, nil
 }
 
+func (r *gormOffersRepository) ActiveDiscountExistsForProducts(ctx context.Context, storeID uuid.UUID, productIDs []uuid.UUID) (bool, error) {
+	if len(productIDs) == 0 {
+		return false, nil
+	}
+
+	var count int64
+	db := r.db.WithContext(ctx).Model(&offermodels.ProductDiscount{}).
+		Joins("JOIN offers o ON o.id = product_discounts.offer_id").
+		Where("o.store_id = ? AND o.type = ? AND o.status = ? AND o.deleted_at IS NULL", storeID, offermodels.OfferTypeDiscount, offermodels.OfferStatusActive).
+		Where("product_discounts.product_id IN ?", productIDs).
+		Count(&count)
+	if db.Error != nil {
+		return false, db.Error
+	}
+
+	return count > 0, nil
+}
+
 func (r *gormOffersRepository) StoreExists(ctx context.Context, storeID uuid.UUID) (bool, error) {
 	var count int64
 	if err := r.db.WithContext(ctx).Model(&storemodels.Store{}).Where("id = ? AND deleted_at IS NULL", storeID).Count(&count).Error; err != nil {
@@ -100,7 +119,7 @@ func (r *gormOffersRepository) StoreExists(ctx context.Context, storeID uuid.UUI
 	return count > 0, nil
 }
 
-func (r *gormOffersRepository) CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct) error {
+func (r *gormOffersRepository) CreateOfferWithRelations(ctx context.Context, offer *offermodels.Offer, translations []offermodels.OfferTranslation, coupon *offermodels.Coupon, bundle *offermodels.Bundle, bundleProducts []offermodels.BundleProduct, productDiscounts []offermodels.ProductDiscount) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(offer).Error; err != nil {
 			return err
@@ -131,18 +150,21 @@ func (r *gormOffersRepository) CreateOfferWithRelations(ctx context.Context, off
 				return err
 			}
 			for i := range bundleProducts {
-				bundleProducts[i].BundleID = bundle.OfferID // bundle table uses offer id? model uses BundleID field; ensure correct
-				// Note: BundleProduct.BundleID maps to offers_bundle_products.bundle_id — we set to bundle.OfferID (bundle has OfferID)
-				// but bundle model's ID is generated; ensure we set to bundle.ID if using BaseModel
-			}
-			// The Bundle model embeds BaseModel so bundle.ID is the bundle primary key; however the join table naming uses BundleID field to reference bundle. Use bundle.ID
-			for i := range bundleProducts {
 				bundleProducts[i].BundleID = bundle.ID
 			}
 			if len(bundleProducts) > 0 {
 				if err := tx.Create(&bundleProducts).Error; err != nil {
 					return err
 				}
+			}
+		}
+
+		if len(productDiscounts) > 0 {
+			for i := range productDiscounts {
+				productDiscounts[i].OfferID = offer.ID
+			}
+			if err := tx.Create(&productDiscounts).Error; err != nil {
+				return err
 			}
 		}
 
