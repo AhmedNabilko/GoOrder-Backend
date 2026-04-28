@@ -39,7 +39,7 @@ func (r *gormReviewRepository) GetByReviewableID(ctx context.Context, reviewable
 	}
 
 	offset := (page - 1) * pageSize
-	if err := q.Order("created_at desc").Offset(offset).Limit(pageSize).Find(&reviews).Error; err != nil {
+	if err := q.Preload("User").Order("created_at desc").Offset(offset).Limit(pageSize).Find(&reviews).Error; err != nil {
 		return nil, 0, err
 	}
 
