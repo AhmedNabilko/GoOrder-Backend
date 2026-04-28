@@ -7067,7 +7067,7 @@ const docTemplate = `{
                 "tags": [
                     "offers"
                 ],
-                "summary": "List public bundle offers",
+                "summary": "List public offers",
                 "parameters": [
                     {
                         "type": "string",

@@ -268,7 +268,7 @@ func (h *OffersHandler) List(c *fiber.Ctx) error {
 }
 
 // ListBundles godoc
-// @Summary List public bundle offers
+// @Summary List public offers
 // @Description Returns a paginated list of running bundle offers. No authentication required. Customers can filter by `store_id` and pagination params.
 // @Tags offers
 // @Produce json
