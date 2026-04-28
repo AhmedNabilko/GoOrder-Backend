@@ -102,6 +102,4 @@ jobs:
           fi && \
           cd '${{ secrets.VPS_DEPLOY_DIR }}' && cat > .env && chmod 600 .env && \
           cd '${{ secrets.VPS_DEPLOY_DIR }}' && make dev-infra && make migrate-docker-up && \
-          (docker compose rm -sf app || true) && \
-          docker compose build --no-cache --pull app && \
-          docker compose up -d --force-recreate app"
+          make docker-deploy"
