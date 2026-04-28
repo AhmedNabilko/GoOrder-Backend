@@ -1149,7 +1149,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create a new offer. Offer types: ` + "`" + `coupon` + "`" + ` (code-based discount), ` + "`" + `bundle` + "`" + ` (pre-packaged set of products). Discount types: ` + "`" + `value` + "`" + ` (fixed amount), ` + "`" + `percentage` + "`" + ` (percent off), ` + "`" + `free_shipping` + "`" + ` (free shipping). For ` + "`" + `coupon` + "`" + ` type, ` + "`" + `coupon_code` + "`" + ` is required and must be unique per store. For ` + "`" + `bundle` + "`" + ` type, ` + "`" + `bundle_items` + "`" + ` is required; each ` + "`" + `product_id` + "`" + ` must exist and be available in the store.",
+                "description": "Create a new offer. Offer types: ` + "`" + `coupon` + "`" + ` (code-based discount), ` + "`" + `bundle` + "`" + ` (pre-packaged set of products), ` + "`" + `discount` + "`" + ` (product-specific discount). Discount types: ` + "`" + `value` + "`" + ` (fixed amount), ` + "`" + `percentage` + "`" + ` (percent off), ` + "`" + `free_shipping` + "`" + ` (free shipping). For ` + "`" + `coupon` + "`" + ` type, ` + "`" + `coupon_code` + "`" + ` is required and must be unique per store. For ` + "`" + `bundle` + "`" + ` type, ` + "`" + `bundle_items` + "`" + ` is required; each ` + "`" + `product_id` + "`" + ` must exist and be available in the store. For ` + "`" + `discount` + "`" + ` type, ` + "`" + `discount_items` + "`" + ` is required; products must exist, be available, and not be in another active discount offer.",
                 "consumes": [
                     "application/json"
                 ],
@@ -15301,6 +15301,13 @@ const docTemplate = `{
                     "type": "string",
                     "example": "WELCOME10"
                 },
+                "discount_items": {
+                    "description": "Discount-specific items",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleProductDTO"
+                    }
+                },
                 "discount_type": {
                     "description": "Discount application: ` + "`" + `value` + "`" + `, ` + "`" + `percentage` + "`" + `, or ` + "`" + `free_shipping` + "`" + `",
                     "type": "string",
@@ -15337,11 +15344,12 @@ const docTemplate = `{
                     }
                 },
                 "type": {
-                    "description": "Offer type: ` + "`" + `coupon` + "`" + ` or ` + "`" + `bundle` + "`" + `",
+                    "description": "Offer type: ` + "`" + `coupon` + "`" + `, ` + "`" + `bundle` + "`" + `, or ` + "`" + `discount` + "`" + `",
                     "type": "string",
                     "enum": [
                         "coupon",
-                        "bundle"
+                        "bundle",
+                        "discount"
                     ],
                     "example": "coupon"
                 },
