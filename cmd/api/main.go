@@ -627,6 +627,17 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	publicStoreHandler := storeHandlers.NewPublicHandler(publicStoreSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc)
 	adminStoreHandler := storeHandlers.NewAdminHandler(adminStoreSvc, imageStoreSvc)
+
+	// Review module wiring - MUST be registered BEFORE mall routes
+	// because RegisterMallRoutes creates a Group("/malls", auth, ...) which applies
+	// auth middleware to ALL /malls/* routes via Use() internally in Fiber v2.
+	// By registering review routes first, the public GET /malls/:mall_id/reviews
+	// route is matched before the Use middleware runs.
+	reviewRepo := reviewRepository.NewReviewRepository(db)
+	reviewSvc := reviewService.NewReviewService(reviewRepo, storeRepo, userRepository)
+	reviewHandler := reviewHandlers.NewReviewHandler(reviewSvc)
+	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
+
 	mallsRepo := mallRepository.NewMallRepository(db)
 	mallsSvc := mallService.NewMallService(mallsRepo, categorySvc)
 	mallsHandler := mallHandlers.NewMallHandler(mallsSvc, imageStoreSvc)
@@ -680,12 +691,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	orderHandler := orderHandlers.NewOrderHandler(orderSvc)
 	orderHandlers.RegisterOrderRoutes(v1, authMW, prefLang, orderHandler)
 	orderHandlers.RegisterWebhookRoutes(v1, orderHandler)
-
-	// Review module wiring (store reviews; extensible to malls later)
-	reviewRepo := reviewRepository.NewReviewRepository(db)
-	reviewSvc := reviewService.NewReviewService(reviewRepo, storeRepo, userRepository)
-	reviewHandler := reviewHandlers.NewReviewHandler(reviewSvc)
-	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
 
 	// Favorites module
 	favoriteRepo := favoriteRepository.NewFavoriteRepository(db)
