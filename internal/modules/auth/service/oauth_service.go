@@ -293,8 +293,14 @@ func (s *OAuthService) findOrCreateUser(provider string, info *oauth.UserInfo) (
 
 	// 3. Create a brand-new user
 	authProvider := usermodels.AuthProvider(provider)
+
+	// Generate a unique placeholder phone for OAuth users
+	// Format: oauth_{provider}_{uuid} to ensure uniqueness
+	placeholderPhone := fmt.Sprintf("oauth_%s_%s", provider, uuid.New().String()[:8])
+
 	user := &usermodels.User{
 		Email:         info.Email,
+		Phone:         placeholderPhone,
 		PasswordHash:  "",
 		FirstName:     info.FirstName,
 		LastName:      info.LastName,
