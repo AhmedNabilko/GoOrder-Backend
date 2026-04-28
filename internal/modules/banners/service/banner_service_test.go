@@ -281,6 +281,128 @@ func TestUpdate_RequiresImageOrHeadingAfterPatch(t *testing.T) {
 	}
 }
 
+func TestUpdate_RemovesOldImageWhenImageReplaced(t *testing.T) {
+	bannerID := uuid.New()
+	cityID := uuid.New()
+	oldURL := "https://zone.b-cdn.net/banners/old-image.jpg"
+	newURL := "https://zone.b-cdn.net/banners/new-image.jpg"
+
+	getCalls := 0
+	updatedCalled := false
+	deleteCalled := false
+	deletedKey := ""
+
+	svc := NewBannerService(
+		&mockBannerRepository{
+			getByIDFn: func(context.Context, uuid.UUID) (*bannermodels.Banner, error) {
+				getCalls++
+				b := &bannermodels.Banner{CityID: cityID, IsActive: true}
+				b.ID = bannerID
+				if getCalls == 1 {
+					b.ImageURL = &oldURL
+				} else {
+					b.ImageURL = &newURL
+				}
+				return b, nil
+			},
+			updateFn: func(_ context.Context, banner *bannermodels.Banner) error {
+				updatedCalled = true
+				if banner.ImageURL == nil || *banner.ImageURL != newURL {
+					t.Fatalf("expected image URL to be replaced")
+				}
+				return nil
+			},
+		},
+		&mockStorage{deleteFn: func(_ context.Context, key string) error {
+			deleteCalled = true
+			deletedKey = key
+			return nil
+		}},
+		&mockCityChecker{existsFn: func(context.Context, uuid.UUID) (bool, error) { return true, nil }},
+	)
+
+	resp, err := svc.Update(context.Background(), bannerID, &dto.UpdateBannerRequest{
+		ImageURLSet: true,
+		ImageURL:    &newURL,
+	}, "en")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !updatedCalled {
+		t.Fatal("expected repository update to be called")
+	}
+	if !deleteCalled {
+		t.Fatal("expected old image delete to be called")
+	}
+	if deletedKey != "banners/old-image.jpg" {
+		t.Fatalf("unexpected deleted key: %s", deletedKey)
+	}
+	if resp == nil || resp.ImageURL == nil || *resp.ImageURL != newURL {
+		t.Fatalf("expected response to include new image URL")
+	}
+}
+
+func TestUpdate_RollsBackUploadedImageOnTranslationFailure(t *testing.T) {
+	bannerID := uuid.New()
+	cityID := uuid.New()
+	oldURL := "https://zone.b-cdn.net/banners/old-image.jpg"
+	newURL := "https://zone.b-cdn.net/banners/new-image.jpg"
+
+	deleteCalled := false
+	deletedKey := ""
+	enHeading := "Updated heading"
+
+	svc := NewBannerService(
+		&mockBannerRepository{
+			getByIDFn: func(context.Context, uuid.UUID) (*bannermodels.Banner, error) {
+				b := &bannermodels.Banner{CityID: cityID, IsActive: true}
+				b.ID = bannerID
+				b.ImageURL = &oldURL
+				return b, nil
+			},
+			updateFn: func(_ context.Context, banner *bannermodels.Banner) error {
+				banner.ImageURL = &newURL
+				return nil
+			},
+			upsertFn: func(context.Context, []bannermodels.BannerTranslation) error {
+				return errors.New("upsert translations failed")
+			},
+		},
+		&mockStorage{deleteFn: func(_ context.Context, key string) error {
+			deleteCalled = true
+			deletedKey = key
+			return nil
+		}},
+		&mockCityChecker{existsFn: func(context.Context, uuid.UUID) (bool, error) { return true, nil }},
+	)
+
+	_, err := svc.Update(context.Background(), bannerID, &dto.UpdateBannerRequest{
+		ImageURLSet:     true,
+		ImageURL:        &newURL,
+		TranslationsSet: true,
+		Translations: []dto.TranslationInput{
+			{Lang: "en", Heading: &enHeading},
+		},
+	}, "en")
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+
+	appErr, ok := err.(*apperrors.AppError)
+	if !ok {
+		t.Fatalf("expected AppError, got %T", err)
+	}
+	if appErr.Code != "banner.update_failed" {
+		t.Fatalf("unexpected error code: %s", appErr.Code)
+	}
+	if !deleteCalled {
+		t.Fatal("expected uploaded image rollback delete to be called")
+	}
+	if deletedKey != "banners/new-image.jpg" {
+		t.Fatalf("unexpected deleted key: %s", deletedKey)
+	}
+}
+
 func TestDelete_NotFound(t *testing.T) {
 	svc := NewBannerService(
 		&mockBannerRepository{deleteFn: func(context.Context, uuid.UUID) error { return gorm.ErrRecordNotFound }},

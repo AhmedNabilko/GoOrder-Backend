@@ -193,6 +193,7 @@ func (h *BannerHandler) Update(c *fiber.Ctx) error {
 			return responses.I18nError(c, uploadErr, lang)
 		}
 		req.ImageURL = &imageURL
+		req.ImageURLSet = true
 	}
 
 	if err := validators.ValidateStructI18n(c, req, lang); err != nil {

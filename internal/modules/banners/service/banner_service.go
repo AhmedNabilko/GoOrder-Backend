@@ -182,6 +182,8 @@ func (s *bannerService) Update(ctx context.Context, id uuid.UUID, req *dto.Updat
 		return nil, apperrors.InternalServerError("Failed to fetch banner", err)
 	}
 
+	oldImageURL := valueOrEmpty(banner.ImageURL)
+
 	if req.CityID != nil {
 		if err := s.validateCityExists(ctx, *req.CityID); err != nil {
 			return nil, err
@@ -240,7 +242,17 @@ func (s *bannerService) Update(ctx context.Context, id uuid.UUID, req *dto.Updat
 			}
 		}
 		if err := s.repo.UpsertTranslations(ctx, inputToRows(banner.ID, req.Translations)); err != nil {
+			if req.ImageURLSet {
+				s.rollbackUploadedImage(ctx, req.ImageURL)
+			}
 			return nil, apperrors.NewAppError("banner.update_failed", "Failed to update banner", http.StatusInternalServerError, err)
+		}
+	}
+
+	if req.ImageURLSet {
+		newImageURL := valueOrEmpty(banner.ImageURL)
+		if oldImageURL != "" && oldImageURL != newImageURL {
+			s.rollbackUploadedImage(ctx, &oldImageURL)
 		}
 	}
 

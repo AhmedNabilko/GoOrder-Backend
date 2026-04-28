@@ -397,6 +397,74 @@ func TestAdminLifecycleEndpoints(t *testing.T) {
 	}
 }
 
+func TestUpdateMultipartImageSetsImageURLPatch(t *testing.T) {
+	validators.InitValidator()
+	if err := i18n.InitFromFiles("../../i18n/locales"); err != nil {
+		t.Fatalf("failed to init translations: %v", err)
+	}
+
+	bannerID := uuid.New()
+	uploadedURL := "https://zone.b-cdn.net/banners/replacement.jpg"
+	uploadCalled := false
+	updateCalled := false
+
+	storage := &mockStorage{uploadFn: func(_ context.Context, _ string, _ io.Reader, _ string) (string, error) {
+		uploadCalled = true
+		return uploadedURL, nil
+	}}
+
+	svc := &mockBannerService{updateFn: func(_ context.Context, id uuid.UUID, req *dto.UpdateBannerRequest, _ string) (*dto.BannerResponse, error) {
+		updateCalled = true
+		if id != bannerID {
+			t.Fatalf("unexpected id: %s", id)
+		}
+		if !req.ImageURLSet {
+			t.Fatal("expected image_url to be marked as set")
+		}
+		if req.ImageURL == nil || *req.ImageURL != uploadedURL {
+			t.Fatalf("unexpected image_url: %#v", req.ImageURL)
+		}
+		return &dto.BannerResponse{ID: id.String(), CityID: uuid.New().String(), ImageURL: req.ImageURL, IsActive: true}, nil
+	}}
+
+	handler := NewBannerHandler(svc, storage)
+	app := fiber.New()
+	app.Put("/api/v1/admin/banners/:id", handler.Update)
+
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	h := make(textproto.MIMEHeader)
+	h.Set("Content-Disposition", `form-data; name="image"; filename="banner.jpg"`)
+	h.Set("Content-Type", "image/jpeg")
+	part, err := writer.CreatePart(h)
+	if err != nil {
+		t.Fatalf("failed to create multipart part: %v", err)
+	}
+	if _, err := part.Write([]byte("fake-image-content")); err != nil {
+		t.Fatalf("failed to write multipart image: %v", err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatalf("failed to close multipart writer: %v", err)
+	}
+
+	req := httptest.NewRequest("PUT", "/api/v1/admin/banners/"+bannerID.String(), body)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, fiber.StatusOK)
+	}
+	if !uploadCalled {
+		t.Fatal("expected upload to be called")
+	}
+	if !updateCalled {
+		t.Fatal("expected service update to be called")
+	}
+}
+
 func TestPublicListCityActive(t *testing.T) {
 	validators.InitValidator()
 	cityID := uuid.New()
