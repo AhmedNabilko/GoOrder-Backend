@@ -1149,7 +1149,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Create a new offer. Offer types: ` + "`" + `coupon` + "`" + ` (code-based discount), ` + "`" + `bundle` + "`" + ` (pre-packaged set of products), ` + "`" + `discount` + "`" + ` (product-specific discount). Discount types: ` + "`" + `value` + "`" + ` (fixed amount), ` + "`" + `percentage` + "`" + ` (percent off), ` + "`" + `free_shipping` + "`" + ` (free shipping). For ` + "`" + `coupon` + "`" + ` type, ` + "`" + `coupon_code` + "`" + ` is required and must be unique per store. For ` + "`" + `bundle` + "`" + ` type, ` + "`" + `bundle_items` + "`" + ` is required; each ` + "`" + `product_id` + "`" + ` must exist and be available in the store. For ` + "`" + `discount` + "`" + ` type, ` + "`" + `discount_items` + "`" + ` is required; products must exist, be available, and not be in another active discount offer.",
+                "description": "Create a new offer.\nOffer types: ` + "`" + `coupon` + "`" + ` (code-based discount), ` + "`" + `bundle` + "`" + ` (pre-packaged set of products), ` + "`" + `discount` + "`" + ` (product-specific discount).\nDiscount types: ` + "`" + `value` + "`" + ` (fixed amount), ` + "`" + `percentage` + "`" + ` (percent off), ` + "`" + `free_shipping` + "`" + ` (free shipping).\nFor ` + "`" + `coupon` + "`" + ` type, ` + "`" + `coupon_code` + "`" + ` is required and must be unique per store.\nFor ` + "`" + `bundle` + "`" + ` type, ` + "`" + `bundle_items` + "`" + ` is required; each ` + "`" + `product_id` + "`" + ` must exist and be available in the store.\nFor ` + "`" + `discount` + "`" + ` type, ` + "`" + `discount_items` + "`" + ` is required; products must exist, be available, and not be in another active discount offer.",
                 "consumes": [
                     "application/json"
                 ],
@@ -7058,7 +7058,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/offers/bundles": {
+        "/api/v1/offers/active": {
             "get": {
                 "description": "Returns a paginated list of running bundle offers. No authentication required. Customers can filter by ` + "`" + `store_id` + "`" + ` and pagination params.",
                 "produces": [
