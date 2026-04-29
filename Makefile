@@ -254,8 +254,14 @@ seed: ## Seed database with demo data
 seed-docker: ## Seed database with demo data using Docker
 	@echo "Seeding database with demo data via Docker..."
 	@docker compose up -d postgres redis
-	@docker run --rm \
-		--network "$$(docker inspect -f '{{range $$k, $$v := .NetworkSettings.Networks}}{{$$k}}{{end}}' goorder_postgres)" \
+	@postgres_container_id=$$(docker compose ps -q postgres); \
+	network_name=$$(docker inspect -f '{{range $$k, $$v := .NetworkSettings.Networks}}{{$$k}}{{end}}' "$$postgres_container_id"); \
+	if [ -z "$$network_name" ]; then \
+		echo "Failed to determine Docker network for postgres service"; \
+		exit 1; \
+	fi; \
+	docker run --rm \
+		--network "$$network_name" \
 		--env-file .env \
 		-e DB_HOST=postgres \
 		-e DB_PORT=5432 \
@@ -267,7 +273,7 @@ seed-docker: ## Seed database with demo data using Docker
 # Reset database and seed with demo data
 seed-reset: ## Drop database, run migrations, then seed with demo data
 	@echo "Resetting database and seeding with demo data..."
-	@docker compose down postgres -v
+	@docker compose down -v
 	@docker compose up -d postgres
 	@echo "Waiting for PostgreSQL to start..."
 	@sleep 3
