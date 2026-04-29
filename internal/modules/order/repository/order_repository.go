@@ -70,6 +70,9 @@ func (r *orderRepository) GetByIDWithItems(ctx context.Context, id uuid.UUID) (*
 	var order models.Order
 	err := r.db.WithContext(ctx).
 		Preload("Items", "deleted_at IS NULL").
+		Preload("Store.Translations", "deleted_at IS NULL").
+		Preload("Customer").
+		Preload("Address").
 		Where("id = ? AND deleted_at IS NULL", id).
 		First(&order).Error
 	if err != nil {
@@ -90,7 +93,14 @@ func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.U
 	}
 
 	offset := (page - 1) * pageSize
-	if err := query.Order("created_at desc").Offset(offset).Limit(pageSize).Find(&orders).Error; err != nil {
+	if err := query.
+		Preload("Store.Translations", "deleted_at IS NULL").
+		Preload("Customer").
+		Preload("Address").
+		Order("created_at desc").
+		Offset(offset).
+		Limit(pageSize).
+		Find(&orders).Error; err != nil {
 		return nil, 0, err
 	}
 
@@ -121,7 +131,14 @@ func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, p
 	}
 
 	offset := (page - 1) * pageSize
-	if err := query.Order("created_at desc").Offset(offset).Limit(pageSize).Find(&orders).Error; err != nil {
+	if err := query.
+		Preload("Store.Translations", "deleted_at IS NULL").
+		Preload("Customer").
+		Preload("Address").
+		Order("created_at desc").
+		Offset(offset).
+		Limit(pageSize).
+		Find(&orders).Error; err != nil {
 		return nil, 0, err
 	}
 
@@ -142,6 +159,10 @@ func (r *orderRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status
 func (r *orderRepository) GetByIdempotencyKey(ctx context.Context, key string) (*models.Order, error) {
 	var order models.Order
 	err := r.db.WithContext(ctx).
+		Preload("Items", "deleted_at IS NULL").
+		Preload("Store.Translations", "deleted_at IS NULL").
+		Preload("Customer").
+		Preload("Address").
 		Where("idempotency_key = ? AND deleted_at IS NULL", key).
 		First(&order).Error
 	if err != nil {
@@ -154,6 +175,9 @@ func (r *orderRepository) GetByIDWithStore(ctx context.Context, id uuid.UUID) (*
 	var order models.Order
 	err := r.db.WithContext(ctx).
 		Preload("Items", "deleted_at IS NULL").
+		Preload("Store.Translations", "deleted_at IS NULL").
+		Preload("Customer").
+		Preload("Address").
 		Joins("JOIN stores ON stores.id = orders.store_id").
 		Where("orders.id = ? AND orders.deleted_at IS NULL", id).
 		First(&order).Error
@@ -204,6 +228,9 @@ func (r *orderRepository) GetByIDsWithStoreCity(ctx context.Context, ids []uuid.
 	var orders []models.Order
 	err := r.db.WithContext(ctx).
 		Preload("Items", "deleted_at IS NULL").
+		Preload("Store.Translations", "deleted_at IS NULL").
+		Preload("Customer").
+		Preload("Address").
 		Joins("JOIN stores ON stores.id = orders.store_id").
 		Where("orders.id IN ? AND orders.deleted_at IS NULL", ids).
 		Find(&orders).Error

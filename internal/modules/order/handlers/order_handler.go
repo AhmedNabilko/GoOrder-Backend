@@ -42,6 +42,7 @@ func NewOrderHandler(svc orderservice.OrderService) *OrderHandler {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/orders [post]
 func (h *OrderHandler) PlaceOrder(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	var req orderdto.PlaceOrderRequest
 	if err := validators.ValidateRequest(c, &req); err != nil {
 		return err
@@ -81,7 +82,7 @@ func (h *OrderHandler) PlaceOrder(c *fiber.Ctx) error {
 		return responses.Error(c, errors.InternalServerError("Failed to place order", err))
 	}
 
-	return responses.Created(c, "Order placed successfully", orderdto.ToOrderResponse(result))
+	return responses.Created(c, "Order placed successfully", orderdto.ToOrderResponse(result, lang))
 }
 
 // GetOrder godoc
@@ -99,6 +100,7 @@ func (h *OrderHandler) PlaceOrder(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/orders/{order_id} [get]
 func (h *OrderHandler) GetOrder(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	orderID, err := uuid.Parse(c.Params("order_id"))
 	if err != nil {
 		return responses.Error(c, errors.BadRequest("Invalid order ID", err))
@@ -112,7 +114,7 @@ func (h *OrderHandler) GetOrder(c *fiber.Ctx) error {
 		return responses.Error(c, errors.InternalServerError("Failed to get order", err))
 	}
 
-	return responses.OK(c, "Order retrieved", orderdto.ToOrderResponse(order))
+	return responses.OK(c, "Order retrieved", orderdto.ToOrderResponse(order, lang))
 }
 
 // GetCustomerOrders godoc
@@ -130,6 +132,7 @@ func (h *OrderHandler) GetOrder(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/orders [get]
 func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	userID, err := contextutil.GetUserID(c)
 	if err != nil {
 		return responses.Error(c, err.(*errors.AppError))
@@ -138,7 +141,7 @@ func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
 	page := c.QueryInt("page", 1)
 	pageSize := c.QueryInt("page_size", 20)
 
-	result, err := h.svc.GetCustomerOrders(c.Context(), userID, page, pageSize)
+	result, err := h.svc.GetCustomerOrders(c.Context(), userID, page, pageSize, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -169,6 +172,7 @@ func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/stores/{store_id}/orders [get]
 func (h *OrderHandler) GetStoreOrders(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	storeID, err := uuid.Parse(c.Params("store_id"))
 	if err != nil {
 		return responses.Error(c, errors.BadRequest("Invalid store ID", err))
@@ -200,7 +204,7 @@ func (h *OrderHandler) GetStoreOrders(c *fiber.Ctx) error {
 		OrderNumber:   orderNumber,
 		Status:        status,
 		PaymentStatus: paymentStatus,
-	})
+	}, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -230,6 +234,7 @@ func (h *OrderHandler) GetStoreOrders(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/orders/{order_id}/status [patch]
 func (h *OrderHandler) UpdateOrderStatus(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	orderID, err := uuid.Parse(c.Params("order_id"))
 	if err != nil {
 		return responses.Error(c, errors.BadRequest("Invalid order ID", err))
@@ -248,7 +253,7 @@ func (h *OrderHandler) UpdateOrderStatus(c *fiber.Ctx) error {
 		return responses.Error(c, errors.InternalServerError("Failed to update order status", err))
 	}
 
-	return responses.OK(c, "Order status updated", orderdto.ToOrderResponse(order))
+	return responses.OK(c, "Order status updated", orderdto.ToOrderResponse(order, lang))
 }
 
 // CancelOrder godoc
@@ -270,6 +275,7 @@ func (h *OrderHandler) UpdateOrderStatus(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/orders/{order_id}/cancel [post]
 func (h *OrderHandler) CancelOrder(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	orderID, err := uuid.Parse(c.Params("order_id"))
 	if err != nil {
 		return responses.Error(c, errors.BadRequest("Invalid order ID", err))
@@ -288,7 +294,7 @@ func (h *OrderHandler) CancelOrder(c *fiber.Ctx) error {
 		return responses.Error(c, errors.InternalServerError("Failed to cancel order", err))
 	}
 
-	return responses.OK(c, "Order cancelled", orderdto.ToOrderResponse(order))
+	return responses.OK(c, "Order cancelled", orderdto.ToOrderResponse(order, lang))
 }
 
 // AssignDriver godoc
@@ -310,6 +316,7 @@ func (h *OrderHandler) CancelOrder(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/orders/{order_id}/driver [patch]
 func (h *OrderHandler) AssignDriver(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	orderID, err := uuid.Parse(c.Params("order_id"))
 	if err != nil {
 		return responses.Error(c, errors.BadRequest("Invalid order ID", err))
@@ -333,7 +340,7 @@ func (h *OrderHandler) AssignDriver(c *fiber.Ctx) error {
 		return responses.Error(c, errors.InternalServerError("Failed to assign driver", err))
 	}
 
-	return responses.OK(c, "Driver assigned", orderdto.ToOrderResponse(order))
+	return responses.OK(c, "Driver assigned", orderdto.ToOrderResponse(order, lang))
 }
 
 // AutoAssignDrivers godoc
@@ -353,6 +360,7 @@ func (h *OrderHandler) AssignDriver(c *fiber.Ctx) error {
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
 // @Router /api/v1/orders/auto-assign [post]
 func (h *OrderHandler) AutoAssignDrivers(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
 	var req orderdto.AutoAssignRequest
 	if err := validators.ValidateRequest(c, &req); err != nil {
 		return err
@@ -377,7 +385,7 @@ func (h *OrderHandler) AutoAssignDrivers(c *fiber.Ctx) error {
 
 	orderResponses := make([]orderdto.OrderResponse, len(orders))
 	for i, order := range orders {
-		orderResponses[i] = orderdto.ToOrderResponse(order)
+		orderResponses[i] = orderdto.ToOrderResponse(order, lang)
 	}
 
 	return responses.OK(c, "Drivers assigned", orderResponses)

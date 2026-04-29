@@ -83,7 +83,7 @@ func TestOrderServiceGetCustomerOrders_DefaultPagination(t *testing.T) {
 		},
 	}
 
-	resp, err := svc.GetCustomerOrders(context.Background(), uuid.New(), 0, 0)
+	resp, err := svc.GetCustomerOrders(context.Background(), uuid.New(), 0, 0, "en")
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
@@ -136,7 +136,7 @@ func TestOrderServiceGetStoreOrders_Pagination(t *testing.T) {
 		OrderNumber:   "ORD-2",
 		Status:        string(ordermodels.StatusConfirmed),
 		PaymentStatus: string(ordermodels.PaymentPaid),
-	})
+	}, "en")
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}

@@ -2,10 +2,13 @@ package dto
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	ordermodels "github.com/robaa12/goorder-backend/internal/modules/order/models"
+	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 type PlaceOrderRequest struct {
@@ -40,6 +43,11 @@ type OrderResponse struct {
 	ID             string              `json:"id"`
 	OrderNumber    string              `json:"order_number"`
 	StoreID        string              `json:"store_id"`
+	StoreName      string              `json:"store_name,omitempty"`
+	StoreLogo      *string             `json:"store_logo,omitempty"`
+	CustomerName   string              `json:"customer_name,omitempty"`
+	CustomerPhone  string              `json:"customer_phone,omitempty"`
+	Address        string              `json:"address,omitempty"`
 	AddressID      string              `json:"address_id"`
 	CardID         *string             `json:"card_id,omitempty"`
 	DriverID       *string             `json:"driver_id,omitempty"`
@@ -64,6 +72,11 @@ type OrderListResponse struct {
 	ID            string    `json:"id"`
 	OrderNumber   string    `json:"order_number"`
 	StoreID       string    `json:"store_id"`
+	StoreName     string    `json:"store_name,omitempty"`
+	StoreLogo     *string   `json:"store_logo,omitempty"`
+	CustomerName  string    `json:"customer_name,omitempty"`
+	CustomerPhone string    `json:"customer_phone,omitempty"`
+	Address       string    `json:"address,omitempty"`
 	DriverID      *string   `json:"driver_id,omitempty"`
 	Status        string    `json:"status"`
 	PaymentStatus string    `json:"payment_status"`
@@ -88,7 +101,7 @@ type StoreOrdersFilter struct {
 	PaymentStatus string
 }
 
-func ToOrderResponse(order *ordermodels.Order) OrderResponse {
+func ToOrderResponse(order *ordermodels.Order, lang string) OrderResponse {
 	items := make([]OrderItemResponse, len(order.Items))
 	for i, item := range order.Items {
 		items[i] = OrderItemResponse{
@@ -140,10 +153,31 @@ func ToOrderResponse(order *ordermodels.Order) OrderResponse {
 		cancelReason = order.CancelReason
 	}
 
+	storeName := ""
+	storeLogo := (*string)(nil)
+	if order.Store != nil {
+		storeName = resolveStoreName(order.Store.Translations, lang)
+		storeLogo = order.Store.LogoURL
+	}
+
+	customerName := ""
+	customerPhone := ""
+	if order.Customer != nil {
+		customerName = strings.TrimSpace(order.Customer.FirstName + " " + order.Customer.LastName)
+		customerPhone = order.Customer.Phone
+	}
+
+	address := formatAddress(order.Address)
+
 	return OrderResponse{
 		ID:             order.ID.String(),
 		OrderNumber:    order.OrderNumber,
 		StoreID:        order.StoreID.String(),
+		StoreName:      storeName,
+		StoreLogo:      storeLogo,
+		CustomerName:   customerName,
+		CustomerPhone:  customerPhone,
+		Address:        address,
 		AddressID:      order.AddressID.String(),
 		CardID:         cardID,
 		DriverID:       driverID,
@@ -165,17 +199,36 @@ func ToOrderResponse(order *ordermodels.Order) OrderResponse {
 	}
 }
 
-func ToOrderListResponse(order *ordermodels.Order) OrderListResponse {
+func ToOrderListResponse(order *ordermodels.Order, lang string) OrderListResponse {
 	var driverID *string
 	if order.DriverID != nil {
 		idStr := order.DriverID.String()
 		driverID = &idStr
 	}
 
+	storeName := ""
+	storeLogo := (*string)(nil)
+	if order.Store != nil {
+		storeName = resolveStoreName(order.Store.Translations, lang)
+		storeLogo = order.Store.LogoURL
+	}
+
+	customerName := ""
+	customerPhone := ""
+	if order.Customer != nil {
+		customerName = strings.TrimSpace(order.Customer.FirstName + " " + order.Customer.LastName)
+		customerPhone = order.Customer.Phone
+	}
+
 	return OrderListResponse{
 		ID:            order.ID.String(),
 		OrderNumber:   order.OrderNumber,
 		StoreID:       order.StoreID.String(),
+		StoreName:     storeName,
+		StoreLogo:     storeLogo,
+		CustomerName:  customerName,
+		CustomerPhone: customerPhone,
+		Address:       formatAddress(order.Address),
 		DriverID:      driverID,
 		Status:        string(order.Status),
 		PaymentStatus: string(order.PaymentStatus),
@@ -185,6 +238,44 @@ func ToOrderListResponse(order *ordermodels.Order) OrderListResponse {
 		CreatedAt:     order.CreatedAt,
 		UpdatedAt:     order.UpdatedAt,
 	}
+}
+
+func resolveStoreName(translations []storemodels.StoreTranslation, lang string) string {
+	var fallback string
+	for _, t := range translations {
+		if t.Field != "name" {
+			continue
+		}
+		if t.Lang == lang {
+			return t.Value
+		}
+		if t.Lang == "en" {
+			fallback = t.Value
+		}
+	}
+	return fallback
+}
+
+func formatAddress(address *usermodels.Address) string {
+	if address == nil {
+		return ""
+	}
+
+	parts := []string{address.AddressLine1}
+	if address.AddressLine2 != nil && *address.AddressLine2 != "" {
+		parts = append(parts, *address.AddressLine2)
+	}
+	if address.City != "" {
+		parts = append(parts, address.City)
+	}
+	if address.State != nil && *address.State != "" {
+		parts = append(parts, *address.State)
+	}
+	if address.Country != "" {
+		parts = append(parts, address.Country)
+	}
+
+	return strings.Join(parts, ", ")
 }
 
 type PlaceOrderFromCartInput struct {

@@ -35,8 +35,8 @@ type orderNotificationSender interface {
 type OrderService interface {
 	PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput) (*ordermodels.Order, error)
 	GetOrderByID(ctx context.Context, orderID uuid.UUID) (*ordermodels.Order, error)
-	GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int) (*orderdto.PaginatedOrdersResponse, error)
-	GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter) (*orderdto.PaginatedOrdersResponse, error)
+	GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int, lang string) (*orderdto.PaginatedOrdersResponse, error)
+	GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter, lang string) (*orderdto.PaginatedOrdersResponse, error)
 	UpdateOrderStatus(ctx context.Context, orderID uuid.UUID, status string) (*ordermodels.Order, error)
 	CancelOrder(ctx context.Context, orderID uuid.UUID, reason string) (*ordermodels.Order, error)
 	AssignDriver(ctx context.Context, orderID uuid.UUID, driverID uuid.UUID) (*ordermodels.Order, error)
@@ -66,7 +66,7 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 	if input.IdempotencyKey != "" {
 		existing, err := s.repo.GetByIdempotencyKey(ctx, input.IdempotencyKey)
 		if err == nil && existing != nil {
-			return existing, nil
+			return s.repo.GetByIDWithItems(ctx, existing.ID)
 		}
 	}
 
@@ -298,7 +298,7 @@ func (s *orderService) GetOrderByID(ctx context.Context, orderID uuid.UUID) (*or
 	return order, nil
 }
 
-func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int) (*orderdto.PaginatedOrdersResponse, error) {
+func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int, lang string) (*orderdto.PaginatedOrdersResponse, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -313,7 +313,7 @@ func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UU
 
 	orderResponses := make([]orderdto.OrderListResponse, len(orders))
 	for i, order := range orders {
-		orderResponses[i] = orderdto.ToOrderListResponse(&order)
+		orderResponses[i] = orderdto.ToOrderListResponse(&order, lang)
 	}
 
 	totalPages := int(total) / pageSize
@@ -330,7 +330,7 @@ func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UU
 	}, nil
 }
 
-func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter) (*orderdto.PaginatedOrdersResponse, error) {
+func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter, lang string) (*orderdto.PaginatedOrdersResponse, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -352,7 +352,7 @@ func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, pa
 
 	orderResponses := make([]orderdto.OrderListResponse, len(orders))
 	for i, order := range orders {
-		orderResponses[i] = orderdto.ToOrderListResponse(&order)
+		orderResponses[i] = orderdto.ToOrderListResponse(&order, lang)
 	}
 
 	totalPages := int(total) / pageSize

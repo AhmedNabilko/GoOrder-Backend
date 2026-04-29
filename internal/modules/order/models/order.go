@@ -5,6 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
+	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 type OrderStatus string
@@ -62,7 +64,10 @@ type Order struct {
 	CancelledAt  *time.Time `gorm:"index" json:"cancelled_at,omitempty"`
 	CancelReason *string    `gorm:"type:text" json:"cancel_reason,omitempty"`
 
-	Items []OrderItem `gorm:"foreignKey:OrderID" json:"items,omitempty"`
+	Items    []OrderItem         `gorm:"foreignKey:OrderID" json:"items,omitempty"`
+	Store    *storemodels.Store  `gorm:"foreignKey:StoreID" json:"-"`
+	Customer *usermodels.User    `gorm:"foreignKey:CustomerID" json:"-"`
+	Address  *usermodels.Address `gorm:"foreignKey:AddressID" json:"-"`
 }
 
 func (Order) TableName() string {
