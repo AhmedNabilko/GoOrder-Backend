@@ -19,6 +19,23 @@ type PublicHandler struct {
 	storeService services.PublicStoreService
 }
 
+func getOptionalUserID(c *fiber.Ctx) uuid.UUID {
+	userIDValue := c.Locals("userID")
+	if userIDValue == nil {
+		return uuid.Nil
+	}
+	if userID, ok := userIDValue.(uuid.UUID); ok {
+		return userID
+	}
+	if userIDStr, ok := userIDValue.(string); ok {
+		id, err := uuid.Parse(userIDStr)
+		if err == nil {
+			return id
+		}
+	}
+	return uuid.Nil
+}
+
 // NewPublicHandler creates a new PublicHandler
 func NewPublicHandler(storeService services.PublicStoreService) *PublicHandler {
 	return &PublicHandler{
@@ -161,6 +178,7 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 		Page:           page,
 		PageSize:       pageSize,
 		Lang:           lang,
+		CurrentUserID:  getOptionalUserID(c),
 	}
 
 	// Call service
@@ -176,6 +194,7 @@ func (h *PublicHandler) ListStores(c *fiber.Ctx) error {
 	publicStores := make([]dto.PublicStoreResponse, len(result.Stores))
 	for i, s := range result.Stores {
 		publicStores[i] = dto.PublicStoreResponse{
+			IsFavorite:     s.IsFavorite,
 			ID:             s.ID,
 			Categories:     s.Categories,
 			Status:         s.Status,
@@ -251,7 +270,7 @@ func (h *PublicHandler) GetStoreByID(c *fiber.Ctx) error {
 	}
 
 	// Call service
-	store, err := h.storeService.GetStoreByID(c.Context(), id, lang, userLat, userLng)
+	store, err := h.storeService.GetStoreByID(c.Context(), id, lang, userLat, userLng, getOptionalUserID(c))
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
@@ -261,6 +280,7 @@ func (h *PublicHandler) GetStoreByID(c *fiber.Ctx) error {
 
 	// Strip owner_id from public response
 	public := &dto.PublicStoreResponse{
+		IsFavorite:     store.IsFavorite,
 		ID:             store.ID,
 		Categories:     store.Categories,
 		Status:         store.Status,

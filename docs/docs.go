@@ -16976,6 +16976,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "is_favorite": {
+                    "type": "boolean"
+                },
                 "is_open": {
                     "type": "boolean"
                 },
@@ -17125,6 +17128,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "is_favorite": {
+                    "type": "boolean"
                 },
                 "is_open": {
                     "type": "boolean"

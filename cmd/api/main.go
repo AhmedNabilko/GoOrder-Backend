@@ -619,11 +619,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	driverRoutes.Patch("/status", driverStatusHandler.UpdateStatus)
 	// Stores
 	storeRepo := storeRepository.NewStoreRepository(db)
+	favoriteRepo := favoriteRepository.NewFavoriteRepository(db)
 	userServiceAdapter := storeService.NewUserServiceAdapter(userRepository)
 	imageStoreSvc := storeService.NewImageService(bunnySvc)
 	adminStoreSvc := storeService.NewAdminStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
 	ownerStoreSvc := storeService.NewOwnerStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
-	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc)
+	publicStoreSvc := storeService.NewPublicStoreService(storeRepo, categorySvc, cityRepo, zoneRepo, userServiceAdapter, imageStoreSvc, favoriteRepo)
 
 	publicStoreHandler := storeHandlers.NewPublicHandler(publicStoreSvc)
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc)
@@ -639,7 +640,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	reviewHandler := reviewHandlers.NewReviewHandler(reviewSvc)
 	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
 
-	favoriteRepo := favoriteRepository.NewFavoriteRepository(db)
 	mallsRepo := mallRepository.NewMallRepository(db)
 	mallsSvc := mallService.NewMallService(mallsRepo, categorySvc, zoneRepo, favoriteRepo)
 	mallsHandler := mallHandlers.NewMallHandler(mallsSvc, imageStoreSvc)
@@ -713,10 +713,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// authenticated group, so those routes are matched before the Use middleware runs.
 	// Static paths (/my-store) must appear before the parametric (/:id) to match first.
 	stores := v1.Group("/stores")
-	stores.Get("", publicStoreHandler.ListStores)
+	stores.Get("", optionalAuthMW, prefLang, publicStoreHandler.ListStores)
 	stores.Get("/my-store", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetMyStore)
 	stores.Get("/my-store/status-reason", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetStatusReason)
-	stores.Get("/:id", publicStoreHandler.GetStoreByID)
+	stores.Get("/:id", optionalAuthMW, prefLang, publicStoreHandler.GetStoreByID)
 	stores.Get("/:store_id/menu-items", optionalAuthMW, prefLang, menuHandler.List)
 	stores.Get("/:store_id/menu-items/:id/edit", authMW, prefLang, middleware.RequireStoreOwner(), menuHandler.GetByIDForEdit)
 	stores.Get("/:store_id/menu-items/:id", menuHandler.GetByID)

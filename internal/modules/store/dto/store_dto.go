@@ -186,6 +186,9 @@ type StoreSearchRequest struct {
 
 	// Language for translations
 	Lang string `json:"-"` // Set from Accept-Language header
+
+	// Current authenticated user, if any (set by optional auth middleware)
+	CurrentUserID uuid.UUID `json:"-"`
 }
 
 // ToggleFeaturedRequest is the request body for PATCH /api/v1/admin/stores/:id/featured
@@ -316,6 +319,7 @@ type StoreResponse struct {
 	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
 	CreatedAt      time.Time              `json:"created_at"`
 	UpdatedAt      time.Time              `json:"updated_at"`
+	IsFavorite     bool                   `json:"is_favorite"`
 }
 
 type StoreAssignedCategory struct {
@@ -408,6 +412,7 @@ type PublicStoreResponse struct {
 	Email          *string                 `json:"email,omitempty"`
 	CityID         uuid.UUID               `json:"city_id"`
 	CityName       string                  `json:"city_name"`
+	IsFavorite     bool                    `json:"is_favorite"`
 	Address        string                  `json:"address"`
 	State          *string                 `json:"state,omitempty"`
 	Country        string                  `json:"country"`
