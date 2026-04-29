@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
+	favmodels "github.com/robaa12/goorder-backend/internal/modules/favorites/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
@@ -12,7 +13,7 @@ import (
 )
 
 // GetStoreByID fetches a store by ID (public, with optional distance calculation)
-func (s *storeServiceBase) GetStoreByID(ctx context.Context, id uuid.UUID, lang string, userLat, userLng *float64) (*dto.StoreResponse, error) {
+func (s *storeServiceBase) GetStoreByID(ctx context.Context, id uuid.UUID, lang string, userLat, userLng *float64, userID uuid.UUID) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, id)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -33,7 +34,15 @@ func (s *storeServiceBase) GetStoreByID(ctx context.Context, id uuid.UUID, lang 
 		distance = &dist
 	}
 
-	return s.toStoreResponse(store, lang, distance), nil
+	resp := s.toStoreResponse(store, lang, distance)
+	if userID != uuid.Nil && s.favoriteRepo != nil {
+		isFav, err := s.favoriteRepo.Exists(ctx, userID, id, favmodels.FavoriteTypeStore)
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to load favorite status", err)
+		}
+		resp.IsFavorite = isFav
+	}
+	return resp, nil
 }
 
 // ListStores lists stores with filters (public)
@@ -84,6 +93,17 @@ func (s *storeServiceBase) ListStores(ctx context.Context, req *dto.StoreSearchR
 
 	// Convert to responses
 	storeResponses := make([]dto.StoreResponse, len(stores))
+	favoriteMap := map[uuid.UUID]bool{}
+	if req.CurrentUserID != uuid.Nil && s.favoriteRepo != nil && len(stores) > 0 {
+		storeIDs := make([]uuid.UUID, 0, len(stores))
+		for _, store := range stores {
+			storeIDs = append(storeIDs, store.ID)
+		}
+		favoriteMap, err = s.favoriteRepo.GetFavoriteIDs(ctx, req.CurrentUserID, favmodels.FavoriteTypeStore, storeIDs)
+		if err != nil {
+			return nil, errors.InternalServerError("Failed to load favorite status", err)
+		}
+	}
 	for i, store := range stores {
 		var distance *float64
 		if req.Latitude != nil && req.Longitude != nil && store.Latitude != nil && store.Longitude != nil {
@@ -91,6 +111,7 @@ func (s *storeServiceBase) ListStores(ctx context.Context, req *dto.StoreSearchR
 			distance = &dist
 		}
 		storeResponses[i] = *s.toStoreResponse(&store, req.Lang, distance)
+		storeResponses[i].IsFavorite = favoriteMap[store.ID]
 	}
 
 	totalPages := int(total) / req.PageSize

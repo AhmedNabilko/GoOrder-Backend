@@ -58,6 +58,7 @@ type MallResponse struct {
 	CityName     string                 `json:"city_name"`
 	StoresCount  int                    `json:"stores_count"`
 	AvgRating    float64                `json:"avg_rating"`
+	IsFavorite   bool                   `json:"is_favorite"`
 	Categories   []MallAssignedCategory `json:"categories,omitempty"`
 	MapURL       *string                `json:"map_url,omitempty"`
 	Address      string                 `json:"address"`
