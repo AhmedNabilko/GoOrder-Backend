@@ -157,6 +157,7 @@ func (r *gormMallRepository) GetByID(ctx context.Context, id uuid.UUID) (*mallmo
 		Preload("Translations").
 		Preload("Categories.Translations").
 		Preload("SocialLinks").
+		Preload("Zone").
 		Preload("City.Translations").
 		First(&mall, "id = ?", id).Error
 	if err != nil {
@@ -188,7 +189,7 @@ func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mal
 	}
 
 	if filter.ZoneID != nil {
-		q = q.Where("malls.city_id IN (SELECT city_id FROM zones WHERE id = ? AND deleted_at IS NULL)", *filter.ZoneID)
+		q = q.Where("malls.zone_id = ?", *filter.ZoneID)
 	}
 
 	sortOrder := "DESC"
@@ -213,6 +214,7 @@ func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mal
 		Preload("Translations").
 		Preload("Categories.Translations").
 		Preload("SocialLinks").
+		Preload("Zone").
 		Preload("City.Translations").
 		Order(orderClause).
 		Find(&malls).Error

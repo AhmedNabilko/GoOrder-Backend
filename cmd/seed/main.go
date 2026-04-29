@@ -50,6 +50,8 @@ func main() {
 		{name: "users", run: func() (int, error) { return seed.SeedUsers(db) }},
 		{name: "cities", run: func() (int, error) { return seed.SeedCities(db) }},
 		{name: "city translations", run: func() (int, error) { return seed.SeedCityTranslations(db) }},
+		{name: "zones", run: func() (int, error) { return seed.SeedZones(db) }},
+		{name: "zone translations", run: func() (int, error) { return seed.SeedZoneTranslations(db) }},
 		{name: "categories", run: func() (int, error) { return seed.SeedCategories(db) }},
 		{name: "category translations", run: func() (int, error) { return seed.SeedCategoryTranslations(db) }},
 		{name: "malls", run: func() (int, error) { return seed.SeedMalls(db) }},

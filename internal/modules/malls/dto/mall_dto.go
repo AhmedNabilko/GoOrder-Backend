@@ -52,6 +52,7 @@ type MallResponse struct {
 	Name         string                 `json:"name"`
 	Description  *string                `json:"description,omitempty"`
 	CityID       uuid.UUID              `json:"city_id"`
+	ZoneID       *uuid.UUID             `json:"zone_id,omitempty"`
 	CityName     string                 `json:"city_name"`
 	StoresCount  int                    `json:"stores_count"`
 	AvgRating    float64                `json:"avg_rating"`
@@ -66,6 +67,7 @@ type MallResponse struct {
 type AdminMallResponse struct {
 	ID           uuid.UUID              `json:"id"`
 	CityID       uuid.UUID              `json:"city_id"`
+	ZoneID       *uuid.UUID             `json:"zone_id,omitempty"`
 	StoresCount  int                    `json:"stores_count"`
 	AvgRating    float64                `json:"avg_rating"`
 	Categories   []MallAssignedCategory `json:"categories,omitempty"`

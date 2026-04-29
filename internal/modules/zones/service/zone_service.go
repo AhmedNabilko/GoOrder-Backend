@@ -84,13 +84,23 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest, la
 	name := resolveInputName(req.Translations, lang)
 
 	resp := &dto.ZoneResponse{
-		ID:        z.ID.String(),
-		Name:      name,
-		CityID:    z.CityID.String(),
-		Latitude:  z.Latitude,
-		Longitude: z.Longitude,
-		CreatedAt: z.CreatedAt,
-		UpdatedAt: z.UpdatedAt,
+		ID:          z.ID.String(),
+		Name:        name,
+		CityID:      z.CityID.String(),
+		StoresCount: 0,
+		MallsCount:  0,
+		Latitude:    z.Latitude,
+		Longitude:   z.Longitude,
+		CreatedAt:   z.CreatedAt,
+		UpdatedAt:   z.UpdatedAt,
+	}
+	metrics, err := s.loadZoneMetrics(ctx, []uuid.UUID{z.ID})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone metrics", err)
+	}
+	if metric, ok := metrics[z.ID]; ok {
+		resp.StoresCount = metric.StoresCount
+		resp.MallsCount = metric.MallsCount
 	}
 
 	return resp, nil
@@ -149,13 +159,23 @@ func (s *zoneService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZ
 		return nil, apperrors.InternalServerError("Failed to fetch updated zone", err)
 	}
 	resp := &dto.ZoneResponse{
-		ID:        updated.ID.String(),
-		Name:      name,
-		CityID:    updated.CityID.String(),
-		Latitude:  updated.Latitude,
-		Longitude: updated.Longitude,
-		CreatedAt: updated.CreatedAt,
-		UpdatedAt: updated.UpdatedAt,
+		ID:          updated.ID.String(),
+		Name:        name,
+		CityID:      updated.CityID.String(),
+		StoresCount: 0,
+		MallsCount:  0,
+		Latitude:    updated.Latitude,
+		Longitude:   updated.Longitude,
+		CreatedAt:   updated.CreatedAt,
+		UpdatedAt:   updated.UpdatedAt,
+	}
+	metrics, err := s.loadZoneMetrics(ctx, []uuid.UUID{updated.ID})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone metrics", err)
+	}
+	if metric, ok := metrics[updated.ID]; ok {
+		resp.StoresCount = metric.StoresCount
+		resp.MallsCount = metric.MallsCount
 	}
 	return resp, nil
 }
@@ -176,14 +196,24 @@ func (s *zoneService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 	}
 
 	resp := &dto.ZoneResponse{
-		ID:        z.ID.String(),
-		Name:      name,
-		CityID:    z.CityID.String(),
-		CityName:  cityName,
-		Latitude:  z.Latitude,
-		Longitude: z.Longitude,
-		CreatedAt: z.CreatedAt,
-		UpdatedAt: z.UpdatedAt,
+		ID:          z.ID.String(),
+		Name:        name,
+		CityID:      z.CityID.String(),
+		CityName:    cityName,
+		StoresCount: 0,
+		MallsCount:  0,
+		Latitude:    z.Latitude,
+		Longitude:   z.Longitude,
+		CreatedAt:   z.CreatedAt,
+		UpdatedAt:   z.UpdatedAt,
+	}
+	metrics, err := s.loadZoneMetrics(ctx, []uuid.UUID{id})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone metrics", err)
+	}
+	if metric, ok := metrics[id]; ok {
+		resp.StoresCount = metric.StoresCount
+		resp.MallsCount = metric.MallsCount
 	}
 	return resp, nil
 }
@@ -210,10 +240,20 @@ func (s *zoneService) AdminGetByID(ctx context.Context, id uuid.UUID) (*dto.Admi
 		ID:           z.ID.String(),
 		Translations: trInputs,
 		CityID:       z.CityID.String(),
+		StoresCount:  0,
+		MallsCount:   0,
 		Latitude:     z.Latitude,
 		Longitude:    z.Longitude,
 		CreatedAt:    z.CreatedAt,
 		UpdatedAt:    z.UpdatedAt,
+	}
+	metrics, err := s.loadZoneMetrics(ctx, []uuid.UUID{id})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone metrics", err)
+	}
+	if metric, ok := metrics[id]; ok {
+		resp.StoresCount = metric.StoresCount
+		resp.MallsCount = metric.MallsCount
 	}
 	return resp, nil
 }
@@ -232,6 +272,15 @@ func (s *zoneService) List(ctx context.Context, params ListParams, lang string) 
 		return nil, 0, apperrors.InternalServerError("Failed to list zones", err)
 	}
 
+	zoneIDs := make([]uuid.UUID, 0, len(zones))
+	for i := range zones {
+		zoneIDs = append(zoneIDs, zones[i].ID)
+	}
+	zoneMetrics, err := s.loadZoneMetrics(ctx, zoneIDs)
+	if err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to load zone metrics", err)
+	}
+
 	resp := make([]dto.ZoneListItem, 0, len(zones))
 	for i := range zones {
 		z := zones[i]
@@ -244,14 +293,16 @@ func (s *zoneService) List(ctx context.Context, params ListParams, lang string) 
 			cityName = getCityTranslation(z.City.Translations, "name", lang)
 		}
 		resp = append(resp, dto.ZoneListItem{
-			ID:        z.ID.String(),
-			Name:      name,
-			CityID:    z.CityID.String(),
-			CityName:  cityName,
-			Latitude:  z.Latitude,
-			Longitude: z.Longitude,
-			CreatedAt: z.CreatedAt,
-			UpdatedAt: z.UpdatedAt,
+			ID:          z.ID.String(),
+			Name:        name,
+			CityID:      z.CityID.String(),
+			CityName:    cityName,
+			StoresCount: zoneMetrics[z.ID].StoresCount,
+			MallsCount:  zoneMetrics[z.ID].MallsCount,
+			Latitude:    z.Latitude,
+			Longitude:   z.Longitude,
+			CreatedAt:   z.CreatedAt,
+			UpdatedAt:   z.UpdatedAt,
 		})
 	}
 	return resp, total, nil
@@ -319,4 +370,11 @@ func getCityTranslation(translations []citymodels.CityTranslation, field, lang s
 		}
 	}
 	return ""
+}
+
+func (s *zoneService) loadZoneMetrics(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]zonerepo.ZoneMetrics, error) {
+	if len(zoneIDs) == 0 {
+		return map[uuid.UUID]zonerepo.ZoneMetrics{}, nil
+	}
+	return s.repo.GetZoneMetrics(ctx, zoneIDs)
 }

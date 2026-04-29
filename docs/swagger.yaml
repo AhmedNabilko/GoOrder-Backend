@@ -946,6 +946,8 @@ definitions:
         type: array
       updated_at:
         type: string
+      zone_id:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallAssignedCategory:
     properties:
@@ -1022,6 +1024,8 @@ definitions:
         type: array
       stores_count:
         type: integer
+      zone_id:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallStoreResponse:
     properties:
@@ -2023,10 +2027,23 @@ definitions:
         type: string
       updated_at:
         type: string
+      user:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.UserInfo'
       user_id:
         type: string
       verified_purchase:
         type: boolean
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_review_dto.UserInfo:
+    properties:
+      avatar:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_store_dto.AdminStoreListResponse:
     properties:
@@ -2917,6 +2934,12 @@ definitions:
       longitude:
         example: 31.2357
         type: number
+      malls_count:
+        example: 3
+        type: integer
+      stores_count:
+        example: 12
+        type: integer
       translations:
         items:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneTranslationInput'
@@ -2988,9 +3011,15 @@ definitions:
       longitude:
         example: 31.2357
         type: number
+      malls_count:
+        example: 3
+        type: integer
       name:
         example: Downtown
         type: string
+      stores_count:
+        example: 12
+        type: integer
       updated_at:
         example: "2026-03-24T00:00:00Z"
         type: string
@@ -3015,9 +3044,15 @@ definitions:
       longitude:
         example: 31.2357
         type: number
+      malls_count:
+        example: 3
+        type: integer
       name:
         example: Downtown
         type: string
+      stores_count:
+        example: 12
+        type: integer
       updated_at:
         example: "2026-03-24T00:00:00Z"
         type: string
@@ -7388,6 +7423,10 @@ paths:
         in: query
         name: city_id
         type: string
+      - description: Filter by zone UUID
+        in: query
+        name: zone_id
+        type: string
       - default: created_at
         description: 'Sort field: created_at or name'
         enum:
@@ -7457,6 +7496,10 @@ paths:
         in: formData
         name: city_id
         required: true
+        type: string
+      - description: Zone UUID
+        in: formData
+        name: zone_id
         type: string
       - default: 5th Settlement, New Cairo, Egypt
         description: Mall address
@@ -7644,6 +7687,10 @@ paths:
         description: City UUID
         in: formData
         name: city_id
+        type: string
+      - description: Zone UUID
+        in: formData
+        name: zone_id
         type: string
       - default: 5th Settlement, New Cairo, Egypt
         description: Mall address

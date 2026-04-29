@@ -13,6 +13,7 @@ import (
 	mallmodels "github.com/robaa12/goorder-backend/internal/modules/malls/models"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+	zonesmodels "github.com/robaa12/goorder-backend/internal/modules/zones/models"
 )
 
 type storeSeed struct {
@@ -21,6 +22,7 @@ type storeSeed struct {
 	CategorySlugs         []string
 	MallNameEn            string
 	CityNameEn            string
+	ZoneNameEn            string
 	Status                storemodels.StoreStatus
 	IsOpen                bool
 	Email                 string
@@ -52,6 +54,7 @@ var demoStores = []storeSeed{
 		CategorySlugs:         []string{"pizza", "food-beverages"},
 		MallNameEn:            "Nile City Mall",
 		CityNameEn:            "Cairo",
+		ZoneNameEn:            "Downtown Cairo",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@pizzaparadise.local",
@@ -80,11 +83,12 @@ var demoStores = []storeSeed{
 		OwnerEmail:            DemoOwner2Email,
 		CategorySlugs:         []string{"burgers", "food-beverages"},
 		MallNameEn:            "Nile City Mall",
-		CityNameEn:            "Alexandria",
+		CityNameEn:            "Cairo",
+		ZoneNameEn:            "Heliopolis",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@quickbites.local",
-		Address:               "22 Corniche Road, Alexandria",
+		Address:               "22 Heliopolis Street, Cairo",
 		Country:               "Egypt",
 		Latitude:              31.2001,
 		Longitude:             29.9187,
@@ -110,6 +114,7 @@ var demoStores = []storeSeed{
 		CategorySlugs:         []string{"fresh-produce", "groceries-essentials", "dairy"},
 		MallNameEn:            "Mall of Arabia",
 		CityNameEn:            "Giza",
+		ZoneNameEn:            "6th of October",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@freshmarket.local",
@@ -139,6 +144,7 @@ var demoStores = []storeSeed{
 		CategorySlugs:         []string{"medicines", "health-wellness"},
 		MallNameEn:            "Nile City Mall",
 		CityNameEn:            "Cairo",
+		ZoneNameEn:            "Heliopolis",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@healthplus.local",
@@ -168,6 +174,7 @@ var demoStores = []storeSeed{
 		CategorySlugs:         []string{"desserts", "food-beverages"},
 		MallNameEn:            "Mall of Arabia",
 		CityNameEn:            "Giza",
+		ZoneNameEn:            "Dokki",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@sweetdelights.local",
@@ -219,6 +226,15 @@ func SeedStores(db *gorm.DB) (int, error) {
 			return created, err
 		}
 
+		var zoneID *uuid.UUID
+		if storeData.ZoneNameEn != "" {
+			resolvedZoneID, err := findZoneIDByEnglishName(db, storeData.CityNameEn, storeData.ZoneNameEn)
+			if err != nil {
+				return created, err
+			}
+			zoneID = &resolvedZoneID
+		}
+
 		var mallID *uuid.UUID
 		if storeData.MallNameEn != "" {
 			resolvedMallID, err := findMallIDByName(db, storeData.MallNameEn)
@@ -243,6 +259,7 @@ func SeedStores(db *gorm.DB) (int, error) {
 				OwnerID:               ownerID,
 				CityID:                cityID,
 				MallID:                mallID,
+				ZoneID:                zoneID,
 				Status:                storeData.Status,
 				IsOpen:                storeData.IsOpen,
 				Phone:                 storeData.Phone,
@@ -275,6 +292,13 @@ func SeedStores(db *gorm.DB) (int, error) {
 				return created, fmt.Errorf("failed assigning mall for store %s: %w", storeData.Phone, err)
 			}
 			store.MallID = mallID
+		}
+
+		if zoneID != nil && (store.ZoneID == nil || *store.ZoneID != *zoneID) {
+			if err := db.Model(&store).Update("zone_id", *zoneID).Error; err != nil {
+				return created, fmt.Errorf("failed assigning zone for store %s: %w", storeData.Phone, err)
+			}
+			store.ZoneID = zoneID
 		}
 
 		for _, categoryID := range categoryIDs {
@@ -399,6 +423,23 @@ func findMallIDByName(db *gorm.DB, mallName string) (uuid.UUID, error) {
 	}
 
 	return mall.ID, nil
+}
+
+func findZoneIDByEnglishName(db *gorm.DB, cityName, zoneName string) (uuid.UUID, error) {
+	cityID, err := findCityIDByEnglishName(db, cityName)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	var zone zonesmodels.Zone
+	if err := db.Where("city_id = ? AND id = (?)", cityID, db.Table("zone_translations").
+		Select("zone_id").
+		Where("field = ? AND lang = ? AND value = ?", "name", "en", zoneName).
+		Limit(1)).First(&zone).Error; err != nil {
+		return uuid.Nil, fmt.Errorf("failed finding zone %s in %s: %w", zoneName, cityName, err)
+	}
+
+	return zone.ID, nil
 }
 
 func mustJSON(v interface{}) datatypes.JSON {

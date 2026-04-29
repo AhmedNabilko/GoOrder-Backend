@@ -36,6 +36,7 @@ type ZoneRepository interface {
 	// ListWithLang returns paginated zones with resolved `name` for preferred lang.
 	ListWithLang(ctx context.Context, filter ListFilter, lang string) ([]models.Zone, []string, int64, error)
 	Update(ctx context.Context, zone *models.Zone) error
+	GetZoneMetrics(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]ZoneMetrics, error)
 	// CreateTranslations inserts zone translation rows. It must include both "en" and "ar" translations.
 	CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error
 	// UpsertTranslations inserts or updates ZoneTranslation rows using
@@ -47,6 +48,11 @@ type ZoneRepository interface {
 // GORMZoneRepository is the GORM implementation.
 type GORMZoneRepository struct {
 	db *gorm.DB
+}
+
+type ZoneMetrics struct {
+	StoresCount int
+	MallsCount  int
 }
 
 // NewZoneRepository creates a new GORMZoneRepository.
@@ -255,6 +261,56 @@ func (r *GORMZoneRepository) ListWithLang(ctx context.Context, filter ListFilter
 	}
 
 	return zones, names, total, nil
+}
+
+// GetZoneMetrics returns store and mall counts for the provided zone IDs.
+func (r *GORMZoneRepository) GetZoneMetrics(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]ZoneMetrics, error) {
+	metrics := make(map[uuid.UUID]ZoneMetrics, len(zoneIDs))
+	if len(zoneIDs) == 0 {
+		return metrics, nil
+	}
+
+	type zoneMetricRow struct {
+		ZoneID      uuid.UUID `gorm:"column:zone_id"`
+		StoresCount int       `gorm:"column:stores_count"`
+		MallsCount  int       `gorm:"column:malls_count"`
+	}
+
+	var rows []zoneMetricRow
+	err := r.db.WithContext(ctx).
+		Table("zones").
+		Select(`
+			zones.id AS zone_id,
+			COALESCE(store_counts.stores_count, 0) AS stores_count,
+			COALESCE(mall_counts.malls_count, 0) AS malls_count
+		`).
+		Joins(`
+			LEFT JOIN (
+				SELECT zone_id, COUNT(*) AS stores_count
+				FROM stores
+				WHERE deleted_at IS NULL AND zone_id IS NOT NULL
+				GROUP BY zone_id
+			) AS store_counts ON store_counts.zone_id = zones.id
+		`).
+		Joins(`
+			LEFT JOIN (
+				SELECT zone_id, COUNT(*) AS malls_count
+				FROM malls
+				WHERE deleted_at IS NULL AND zone_id IS NOT NULL
+				GROUP BY zone_id
+			) AS mall_counts ON mall_counts.zone_id = zones.id
+		`).
+		Where("zones.id IN ? AND zones.deleted_at IS NULL", zoneIDs).
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		metrics[row.ZoneID] = ZoneMetrics{StoresCount: row.StoresCount, MallsCount: row.MallsCount}
+	}
+
+	return metrics, nil
 }
 
 // CreateTranslations inserts multiple ZoneTranslation rows in a single operation.

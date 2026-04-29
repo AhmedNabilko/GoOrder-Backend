@@ -19,6 +19,7 @@ type mockZoneRepo struct {
 	createdZone         *zonesmodels.Zone
 	createdTranslations []zonesmodels.ZoneTranslation
 	createErr           error
+	metricsFn           func(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]zonerepo.ZoneMetrics, error)
 }
 
 func (m *mockZoneRepo) Create(ctx context.Context, zone *zonesmodels.Zone) error { return nil }
@@ -51,6 +52,12 @@ func (m *mockZoneRepo) ListWithLang(ctx context.Context, filter zonerepo.ListFil
 	return nil, nil, 0, nil
 }
 func (m *mockZoneRepo) Update(ctx context.Context, zone *zonesmodels.Zone) error { return nil }
+func (m *mockZoneRepo) GetZoneMetrics(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]zonerepo.ZoneMetrics, error) {
+	if m.metricsFn != nil {
+		return m.metricsFn(ctx, zoneIDs)
+	}
+	return map[uuid.UUID]zonerepo.ZoneMetrics{}, nil
+}
 func (m *mockZoneRepo) CreateTranslations(ctx context.Context, translations []zonesmodels.ZoneTranslation) error {
 	return nil
 }
@@ -93,6 +100,13 @@ func (m *mockCityRepo) NameExists(ctx context.Context, lang, name string, exclud
 func TestZoneService_Create_Success(t *testing.T) {
 	zm := &mockZoneRepo{}
 	cm := &mockCityRepo{exists: true}
+	zm.metricsFn = func(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]zonerepo.ZoneMetrics, error) {
+		metrics := make(map[uuid.UUID]zonerepo.ZoneMetrics, len(zoneIDs))
+		for _, zoneID := range zoneIDs {
+			metrics[zoneID] = zonerepo.ZoneMetrics{StoresCount: 4, MallsCount: 2}
+		}
+		return metrics, nil
+	}
 
 	svc := NewZoneService(zm, cm)
 
@@ -115,6 +129,9 @@ func TestZoneService_Create_Success(t *testing.T) {
 	}
 	if resp.CityID != cityID {
 		t.Fatalf("expected city id %s, got %s", cityID, resp.CityID)
+	}
+	if resp.StoresCount != 4 || resp.MallsCount != 2 {
+		t.Fatalf("expected metrics to be loaded, got stores=%d malls=%d", resp.StoresCount, resp.MallsCount)
 	}
 	if zm.createdZone == nil {
 		t.Fatalf("expected zone to be created in repo")

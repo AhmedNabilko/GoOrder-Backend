@@ -13,20 +13,25 @@ import (
 	mallmodels "github.com/robaa12/goorder-backend/internal/modules/malls/models"
 	mallrepo "github.com/robaa12/goorder-backend/internal/modules/malls/repository"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
+	zonerepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
 )
 
 type MallService struct {
 	repo        mallrepo.MallRepository
 	categorySvc catservice.CategoryService
+	zoneRepo    zonerepo.ZoneRepository
 }
 
-func NewMallService(repo mallrepo.MallRepository, categorySvc catservice.CategoryService) *MallService {
-	return &MallService{repo: repo, categorySvc: categorySvc}
+func NewMallService(repo mallrepo.MallRepository, categorySvc catservice.CategoryService, zoneRepo zonerepo.ZoneRepository) *MallService {
+	return &MallService{repo: repo, categorySvc: categorySvc, zoneRepo: zoneRepo}
 }
 
 func (s *MallService) Create(ctx context.Context, lang string, mall *mallmodels.Mall, translations []mallmodels.MallTranslation, images []mallmodels.MallImage, socialLinks []mallmodels.MallSocialLink, categoryIDs []uuid.UUID) (*malldto.MallResponse, error) {
 	validatedCategoryIDs, err := s.validateCategoryIDs(ctx, lang, categoryIDs)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.validateZoneID(ctx, mall); err != nil {
 		return nil, err
 	}
 
@@ -55,6 +60,9 @@ func (s *MallService) Update(ctx context.Context, lang string, mall *mallmodels.
 		if err != nil {
 			return nil, err
 		}
+	}
+	if err := s.validateZoneID(ctx, mall); err != nil {
+		return nil, err
 	}
 
 	if err := s.repo.Update(ctx, mall, translations, images, socialLinks, validatedCategoryIDs, replaceImages, replaceSocialLinks, upsertTranslations, replaceCategories); err != nil {
@@ -247,6 +255,7 @@ func toResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics
 		Name:        name,
 		Description: description,
 		CityID:      mall.CityID,
+		ZoneID:      mall.ZoneID,
 		CityName:    cityName,
 		StoresCount: metrics.StoresCount,
 		AvgRating:   metrics.AvgRating,
@@ -288,6 +297,7 @@ func toAdminResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMe
 	res := &malldto.AdminMallResponse{
 		ID:           mall.ID,
 		CityID:       mall.CityID,
+		ZoneID:       mall.ZoneID,
 		StoresCount:  metrics.StoresCount,
 		AvgRating:    metrics.AvgRating,
 		Categories:   extractCategories(mall.Categories, lang),
@@ -355,6 +365,23 @@ func (s *MallService) validateCategoryIDs(ctx context.Context, lang string, cate
 		filtered = append(filtered, id)
 	}
 	return filtered, nil
+}
+
+func (s *MallService) validateZoneID(ctx context.Context, mall *mallmodels.Mall) error {
+	if mall == nil || mall.ZoneID == nil {
+		return nil
+	}
+	if s.zoneRepo == nil {
+		return apperrors.InternalServerError("Zone repository is not configured", nil)
+	}
+	zone, err := s.zoneRepo.GetByID(ctx, *mall.ZoneID)
+	if err != nil {
+		return apperrors.BadRequest("Invalid zone", err)
+	}
+	if zone.CityID != mall.CityID {
+		return apperrors.BadRequest("Zone must belong to the same city as the mall", nil)
+	}
+	return nil
 }
 
 func extractCategories(categories []categorymodels.Category, lang string) []malldto.MallAssignedCategory {

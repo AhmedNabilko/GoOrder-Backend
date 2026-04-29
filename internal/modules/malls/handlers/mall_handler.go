@@ -39,6 +39,7 @@ func NewMallHandler(mallService *mallservice.MallService, imageService *storeser
 // @Param translations formData string true "JSON array of translations [{lang,name,description}]" default([{"lang":"en","name":"Mall of Cairo","description":"Large shopping mall with dining and entertainment"},{"lang":"ar","name":"مول القاهرة","description":"مركز تسوق كبير مع مطاعم وترفيه"}])
 // @Param map_url formData string false "Google Maps or map URL" default(https://maps.google.com/?q=30.0444,31.2357)
 // @Param city_id formData string true "City UUID" default(550e8400-e29b-41d4-a716-446655440000)
+// @Param zone_id formData string false "Zone UUID"
 // @Param address formData string true "Mall address" default(5th Settlement, New Cairo, Egypt)
 // @Param opening_hours formData string false "JSON object of opening hours" default({"monday":{"open":"10:00","close":"23:00","closed":false},"friday":{"open":"13:00","close":"00:00","closed":false}})
 // @Param social_links formData string false "JSON array of social links" default([{"type":"facebook","value":"https://facebook.com/mallofcairo"},{"type":"instagram","value":"https://instagram.com/mallofcairo"},{"type":"phone","value":"+201001234567"}])
@@ -83,7 +84,16 @@ func (h *MallHandler) Create(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid city_id", parseErr))
 	}
 
-	mall := &mallmodels.Mall{Address: address, CityID: cityID}
+	var zoneID *uuid.UUID
+	if zoneIDStr := c.FormValue("zone_id"); zoneIDStr != "" {
+		parsedZoneID, parseErr := uuid.Parse(zoneIDStr)
+		if parseErr != nil {
+			return responses.Error(c, apperrors.BadRequest("Invalid zone_id", parseErr))
+		}
+		zoneID = &parsedZoneID
+	}
+
+	mall := &mallmodels.Mall{Address: address, CityID: cityID, ZoneID: zoneID}
 	if description != "" {
 		mall.Description = &description
 	}
@@ -139,6 +149,7 @@ func (h *MallHandler) Create(c *fiber.Ctx) error {
 // @Param translations formData string false "JSON array of translations [{lang,name,description}]" default([{"lang":"en","name":"Mall of Cairo","description":"Updated mall description"},{"lang":"ar","name":"مول القاهرة","description":"وصف محدث للمول"}])
 // @Param map_url formData string false "Google Maps or map URL" default(https://maps.google.com/?q=30.0444,31.2357)
 // @Param city_id formData string false "City UUID" default(550e8400-e29b-41d4-a716-446655440000)
+// @Param zone_id formData string false "Zone UUID"
 // @Param address formData string false "Mall address" default(5th Settlement, New Cairo, Egypt)
 // @Param opening_hours formData string false "JSON object of opening hours" default({"monday":{"open":"10:00","close":"23:30","closed":false},"saturday":{"open":"10:00","close":"23:30","closed":false}})
 // @Param social_links formData string false "JSON array of social links (replace all)" default([{"type":"facebook","value":"https://facebook.com/mallofcairo"},{"type":"custom","value":"https://mall.example.com/support","custom_name":"Support"}])
@@ -191,6 +202,13 @@ func (h *MallHandler) Update(c *fiber.Ctx) error {
 			return responses.Error(c, apperrors.BadRequest("Invalid city_id", parseErr))
 		}
 		mall.CityID = cityID
+	}
+	if zoneIDStr := c.FormValue("zone_id"); zoneIDStr != "" {
+		zoneID, parseErr := uuid.Parse(zoneIDStr)
+		if parseErr != nil {
+			return responses.Error(c, apperrors.BadRequest("Invalid zone_id", parseErr))
+		}
+		mall.ZoneID = &zoneID
 	}
 	if v := c.FormValue("address"); v != "" {
 		mall.Address = v
@@ -318,6 +336,7 @@ func (h *MallHandler) Update(c *fiber.Ctx) error {
 // @Param query query string false "Search in translated mall name and description (partial match)"
 // @Param category_id query string false "Filter by category UUID"
 // @Param city_id query string false "Filter by city UUID"
+// @Param zone_id query string false "Filter by zone UUID"
 // @Param sort query string false "Sort field: created_at or name" Enums(created_at,name) default(created_at)
 // @Param order query string false "Sort order: asc or desc" Enums(asc,desc) default(desc)
 // @Success 200 {object} responses.Response{data=[]malldto.MallResponse} "Malls fetched successfully"

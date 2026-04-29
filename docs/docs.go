@@ -6539,6 +6539,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "Filter by zone UUID",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
                         "enum": [
                             "created_at",
                             "name"
@@ -6639,6 +6645,12 @@ const docTemplate = `{
                         "name": "city_id",
                         "in": "formData",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -6847,6 +6859,12 @@ const docTemplate = `{
                         "default": "550e8400-e29b-41d4-a716-446655440000",
                         "description": "City UUID",
                         "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID",
+                        "name": "zone_id",
                         "in": "formData"
                     },
                     {
@@ -14988,6 +15006,9 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "zone_id": {
+                    "type": "string"
                 }
             }
         },
@@ -15104,6 +15125,9 @@ const docTemplate = `{
                 },
                 "stores_count": {
                     "type": "integer"
+                },
+                "zone_id": {
+                    "type": "string"
                 }
             }
         },
@@ -16554,11 +16578,31 @@ const docTemplate = `{
                 "updated_at": {
                     "type": "string"
                 },
+                "user": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.UserInfo"
+                },
                 "user_id": {
                     "type": "string"
                 },
                 "verified_purchase": {
                     "type": "boolean"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_review_dto.UserInfo": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_name": {
+                    "type": "string"
                 }
             }
         },
@@ -17840,6 +17884,14 @@ const docTemplate = `{
                     "type": "number",
                     "example": 31.2357
                 },
+                "malls_count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "stores_count": {
+                    "type": "integer",
+                    "example": 12
+                },
                 "translations": {
                     "type": "array",
                     "items": {
@@ -17937,9 +17989,17 @@ const docTemplate = `{
                     "type": "number",
                     "example": 31.2357
                 },
+                "malls_count": {
+                    "type": "integer",
+                    "example": 3
+                },
                 "name": {
                     "type": "string",
                     "example": "Downtown"
+                },
+                "stores_count": {
+                    "type": "integer",
+                    "example": 12
                 },
                 "updated_at": {
                     "type": "string",
@@ -17974,9 +18034,17 @@ const docTemplate = `{
                     "type": "number",
                     "example": 31.2357
                 },
+                "malls_count": {
+                    "type": "integer",
+                    "example": 3
+                },
                 "name": {
                     "type": "string",
                     "example": "Downtown"
+                },
+                "stores_count": {
+                    "type": "integer",
+                    "example": 12
                 },
                 "updated_at": {
                     "type": "string",

@@ -639,7 +639,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
 
 	mallsRepo := mallRepository.NewMallRepository(db)
-	mallsSvc := mallService.NewMallService(mallsRepo, categorySvc)
+	mallsSvc := mallService.NewMallService(mallsRepo, categorySvc, zoneRepo)
 	mallsHandler := mallHandlers.NewMallHandler(mallsSvc, imageStoreSvc)
 	mallHandlers.RegisterMallRoutes(v1, authMW, prefLang, middleware.RequireAdmin(), mallsHandler)
 	activitiesRepo := activityRepository.NewActivityRepository(db)

@@ -15,6 +15,7 @@ type mallSeed struct {
 	NameEn        string
 	NameAr        string
 	CityNameEn    string
+	ZoneNameEn    string
 	DescriptionEn string
 	DescriptionAr string
 	MapURL        string
@@ -36,6 +37,7 @@ var demoMalls = []mallSeed{
 		NameEn:        "Nile City Mall",
 		NameAr:        "نايل سيتي مول",
 		CityNameEn:    "Cairo",
+		ZoneNameEn:    "Downtown Cairo",
 		DescriptionEn: "Premium urban mall with dining and lifestyle stores",
 		DescriptionAr: "مول حضري مميز يضم مطاعم ومتاجر نمط حياة",
 		MapURL:        "https://maps.google.com/?q=30.0766,31.2338",
@@ -56,6 +58,7 @@ var demoMalls = []mallSeed{
 		NameEn:        "Mall of Arabia",
 		NameAr:        "مول العرب",
 		CityNameEn:    "Giza",
+		ZoneNameEn:    "6th of October",
 		DescriptionEn: "Large family-focused destination with shopping and entertainment",
 		DescriptionAr: "وجهة عائلية كبيرة للتسوق والترفيه",
 		MapURL:        "https://maps.google.com/?q=30.0129,31.0056",
@@ -82,6 +85,10 @@ func SeedMalls(db *gorm.DB) (int, error) {
 		if err != nil {
 			return created, fmt.Errorf("failed resolving city for mall %s: %w", mallData.NameEn, err)
 		}
+		zoneID, err := findZoneIDByEnglishName(db, mallData.CityNameEn, mallData.ZoneNameEn)
+		if err != nil {
+			return created, fmt.Errorf("failed resolving zone for mall %s: %w", mallData.NameEn, err)
+		}
 
 		mall, mallExists, err := findMallForSeed(db, mallData)
 		if err != nil {
@@ -96,6 +103,7 @@ func SeedMalls(db *gorm.DB) (int, error) {
 				Description:  &desc,
 				MapURL:       &mapURL,
 				CityID:       cityID,
+				ZoneID:       &zoneID,
 				Address:      mallData.Address,
 				OpeningHours: mallData.OpeningHours,
 			}
@@ -108,6 +116,12 @@ func SeedMalls(db *gorm.DB) (int, error) {
 				return created, fmt.Errorf("failed backfilling city_id for mall %s: %w", mallData.NameEn, err)
 			}
 			mall.CityID = cityID
+		}
+		if mall.ZoneID == nil || *mall.ZoneID != zoneID {
+			if err := db.Model(&mall).Update("zone_id", zoneID).Error; err != nil {
+				return created, fmt.Errorf("failed backfilling zone_id for mall %s: %w", mallData.NameEn, err)
+			}
+			mall.ZoneID = &zoneID
 		}
 
 		categoryIDs, err := findCategoryIDsBySlugs(db, mallData.CategorySlugs)
@@ -185,6 +199,10 @@ func SeedMallTranslations(db *gorm.DB) (int, error) {
 		if err != nil {
 			return created, fmt.Errorf("failed resolving city for mall %s translations: %w", mallData.NameEn, err)
 		}
+		zoneID, err := findZoneIDByEnglishName(db, mallData.CityNameEn, mallData.ZoneNameEn)
+		if err != nil {
+			return created, fmt.Errorf("failed resolving zone for mall %s translations: %w", mallData.NameEn, err)
+		}
 
 		mall, mallExists, err := findMallForSeed(db, mallData)
 		if err != nil {
@@ -197,6 +215,7 @@ func SeedMallTranslations(db *gorm.DB) (int, error) {
 				Description:  &desc,
 				MapURL:       &mapURL,
 				CityID:       cityID,
+				ZoneID:       &zoneID,
 				Address:      mallData.Address,
 				OpeningHours: mallData.OpeningHours,
 			}
@@ -208,6 +227,12 @@ func SeedMallTranslations(db *gorm.DB) (int, error) {
 				return created, fmt.Errorf("failed backfilling city_id for mall %s translations: %w", mallData.NameEn, err)
 			}
 			mall.CityID = cityID
+		}
+		if mall.ZoneID == nil || *mall.ZoneID != zoneID {
+			if err := db.Model(&mall).Update("zone_id", zoneID).Error; err != nil {
+				return created, fmt.Errorf("failed backfilling zone_id for mall %s translations: %w", mallData.NameEn, err)
+			}
+			mall.ZoneID = &zoneID
 		}
 
 		translationSpecs := []struct {
