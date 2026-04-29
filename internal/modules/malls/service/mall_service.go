@@ -110,12 +110,15 @@ func (s *MallService) AdminGetByID(ctx context.Context, id uuid.UUID, lang strin
 	return toAdminResponse(mall, lang, mallMetricsFor(metrics, id)), nil
 }
 
-func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallListRequest) ([]malldto.MallResponse, error) {
+func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallListRequest) ([]malldto.MallResponse, int64, error) {
 	filter := mallrepo.MallFilter{Lang: lang, Sort: "created_at", Order: "desc"}
 	if req != nil {
 		filter.Query = req.Query
 		filter.CategoryID = req.CategoryID
 		filter.CityID = req.CityID
+		filter.ZoneID = req.ZoneID
+		filter.Page = req.Page
+		filter.Limit = req.Limit
 		if req.Sort != "" {
 			filter.Sort = req.Sort
 		}
@@ -124,9 +127,9 @@ func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallLi
 		}
 	}
 
-	malls, err := s.repo.List(ctx, filter)
+	malls, total, err := s.repo.List(ctx, filter)
 	if err != nil {
-		return nil, apperrors.InternalServerError("Failed to list malls", err)
+		return nil, 0, apperrors.InternalServerError("Failed to list malls", err)
 	}
 
 	mallIDs := make([]uuid.UUID, 0, len(malls))
@@ -136,14 +139,14 @@ func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallLi
 
 	metrics, err := s.repo.GetMallMetrics(ctx, mallIDs)
 	if err != nil {
-		return nil, apperrors.InternalServerError("Failed to load mall metrics", err)
+		return nil, 0, apperrors.InternalServerError("Failed to load mall metrics", err)
 	}
 
 	out := make([]malldto.MallResponse, 0, len(malls))
 	for i := range malls {
 		out = append(out, *toResponse(&malls[i], lang, mallMetricsFor(metrics, malls[i].ID)))
 	}
-	return out, nil
+	return out, total, nil
 }
 
 func (s *MallService) Overview(ctx context.Context, id uuid.UUID, lang string) (*malldto.MallOverviewResponse, error) {

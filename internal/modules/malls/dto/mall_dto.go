@@ -13,6 +13,8 @@ type MallListRequest struct {
 	ZoneID     *uuid.UUID `json:"zone_id,omitempty"`
 	Sort       string     `json:"sort,omitempty"`
 	Order      string     `json:"order,omitempty"`
+	Page       int        `json:"page,omitempty"`
+	Limit      int        `json:"limit,omitempty"`
 }
 
 type TranslationInput struct {

@@ -16,7 +16,7 @@ type MallRepository interface {
 	Update(ctx context.Context, mall *mallmodels.Mall, translations []mallmodels.MallTranslation, images []mallmodels.MallImage, socialLinks []mallmodels.MallSocialLink, categoryIDs []uuid.UUID, replaceImages bool, replaceSocialLinks bool, upsertTranslations bool, replaceCategories bool) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	GetByID(ctx context.Context, id uuid.UUID) (*mallmodels.Mall, error)
-	List(ctx context.Context, filter MallFilter) ([]mallmodels.Mall, error)
+	List(ctx context.Context, filter MallFilter) ([]mallmodels.Mall, int64, error)
 	ListStores(ctx context.Context, mallID uuid.UUID) ([]storemodels.Store, error)
 	GetMallMetrics(ctx context.Context, mallIDs []uuid.UUID) (map[uuid.UUID]MallMetrics, error)
 	GetStoreAverageRatings(ctx context.Context, storeIDs []uuid.UUID) (map[uuid.UUID]float64, error)
@@ -35,6 +35,8 @@ type MallFilter struct {
 	Lang       string
 	Sort       string
 	Order      string
+	Page       int
+	Limit      int
 }
 
 type gormMallRepository struct {
@@ -169,7 +171,7 @@ func (r *gormMallRepository) GetByID(ctx context.Context, id uuid.UUID) (*mallmo
 	return &mall, nil
 }
 
-func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mallmodels.Mall, error) {
+func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mallmodels.Mall, int64, error) {
 	q := r.db.WithContext(ctx).Model(&mallmodels.Mall{})
 
 	if filter.CategoryID != nil {
@@ -190,6 +192,19 @@ func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mal
 
 	if filter.ZoneID != nil {
 		q = q.Where("malls.zone_id = ?", *filter.ZoneID)
+	}
+
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Limit > 0 {
+		offset := 0
+		if filter.Page > 0 {
+			offset = (filter.Page - 1) * filter.Limit
+		}
+		q = q.Offset(offset).Limit(filter.Limit)
 	}
 
 	sortOrder := "DESC"
@@ -219,9 +234,9 @@ func (r *gormMallRepository) List(ctx context.Context, filter MallFilter) ([]mal
 		Order(orderClause).
 		Find(&malls).Error
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return malls, nil
+	return malls, total, nil
 }
 
 func (r *gormMallRepository) ListStores(ctx context.Context, mallID uuid.UUID) ([]storemodels.Store, error) {

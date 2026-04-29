@@ -337,6 +337,8 @@ func (h *MallHandler) Update(c *fiber.Ctx) error {
 // @Param category_id query string false "Filter by category UUID"
 // @Param city_id query string false "Filter by city UUID"
 // @Param zone_id query string false "Filter by zone UUID"
+// @Param page query int false "Page number (default: 1)" default(1)
+// @Param limit query int false "Items per page (default: 20)" default(20)
 // @Param sort query string false "Sort field: created_at or name" Enums(created_at,name) default(created_at)
 // @Param order query string false "Sort order: asc or desc" Enums(asc,desc) default(desc)
 // @Success 200 {object} responses.Response{data=[]malldto.MallResponse} "Malls fetched successfully"
@@ -344,6 +346,14 @@ func (h *MallHandler) Update(c *fiber.Ctx) error {
 // @Router /api/v1/malls [get]
 func (h *MallHandler) List(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	limit, _ := strconv.Atoi(c.Query("limit", "20"))
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
 	sort := c.Query("sort", "created_at")
 	order := c.Query("order", "desc")
 
@@ -393,16 +403,19 @@ func (h *MallHandler) List(c *fiber.Ctx) error {
 		ZoneID:     zoneID,
 		Sort:       sort,
 		Order:      order,
+		Page:       page,
+		Limit:      limit,
 	}
 
-	items, err := h.mallService.List(c.Context(), lang, listReq)
+	items, total, err := h.mallService.List(c.Context(), lang, listReq)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
 		}
 		return responses.Error(c, apperrors.InternalServerError("Failed to list malls", err))
 	}
-	return responses.OK(c, "Malls fetched successfully", items)
+	meta := responses.NewMeta(page, limit, total)
+	return responses.SuccessWithMeta(c, fiber.StatusOK, "Malls fetched successfully", items, meta)
 }
 
 // GetByID godoc

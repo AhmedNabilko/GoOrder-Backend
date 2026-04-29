@@ -40,11 +40,12 @@ func (m *mockMallRepository) GetByID(ctx context.Context, id uuid.UUID) (*mallmo
 	}
 	return nil, errors.New("not implemented")
 }
-func (m *mockMallRepository) List(ctx context.Context, filter mallrepo.MallFilter) ([]mallmodels.Mall, error) {
+func (m *mockMallRepository) List(ctx context.Context, filter mallrepo.MallFilter) ([]mallmodels.Mall, int64, error) {
 	if m.listFn != nil {
-		return m.listFn(ctx, filter)
+		malls, err := m.listFn(ctx, filter)
+		return malls, int64(len(malls)), err
 	}
-	return nil, errors.New("not implemented")
+	return nil, 0, errors.New("not implemented")
 }
 func (m *mockMallRepository) ListStores(ctx context.Context, mallID uuid.UUID) ([]storemodels.Store, error) {
 	if m.listStoresFn != nil {
@@ -80,7 +81,7 @@ func TestMallServiceList_MapsFilters(t *testing.T) {
 		},
 	}
 
-	_, err := svc.List(context.Background(), "ar", &malldto.MallListRequest{
+	_, total, err := svc.List(context.Background(), "ar", &malldto.MallListRequest{
 		Query:      &query,
 		CategoryID: &categoryID,
 		CityID:     &cityID,
@@ -89,6 +90,9 @@ func TestMallServiceList_MapsFilters(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
+	}
+	if total != 1 {
+		t.Fatalf("expected total 1, got %d", total)
 	}
 	if captured.Lang != "ar" || captured.Sort != "name" || captured.Order != "asc" {
 		t.Fatalf("unexpected filter captured: %+v", captured)
