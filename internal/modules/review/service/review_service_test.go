@@ -10,8 +10,9 @@ import (
 )
 
 type mockReviewRepository struct {
-	createFn            func(ctx context.Context, r *reviewmodels.Review) error
-	getByReviewableIDFn func(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewmodels.Review, int64, error)
+	createFn                    func(ctx context.Context, r *reviewmodels.Review) error
+	getByReviewableIDFn         func(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewmodels.Review, int64, error)
+	existsByUserAndReviewableFn func(ctx context.Context, userID uuid.UUID, reviewableID uuid.UUID, reviewableType string) (bool, error)
 }
 
 func (m *mockReviewRepository) Create(ctx context.Context, r *reviewmodels.Review) error {
@@ -32,12 +33,23 @@ func (m *mockReviewRepository) GetByID(ctx context.Context, id uuid.UUID) (*revi
 	return nil, errors.New("not implemented")
 }
 
+func (m *mockReviewRepository) ExistsByUserAndReviewable(ctx context.Context, userID uuid.UUID, reviewableID uuid.UUID, reviewableType string) (bool, error) {
+	if m.existsByUserAndReviewableFn != nil {
+		return m.existsByUserAndReviewableFn(ctx, userID, reviewableID, reviewableType)
+	}
+	return false, nil
+}
+
 func TestReviewServiceCreateReview_SetsStoreType(t *testing.T) {
 	storeID := uuid.New()
 	userID := uuid.New()
 
 	svc := &ReviewService{
-		repo: &mockReviewRepository{},
+		repo: &mockReviewRepository{
+			existsByUserAndReviewableFn: func(ctx context.Context, uid uuid.UUID, rid uuid.UUID, rt string) (bool, error) {
+				return false, nil // No existing review
+			},
+		},
 	}
 
 	review, err := svc.CreateReview(context.Background(), storeID, userID, 5, "Great")
@@ -77,5 +89,30 @@ func TestReviewServiceListMallReviews_ReturnsPointers(t *testing.T) {
 	}
 	if items[0].Comment != "Nice" || items[1].Comment != "Excellent" {
 		t.Fatalf("unexpected comments in response")
+	}
+}
+
+func TestReviewServiceCreateReview_DuplicateReviewRejected(t *testing.T) {
+	storeID := uuid.New()
+	userID := uuid.New()
+
+	svc := &ReviewService{
+		repo: &mockReviewRepository{
+			existsByUserAndReviewableFn: func(ctx context.Context, uid uuid.UUID, rid uuid.UUID, rt string) (bool, error) {
+				return true, nil // Review already exists
+			},
+		},
+	}
+
+	review, err := svc.CreateReview(context.Background(), storeID, userID, 5, "Great")
+	if err == nil {
+		t.Fatalf("expected error for duplicate review, got nil")
+	}
+	if review != nil {
+		t.Fatalf("expected nil review when duplicate exists")
+	}
+	// Check that a Conflict error is returned
+	if err.Error() != "You have already reviewed this store" {
+		t.Fatalf("expected conflict error, got: %v", err)
 	}
 }

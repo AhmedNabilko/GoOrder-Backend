@@ -13,6 +13,7 @@ type ReviewRepository interface {
 	Create(ctx context.Context, r *reviewModels.Review) error
 	GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewModels.Review, int64, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*reviewModels.Review, error)
+	ExistsByUserAndReviewable(ctx context.Context, userID uuid.UUID, reviewableID uuid.UUID, reviewableType string) (bool, error)
 }
 
 type gormReviewRepository struct {
@@ -52,4 +53,15 @@ func (r *gormReviewRepository) GetByID(ctx context.Context, id uuid.UUID) (*revi
 		return nil, err
 	}
 	return &rv, nil
+}
+
+func (r *gormReviewRepository) ExistsByUserAndReviewable(ctx context.Context, userID uuid.UUID, reviewableID uuid.UUID, reviewableType string) (bool, error) {
+	var count int64
+	if err := r.db.WithContext(ctx).
+		Model(&reviewModels.Review{}).
+		Where("user_id = ? AND reviewable_id = ? AND reviewable_type = ? AND deleted_at IS NULL", userID, reviewableID, reviewableType).
+		Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }

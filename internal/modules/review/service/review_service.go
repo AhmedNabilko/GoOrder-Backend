@@ -22,6 +22,15 @@ func NewReviewService(repo reviewRepo.ReviewRepository, storeRepo storeRepo.Stor
 }
 
 func (s *ReviewService) CreateReview(ctx context.Context, storeID uuid.UUID, userID uuid.UUID, rating int, comment string) (*reviewedModels.Review, error) {
+	// Check if user already has a review for this store
+	exists, err := s.repo.ExistsByUserAndReviewable(ctx, userID, storeID, "store")
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to check existing review", err)
+	}
+	if exists {
+		return nil, apperrors.Conflict("You have already reviewed this store", nil)
+	}
+
 	rv := &reviewedModels.Review{
 		UserID:         userID,
 		Rating:         rating,
@@ -48,6 +57,15 @@ func (s *ReviewService) ListReviews(ctx context.Context, storeID uuid.UUID, page
 }
 
 func (s *ReviewService) CreateMallReview(ctx context.Context, mallID uuid.UUID, userID uuid.UUID, rating int, comment string) (*reviewedModels.Review, error) {
+	// Check if user already has a review for this mall
+	exists, err := s.repo.ExistsByUserAndReviewable(ctx, userID, mallID, "mall")
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to check existing review", err)
+	}
+	if exists {
+		return nil, apperrors.Conflict("You have already reviewed this mall", nil)
+	}
+
 	rv := &reviewedModels.Review{
 		UserID:         userID,
 		Rating:         rating,
