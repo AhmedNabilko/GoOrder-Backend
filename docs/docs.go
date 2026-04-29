@@ -10187,7 +10187,7 @@ const docTemplate = `{
         },
         "/api/v1/stores/{store_id}/menu": {
             "get": {
-                "description": "Returns the complete menu for a store grouped into category sections (Uber Eats / Talabat style). Only available and active items are returned. Items without a category appear in an \"Other\" section at the end. Localized to the requested language with English fallback.",
+                "description": "Returns the complete menu for a store grouped into category sections (Uber Eats / Talabat style). Only available and active items are returned. Each item uses the full menu item response, including images, variants, and options. Items without a category appear in an \"Other\" section at the end. Localized to the requested language with English fallback.",
                 "produces": [
                     "application/json"
                 ],
@@ -15649,7 +15649,7 @@ const docTemplate = `{
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.MenuItemListResponse"
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.MenuItemResponse"
                     }
                 }
             }
@@ -16194,7 +16194,16 @@ const docTemplate = `{
         "github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderListResponse": {
             "type": "object",
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "created_at": {
+                    "type": "string"
+                },
+                "customer_name": {
+                    "type": "string"
+                },
+                "customer_phone": {
                     "type": "string"
                 },
                 "driver_id": {
@@ -16221,6 +16230,12 @@ const docTemplate = `{
                 "store_id": {
                     "type": "string"
                 },
+                "store_logo": {
+                    "type": "string"
+                },
+                "store_name": {
+                    "type": "string"
+                },
                 "total_amount": {
                     "type": "number"
                 },
@@ -16232,6 +16247,9 @@ const docTemplate = `{
         "github_com_robaa12_goorder-backend_internal_modules_order_dto.OrderResponse": {
             "type": "object",
             "properties": {
+                "address": {
+                    "type": "string"
+                },
                 "address_id": {
                     "type": "string"
                 },
@@ -16245,6 +16263,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "created_at": {
+                    "type": "string"
+                },
+                "customer_name": {
+                    "type": "string"
+                },
+                "customer_phone": {
                     "type": "string"
                 },
                 "delivery_fee": {
@@ -16285,6 +16309,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "store_id": {
+                    "type": "string"
+                },
+                "store_logo": {
+                    "type": "string"
+                },
+                "store_name": {
                     "type": "string"
                 },
                 "tax_amount": {

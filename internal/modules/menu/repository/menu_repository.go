@@ -49,6 +49,7 @@ type MenuRepository interface {
 	UpsertItemTranslations(ctx context.Context, rows []models.MenuItemTranslation) error
 	Delete(ctx context.Context, id, storeID uuid.UUID) error
 	List(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error)
+	ListWithDetails(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error)
 	BulkToggle(ctx context.Context, storeID uuid.UUID, ids []uuid.UUID, isAvailable *bool, isActive *bool) (int64, error)
 	BulkUpdateSortOrder(ctx context.Context, storeID uuid.UUID, items []SortOrderItem) (int64, error)
 	Update(ctx context.Context, id, storeID uuid.UUID, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error
@@ -241,6 +242,69 @@ func (r *gormMenuRepository) List(ctx context.Context, filter ListFilter) ([]mod
 	err := query.
 		Preload("Translations").
 		Preload("Images").
+		Order(buildOrderClause(filter.SortBy, filter.SortDir)).
+		Offset(offset).Limit(filter.Limit).
+		Find(&items).Error
+
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, total, nil
+}
+
+func (r *gormMenuRepository) ListWithDetails(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error) {
+	var items []models.MenuItem
+	var total int64
+
+	query := r.db.WithContext(ctx).Model(&models.MenuItem{}).
+		Where("store_id = ? AND deleted_at IS NULL", filter.StoreID)
+
+	if filter.CategoryID != nil {
+		query = query.Where("category_id = ?", *filter.CategoryID)
+	}
+	if filter.IsAvailable != nil {
+		query = query.Where("is_available = ?", *filter.IsAvailable)
+	}
+	if filter.IsActive != nil {
+		query = query.Where("is_active = ?", *filter.IsActive)
+	}
+	if filter.Search != "" {
+		search := "%" + filter.Search + "%"
+		query = query.Where(
+			"id IN (SELECT menu_item_id FROM menu_item_translations WHERE (field = 'name' OR field = 'description') AND value ILIKE ?)",
+			search,
+		)
+	}
+	if filter.MinPrice != nil {
+		query = query.Where("base_price >= ?", *filter.MinPrice)
+	}
+	if filter.MaxPrice != nil {
+		query = query.Where("base_price <= ?", *filter.MaxPrice)
+	}
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Page < 1 {
+		filter.Page = 1
+	}
+	if filter.Limit < 1 {
+		filter.Limit = 20
+	}
+	offset := (filter.Page - 1) * filter.Limit
+
+	err := query.
+		Preload("Translations").
+		Preload("Images").
+		Preload("OptionGroups", "deleted_at IS NULL", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order asc")
+		}).
+		Preload("OptionGroups.Translations").
+		Preload("OptionGroups.Values", "deleted_at IS NULL", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order asc")
+		}).
+		Preload("OptionGroups.Values.Translations").
 		Order(buildOrderClause(filter.SortBy, filter.SortDir)).
 		Offset(offset).Limit(filter.Limit).
 		Find(&items).Error

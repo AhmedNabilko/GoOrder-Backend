@@ -172,11 +172,11 @@ type AdminListMenuItemsFilter struct {
 	IncludeDeleted bool     `query:"include_deleted" example:"false"`
 }
 
-// MenuSection groups menu items under a single category for the store menu endpoint
+// MenuSection groups full menu items under a single category for the store menu endpoint
 type MenuSection struct {
 	CategoryID   *string                `json:"category_id"`
 	CategoryName string                 `json:"category_name"`
-	Items        []MenuItemListResponse `json:"items"`
+	Items        []MenuItemResponse     `json:"items"`
 }
 
 // StoreSectionedMenuResponse is the top-level response for GET /stores/{store_id}/menu

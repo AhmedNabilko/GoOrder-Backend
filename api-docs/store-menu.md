@@ -67,12 +67,34 @@ curl -X GET "http://localhost:8080/api/v1/stores/550e8400-e29b-41d4-a716-4466554
             "is_available": true,
             "is_active": true,
             "sort_order": 1,
-            "primary_image": {
-              "id": "550e8400-e29b-41d4-a716-446655440011",
-              "url": "https://cdn.goorder.com/items/classic-burger.jpg",
-              "is_primary": true,
-              "sort_order": 0
-            },
+            "images": [
+              {
+                "id": "550e8400-e29b-41d4-a716-446655440011",
+                "url": "https://cdn.goorder.com/items/classic-burger.jpg",
+                "is_primary": true,
+                "sort_order": 0
+              }
+            ],
+            "variants": [
+              {
+                "id": "550e8400-e29b-41d4-a716-446655440021",
+                "name": "Size",
+                "is_required": true,
+                "min_selections": 1,
+                "max_selections": 1,
+                "sort_order": 1,
+                "values": [
+                  {
+                    "id": "550e8400-e29b-41d4-a716-446655440022",
+                    "name": "Large",
+                    "price_adjustment": 2.50,
+                    "is_available": true,
+                    "sort_order": 1
+                  }
+                ]
+              }
+            ],
+            "options": [],
             "created_at": "2026-03-31T10:00:00Z",
             "updated_at": "2026-03-31T10:00:00Z"
           },
@@ -168,25 +190,11 @@ curl -X GET "http://localhost:8080/api/v1/stores/550e8400-e29b-41d4-a716-4466554
 |-------|------|-------------|
 | `category_id` | string \| null | Category UUID (null for "Other") |
 | `category_name` | string | Category name or "Other" |
-| `items` | MenuItemListResponse[] | Array of menu items in this category |
+| `items` | MenuItemResponse[] | Array of full menu items in this category |
 
-### MenuItemListResponse Fields
+### MenuItemResponse Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | UUID (string) | Unique menu item identifier |
-| `store_id` | UUID (string) | Store identifier |
-| `category_id` | string \| null | Category UUID |
-| `name` | string | Item name |
-| `description` | string \| null | Item description |
-| `price.base` | number | Base price |
-| `price.compare_at` | number \| null | Compare-at price (for discounts) |
-| `is_available` | boolean | Whether item is available |
-| `is_active` | boolean | Whether item is active |
-| `sort_order` | integer | Display order |
-| `primary_image` | ImageResponse \| null | Primary image (thumbnail) |
-| `created_at` | ISO 8601 datetime | Creation timestamp |
-| `updated_at` | ISO 8601 datetime | Last update timestamp |
+See the menu item endpoint documentation for the full nested response shape. This endpoint returns the same item payload, including `images`, `variants`, and `options`.
 
 ### ImageResponse Fields
 

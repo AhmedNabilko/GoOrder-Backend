@@ -75,7 +75,7 @@ func (s *publicMenuService) GetStoreSectionedMenu(ctx context.Context, storeID u
 		Limit:       1000,
 	}
 
-	items, _, err := s.repo.List(ctx, repoFilter)
+	items, _, err := s.repo.ListWithDetails(ctx, repoFilter)
 	if err != nil {
 		return nil, errors.NewAppError("error.internal", "Failed to fetch store menu", 500, err)
 	}
@@ -103,17 +103,21 @@ func (s *publicMenuService) GetStoreSectionedMenu(ctx context.Context, storeID u
 	var uncategorized *dto.MenuSection
 
 	for _, item := range items {
-		resp := s.buildMenuItemListResponse(&item, lang)
+		resp := s.buildMenuItemResponse(&item, lang)
+		if resp == nil {
+			continue
+		}
+		menuItem := *resp
 
 		if item.CategoryID == nil {
 			if uncategorized == nil {
 				uncategorized = &dto.MenuSection{
 					CategoryID:   nil,
 					CategoryName: "Other",
-					Items:        []dto.MenuItemListResponse{},
+					Items:        []dto.MenuItemResponse{},
 				}
 			}
-			uncategorized.Items = append(uncategorized.Items, resp)
+			uncategorized.Items = append(uncategorized.Items, menuItem)
 			continue
 		}
 
@@ -123,11 +127,11 @@ func (s *publicMenuService) GetStoreSectionedMenu(ctx context.Context, storeID u
 			sectionMap[catIDStr] = &dto.MenuSection{
 				CategoryID:   &catIDStr,
 				CategoryName: catName,
-				Items:        []dto.MenuItemListResponse{},
+				Items:        []dto.MenuItemResponse{},
 			}
 			sectionOrder = append(sectionOrder, sectionKey{id: catIDStr, name: catName})
 		}
-		sectionMap[catIDStr].Items = append(sectionMap[catIDStr].Items, resp)
+		sectionMap[catIDStr].Items = append(sectionMap[catIDStr].Items, menuItem)
 	}
 
 	sections := make([]dto.MenuSection, 0, len(sectionOrder)+1)

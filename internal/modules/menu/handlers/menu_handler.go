@@ -438,7 +438,7 @@ func (h *MenuHandler) AdminList(c *fiber.Ctx) error {
 
 // GetStoreSectionedMenu godoc
 // @Summary      Get store menu grouped by category sections
-// @Description  Returns the complete menu for a store grouped into category sections (Uber Eats / Talabat style). Only available and active items are returned. Items without a category appear in an "Other" section at the end. Localized to the requested language with English fallback.
+// @Description  Returns the complete menu for a store grouped into category sections (Uber Eats / Talabat style). Only available and active items are returned. Each item uses the full menu item response, including images, variants, and options. Items without a category appear in an "Other" section at the end. Localized to the requested language with English fallback.
 // @ID           get-store-sectioned-menu
 // @Tags         menu-items
 // @Produce      json
