@@ -108,12 +108,12 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 
 // ListUsed godoc
 // @Summary Get categories by assigned source
-// @Description Returns only categories used by the specified source. Pass `source=mall`, `source=activity`, `source=zone`, or `source=store`.
+// @Description Returns only categories used by the specified source. Pass `source=mall`, `source=activity`, or `source=store`. For categories within a specific zone, use the `/api/v1/zones/{id}` endpoint.
 // @ID get-used-categories
 // @Tags categories
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
-// @Param source query string true "One of mall, activity, zone, or store" Enums(mall,activity,zone,store)
+// @Param source query string true "One of mall, activity, or store" Enums(mall,activity,store)
 // @Success 200 {object} responses.Response{data=[]dto.CategoryResponse} "Categories fetched successfully"
 // @Failure 400 {object} responses.Response "Invalid source"
 // @Failure 500 {object} responses.Response "Internal server error"

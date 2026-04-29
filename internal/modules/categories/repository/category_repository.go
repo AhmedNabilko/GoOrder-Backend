@@ -15,7 +15,6 @@ const (
 	CategoryUsageSourceMall     = "mall"
 	CategoryUsageSourceActivity = "activity"
 	CategoryUsageSourceStore    = "store"
-	CategoryUsageSourceZone     = "zone"
 )
 
 // UsageFilter defines query parameters for listing categories by entity usage.
@@ -232,17 +231,6 @@ func (r *GORMCategoryRepository) collectUsageCategoryIDs(ctx context.Context, fi
 		return load(q)
 	}
 
-	collectZoneIDs := func() error {
-		q := r.db.WithContext(ctx).
-			Table("zones z").
-			Select("DISTINCT z.category_id").
-			Where("z.deleted_at IS NULL")
-		if filter.ZoneID != nil {
-			q = q.Where("z.id = ?", *filter.ZoneID)
-		}
-		return load(q)
-	}
-
 	if filter.ZoneID != nil {
 		if err := collectMallIDs(); err != nil {
 			return nil, err
@@ -251,9 +239,6 @@ func (r *GORMCategoryRepository) collectUsageCategoryIDs(ctx context.Context, fi
 			return nil, err
 		}
 		if err := collectActivityIDs(); err != nil {
-			return nil, err
-		}
-		if err := collectZoneIDs(); err != nil {
 			return nil, err
 		}
 	} else {
@@ -268,10 +253,6 @@ func (r *GORMCategoryRepository) collectUsageCategoryIDs(ctx context.Context, fi
 			}
 		case CategoryUsageSourceActivity:
 			if err := collectActivityIDs(); err != nil {
-				return nil, err
-			}
-		case CategoryUsageSourceZone:
-			if err := collectZoneIDs(); err != nil {
 				return nil, err
 			}
 		default:
