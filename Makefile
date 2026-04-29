@@ -132,24 +132,14 @@ docker-restart: ## Rebuild and restart Docker containers
 	@docker-compose up -d
 	@echo "Done. Run 'make docker-logs' to follow logs."
 
-docker-deploy: ## Deploy with minimal downtime (~5-10 seconds)
-	@echo "Starting downtime deployment..."
-	@echo "Step 1/7: Building new image (old container still running)..."
-	@docker build -t $(DOCKER_IMAGE)-new .
-	@echo "Step 2/7: Stopping old app container..."
-	@docker stop goorder_api 2>/dev/null || true
-	@echo "Step 3/7: Removing old app container..."
-	@docker rm goorder_api 2>/dev/null || true
-	@echo "Step 4/7: Tagging new image as latest..."
-	@docker tag $(DOCKER_IMAGE)-new $(DOCKER_IMAGE)
-	@docker rmi $(DOCKER_IMAGE)-new 2>/dev/null || true
-	@echo "Step 5/7: Starting new app container..."
-	@docker-compose up -d --no-deps app
-	@echo "Step 6/7: Waiting for health check..."
+docker-deploy: ## Deploy 
+	@echo "Starting deployment..."
+	@echo "Step 1/3: Rebuilding and starting new app container..."
+	@docker compose up -d --build --force-recreate --no-deps app
+	@echo "Step 2/3: Waiting for health check..."
 	@sleep 5
-	@echo "Step 7/7: Verifying deployment..."
+	@echo "Step 3/3: Verifying deployment..."
 	@docker ps | grep goorder_api || (echo "Deployment failed!" && exit 1)
-	@echo "Deployment complete! Downtime: ~5-10 seconds"
 
 # Create a new migration
 migrate-create: ## Create a new migration (usage: make migrate-create name=migration_name)

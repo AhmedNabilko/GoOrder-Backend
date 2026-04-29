@@ -101,6 +101,7 @@ services:
 
   # GoOrder API Application
   app:
+    image: goorder-backend:latest
     build:
       context: .
       dockerfile: Dockerfile
