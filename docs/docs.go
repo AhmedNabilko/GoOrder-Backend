@@ -7505,7 +7505,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns a paginated list of orders placed by the current user, sorted by creation date (newest first).",
+                "description": "Returns a paginated list of orders placed by the current user, sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.",
                 "produces": [
                     "application/json"
                 ],
@@ -11052,7 +11052,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns a paginated list of orders for a specific store (store owner or admin only). Sorted by creation date (newest first).",
+                "description": "Returns a paginated list of orders for a specific store (store owner or admin only). Sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.",
                 "produces": [
                     "application/json"
                 ],

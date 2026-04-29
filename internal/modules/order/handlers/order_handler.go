@@ -119,7 +119,7 @@ func (h *OrderHandler) GetOrder(c *fiber.Ctx) error {
 
 // GetCustomerOrders godoc
 // @Summary List customer orders
-// @Description Returns a paginated list of orders placed by the current user, sorted by creation date (newest first).
+// @Description Returns a paginated list of orders placed by the current user, sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.
 // @ID list-customer-orders
 // @Tags orders
 // @Produce json
@@ -154,7 +154,7 @@ func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
 
 // GetStoreOrders godoc
 // @Summary List store orders
-// @Description Returns a paginated list of orders for a specific store (store owner or admin only). Sorted by creation date (newest first).
+// @Description Returns a paginated list of orders for a specific store (store owner or admin only). Sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.
 // @ID list-store-orders
 // @Tags orders
 // @Produce json

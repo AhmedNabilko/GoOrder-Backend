@@ -94,6 +94,8 @@ func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.U
 
 	offset := (page - 1) * pageSize
 	if err := query.
+		Preload("Items", "deleted_at IS NULL").
+		Preload("Store").
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
@@ -132,6 +134,8 @@ func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, p
 
 	offset := (page - 1) * pageSize
 	if err := query.
+		Preload("Items", "deleted_at IS NULL").
+		Preload("Store").
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
