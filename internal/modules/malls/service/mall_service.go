@@ -3,12 +3,15 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	catservice "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
+	favmodels "github.com/robaa12/goorder-backend/internal/modules/favorites/models"
+	favrepo "github.com/robaa12/goorder-backend/internal/modules/favorites/repository"
 	malldto "github.com/robaa12/goorder-backend/internal/modules/malls/dto"
 	mallmodels "github.com/robaa12/goorder-backend/internal/modules/malls/models"
 	mallrepo "github.com/robaa12/goorder-backend/internal/modules/malls/repository"
@@ -17,13 +20,14 @@ import (
 )
 
 type MallService struct {
-	repo        mallrepo.MallRepository
-	categorySvc catservice.CategoryService
-	zoneRepo    zonerepo.ZoneRepository
+	repo         mallrepo.MallRepository
+	favoriteRepo favrepo.FavoriteRepository
+	categorySvc  catservice.CategoryService
+	zoneRepo     zonerepo.ZoneRepository
 }
 
-func NewMallService(repo mallrepo.MallRepository, categorySvc catservice.CategoryService, zoneRepo zonerepo.ZoneRepository) *MallService {
-	return &MallService{repo: repo, categorySvc: categorySvc, zoneRepo: zoneRepo}
+func NewMallService(repo mallrepo.MallRepository, categorySvc catservice.CategoryService, zoneRepo zonerepo.ZoneRepository, favoriteRepo favrepo.FavoriteRepository) *MallService {
+	return &MallService{repo: repo, favoriteRepo: favoriteRepo, categorySvc: categorySvc, zoneRepo: zoneRepo}
 }
 
 func (s *MallService) Create(ctx context.Context, lang string, mall *mallmodels.Mall, translations []mallmodels.MallTranslation, images []mallmodels.MallImage, socialLinks []mallmodels.MallSocialLink, categoryIDs []uuid.UUID) (*malldto.MallResponse, error) {
@@ -49,7 +53,7 @@ func (s *MallService) Create(ctx context.Context, lang string, mall *mallmodels.
 		return nil, apperrors.InternalServerError("Failed to load mall metrics", err)
 	}
 
-	return toResponse(created, lang, mallMetricsFor(metrics, mall.ID)), nil
+	return toResponse(created, lang, mallMetricsFor(metrics, mall.ID), false), nil
 }
 
 func (s *MallService) Update(ctx context.Context, lang string, mall *mallmodels.Mall, translations []mallmodels.MallTranslation, images []mallmodels.MallImage, socialLinks []mallmodels.MallSocialLink, categoryIDs []uuid.UUID, replaceImages bool, replaceSocialLinks bool, upsertTranslations bool, replaceCategories bool) (*malldto.MallResponse, error) {
@@ -79,10 +83,10 @@ func (s *MallService) Update(ctx context.Context, lang string, mall *mallmodels.
 		return nil, apperrors.InternalServerError("Failed to load mall metrics", err)
 	}
 
-	return toResponse(updated, lang, mallMetricsFor(metrics, mall.ID)), nil
+	return toResponse(updated, lang, mallMetricsFor(metrics, mall.ID), false), nil
 }
 
-func (s *MallService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*malldto.MallResponse, error) {
+func (s *MallService) GetByID(ctx context.Context, id uuid.UUID, lang string, userID uuid.UUID) (*malldto.MallResponse, error) {
 	mall, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, apperrors.NotFound("Mall not found", err)
@@ -93,7 +97,16 @@ func (s *MallService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 		return nil, apperrors.InternalServerError("Failed to load mall metrics", err)
 	}
 
-	return toResponse(mall, lang, mallMetricsFor(metrics, id)), nil
+	isFavorite := false
+	if userID != uuid.Nil && s.favoriteRepo != nil {
+		exists, err := s.favoriteRepo.Exists(ctx, userID, id, favmodels.FavoriteTypeMall)
+		if err != nil {
+			return nil, apperrors.InternalServerError("Failed to load favorite status", err)
+		}
+		isFavorite = exists
+	}
+
+	return toResponse(mall, lang, mallMetricsFor(metrics, id), isFavorite), nil
 }
 
 func (s *MallService) AdminGetByID(ctx context.Context, id uuid.UUID, lang string) (*malldto.AdminMallResponse, error) {
@@ -110,7 +123,7 @@ func (s *MallService) AdminGetByID(ctx context.Context, id uuid.UUID, lang strin
 	return toAdminResponse(mall, lang, mallMetricsFor(metrics, id)), nil
 }
 
-func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallListRequest) ([]malldto.MallResponse, int64, error) {
+func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallListRequest, userID uuid.UUID) ([]malldto.MallResponse, int64, error) {
 	filter := mallrepo.MallFilter{Lang: lang, Sort: "created_at", Order: "desc"}
 	if req != nil {
 		filter.Query = req.Query
@@ -142,9 +155,19 @@ func (s *MallService) List(ctx context.Context, lang string, req *malldto.MallLi
 		return nil, 0, apperrors.InternalServerError("Failed to load mall metrics", err)
 	}
 
+	favoriteMap := map[uuid.UUID]bool{}
+	if userID != uuid.Nil && s.favoriteRepo != nil {
+		favoriteMap, err = s.favoriteRepo.GetFavoriteIDs(ctx, userID, favmodels.FavoriteTypeMall, mallIDs)
+		if err != nil {
+			return nil, 0, apperrors.InternalServerError("Failed to load mall favorites", err)
+		}
+	}
+
+	fmt.Println("TEST: ", favoriteMap)
+
 	out := make([]malldto.MallResponse, 0, len(malls))
 	for i := range malls {
-		out = append(out, *toResponse(&malls[i], lang, mallMetricsFor(metrics, malls[i].ID)))
+		out = append(out, *toResponse(&malls[i], lang, mallMetricsFor(metrics, malls[i].ID), favoriteMap[malls[i].ID]))
 	}
 	return out, total, nil
 }
@@ -176,7 +199,7 @@ func (s *MallService) Overview(ctx context.Context, id uuid.UUID, lang string) (
 	}
 
 	result := &malldto.MallOverviewResponse{
-		Mall:   *toResponse(mall, lang, mallMetricsFor(mallMetrics, id)),
+		Mall:   *toResponse(mall, lang, mallMetricsFor(mallMetrics, id), false),
 		Stores: make([]malldto.MallStoreResponse, 0, len(stores)),
 		Summary: malldto.MallStoresSummary{
 			ByCategory: make(map[string]int),
@@ -235,7 +258,7 @@ func (s *MallService) Delete(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func toResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics) *malldto.MallResponse {
+func toResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics, isFavorite bool) *malldto.MallResponse {
 	name := getTranslation(mall.Translations, "name", lang)
 
 	descValue := getTranslation(mall.Translations, "description", lang)
@@ -262,6 +285,7 @@ func toResponse(mall *mallmodels.Mall, lang string, metrics mallrepo.MallMetrics
 		CityName:    cityName,
 		StoresCount: metrics.StoresCount,
 		AvgRating:   metrics.AvgRating,
+		IsFavorite:  isFavorite,
 		Categories:  extractCategories(mall.Categories, lang),
 		MapURL:      mall.MapURL,
 		Address:     mall.Address,

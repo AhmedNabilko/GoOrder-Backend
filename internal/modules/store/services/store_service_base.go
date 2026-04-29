@@ -14,6 +14,7 @@ import (
 	catService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	cityModels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityRepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
+	favrepo "github.com/robaa12/goorder-backend/internal/modules/favorites/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/repository"
@@ -24,14 +25,15 @@ import (
 var supportedLanguages = []string{"en", "ar"}
 
 type storeServiceBase struct {
-	storeRepo   repository.StoreRepository
-	categorySvc catService.CategoryService
-	cityRepo    cityRepo.CityRepository
-	zoneRepo    zoneRepo.ZoneRepository
-	validator   *StoreValidator
-	distCalc    *DistanceCalculator
-	userService UserService
-	imageSvc    *ImageService
+	storeRepo    repository.StoreRepository
+	favoriteRepo favrepo.FavoriteRepository
+	categorySvc  catService.CategoryService
+	cityRepo     cityRepo.CityRepository
+	zoneRepo     zoneRepo.ZoneRepository
+	validator    *StoreValidator
+	distCalc     *DistanceCalculator
+	userService  UserService
+	imageSvc     *ImageService
 }
 
 func NewAdminStoreService(
@@ -81,16 +83,18 @@ func NewPublicStoreService(
 	zoneRepo zoneRepo.ZoneRepository,
 	userService UserService,
 	imageSvc *ImageService,
+	favoriteRepo favrepo.FavoriteRepository,
 ) PublicStoreService {
 	return &storeServiceBase{
-		storeRepo:   storeRepo,
-		categorySvc: categorySvc,
-		cityRepo:    cityRepo,
-		zoneRepo:    zoneRepo,
-		validator:   NewStoreValidator(),
-		distCalc:    NewDistanceCalculator(),
-		userService: userService,
-		imageSvc:    imageSvc,
+		storeRepo:    storeRepo,
+		favoriteRepo: favoriteRepo,
+		categorySvc:  categorySvc,
+		cityRepo:     cityRepo,
+		zoneRepo:     zoneRepo,
+		validator:    NewStoreValidator(),
+		distCalc:     NewDistanceCalculator(),
+		userService:  userService,
+		imageSvc:     imageSvc,
 	}
 }
 

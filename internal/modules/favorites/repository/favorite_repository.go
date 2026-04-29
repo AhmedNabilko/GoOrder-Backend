@@ -16,6 +16,7 @@ type FavoriteRepository interface {
 	GetByUser(ctx context.Context, userID uuid.UUID, filter ListFilter) ([]models.Favorite, int64, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Favorite, error)
 	Exists(ctx context.Context, userID, entityID uuid.UUID, entityType models.FavoriteType) (bool, error)
+	GetFavoriteIDs(ctx context.Context, userID uuid.UUID, entityType models.FavoriteType, entityIDs []uuid.UUID) (map[uuid.UUID]bool, error)
 	GetStoreInfo(ctx context.Context, storeID uuid.UUID) (string, *string, error)
 	GetMallInfo(ctx context.Context, mallID uuid.UUID) (string, *string, error)
 }
@@ -135,6 +136,32 @@ func (r *GORMFavoriteRepository) Exists(ctx context.Context, userID, entityID uu
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (r *GORMFavoriteRepository) GetFavoriteIDs(ctx context.Context, userID uuid.UUID, entityType models.FavoriteType, entityIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	favorites := make(map[uuid.UUID]bool, len(entityIDs))
+	if len(entityIDs) == 0 {
+		return favorites, nil
+	}
+
+	type favoriteRow struct {
+		EntityID uuid.UUID `gorm:"column:entity_id"`
+	}
+
+	var rows []favoriteRow
+	err := r.db.WithContext(ctx).Model(&models.Favorite{}).
+		Select("entity_id").
+		Where("user_id = ? AND entity_type = ? AND entity_id IN ?", userID, entityType, entityIDs).
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		favorites[row.EntityID] = true
+	}
+
+	return favorites, nil
 }
 
 func (r *GORMFavoriteRepository) GetStoreInfo(ctx context.Context, storeID uuid.UUID) (string, *string, error) {
