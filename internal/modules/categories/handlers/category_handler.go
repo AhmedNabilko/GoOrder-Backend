@@ -106,6 +106,33 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 	return responses.SuccessWithMeta(c, fiber.StatusOK, i18n.T(lang, "category.fetched"), cats, meta)
 }
 
+// ListUsed godoc
+// @Summary Get categories by assigned source
+// @Description Returns only categories used by the specified source. Pass `source=mall`, `source=activity`, or `source=store`.
+// @ID get-used-categories
+// @Tags categories
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
+// @Param source query string true "One of mall, activity, or store" Enums(mall,activity,store)
+// @Success 200 {object} responses.Response{data=[]dto.CategoryResponse} "Categories fetched successfully"
+// @Failure 400 {object} responses.Response "Invalid source"
+// @Failure 500 {object} responses.Response "Internal server error"
+// @Router /api/v1/categories/used [get]
+func (h *CategoryHandler) ListUsed(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	source := c.Query("source")
+
+	cats, err := h.svc.ListUsed(c.Context(), source, lang)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "category.fetched"), cats)
+}
+
 // GetByID godoc
 // @Summary      Get category by ID or slug
 // @Description  Fetch a single category by its UUID or slug identifier (e.g. "electronics"). The system detects the identifier type automatically. The name and description fields are resolved for the requested language.

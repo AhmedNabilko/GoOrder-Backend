@@ -6,6 +6,9 @@ import (
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	categorydto "github.com/robaa12/goorder-backend/internal/modules/categories/dto"
+	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
+	categoryrepo "github.com/robaa12/goorder-backend/internal/modules/categories/repository"
 	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityrepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/zones/dto"
@@ -25,13 +28,14 @@ type ZoneService interface {
 }
 
 type zoneService struct {
-	repo     zonerepo.ZoneRepository
-	cityRepo cityrepo.CityRepository
+	repo         zonerepo.ZoneRepository
+	cityRepo     cityrepo.CityRepository
+	categoryRepo categoryrepo.CategoryRepository
 }
 
 // NewZoneService constructs a ZoneService.
-func NewZoneService(repo zonerepo.ZoneRepository, cityRepo cityrepo.CityRepository) ZoneService {
-	return &zoneService{repo: repo, cityRepo: cityRepo}
+func NewZoneService(repo zonerepo.ZoneRepository, cityRepo cityrepo.CityRepository, categoryRepo categoryrepo.CategoryRepository) ZoneService {
+	return &zoneService{repo: repo, cityRepo: cityRepo, categoryRepo: categoryRepo}
 }
 
 // ListParams carries query parameters for listing zones.
@@ -89,6 +93,7 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest, la
 		CityID:      z.CityID.String(),
 		StoresCount: 0,
 		MallsCount:  0,
+		Categories:  nil,
 		Latitude:    z.Latitude,
 		Longitude:   z.Longitude,
 		CreatedAt:   z.CreatedAt,
@@ -102,6 +107,11 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest, la
 		resp.StoresCount = metric.StoresCount
 		resp.MallsCount = metric.MallsCount
 	}
+	categories, err := s.loadZoneCategories(ctx, z.ID, lang)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone categories", err)
+	}
+	resp.Categories = categories
 
 	return resp, nil
 }
@@ -164,6 +174,7 @@ func (s *zoneService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZ
 		CityID:      updated.CityID.String(),
 		StoresCount: 0,
 		MallsCount:  0,
+		Categories:  nil,
 		Latitude:    updated.Latitude,
 		Longitude:   updated.Longitude,
 		CreatedAt:   updated.CreatedAt,
@@ -177,6 +188,11 @@ func (s *zoneService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateZ
 		resp.StoresCount = metric.StoresCount
 		resp.MallsCount = metric.MallsCount
 	}
+	categories, err := s.loadZoneCategories(ctx, updated.ID, lang)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone categories", err)
+	}
+	resp.Categories = categories
 	return resp, nil
 }
 
@@ -202,6 +218,7 @@ func (s *zoneService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 		CityName:    cityName,
 		StoresCount: 0,
 		MallsCount:  0,
+		Categories:  nil,
 		Latitude:    z.Latitude,
 		Longitude:   z.Longitude,
 		CreatedAt:   z.CreatedAt,
@@ -215,6 +232,11 @@ func (s *zoneService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 		resp.StoresCount = metric.StoresCount
 		resp.MallsCount = metric.MallsCount
 	}
+	categories, err := s.loadZoneCategories(ctx, id, lang)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone categories", err)
+	}
+	resp.Categories = categories
 	return resp, nil
 }
 
@@ -242,6 +264,7 @@ func (s *zoneService) AdminGetByID(ctx context.Context, id uuid.UUID) (*dto.Admi
 		CityID:       z.CityID.String(),
 		StoresCount:  0,
 		MallsCount:   0,
+		Categories:   nil,
 		Latitude:     z.Latitude,
 		Longitude:    z.Longitude,
 		CreatedAt:    z.CreatedAt,
@@ -255,7 +278,90 @@ func (s *zoneService) AdminGetByID(ctx context.Context, id uuid.UUID) (*dto.Admi
 		resp.StoresCount = metric.StoresCount
 		resp.MallsCount = metric.MallsCount
 	}
+	categories, err := s.loadZoneCategories(ctx, id, "en")
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load zone categories", err)
+	}
+	resp.Categories = categories
 	return resp, nil
+}
+
+func (s *zoneService) loadZoneCategories(ctx context.Context, zoneID uuid.UUID, lang string) ([]categorydto.CategoryResponse, error) {
+	if s.categoryRepo == nil {
+		return []categorydto.CategoryResponse{}, nil
+	}
+
+	cats, err := s.categoryRepo.ListUsed(ctx, categoryrepo.UsageFilter{ZoneID: &zoneID})
+	if err != nil {
+		return nil, err
+	}
+
+	resp := make([]categorydto.CategoryResponse, 0, len(cats))
+	for i := range cats {
+		resp = append(resp, *buildCategoryResponse(&cats[i], lang))
+	}
+	return resp, nil
+}
+
+func buildCategoryResponse(cat *categorymodels.Category, lang string) *categorydto.CategoryResponse {
+	name, description := resolveCategoryTranslation(cat.Translations, lang)
+
+	resp := &categorydto.CategoryResponse{
+		ID:           cat.ID.String(),
+		Slug:         cat.Slug,
+		ImageURL:     cat.ImageURL,
+		Href:         cat.Href,
+		Color:        cat.Color,
+		IsNew:        cat.IsNew,
+		IsComingSoon: cat.IsComingSoon,
+		IsPublished:  cat.IsPublished,
+		SortOrder:    cat.SortOrder,
+		Name:         name,
+		Description:  description,
+		CreatedAt:    cat.CreatedAt,
+		UpdatedAt:    cat.UpdatedAt,
+	}
+
+	if cat.ParentID != nil {
+		s := cat.ParentID.String()
+		resp.ParentID = &s
+	}
+
+	for _, child := range cat.Children {
+		resp.Children = append(resp.Children, *buildCategoryResponse(&child, lang))
+	}
+
+	return resp
+}
+
+func resolveCategoryTranslation(rows []categorymodels.CategoryTranslation, lang string) (string, *string) {
+	var name string
+	var description *string
+	collect := func(targetLang string) bool {
+		for _, row := range rows {
+			if row.Lang != targetLang {
+				continue
+			}
+			switch row.Field {
+			case "name":
+				if name == "" {
+					name = row.Value
+				}
+			case "description":
+				if description == nil {
+					value := row.Value
+					description = &value
+				}
+			}
+		}
+		return name != "" || description != nil
+	}
+
+	if !collect(lang) {
+		collect("en")
+	}
+
+	return name, description
 }
 
 // List returns paginated zones translated into preferred language.

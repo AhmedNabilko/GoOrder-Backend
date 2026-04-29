@@ -20,13 +20,14 @@ type ActivityRepository interface {
 }
 
 type ActivityFilter struct {
-	Query    *string
+	Query      *string
 	CategoryID *uuid.UUID
-	CityID   *uuid.UUID
-	IsActive *bool
-	Lang     string
-	Sort     string
-	Order    string
+	CityID     *uuid.UUID
+	ZoneID     *uuid.UUID
+	IsActive   *bool
+	Lang       string
+	Sort       string
+	Order      string
 }
 
 type gormActivityRepository struct {
@@ -137,6 +138,10 @@ func (r *gormActivityRepository) List(ctx context.Context, filter ActivityFilter
 
 	if filter.CityID != nil {
 		q = q.Where("activities.city_id = ?", *filter.CityID)
+	}
+
+	if filter.ZoneID != nil {
+		q = q.Where("activities.zone_id = ?", *filter.ZoneID)
 	}
 
 	if filter.IsActive != nil {

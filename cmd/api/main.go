@@ -507,6 +507,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Public category routes — I18nMiddleware already applied globally
 	categories := v1.Group("/categories")
 	categories.Get("", categoryHandler.List)
+	categories.Get("/used", categoryHandler.ListUsed)
 	// Export must be registered BEFORE /:identifier to prevent route collision
 	categories.Get("/export", authMW, prefLang, middleware.RequireAdmin(), categoryHandler.ExportCSV)
 	categories.Get("/:identifier", categoryHandler.GetByID)
@@ -532,7 +533,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Zones
 	zoneRepo := zoneRepository.NewZoneRepository(db)
-	zoneSvc := zoneService.NewZoneService(zoneRepo, cityRepo)
+	zoneSvc := zoneService.NewZoneService(zoneRepo, cityRepo, categoryRepo)
 	zoneHandler := zoneHandlers.NewZoneHandler(zoneSvc)
 
 	// Public city routes — delivery-check MUST be registered before /:id
@@ -643,7 +644,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	mallsHandler := mallHandlers.NewMallHandler(mallsSvc, imageStoreSvc)
 	mallHandlers.RegisterMallRoutes(v1, authMW, prefLang, middleware.RequireAdmin(), mallsHandler)
 	activitiesRepo := activityRepository.NewActivityRepository(db)
-	activitiesSvc := activityService.NewActivityService(activitiesRepo, cityRepo)
+	activitiesSvc := activityService.NewActivityService(activitiesRepo, cityRepo, zoneRepo)
 	activitiesHandler := activityHandlers.NewActivityHandler(activitiesSvc, imageStoreSvc)
 	activityHandlers.RegisterActivityRoutes(v1, authMW, prefLang, middleware.RequireAdmin(), activitiesHandler)
 

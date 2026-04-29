@@ -7,6 +7,8 @@ import (
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
+	categorymodels "github.com/robaa12/goorder-backend/internal/modules/categories/models"
+	categoryrepo "github.com/robaa12/goorder-backend/internal/modules/categories/repository"
 	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityrepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/zones/dto"
@@ -20,6 +22,10 @@ type mockZoneRepo struct {
 	createdTranslations []zonesmodels.ZoneTranslation
 	createErr           error
 	metricsFn           func(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]zonerepo.ZoneMetrics, error)
+}
+
+type mockCategoryRepo struct {
+	listUsedFn func(ctx context.Context, filter categoryrepo.UsageFilter) ([]categorymodels.Category, error)
 }
 
 func (m *mockZoneRepo) Create(ctx context.Context, zone *zonesmodels.Zone) error { return nil }
@@ -66,6 +72,50 @@ func (m *mockZoneRepo) UpsertTranslations(ctx context.Context, translations []zo
 	return nil
 }
 
+func (m *mockCategoryRepo) Create(ctx context.Context, cat *categorymodels.Category, rows []categorymodels.CategoryTranslation) error {
+	return nil
+}
+func (m *mockCategoryRepo) GetByID(ctx context.Context, id uuid.UUID) (*categorymodels.Category, error) {
+	return nil, nil
+}
+func (m *mockCategoryRepo) GetBySlug(ctx context.Context, slug string) (*categorymodels.Category, error) {
+	return nil, nil
+}
+func (m *mockCategoryRepo) List(ctx context.Context, filter categoryrepo.ListFilter) ([]categorymodels.Category, int64, error) {
+	return nil, 0, nil
+}
+func (m *mockCategoryRepo) ListUsed(ctx context.Context, filter categoryrepo.UsageFilter) ([]categorymodels.Category, error) {
+	if m.listUsedFn != nil {
+		return m.listUsedFn(ctx, filter)
+	}
+	return []categorymodels.Category{}, nil
+}
+func (m *mockCategoryRepo) ListTree(ctx context.Context, publishedOnly bool) ([]categorymodels.Category, error) {
+	return nil, nil
+}
+func (m *mockCategoryRepo) Update(ctx context.Context, cat *categorymodels.Category) error {
+	return nil
+}
+func (m *mockCategoryRepo) UpsertTranslations(ctx context.Context, rows []categorymodels.CategoryTranslation) error {
+	return nil
+}
+func (m *mockCategoryRepo) Delete(ctx context.Context, id uuid.UUID) error { return nil }
+func (m *mockCategoryRepo) GetTranslations(ctx context.Context, categoryID uuid.UUID) ([]categorymodels.CategoryTranslation, error) {
+	return nil, nil
+}
+func (m *mockCategoryRepo) NameExists(ctx context.Context, lang, name string, excludeID *uuid.UUID) (bool, error) {
+	return false, nil
+}
+func (m *mockCategoryRepo) SlugExists(ctx context.Context, slug string, excludeID *uuid.UUID) (bool, error) {
+	return false, nil
+}
+func (m *mockCategoryRepo) IsAncestor(ctx context.Context, ancestorID, descendantID uuid.UUID) (bool, error) {
+	return false, nil
+}
+func (m *mockCategoryRepo) ExportBatch(ctx context.Context, publishedOnly bool, offset, limit int) ([]categoryrepo.ExportRow, error) {
+	return nil, nil
+}
+
 type mockCityRepo struct {
 	exists bool
 }
@@ -108,7 +158,7 @@ func TestZoneService_Create_Success(t *testing.T) {
 		return metrics, nil
 	}
 
-	svc := NewZoneService(zm, cm)
+	svc := NewZoneService(zm, cm, &mockCategoryRepo{})
 
 	cityID := uuid.New().String()
 	req := &dto.CreateZoneRequest{
@@ -149,7 +199,7 @@ func TestZoneService_Create_Success(t *testing.T) {
 func TestZoneService_Create_MissingTranslation(t *testing.T) {
 	zm := &mockZoneRepo{}
 	cm := &mockCityRepo{exists: true}
-	svc := NewZoneService(zm, cm)
+	svc := NewZoneService(zm, cm, &mockCategoryRepo{})
 
 	req := &dto.CreateZoneRequest{
 		CityID: uuid.New().String(),
@@ -176,7 +226,7 @@ func TestZoneService_Create_MissingTranslation(t *testing.T) {
 func TestZoneService_Create_MissingLangAttribute(t *testing.T) {
 	zm := &mockZoneRepo{}
 	cm := &mockCityRepo{exists: true}
-	svc := NewZoneService(zm, cm)
+	svc := NewZoneService(zm, cm, &mockCategoryRepo{})
 
 	req := &dto.CreateZoneRequest{
 		CityID: uuid.New().String(),

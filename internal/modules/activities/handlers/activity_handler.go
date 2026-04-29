@@ -39,6 +39,7 @@ func NewActivityHandler(activityService *activityservice.ActivityService, imageS
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param translations formData string true "JSON array of translations [{lang,name}]" default([{"lang":"en","name":"Football Tournament"},{"lang":"ar","name":"بطولة كرة قدم"}])
 // @Param category_id formData string true "Category UUID (from categories module)"
+// @Param zone_id formData string false "Zone UUID (optional)"
 // @Param price formData number true "Activity price" default(150)
 // @Param date formData string true "Activity date (RFC3339 or YYYY-MM-DD)" default(2026-05-01T18:00:00Z)
 // @Param address formData string true "Activity address" default(5th Settlement, New Cairo, Egypt)
@@ -96,6 +97,15 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 		return responses.Error(c, parseErr)
 	}
 
+	var zoneID *uuid.UUID
+	if v := c.FormValue("zone_id"); v != "" {
+		parsedZoneID, parseErr := uuid.Parse(v)
+		if parseErr != nil {
+			return responses.Error(c, apperrors.BadRequest("Invalid zone ID", parseErr))
+		}
+		zoneID = &parsedZoneID
+	}
+
 	isActive, parseErr := parseBool(c.FormValue("is_active"), true)
 	if parseErr != nil {
 		return responses.Error(c, parseErr)
@@ -103,11 +113,12 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 
 	activity := &activitymodels.Activity{
 		CategoryID: categoryID,
-		Price:    price,
-		Date:     date,
-		Address:  address,
-		CityID:   cityID,
-		IsActive: isActive,
+		ZoneID:     zoneID,
+		Price:      price,
+		Date:       date,
+		Address:    address,
+		CityID:     cityID,
+		IsActive:   isActive,
 	}
 
 	if v := c.FormValue("map_url"); v != "" {
@@ -143,6 +154,7 @@ func (h *ActivityHandler) Create(c *fiber.Ctx) error {
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param translations formData string false "JSON array of translations [{lang,name}]" default([{"lang":"en","name":"Updated Activity Name"},{"lang":"ar","name":"اسم نشاط محدث"}])
 // @Param category_id formData string false "Category UUID (from categories module)"
+// @Param zone_id formData string false "Zone UUID (optional)"
 // @Param price formData number false "Activity price"
 // @Param date formData string false "Activity date (RFC3339 or YYYY-MM-DD)"
 // @Param address formData string false "Activity address"
@@ -183,12 +195,12 @@ func (h *ActivityHandler) Update(c *fiber.Ctx) error {
 
 	activity := &activitymodels.Activity{
 		CategoryID: existing.CategoryID,
-		Price:    existing.Price,
-		Date:     existing.Date,
-		Address:  existing.Address,
-		CityID:   existing.CityID,
-		MapURL:   existing.MapURL,
-		IsActive: existing.IsActive,
+		Price:      existing.Price,
+		Date:       existing.Date,
+		Address:    existing.Address,
+		CityID:     existing.CityID,
+		MapURL:     existing.MapURL,
+		IsActive:   existing.IsActive,
 	}
 	activity.ID = id
 
@@ -222,6 +234,13 @@ func (h *ActivityHandler) Update(c *fiber.Ctx) error {
 			return responses.Error(c, parseErr)
 		}
 		activity.CityID = parsedCityID
+	}
+	if v := c.FormValue("zone_id"); v != "" {
+		parsedZoneID, parseErr := uuid.Parse(v)
+		if parseErr != nil {
+			return responses.Error(c, apperrors.BadRequest("Invalid zone ID", parseErr))
+		}
+		activity.ZoneID = &parsedZoneID
 	}
 	if v := c.FormValue("map_url"); v != "" {
 		activity.MapURL = &v
@@ -381,12 +400,12 @@ func (h *ActivityHandler) List(c *fiber.Ctx) error {
 	}
 
 	listReq := &activitydto.ActivityListRequest{
-		Query:    query,
+		Query:      query,
 		CategoryID: categoryID,
-		CityID:   cityID,
-		IsActive: isActive,
-		Sort:     sort,
-		Order:    order,
+		CityID:     cityID,
+		IsActive:   isActive,
+		Sort:       sort,
+		Order:      order,
 	}
 
 	items, err := h.activityService.List(c.Context(), lang, listReq)

@@ -9,12 +9,18 @@ import (
 	activitydto "github.com/robaa12/goorder-backend/internal/modules/activities/dto"
 	activitymodels "github.com/robaa12/goorder-backend/internal/modules/activities/models"
 	activityrepo "github.com/robaa12/goorder-backend/internal/modules/activities/repository"
+	zonemodels "github.com/robaa12/goorder-backend/internal/modules/zones/models"
+	zonerepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
 )
 
 type mockActivityRepository struct {
 	listFn    func(ctx context.Context, filter activityrepo.ActivityFilter) ([]activitymodels.Activity, error)
 	getByIDFn func(ctx context.Context, id uuid.UUID) (*activitymodels.Activity, error)
 	deleteFn  func(ctx context.Context, id uuid.UUID) error
+}
+
+type mockZoneRepository struct {
+	getByIDFn func(ctx context.Context, id uuid.UUID) (*zonemodels.Zone, error)
 }
 
 func (m *mockActivityRepository) Create(ctx context.Context, activity *activitymodels.Activity, translations []activitymodels.ActivityTranslation, images []activitymodels.ActivityImage) error {
@@ -46,6 +52,46 @@ func (m *mockActivityRepository) List(ctx context.Context, filter activityrepo.A
 	return nil, errors.New("not implemented")
 }
 
+func (m *mockZoneRepository) Create(ctx context.Context, zone *zonemodels.Zone) error {
+	return errors.New("not implemented")
+}
+func (m *mockZoneRepository) CreateWithTranslations(ctx context.Context, zone *zonemodels.Zone, translations []zonemodels.ZoneTranslation) error {
+	return errors.New("not implemented")
+}
+func (m *mockZoneRepository) GetByID(ctx context.Context, id uuid.UUID) (*zonemodels.Zone, error) {
+	if m.getByIDFn != nil {
+		return m.getByIDFn(ctx, id)
+	}
+	return nil, errors.New("not implemented")
+}
+func (m *mockZoneRepository) GetByIDWithLang(ctx context.Context, id uuid.UUID, lang string) (*zonemodels.Zone, string, error) {
+	return nil, "", errors.New("not implemented")
+}
+func (m *mockZoneRepository) GetByIDWithTranslations(ctx context.Context, id uuid.UUID) (*zonemodels.Zone, []zonemodels.ZoneTranslation, error) {
+	return nil, nil, errors.New("not implemented")
+}
+func (m *mockZoneRepository) List(ctx context.Context, filter zonerepo.ListFilter) ([]zonemodels.Zone, int64, error) {
+	return nil, 0, errors.New("not implemented")
+}
+func (m *mockZoneRepository) ListWithLang(ctx context.Context, filter zonerepo.ListFilter, lang string) ([]zonemodels.Zone, []string, int64, error) {
+	return nil, nil, 0, errors.New("not implemented")
+}
+func (m *mockZoneRepository) Update(ctx context.Context, zone *zonemodels.Zone) error {
+	return errors.New("not implemented")
+}
+func (m *mockZoneRepository) GetZoneMetrics(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]zonerepo.ZoneMetrics, error) {
+	return map[uuid.UUID]zonerepo.ZoneMetrics{}, errors.New("not implemented")
+}
+func (m *mockZoneRepository) CreateTranslations(ctx context.Context, translations []zonemodels.ZoneTranslation) error {
+	return errors.New("not implemented")
+}
+func (m *mockZoneRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	return errors.New("not implemented")
+}
+func (m *mockZoneRepository) UpsertTranslations(ctx context.Context, translations []zonemodels.ZoneTranslation) error {
+	return errors.New("not implemented")
+}
+
 func TestActivityServiceAdminGetByID_ReturnsAllTranslations(t *testing.T) {
 	activityID := uuid.New()
 	categoryID := uuid.New()
@@ -54,8 +100,8 @@ func TestActivityServiceAdminGetByID_ReturnsAllTranslations(t *testing.T) {
 			getByIDFn: func(ctx context.Context, id uuid.UUID) (*activitymodels.Activity, error) {
 				a := &activitymodels.Activity{
 					CategoryID: categoryID,
-					Price:    150,
-					Address:  "New Cairo",
+					Price:      150,
+					Address:    "New Cairo",
 					Translations: []activitymodels.ActivityTranslation{
 						{Field: "name", Lang: "en", Value: "Football Tournament"},
 						{Field: "name", Lang: "ar", Value: "بطولة كرة قدم"},
@@ -65,6 +111,7 @@ func TestActivityServiceAdminGetByID_ReturnsAllTranslations(t *testing.T) {
 				return a, nil
 			},
 		},
+		zoneRepo: &mockZoneRepository{},
 	}
 
 	resp, err := svc.AdminGetByID(context.Background(), activityID)
@@ -108,6 +155,7 @@ func TestActivityServiceDelete_Success(t *testing.T) {
 				return nil
 			},
 		},
+		zoneRepo: &mockZoneRepository{},
 	}
 
 	err := svc.Delete(context.Background(), id)
@@ -126,6 +174,7 @@ func TestActivityServiceDelete_NotFound(t *testing.T) {
 				return nil, errors.New("not found")
 			},
 		},
+		zoneRepo: &mockZoneRepository{},
 	}
 
 	err := svc.Delete(context.Background(), uuid.New())
@@ -147,7 +196,7 @@ func TestActivityServiceList_MapsFilters(t *testing.T) {
 				captured = filter
 				return []activitymodels.Activity{{
 					CategoryID: categoryID,
-					Address:  "Address",
+					Address:    "Address",
 					Translations: []activitymodels.ActivityTranslation{
 						{Field: "name", Lang: "en", Value: "Football Tournament"},
 					},
@@ -157,12 +206,12 @@ func TestActivityServiceList_MapsFilters(t *testing.T) {
 	}
 
 	_, err := svc.List(context.Background(), "ar", &activitydto.ActivityListRequest{
-		Query:    &query,
+		Query:      &query,
 		CategoryID: &categoryID,
-		CityID:   &cityID,
-		IsActive: &isActive,
-		Sort:     "name",
-		Order:    "asc",
+		CityID:     &cityID,
+		IsActive:   &isActive,
+		Sort:       "name",
+		Order:      "asc",
 	})
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)

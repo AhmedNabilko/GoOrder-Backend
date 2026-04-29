@@ -32,6 +32,8 @@ type CategoryService interface {
 	GetByID(ctx context.Context, id uuid.UUID, lang string) (*dto.CategoryResponse, error)
 	GetBySlug(ctx context.Context, slug string, lang string) (*dto.CategoryResponse, error)
 	List(ctx context.Context, params ListParams, lang string) ([]dto.CategoryResponse, int64, error)
+	ListUsed(ctx context.Context, source, lang string) ([]dto.CategoryResponse, error)
+	ListUsedInZone(ctx context.Context, zoneID uuid.UUID, lang string) ([]dto.CategoryResponse, error)
 	ListTree(ctx context.Context, publishedOnly bool, lang string) ([]dto.CategoryResponse, error)
 	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -225,6 +227,38 @@ func (s *categoryService) List(ctx context.Context, params ListParams, lang stri
 		resp = append(resp, *buildResponse(&cats[i], lang))
 	}
 	return resp, total, nil
+}
+
+// ListUsed returns categories assigned to a specific source entity type.
+func (s *categoryService) ListUsed(ctx context.Context, source, lang string) ([]dto.CategoryResponse, error) {
+	if source != repository.CategoryUsageSourceMall && source != repository.CategoryUsageSourceActivity && source != repository.CategoryUsageSourceStore {
+		return nil, apperrors.NewAppError("category.invalid_source", "source must be one of mall, activity, or store", http.StatusBadRequest, nil)
+	}
+
+	cats, err := s.repo.ListUsed(ctx, repository.UsageFilter{Source: source})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to list categories", err)
+	}
+
+	resp := make([]dto.CategoryResponse, 0, len(cats))
+	for i := range cats {
+		resp = append(resp, *buildResponse(&cats[i], lang))
+	}
+	return resp, nil
+}
+
+// ListUsedInZone returns categories assigned to any mall, store, or activity in the zone.
+func (s *categoryService) ListUsedInZone(ctx context.Context, zoneID uuid.UUID, lang string) ([]dto.CategoryResponse, error) {
+	cats, err := s.repo.ListUsed(ctx, repository.UsageFilter{ZoneID: &zoneID})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to list categories", err)
+	}
+
+	resp := make([]dto.CategoryResponse, 0, len(cats))
+	for i := range cats {
+		resp = append(resp, *buildResponse(&cats[i], lang))
+	}
+	return resp, nil
 }
 
 // ─── ListTree ───────────────────────────────────────────────────────────────

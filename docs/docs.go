@@ -298,6 +298,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
+                        "type": "string",
+                        "description": "Zone UUID (optional)",
+                        "name": "zone_id",
+                        "in": "formData"
+                    },
+                    {
                         "type": "number",
                         "default": 150,
                         "description": "Activity price",
@@ -512,6 +518,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Category UUID (from categories module)",
                         "name": "category_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID (optional)",
+                        "name": "zone_id",
                         "in": "formData"
                     },
                     {
@@ -5187,6 +5199,75 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/categories/used": {
+            "get": {
+                "description": "Returns only categories used by the specified source. Pass ` + "`" + `source=mall` + "`" + `, ` + "`" + `source=activity` + "`" + `, or ` + "`" + `source=store` + "`" + `.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "categories"
+                ],
+                "summary": "Get categories by assigned source",
+                "operationId": "get-used-categories",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "enum": [
+                            "mall",
+                            "activity",
+                            "store"
+                        ],
+                        "type": "string",
+                        "description": "One of mall, activity, or store",
+                        "name": "source",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Categories fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid source",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
@@ -13807,6 +13888,9 @@ const docTemplate = `{
                 },
                 "price": {
                     "type": "number"
+                },
+                "zone_id": {
+                    "type": "string"
                 }
             }
         },
@@ -13853,6 +13937,9 @@ const docTemplate = `{
                     }
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "zone_id": {
                     "type": "string"
                 }
             }
@@ -17878,6 +17965,12 @@ const docTemplate = `{
         "github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse": {
             "type": "object",
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
+                    }
+                },
                 "city_id": {
                     "type": "string",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
@@ -18024,6 +18117,12 @@ const docTemplate = `{
         "github_com_robaa12_goorder-backend_internal_modules_zones_dto.ZoneResponse": {
             "type": "object",
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse"
+                    }
+                },
                 "city_id": {
                     "type": "string",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"

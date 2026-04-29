@@ -9,19 +9,24 @@ import (
 	activitymodels "github.com/robaa12/goorder-backend/internal/modules/activities/models"
 	activityrepo "github.com/robaa12/goorder-backend/internal/modules/activities/repository"
 	cityrepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
+	zonerepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
 )
 
 type ActivityService struct {
 	repo     activityrepo.ActivityRepository
 	cityRepo cityrepo.CityRepository
+	zoneRepo zonerepo.ZoneRepository
 }
 
-func NewActivityService(repo activityrepo.ActivityRepository, cityRepo cityrepo.CityRepository) *ActivityService {
-	return &ActivityService{repo: repo, cityRepo: cityRepo}
+func NewActivityService(repo activityrepo.ActivityRepository, cityRepo cityrepo.CityRepository, zoneRepo zonerepo.ZoneRepository) *ActivityService {
+	return &ActivityService{repo: repo, cityRepo: cityRepo, zoneRepo: zoneRepo}
 }
 
 func (s *ActivityService) Create(ctx context.Context, lang string, activity *activitymodels.Activity, translations []activitymodels.ActivityTranslation, images []activitymodels.ActivityImage) (*activitydto.ActivityResponse, error) {
 	if err := s.validateCity(ctx, activity.CityID); err != nil {
+		return nil, err
+	}
+	if err := s.validateZone(ctx, activity); err != nil {
 		return nil, err
 	}
 
@@ -39,6 +44,9 @@ func (s *ActivityService) Create(ctx context.Context, lang string, activity *act
 
 func (s *ActivityService) Update(ctx context.Context, lang string, activity *activitymodels.Activity, translations []activitymodels.ActivityTranslation, images []activitymodels.ActivityImage, replaceImages bool, upsertTranslations bool) (*activitydto.ActivityResponse, error) {
 	if err := s.validateCity(ctx, activity.CityID); err != nil {
+		return nil, err
+	}
+	if err := s.validateZone(ctx, activity); err != nil {
 		return nil, err
 	}
 
@@ -77,6 +85,7 @@ func (s *ActivityService) List(ctx context.Context, lang string, req *activitydt
 		filter.Query = req.Query
 		filter.CategoryID = req.CategoryID
 		filter.CityID = req.CityID
+		filter.ZoneID = req.ZoneID
 		filter.IsActive = req.IsActive
 		if req.Sort != "" {
 			filter.Sort = req.Sort
@@ -119,20 +128,38 @@ func (s *ActivityService) validateCity(ctx context.Context, cityID uuid.UUID) er
 	return nil
 }
 
+func (s *ActivityService) validateZone(ctx context.Context, activity *activitymodels.Activity) error {
+	if activity.ZoneID == nil {
+		return nil
+	}
+
+	zone, err := s.zoneRepo.GetByID(ctx, *activity.ZoneID)
+	if err != nil {
+		return apperrors.BadRequest("Invalid zone", nil)
+	}
+
+	if zone.CityID != activity.CityID {
+		return apperrors.BadRequest("Zone must belong to the selected city", nil)
+	}
+
+	return nil
+}
+
 func toResponse(activity *activitymodels.Activity, lang string) *activitydto.ActivityResponse {
 	name := getTranslation(activity.Translations, "name", lang)
 
 	resp := &activitydto.ActivityResponse{
-		ID:       activity.ID,
-		Name:     name,
+		ID:         activity.ID,
+		Name:       name,
 		CategoryID: activity.CategoryID,
-		Price:    activity.Price,
-		Date:     activity.Date,
-		Address:  activity.Address,
-		CityID:   activity.CityID,
-		MapURL:   activity.MapURL,
-		IsActive: activity.IsActive,
-		Images:   make([]activitydto.ActivityImageResponse, 0, len(activity.Images)),
+		ZoneID:     activity.ZoneID,
+		Price:      activity.Price,
+		Date:       activity.Date,
+		Address:    activity.Address,
+		CityID:     activity.CityID,
+		MapURL:     activity.MapURL,
+		IsActive:   activity.IsActive,
+		Images:     make([]activitydto.ActivityImageResponse, 0, len(activity.Images)),
 	}
 
 	for _, image := range activity.Images {
@@ -151,6 +178,7 @@ func toAdminResponse(activity *activitymodels.Activity) *activitydto.AdminActivi
 	resp := &activitydto.AdminActivityResponse{
 		ID:           activity.ID,
 		CategoryID:   activity.CategoryID,
+		ZoneID:       activity.ZoneID,
 		Price:        activity.Price,
 		Date:         activity.Date,
 		Address:      activity.Address,

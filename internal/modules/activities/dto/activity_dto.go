@@ -7,12 +7,13 @@ import (
 )
 
 type ActivityListRequest struct {
-	Query    *string    `json:"query,omitempty"`
+	Query      *string    `json:"query,omitempty"`
 	CategoryID *uuid.UUID `json:"category_id,omitempty"`
-	CityID   *uuid.UUID `json:"city_id,omitempty"`
-	IsActive *bool      `json:"is_active,omitempty"`
-	Sort     string     `json:"sort,omitempty"`
-	Order    string     `json:"order,omitempty"`
+	CityID     *uuid.UUID `json:"city_id,omitempty"`
+	ZoneID     *uuid.UUID `json:"zone_id,omitempty"`
+	IsActive   *bool      `json:"is_active,omitempty"`
+	Sort       string     `json:"sort,omitempty"`
+	Order      string     `json:"order,omitempty"`
 }
 
 type TranslationInput struct {
@@ -33,21 +34,23 @@ type ActivityLangTranslation struct {
 }
 
 type ActivityResponse struct {
-	ID       uuid.UUID               `json:"id"`
-	Name     string                  `json:"name"`
-	CategoryID uuid.UUID             `json:"category_id"`
-	Price    float64                 `json:"price"`
-	Date     time.Time               `json:"date"`
-	Address  string                  `json:"address"`
-	CityID   uuid.UUID               `json:"city_id"`
-	MapURL   *string                 `json:"map_url,omitempty"`
-	IsActive bool                    `json:"is_active"`
-	Images   []ActivityImageResponse `json:"images"`
+	ID         uuid.UUID               `json:"id"`
+	Name       string                  `json:"name"`
+	CategoryID uuid.UUID               `json:"category_id"`
+	ZoneID     *uuid.UUID              `json:"zone_id,omitempty"`
+	Price      float64                 `json:"price"`
+	Date       time.Time               `json:"date"`
+	Address    string                  `json:"address"`
+	CityID     uuid.UUID               `json:"city_id"`
+	MapURL     *string                 `json:"map_url,omitempty"`
+	IsActive   bool                    `json:"is_active"`
+	Images     []ActivityImageResponse `json:"images"`
 }
 
 type AdminActivityResponse struct {
 	ID           uuid.UUID                 `json:"id"`
 	CategoryID   uuid.UUID                 `json:"category_id"`
+	ZoneID       *uuid.UUID                `json:"zone_id,omitempty"`
 	Price        float64                   `json:"price"`
 	Date         time.Time                 `json:"date"`
 	Address      string                    `json:"address"`

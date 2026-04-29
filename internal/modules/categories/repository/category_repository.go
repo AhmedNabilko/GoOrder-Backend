@@ -11,6 +11,18 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+const (
+	CategoryUsageSourceMall     = "mall"
+	CategoryUsageSourceActivity = "activity"
+	CategoryUsageSourceStore    = "store"
+)
+
+// UsageFilter defines query parameters for listing categories by entity usage.
+type UsageFilter struct {
+	Source string
+	ZoneID *uuid.UUID
+}
+
 // ListFilter defines query parameters for listing categories.
 type ListFilter struct {
 	Q             string // Search term matched against name/description in all languages
@@ -33,6 +45,7 @@ type CategoryRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Category, error)
 	GetBySlug(ctx context.Context, slug string) (*models.Category, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Category, int64, error)
+	ListUsed(ctx context.Context, filter UsageFilter) ([]models.Category, error)
 	ListTree(ctx context.Context, publishedOnly bool) ([]models.Category, error)
 	Update(ctx context.Context, cat *models.Category) error
 	UpsertTranslations(ctx context.Context, rows []models.CategoryTranslation) error
@@ -140,6 +153,118 @@ func (r *GORMCategoryRepository) List(ctx context.Context, filter ListFilter) ([
 		return nil, 0, err
 	}
 	return cats, total, nil
+}
+
+// ListUsed returns categories assigned to malls, activities, or stores.
+// If ZoneID is set, it returns categories used by any mall/store/activity in that zone.
+func (r *GORMCategoryRepository) ListUsed(ctx context.Context, filter UsageFilter) ([]models.Category, error) {
+	ids, err := r.collectUsageCategoryIDs(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return []models.Category{}, nil
+	}
+
+	var cats []models.Category
+	if err := r.db.WithContext(ctx).
+		Preload("Translations").
+		Where("categories.id IN ?", ids).
+		Order("sort_order asc").
+		Find(&cats).Error; err != nil {
+		return nil, err
+	}
+
+	return cats, nil
+}
+
+func (r *GORMCategoryRepository) collectUsageCategoryIDs(ctx context.Context, filter UsageFilter) ([]uuid.UUID, error) {
+	ids := make(map[uuid.UUID]struct{})
+	addIDs := func(values []uuid.UUID) {
+		for _, id := range values {
+			if id == uuid.Nil {
+				continue
+			}
+			ids[id] = struct{}{}
+		}
+	}
+
+	load := func(q *gorm.DB) error {
+		var values []uuid.UUID
+		if err := q.Pluck("category_id", &values).Error; err != nil {
+			return err
+		}
+		addIDs(values)
+		return nil
+	}
+
+	collectMallIDs := func() error {
+		q := r.db.WithContext(ctx).
+			Table("mall_categories mc").
+			Select("DISTINCT mc.category_id").
+			Joins("JOIN malls m ON m.id = mc.mall_id AND m.deleted_at IS NULL")
+		if filter.ZoneID != nil {
+			q = q.Where("m.zone_id = ?", *filter.ZoneID)
+		}
+		return load(q)
+	}
+
+	collectStoreIDs := func() error {
+		q := r.db.WithContext(ctx).
+			Table("store_optional_categories soc").
+			Select("DISTINCT soc.category_id").
+			Joins("JOIN stores s ON s.id = soc.store_id AND s.deleted_at IS NULL")
+		if filter.ZoneID != nil {
+			q = q.Where("s.zone_id = ?", *filter.ZoneID)
+		}
+		return load(q)
+	}
+
+	collectActivityIDs := func() error {
+		q := r.db.WithContext(ctx).
+			Table("activities a").
+			Select("DISTINCT a.category_id").
+			Where("a.deleted_at IS NULL")
+		if filter.ZoneID != nil {
+			q = q.Where("a.zone_id = ?", *filter.ZoneID)
+		}
+		return load(q)
+	}
+
+	if filter.ZoneID != nil {
+		if err := collectMallIDs(); err != nil {
+			return nil, err
+		}
+		if err := collectStoreIDs(); err != nil {
+			return nil, err
+		}
+		if err := collectActivityIDs(); err != nil {
+			return nil, err
+		}
+	} else {
+		switch filter.Source {
+		case CategoryUsageSourceMall:
+			if err := collectMallIDs(); err != nil {
+				return nil, err
+			}
+		case CategoryUsageSourceStore:
+			if err := collectStoreIDs(); err != nil {
+				return nil, err
+			}
+		case CategoryUsageSourceActivity:
+			if err := collectActivityIDs(); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, gorm.ErrRecordNotFound
+		}
+	}
+
+	out := make([]uuid.UUID, 0, len(ids))
+	for id := range ids {
+		out = append(out, id)
+	}
+	return out, nil
 }
 
 // ListTree fetches all root categories with their children and translations

@@ -12,59 +12,63 @@ import (
 )
 
 type activitySeed struct {
-	NameEn    string
-	NameAr    string
+	NameEn       string
+	NameAr       string
 	CategorySlug string
-	Price     float64
-	Date      time.Time
-	Address   string
-	CityName  string
-	MapURL    string
-	IsActive  bool
-	ImageURLs []string
+	CityNameEn   string
+	ZoneNameEn   string
+	Price        float64
+	Date         time.Time
+	Address      string
+	MapURL       string
+	IsActive     bool
+	ImageURLs    []string
 }
 
 var demoActivities = []activitySeed{
 	{
-		NameEn:   "Sunrise Yoga in the Park",
-		NameAr:   "يوجا الصباح في الحديقة",
+		NameEn:       "Sunrise Yoga in the Park",
+		NameAr:       "يوجا الصباح في الحديقة",
 		CategorySlug: "sports",
-		Price:    120,
-		Date:     time.Date(2026, time.May, 10, 7, 30, 0, 0, time.UTC),
-		Address:  "Al Azhar Park Main Lawn, Cairo",
-		CityName: "Cairo",
-		MapURL:   "https://maps.google.com/?q=30.0419,31.2620",
-		IsActive: true,
+		CityNameEn:   "Cairo",
+		ZoneNameEn:   "Downtown Cairo",
+		Price:        120,
+		Date:         time.Date(2026, time.May, 10, 7, 30, 0, 0, time.UTC),
+		Address:      "Al Azhar Park Main Lawn, Cairo",
+		MapURL:       "https://maps.google.com/?q=30.0419,31.2620",
+		IsActive:     true,
 		ImageURLs: []string{
 			"https://via.placeholder.com/1200x675?text=Sunrise+Yoga+1",
 			"https://via.placeholder.com/1200x675?text=Sunrise+Yoga+2",
 		},
 	},
 	{
-		NameEn:   "Live Jazz Night",
-		NameAr:   "ليلة جاز حية",
+		NameEn:       "Live Jazz Night",
+		NameAr:       "ليلة جاز حية",
 		CategorySlug: "music",
-		Price:    250,
-		Date:     time.Date(2026, time.May, 14, 20, 0, 0, 0, time.UTC),
-		Address:  "Stanley Hall, Alexandria",
-		CityName: "Alexandria",
-		MapURL:   "https://maps.google.com/?q=31.2401,29.9668",
-		IsActive: true,
+		CityNameEn:   "Alexandria",
+		ZoneNameEn:   "Corniche Alexandria",
+		Price:        250,
+		Date:         time.Date(2026, time.May, 14, 20, 0, 0, 0, time.UTC),
+		Address:      "Stanley Hall, Alexandria",
+		MapURL:       "https://maps.google.com/?q=31.2401,29.9668",
+		IsActive:     true,
 		ImageURLs: []string{
 			"https://via.placeholder.com/1200x675?text=Live+Jazz+1",
 			"https://via.placeholder.com/1200x675?text=Live+Jazz+2",
 		},
 	},
 	{
-		NameEn:   "Kids Creative Art Workshop",
-		NameAr:   "ورشة فن إبداعي للأطفال",
+		NameEn:       "Kids Creative Art Workshop",
+		NameAr:       "ورشة فن إبداعي للأطفال",
 		CategorySlug: "art",
-		Price:    90,
-		Date:     time.Date(2026, time.May, 21, 15, 0, 0, 0, time.UTC),
-		Address:  "Smart Village Arts Center, Giza",
-		CityName: "Giza",
-		MapURL:   "https://maps.google.com/?q=30.0712,31.0175",
-		IsActive: true,
+		CityNameEn:   "Giza",
+		ZoneNameEn:   "Dokki",
+		Price:        90,
+		Date:         time.Date(2026, time.May, 21, 15, 0, 0, 0, time.UTC),
+		Address:      "Smart Village Arts Center, Giza",
+		MapURL:       "https://maps.google.com/?q=30.0712,31.0175",
+		IsActive:     true,
 		ImageURLs: []string{
 			"https://via.placeholder.com/1200x675?text=Art+Workshop+1",
 			"https://via.placeholder.com/1200x675?text=Art+Workshop+2",
@@ -76,9 +80,17 @@ func SeedActivities(db *gorm.DB) (int, error) {
 	created := 0
 
 	for _, activityData := range demoActivities {
-		cityID, err := findCityIDByEnglishName(db, activityData.CityName)
+		cityID, err := findCityIDByEnglishName(db, activityData.CityNameEn)
 		if err != nil {
 			return created, fmt.Errorf("failed resolving city for activity %s: %w", activityData.NameEn, err)
+		}
+		var zoneID *uuid.UUID
+		if activityData.ZoneNameEn != "" {
+			resolvedZoneID, err := findZoneIDByEnglishName(db, activityData.CityNameEn, activityData.ZoneNameEn)
+			if err != nil {
+				return created, fmt.Errorf("failed resolving zone for activity %s: %w", activityData.NameEn, err)
+			}
+			zoneID = &resolvedZoneID
 		}
 
 		categoryID, err := findCategoryIDBySlug(db, activityData.CategorySlug)
@@ -95,18 +107,24 @@ func SeedActivities(db *gorm.DB) (int, error) {
 		if !exists {
 			activity = activitymodels.Activity{
 				CategoryID: categoryID,
-				Price:    activityData.Price,
-				Date:     activityData.Date,
-				Address:  activityData.Address,
-				CityID:   cityID,
-				MapURL:   &mapURL,
-				IsActive: activityData.IsActive,
+				ZoneID:     zoneID,
+				Price:      activityData.Price,
+				Date:       activityData.Date,
+				Address:    activityData.Address,
+				CityID:     cityID,
+				MapURL:     &mapURL,
+				IsActive:   activityData.IsActive,
 			}
 
 			if err := db.Create(&activity).Error; err != nil {
 				return created, fmt.Errorf("failed creating activity %s: %w", activityData.NameEn, err)
 			}
 			created++
+		} else if zoneID != nil && (activity.ZoneID == nil || *activity.ZoneID != *zoneID) {
+			if err := db.Model(&activity).Update("zone_id", *zoneID).Error; err != nil {
+				return created, fmt.Errorf("failed backfilling zone_id for activity %s: %w", activityData.NameEn, err)
+			}
+			activity.ZoneID = zoneID
 		}
 
 		for idx, imageURL := range activityData.ImageURLs {
@@ -139,9 +157,17 @@ func SeedActivityTranslations(db *gorm.DB) (int, error) {
 	created := 0
 
 	for _, activityData := range demoActivities {
-		cityID, err := findCityIDByEnglishName(db, activityData.CityName)
+		cityID, err := findCityIDByEnglishName(db, activityData.CityNameEn)
 		if err != nil {
 			return created, fmt.Errorf("failed resolving city for activity %s: %w", activityData.NameEn, err)
+		}
+		var zoneID *uuid.UUID
+		if activityData.ZoneNameEn != "" {
+			resolvedZoneID, err := findZoneIDByEnglishName(db, activityData.CityNameEn, activityData.ZoneNameEn)
+			if err != nil {
+				return created, fmt.Errorf("failed resolving zone for activity %s translations: %w", activityData.NameEn, err)
+			}
+			zoneID = &resolvedZoneID
 		}
 
 		categoryID, err := findCategoryIDBySlug(db, activityData.CategorySlug)
@@ -157,16 +183,22 @@ func SeedActivityTranslations(db *gorm.DB) (int, error) {
 			mapURL := activityData.MapURL
 			activity = activitymodels.Activity{
 				CategoryID: categoryID,
-				Price:    activityData.Price,
-				Date:     activityData.Date,
-				Address:  activityData.Address,
-				CityID:   cityID,
-				MapURL:   &mapURL,
-				IsActive: activityData.IsActive,
+				ZoneID:     zoneID,
+				Price:      activityData.Price,
+				Date:       activityData.Date,
+				Address:    activityData.Address,
+				CityID:     cityID,
+				MapURL:     &mapURL,
+				IsActive:   activityData.IsActive,
 			}
 			if err := db.Create(&activity).Error; err != nil {
 				return created, fmt.Errorf("failed creating fallback activity %s: %w", activityData.NameEn, err)
 			}
+		} else if zoneID != nil && (activity.ZoneID == nil || *activity.ZoneID != *zoneID) {
+			if err := db.Model(&activity).Update("zone_id", *zoneID).Error; err != nil {
+				return created, fmt.Errorf("failed backfilling zone_id for activity %s translations: %w", activityData.NameEn, err)
+			}
+			activity.ZoneID = zoneID
 		}
 
 		translationSpecs := []struct {
