@@ -6778,7 +6778,7 @@ paths:
   /api/v1/categories/used:
     get:
       description: Returns only categories used by the specified source. Pass `source=mall`,
-        `source=activity`, or `source=store`.
+        `source=activity`, `source=zone`, or `source=store`.
       operationId: get-used-categories
       parameters:
       - default: en
@@ -6786,10 +6786,11 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: One of mall, activity, or store
+      - description: One of mall, activity, zone, or store
         enum:
         - mall
         - activity
+        - zone
         - store
         in: query
         name: source

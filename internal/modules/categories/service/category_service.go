@@ -231,8 +231,8 @@ func (s *categoryService) List(ctx context.Context, params ListParams, lang stri
 
 // ListUsed returns categories assigned to a specific source entity type.
 func (s *categoryService) ListUsed(ctx context.Context, source, lang string) ([]dto.CategoryResponse, error) {
-	if source != repository.CategoryUsageSourceMall && source != repository.CategoryUsageSourceActivity && source != repository.CategoryUsageSourceStore {
-		return nil, apperrors.NewAppError("category.invalid_source", "source must be one of mall, activity, or store", http.StatusBadRequest, nil)
+	if source != repository.CategoryUsageSourceZone && source != repository.CategoryUsageSourceMall && source != repository.CategoryUsageSourceActivity && source != repository.CategoryUsageSourceStore {
+		return nil, apperrors.NewAppError("category.invalid_source", "source must be one of zone, mall, activity, or store", http.StatusBadRequest, nil)
 	}
 
 	cats, err := s.repo.ListUsed(ctx, repository.UsageFilter{Source: source})

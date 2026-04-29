@@ -5214,7 +5214,7 @@ const docTemplate = `{
         },
         "/api/v1/categories/used": {
             "get": {
-                "description": "Returns only categories used by the specified source. Pass ` + "`" + `source=mall` + "`" + `, ` + "`" + `source=activity` + "`" + `, or ` + "`" + `source=store` + "`" + `.",
+                "description": "Returns only categories used by the specified source. Pass ` + "`" + `source=mall` + "`" + `, ` + "`" + `source=activity` + "`" + `, ` + "`" + `source=zone` + "`" + `, or ` + "`" + `source=store` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -5235,10 +5235,11 @@ const docTemplate = `{
                         "enum": [
                             "mall",
                             "activity",
+                            "zone",
                             "store"
                         ],
                         "type": "string",
-                        "description": "One of mall, activity, or store",
+                        "description": "One of mall, activity, zone, or store",
                         "name": "source",
                         "in": "query",
                         "required": true
