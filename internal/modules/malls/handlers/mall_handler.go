@@ -27,6 +27,23 @@ func NewMallHandler(mallService *mallservice.MallService, imageService *storeser
 	return &MallHandler{mallService: mallService, imageService: imageService}
 }
 
+func getOptionalUserID(c *fiber.Ctx) uuid.UUID {
+	userIDValue := c.Locals("userID")
+	if userIDValue == nil {
+		return uuid.Nil
+	}
+	if userID, ok := userIDValue.(uuid.UUID); ok {
+		return userID
+	}
+	if userIDStr, ok := userIDValue.(string); ok {
+		id, err := uuid.Parse(userIDStr)
+		if err == nil {
+			return id
+		}
+	}
+	return uuid.Nil
+}
+
 // Create godoc
 // @Summary Create a mall
 // @Description Create a new mall with translations, branding images, opening hours, and social links. Images are uploaded to Bunny storage and persisted as URLs. Use `default_image_index` to pick the default image from the uploaded `images[]` array.
@@ -173,7 +190,7 @@ func (h *MallHandler) Update(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid mall ID", err))
 	}
 
-	existing, err := h.mallService.GetByID(c.Context(), id, lang)
+	existing, err := h.mallService.GetByID(c.Context(), id, lang, uuid.Nil)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -407,7 +424,7 @@ func (h *MallHandler) List(c *fiber.Ctx) error {
 		Limit:      limit,
 	}
 
-	items, total, err := h.mallService.List(c.Context(), lang, listReq)
+	items, total, err := h.mallService.List(c.Context(), lang, listReq, getOptionalUserID(c))
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -439,7 +456,7 @@ func (h *MallHandler) GetByID(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid mall ID", err))
 	}
 
-	item, err := h.mallService.GetByID(c.Context(), id, lang)
+	item, err := h.mallService.GetByID(c.Context(), id, lang, getOptionalUserID(c))
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -538,7 +555,7 @@ func (h *MallHandler) AdminDelete(c *fiber.Ctx) error {
 		return responses.Error(c, apperrors.BadRequest("Invalid mall ID", err))
 	}
 
-	existing, err := h.mallService.GetByID(c.Context(), id, contextutil.GetLang(c))
+	existing, err := h.mallService.GetByID(c.Context(), id, contextutil.GetLang(c), uuid.Nil)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -560,8 +577,8 @@ func (h *MallHandler) AdminDelete(c *fiber.Ctx) error {
 	return responses.OK(c, "Mall deleted successfully", nil)
 }
 
-func RegisterMallRoutes(v1 fiber.Router, auth fiber.Handler, prefLang fiber.Handler, adminOnly fiber.Handler, h *MallHandler) {
-	public := v1.Group("/malls", prefLang)
+func RegisterMallRoutes(v1 fiber.Router, auth fiber.Handler, optionalAuth fiber.Handler, prefLang fiber.Handler, adminOnly fiber.Handler, h *MallHandler) {
+	public := v1.Group("/malls", optionalAuth, prefLang)
 	public.Get("", h.List)
 	public.Get("/:id/overview", h.GetOverview)
 	public.Get("/:id", h.GetByID)

@@ -87,7 +87,7 @@ func TestMallServiceList_MapsFilters(t *testing.T) {
 		CityID:     &cityID,
 		Sort:       "name",
 		Order:      "asc",
-	})
+	}, uuid.Nil)
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}

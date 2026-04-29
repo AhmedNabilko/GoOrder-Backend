@@ -639,10 +639,11 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	reviewHandler := reviewHandlers.NewReviewHandler(reviewSvc)
 	reviewHandlers.RegisterReviewRoutes(v1, authMW, prefLang, reviewHandler)
 
+	favoriteRepo := favoriteRepository.NewFavoriteRepository(db)
 	mallsRepo := mallRepository.NewMallRepository(db)
-	mallsSvc := mallService.NewMallService(mallsRepo, categorySvc, zoneRepo)
+	mallsSvc := mallService.NewMallService(mallsRepo, categorySvc, zoneRepo, favoriteRepo)
 	mallsHandler := mallHandlers.NewMallHandler(mallsSvc, imageStoreSvc)
-	mallHandlers.RegisterMallRoutes(v1, authMW, prefLang, middleware.RequireAdmin(), mallsHandler)
+	mallHandlers.RegisterMallRoutes(v1, authMW, optionalAuthMW, prefLang, middleware.RequireAdmin(), mallsHandler)
 	activitiesRepo := activityRepository.NewActivityRepository(db)
 	activitiesSvc := activityService.NewActivityService(activitiesRepo, cityRepo, zoneRepo)
 	activitiesHandler := activityHandlers.NewActivityHandler(activitiesSvc, imageStoreSvc)
@@ -694,7 +695,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	orderHandlers.RegisterWebhookRoutes(v1, orderHandler)
 
 	// Favorites module
-	favoriteRepo := favoriteRepository.NewFavoriteRepository(db)
 	favoriteSvc := favoriteService.NewFavoriteService(favoriteRepo)
 	favoriteHandler := favoriteHandlers.NewFavoriteHandler(favoriteSvc)
 	favoriteHandlers.RegisterFavoriteRoutes(v1, authMW, favoriteHandler)

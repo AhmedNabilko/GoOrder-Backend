@@ -15208,6 +15208,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_malls_dto.MallImageResponse"
                     }
                 },
+                "is_favorite": {
+                    "type": "boolean"
+                },
                 "map_url": {
                     "type": "string"
                 },
