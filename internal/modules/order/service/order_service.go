@@ -90,13 +90,14 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 		input.CartItems = make([]orderdto.CartItemInput, len(cart.Items))
 		for i, item := range cart.Items {
 			input.CartItems[i] = orderdto.CartItemInput{
-				MenuItemID:  item.MenuItemID,
-				Quantity:    item.Quantity,
-				UnitPrice:   item.UnitPrice,
-				TotalPrice:  item.TotalPrice,
-				ItemName:    item.ItemName,
-				ItemDetails: item.ItemDetails,
-				ImageURL:    item.ImageURL,
+				MenuItemID:        item.MenuItemID,
+				SelectionSnapshot: item.SelectionSnapshot,
+				Quantity:          item.Quantity,
+				UnitPrice:         item.UnitPrice,
+				TotalPrice:        item.TotalPrice,
+				ItemName:          item.ItemName,
+				ItemDetails:       item.ItemDetails,
+				ImageURL:          item.ImageURL,
 			}
 		}
 
@@ -197,13 +198,14 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 	orderItems := make([]ordermodels.OrderItem, len(input.CartItems))
 	for i, item := range input.CartItems {
 		orderItems[i] = ordermodels.OrderItem{
-			MenuItemID:  item.MenuItemID,
-			Quantity:    item.Quantity,
-			UnitPrice:   item.UnitPrice,
-			TotalPrice:  item.TotalPrice,
-			ItemName:    item.ItemName,
-			ItemDetails: item.ItemDetails,
-			ImageURL:    item.ImageURL,
+			MenuItemID:        item.MenuItemID,
+			SelectionSnapshot: item.SelectionSnapshot,
+			Quantity:          item.Quantity,
+			UnitPrice:         item.UnitPrice,
+			TotalPrice:        item.TotalPrice,
+			ItemName:          item.ItemName,
+			ItemDetails:       item.ItemDetails,
+			ImageURL:          item.ImageURL,
 		}
 	}
 	order.Items = orderItems

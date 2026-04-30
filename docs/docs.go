@@ -4608,7 +4608,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Adds a menu item to the user's shopping cart. If cart already has items from a different store, the cart is cleared first.",
+                "description": "Adds a menu item to the user's shopping cart with optional variant and option selections. If cart already has items from a different store, the cart is cleared first.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5214,7 +5214,7 @@ const docTemplate = `{
         },
         "/api/v1/categories/used": {
             "get": {
-                "description": "Returns only categories used by the specified source. Pass ` + "`" + `source=mall` + "`" + `, ` + "`" + `source=activity` + "`" + `, ` + "`" + `source=zone` + "`" + `, or ` + "`" + `source=store` + "`" + `.",
+                "description": "Returns only categories used by the specified source. Pass ` + "`" + `source=mall` + "`" + `, ` + "`" + `source=activity` + "`" + `, or ` + "`" + `source=store` + "`" + `. For categories within a specific zone, use the ` + "`" + `/api/v1/zones/{id}` + "`" + ` endpoint.",
                 "produces": [
                     "application/json"
                 ],
@@ -5235,11 +5235,10 @@ const docTemplate = `{
                         "enum": [
                             "mall",
                             "activity",
-                            "zone",
                             "store"
                         ],
                         "type": "string",
-                        "description": "One of mall, activity, zone, or store",
+                        "description": "One of mall, activity, or store",
                         "name": "source",
                         "in": "query",
                         "required": true
@@ -14535,12 +14534,24 @@ const docTemplate = `{
                 "menu_item_id": {
                     "type": "string"
                 },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedGroupInput"
+                    }
+                },
                 "quantity": {
                     "type": "integer",
                     "minimum": 1
                 },
                 "store_id": {
                     "type": "string"
+                },
+                "variants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedGroupInput"
+                    }
                 }
             }
         },
@@ -14553,6 +14564,94 @@ const docTemplate = `{
                 "voucher_code": {
                     "type": "string",
                     "minLength": 1
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedGroupInput": {
+            "type": "object",
+            "required": [
+                "group_id",
+                "value_ids"
+            ],
+            "properties": {
+                "group_id": {
+                    "type": "string"
+                },
+                "value_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedValueResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "price_adjustment": {
+                    "type": "number"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionGroupResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "is_required": {
+                    "type": "boolean"
+                },
+                "max_selections": {
+                    "type": "integer"
+                },
+                "min_selections": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "price_adjustment": {
+                    "type": "number"
+                },
+                "sort_order": {
+                    "type": "integer"
+                },
+                "values": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedValueResponse"
+                    }
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionSnapshotResponse": {
+            "type": "object",
+            "properties": {
+                "base_price": {
+                    "type": "number"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionGroupResponse"
+                    }
+                },
+                "unit_price": {
+                    "type": "number"
+                },
+                "variants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionGroupResponse"
+                    }
                 }
             }
         },
@@ -16183,6 +16282,9 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "integer"
+                },
+                "selections": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionSnapshotResponse"
                 },
                 "total_price": {
                     "type": "number"

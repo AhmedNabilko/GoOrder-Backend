@@ -6,9 +6,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	cartdto "github.com/robaa12/goorder-backend/internal/modules/cart/dto"
 	ordermodels "github.com/robaa12/goorder-backend/internal/modules/order/models"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+	"gorm.io/datatypes"
 )
 
 type PlaceOrderRequest struct {
@@ -27,16 +29,17 @@ type CancelOrderRequest struct {
 }
 
 type OrderItemResponse struct {
-	ID          string    `json:"id"`
-	MenuItemID  string    `json:"menu_item_id"`
-	Quantity    int       `json:"quantity"`
-	UnitPrice   float64   `json:"unit_price"`
-	TotalPrice  float64   `json:"total_price"`
-	ItemName    string    `json:"item_name"`
-	ItemDetails string    `json:"item_details,omitempty"`
-	ImageURL    string    `json:"image_url,omitempty"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          string                             `json:"id"`
+	MenuItemID  string                             `json:"menu_item_id"`
+	Quantity    int                                `json:"quantity"`
+	UnitPrice   float64                            `json:"unit_price"`
+	TotalPrice  float64                            `json:"total_price"`
+	ItemName    string                             `json:"item_name"`
+	ItemDetails string                             `json:"item_details,omitempty"`
+	ImageURL    string                             `json:"image_url,omitempty"`
+	Selections  *cartdto.SelectionSnapshotResponse `json:"selections,omitempty"`
+	CreatedAt   time.Time                          `json:"created_at"`
+	UpdatedAt   time.Time                          `json:"updated_at"`
 }
 
 type OrderResponse struct {
@@ -113,6 +116,7 @@ func ToOrderResponse(order *ordermodels.Order, lang string) OrderResponse {
 			ItemName:    item.ItemName,
 			ItemDetails: item.ItemDetails,
 			ImageURL:    item.ImageURL,
+			Selections:  decodeSelectionSnapshot(item.SelectionSnapshot),
 			CreatedAt:   item.CreatedAt,
 			UpdatedAt:   item.UpdatedAt,
 		}
@@ -278,6 +282,18 @@ func formatAddress(address *usermodels.Address) string {
 	return strings.Join(parts, ", ")
 }
 
+func decodeSelectionSnapshot(raw datatypes.JSON) *cartdto.SelectionSnapshotResponse {
+	if len(raw) == 0 {
+		return nil
+	}
+
+	var snapshot cartdto.SelectionSnapshotResponse
+	if err := json.Unmarshal(raw, &snapshot); err != nil {
+		return nil
+	}
+	return &snapshot
+}
+
 type PlaceOrderFromCartInput struct {
 	CustomerID        uuid.UUID
 	StoreID           uuid.UUID
@@ -285,20 +301,21 @@ type PlaceOrderFromCartInput struct {
 	CardID            *uuid.UUID
 	CartItems         []CartItemInput
 	AppliedPromotions []AppliedPromotionInput
-	DiscountAmount   float64
-	DeliveryNotes    *string
-	PaymentMethod   string
-	IdempotencyKey   string
+	DiscountAmount    float64
+	DeliveryNotes     *string
+	PaymentMethod     string
+	IdempotencyKey    string
 }
 
 type CartItemInput struct {
-	MenuItemID  uuid.UUID
-	Quantity    int
-	UnitPrice   float64
-	TotalPrice  float64
-	ItemName    string
-	ItemDetails string
-	ImageURL    string
+	MenuItemID        uuid.UUID
+	SelectionSnapshot datatypes.JSON
+	Quantity          int
+	UnitPrice         float64
+	TotalPrice        float64
+	ItemName          string
+	ItemDetails       string
+	ImageURL          string
 }
 
 type AppliedPromotionInput struct {

@@ -542,11 +542,19 @@ definitions:
     properties:
       menu_item_id:
         type: string
+      options:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedGroupInput'
+        type: array
       quantity:
         minimum: 1
         type: integer
       store_id:
         type: string
+      variants:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedGroupInput'
+        type: array
     required:
     - menu_item_id
     - quantity
@@ -559,6 +567,64 @@ definitions:
         type: string
     required:
     - voucher_code
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedGroupInput:
+    properties:
+      group_id:
+        type: string
+      value_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - group_id
+    - value_ids
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedValueResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      price_adjustment:
+        type: number
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionGroupResponse:
+    properties:
+      id:
+        type: string
+      is_required:
+        type: boolean
+      max_selections:
+        type: integer
+      min_selections:
+        type: integer
+      name:
+        type: string
+      price_adjustment:
+        type: number
+      sort_order:
+        type: integer
+      values:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectedValueResponse'
+        type: array
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionSnapshotResponse:
+    properties:
+      base_price:
+        type: number
+      options:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionGroupResponse'
+        type: array
+      unit_price:
+        type: number
+      variants:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionGroupResponse'
+        type: array
     type: object
   github_com_robaa12_goorder-backend_internal_modules_cart_dto.UpdateCartItemRequest:
     properties:
@@ -1696,6 +1762,8 @@ definitions:
         type: string
       quantity:
         type: integer
+      selections:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.SelectionSnapshotResponse'
       total_price:
         type: number
       unit_price:
@@ -6177,8 +6245,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Adds a menu item to the user's shopping cart. If cart already has
-        items from a different store, the cart is cleared first.
+      description: Adds a menu item to the user's shopping cart with optional variant
+        and option selections. If cart already has items from a different store, the
+        cart is cleared first.
       operationId: add-cart-item
       parameters:
       - default: en
@@ -6778,7 +6847,8 @@ paths:
   /api/v1/categories/used:
     get:
       description: Returns only categories used by the specified source. Pass `source=mall`,
-        `source=activity`, `source=zone`, or `source=store`.
+        `source=activity`, or `source=store`. For categories within a specific zone,
+        use the `/api/v1/zones/{id}` endpoint.
       operationId: get-used-categories
       parameters:
       - default: en
@@ -6786,11 +6856,10 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: One of mall, activity, zone, or store
+      - description: One of mall, activity, or store
         enum:
         - mall
         - activity
-        - zone
         - store
         in: query
         name: source

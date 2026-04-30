@@ -13,7 +13,7 @@ import (
 )
 
 type CartHandler struct {
-	svc     service.CartService
+	svc      service.CartService
 	promoSvc service.PromotionService
 }
 
@@ -51,7 +51,7 @@ func (h *CartHandler) GetCart(c *fiber.Ctx) error {
 
 // AddItem godoc
 // @Summary Add item to cart
-// @Description Adds a menu item to the user's shopping cart. If cart already has items from a different store, the cart is cleared first.
+// @Description Adds a menu item to the user's shopping cart with optional variant and option selections. If cart already has items from a different store, the cart is cleared first.
 // @ID add-cart-item
 // @Tags cart
 // @Accept json

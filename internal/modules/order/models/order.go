@@ -7,6 +7,7 @@ import (
 	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
 	storemodels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+	"gorm.io/datatypes"
 )
 
 type OrderStatus string
@@ -85,14 +86,15 @@ func (o *Order) CanUpdateStatus() bool {
 type OrderItem struct {
 	commonModels.BaseModel
 
-	OrderID     uuid.UUID `gorm:"type:uuid;not null;index" json:"order_id"`
-	MenuItemID  uuid.UUID `gorm:"type:uuid;not null;index" json:"menu_item_id"`
-	Quantity    int       `gorm:"not null;default:1" json:"quantity"`
-	UnitPrice   float64   `gorm:"type:decimal(10,2);not null" json:"unit_price"`
-	TotalPrice  float64   `gorm:"type:decimal(10,2);not null" json:"total_price"`
-	ItemName    string    `gorm:"type:text;not null" json:"item_name"`
-	ItemDetails string    `gorm:"type:text" json:"item_details,omitempty"`
-	ImageURL    string    `gorm:"type:text" json:"image_url,omitempty"`
+	OrderID           uuid.UUID      `gorm:"type:uuid;not null;index" json:"order_id"`
+	MenuItemID        uuid.UUID      `gorm:"type:uuid;not null;index" json:"menu_item_id"`
+	SelectionSnapshot datatypes.JSON `gorm:"type:jsonb;not null;default:'[]'" json:"selection_snapshot,omitempty"`
+	Quantity          int            `gorm:"not null;default:1" json:"quantity"`
+	UnitPrice         float64        `gorm:"type:decimal(10,2);not null" json:"unit_price"`
+	TotalPrice        float64        `gorm:"type:decimal(10,2);not null" json:"total_price"`
+	ItemName          string         `gorm:"type:text;not null" json:"item_name"`
+	ItemDetails       string         `gorm:"type:text" json:"item_details,omitempty"`
+	ImageURL          string         `gorm:"type:text" json:"image_url,omitempty"`
 }
 
 func (OrderItem) TableName() string {

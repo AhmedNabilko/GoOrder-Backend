@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
@@ -11,6 +14,7 @@ import (
 	cartrepo "github.com/robaa12/goorder-backend/internal/modules/cart/repository"
 	menumodels "github.com/robaa12/goorder-backend/internal/modules/menu/models"
 	menurepo "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
@@ -66,15 +70,26 @@ func (s *cartService) AddItem(ctx context.Context, customerID uuid.UUID, req *ca
 		}
 	}
 
-	existingItem, itemErr := s.cartRepo.GetCartItemByCartIDAndMenuItemID(ctx, cart.ID, menuItemID)
+	selectionSnapshot, selectionKey, unitPrice, err := s.buildSelectionSnapshot(menuItem, req)
+	if err != nil {
+		return nil, err
+	}
+
+	existingItem, itemErr := s.cartRepo.GetCartItemByCartIDMenuItemIDAndSelectionKey(ctx, cart.ID, menuItemID, selectionKey)
 	if itemErr == nil {
 		if existingItem.DeletedAt.Valid {
 			existingItem.Quantity = req.Quantity
+			existingItem.UnitPrice = unitPrice
 			existingItem.TotalPrice = float64(req.Quantity) * existingItem.UnitPrice
+			existingItem.SelectionSnapshot = selectionSnapshot
+			existingItem.SelectionKey = selectionKey
 			existingItem.DeletedAt = gorm.DeletedAt{}
 		} else {
 			existingItem.Quantity += req.Quantity
+			existingItem.UnitPrice = unitPrice
 			existingItem.TotalPrice = float64(existingItem.Quantity) * existingItem.UnitPrice
+			existingItem.SelectionSnapshot = selectionSnapshot
+			existingItem.SelectionKey = selectionKey
 		}
 		if err := s.cartRepo.UpdateCartItem(ctx, existingItem); err != nil {
 			return nil, apperrors.InternalServerError("Failed to update cart item", err)
@@ -91,14 +106,16 @@ func (s *cartService) AddItem(ctx context.Context, customerID uuid.UUID, req *ca
 	imageURL := s.getMenuItemPrimaryImage(menuItem)
 
 	cartItem := &cartmodels.CartItem{
-		CartID:      cart.ID,
-		MenuItemID:  menuItemID,
-		Quantity:    req.Quantity,
-		UnitPrice:   menuItem.BasePrice,
-		TotalPrice:  float64(req.Quantity) * menuItem.BasePrice,
-		ItemName:    itemName,
-		ItemDetails: itemDetails,
-		ImageURL:    imageURL,
+		CartID:            cart.ID,
+		MenuItemID:        menuItemID,
+		SelectionKey:      selectionKey,
+		SelectionSnapshot: selectionSnapshot,
+		Quantity:          req.Quantity,
+		UnitPrice:         unitPrice,
+		TotalPrice:        float64(req.Quantity) * unitPrice,
+		ItemName:          itemName,
+		ItemDetails:       itemDetails,
+		ImageURL:          imageURL,
 	}
 
 	if err := s.cartRepo.CreateCartItem(ctx, cartItem); err != nil {
@@ -236,6 +253,13 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 	totalQuantity := 0
 	subtotal := 0.0
 	for _, item := range cart.Items {
+		var selections *cartdto.SelectionSnapshotResponse
+		if len(item.SelectionSnapshot) > 0 {
+			var snapshot cartdto.SelectionSnapshotResponse
+			if err := json.Unmarshal(item.SelectionSnapshot, &snapshot); err == nil {
+				selections = &snapshot
+			}
+		}
 		items = append(items, cartdto.CartItemResponse{
 			ID:          item.ID.String(),
 			MenuItemID:  item.MenuItemID.String(),
@@ -245,6 +269,7 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 			ItemName:    item.ItemName,
 			ItemDetails: item.ItemDetails,
 			ImageURL:    item.ImageURL,
+			Selections:  selections,
 			CreatedAt:   item.CreatedAt,
 			UpdatedAt:   item.UpdatedAt,
 		})
@@ -277,6 +302,173 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 		CreatedAt:         cart.CreatedAt,
 		UpdatedAt:         cart.UpdatedAt,
 	}
+}
+
+func (s *cartService) buildSelectionSnapshot(item *menumodels.MenuItem, req *cartdto.AddCartItemRequest) (datatypes.JSON, string, float64, error) {
+	variants, variantAdjustment, err := s.validateAndBuildGroupSelections(item, req.Variants, true)
+	if err != nil {
+		return nil, "", 0, err
+	}
+
+	options, optionAdjustment, err := s.validateAndBuildGroupSelections(item, req.Options, false)
+	if err != nil {
+		return nil, "", 0, err
+	}
+
+	snapshot := cartdto.SelectionSnapshotResponse{
+		BasePrice: item.BasePrice,
+		UnitPrice: item.BasePrice + variantAdjustment + optionAdjustment,
+		Variants:  variants,
+		Options:   options,
+	}
+	if snapshot.UnitPrice < 0 {
+		snapshot.UnitPrice = 0
+	}
+
+	raw, err := json.Marshal(snapshot)
+	if err != nil {
+		return nil, "", 0, apperrors.InternalServerError("Failed to serialize item selections", err)
+	}
+
+	key, err := selectionSnapshotKey(raw)
+	if err != nil {
+		return nil, "", 0, apperrors.InternalServerError("Failed to hash item selections", err)
+	}
+
+	return datatypes.JSON(raw), key, snapshot.UnitPrice, nil
+}
+
+func (s *cartService) validateAndBuildGroupSelections(item *menumodels.MenuItem, inputs []cartdto.SelectedGroupInput, required bool) ([]cartdto.SelectionGroupResponse, float64, error) {
+	if len(inputs) == 0 {
+		if required {
+			for _, group := range item.OptionGroups {
+				if group.IsRequired {
+					return nil, 0, apperrors.BadRequest("Missing required variant selection", nil)
+				}
+			}
+		}
+		return []cartdto.SelectionGroupResponse{}, 0, nil
+	}
+
+	requestedGroups := make(map[string]cartdto.SelectedGroupInput, len(inputs))
+	for _, input := range inputs {
+		if _, exists := requestedGroups[input.GroupID]; exists {
+			return nil, 0, apperrors.BadRequest("Duplicate option group selection", nil)
+		}
+		requestedGroups[input.GroupID] = input
+	}
+
+	selections := make([]cartdto.SelectionGroupResponse, 0, len(inputs))
+	totalAdjustment := 0.0
+
+	for _, group := range item.OptionGroups {
+		input, ok := requestedGroups[group.ID.String()]
+		if !ok {
+			continue
+		}
+		if group.IsRequired != required {
+			return nil, 0, apperrors.BadRequest("Selected option group type does not match the menu item configuration", nil)
+		}
+		if len(input.ValueIDs) < group.MinSelections {
+			return nil, 0, apperrors.BadRequest("Not enough selections for the chosen group", nil)
+		}
+		if group.MaxSelections != nil && len(input.ValueIDs) > *group.MaxSelections {
+			return nil, 0, apperrors.BadRequest("Too many selections for the chosen group", nil)
+		}
+
+		selectedValueIDs := make(map[string]bool, len(input.ValueIDs))
+		for _, valueID := range input.ValueIDs {
+			if selectedValueIDs[valueID] {
+				return nil, 0, apperrors.BadRequest("Duplicate option value selection", nil)
+			}
+			selectedValueIDs[valueID] = true
+		}
+
+		selectedValues := make([]cartdto.SelectedValueResponse, 0, len(input.ValueIDs))
+		for _, value := range group.Values {
+			if !selectedValueIDs[value.ID.String()] {
+				continue
+			}
+			if !value.IsAvailable {
+				return nil, 0, apperrors.BadRequest("Selected option value is unavailable", nil)
+			}
+
+			selectedValues = append(selectedValues, cartdto.SelectedValueResponse{
+				ID:              value.ID.String(),
+				Name:            s.getMenuOptionValueName(&value),
+				PriceAdjustment: value.PriceAdjustment,
+			})
+			totalAdjustment += value.PriceAdjustment
+		}
+
+		if len(selectedValues) != len(input.ValueIDs) {
+			return nil, 0, apperrors.BadRequest("One or more selected option values are invalid for this menu item", nil)
+		}
+
+		selection := cartdto.SelectionGroupResponse{
+			ID:              group.ID.String(),
+			Name:            s.getMenuOptionGroupName(&group),
+			IsRequired:      group.IsRequired,
+			MinSelections:   group.MinSelections,
+			MaxSelections:   group.MaxSelections,
+			SortOrder:       group.SortOrder,
+			PriceAdjustment: 0,
+			Values:          selectedValues,
+		}
+		for _, value := range selectedValues {
+			selection.PriceAdjustment += value.PriceAdjustment
+		}
+		selections = append(selections, selection)
+	}
+
+	if len(selections) != len(inputs) {
+		return nil, 0, apperrors.BadRequest("One or more selected option groups are invalid for this menu item", nil)
+	}
+
+	if required {
+		for _, group := range item.OptionGroups {
+			if group.IsRequired {
+				if _, ok := requestedGroups[group.ID.String()]; !ok {
+					return nil, 0, apperrors.BadRequest("Missing required variant selection", nil)
+				}
+			}
+		}
+	}
+
+	return selections, totalAdjustment, nil
+}
+
+func (s *cartService) getMenuOptionGroupName(group *menumodels.MenuItemOptionGroup) string {
+	for _, translation := range group.Translations {
+		if translation.Field == "name" && translation.Lang == "en" {
+			return translation.Value
+		}
+	}
+	for _, translation := range group.Translations {
+		if translation.Field == "name" {
+			return translation.Value
+		}
+	}
+	return ""
+}
+
+func (s *cartService) getMenuOptionValueName(value *menumodels.MenuItemOptionValue) string {
+	for _, translation := range value.Translations {
+		if translation.Field == "name" && translation.Lang == "en" {
+			return translation.Value
+		}
+	}
+	for _, translation := range value.Translations {
+		if translation.Field == "name" {
+			return translation.Value
+		}
+	}
+	return ""
+}
+
+func selectionSnapshotKey(raw []byte) (string, error) {
+	hash := sha256.Sum256(raw)
+	return fmt.Sprintf("%x", hash[:]), nil
 }
 
 func (s *cartService) getMenuItemName(item *menumodels.MenuItem) string {

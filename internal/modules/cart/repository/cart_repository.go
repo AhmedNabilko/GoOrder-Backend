@@ -16,7 +16,7 @@ type CartRepository interface {
 	GetCartWithItemsAndPromotionsByCustomerID(ctx context.Context, customerID uuid.UUID) (*models.Cart, error)
 	GetCartByID(ctx context.Context, id uuid.UUID) (*models.Cart, error)
 	GetCartItemByID(ctx context.Context, itemID uuid.UUID) (*models.CartItem, error)
-	GetCartItemByCartIDAndMenuItemID(ctx context.Context, cartID, menuItemID uuid.UUID) (*models.CartItem, error)
+	GetCartItemByCartIDMenuItemIDAndSelectionKey(ctx context.Context, cartID, menuItemID uuid.UUID, selectionKey string) (*models.CartItem, error)
 	CreateCartItem(ctx context.Context, item *models.CartItem) error
 	UpdateCartItem(ctx context.Context, item *models.CartItem) error
 	DeleteCartItem(ctx context.Context, item *models.CartItem) error
@@ -81,12 +81,13 @@ func (r *cartRepository) GetCartItemByID(ctx context.Context, itemID uuid.UUID) 
 	return item, nil
 }
 
-func (r *cartRepository) GetCartItemByCartIDAndMenuItemID(ctx context.Context, cartID, menuItemID uuid.UUID) (*models.CartItem, error) {
+func (r *cartRepository) GetCartItemByCartIDMenuItemIDAndSelectionKey(ctx context.Context, cartID, menuItemID uuid.UUID, selectionKey string) (*models.CartItem, error) {
 	item := &models.CartItem{}
 	err := r.db.WithContext(ctx).
 		Unscoped().
 		Where("cart_id = ?", cartID).
 		Where("menu_item_id = ?", menuItemID).
+		Where("selection_key = ?", selectionKey).
 		First(item).Error
 	if err != nil {
 		return nil, err
