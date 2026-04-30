@@ -1720,6 +1720,24 @@ definitions:
     - fcm_token
     - platform
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_notifications_dto.SendNotificationRequest:
+    properties:
+      body:
+        maxLength: 500
+        type: string
+      data:
+        additionalProperties: true
+        type: object
+      title:
+        maxLength: 255
+        type: string
+      user_id:
+        type: string
+    required:
+    - body
+    - title
+    - user_id
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_order_dto.AssignDriverRequest:
     properties:
       driver_id:
@@ -8126,6 +8144,48 @@ paths:
       security:
       - BearerAuth: []
       summary: Register device for push notifications
+      tags:
+      - notifications
+  /api/v1/notifications/send:
+    post:
+      consumes:
+      - application/json
+      description: Sends a push notification to a specific user. Requires admin or
+        appropriate role.
+      operationId: send-notification
+      parameters:
+      - description: Notification payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_notifications_dto.SendNotificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Notification sent
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Send notification to a user
       tags:
       - notifications
   /api/v1/notifications/unregister-device:

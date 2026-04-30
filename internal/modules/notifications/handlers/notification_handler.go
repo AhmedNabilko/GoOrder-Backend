@@ -93,8 +93,48 @@ func (h *NotificationHandler) UnregisterDevice(c *fiber.Ctx) error {
 	return responses.Success(c, 200, "Device unregistered", nil)
 }
 
+// SendNotification godoc
+// @Summary      Send notification to a user
+// @Description  Sends a push notification to a specific user. Requires admin or appropriate role.
+// @ID           send-notification
+// @Tags         notifications
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body dto.SendNotificationRequest true "Notification payload"
+// @Success      200 {object} responses.Response "Notification sent"
+// @Failure      400 {object} responses.ErrorResponse "Invalid request body"
+// @Failure      401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure      404 {object} responses.ErrorResponse "User not found"
+// @Failure      500 {object} responses.ErrorResponse "Internal server error"
+// @Router       /api/v1/notifications/send [post]
+func (h *NotificationHandler) SendNotification(c *fiber.Ctx) error {
+	// Check if user has admin role or notifications permission
+	role := c.Locals("role")
+	if role != "admin" && role != "store_owner" {
+		return responses.Error(c, errors.Unauthorized("Only admins and store owners can send notifications", nil))
+	}
+
+	var req dto.SendNotificationRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	targetUserID, err := uuid.Parse(req.UserID)
+	if err != nil {
+		return responses.Error(c, errors.BadRequest("Invalid user ID format", nil))
+	}
+
+	if err := h.svc.SendToUser(c.Context(), targetUserID, req.Title, req.Body, req.Data); err != nil {
+		return responses.Error(c, errors.InternalServerError("Failed to send notification", err))
+	}
+
+	return responses.Success(c, 200, "Notification sent", nil)
+}
+
 func RegisterNotificationRoutes(v1 fiber.Router, auth fiber.Handler, h *NotificationHandler) {
 	g := v1.Group("/notifications", auth)
 	g.Post("/register-device", h.RegisterDevice)
 	g.Delete("/unregister-device", h.UnregisterDevice)
+	g.Post("/send", h.SendNotification)
 }
