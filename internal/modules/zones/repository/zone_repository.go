@@ -197,7 +197,7 @@ func (r *GORMZoneRepository) List(ctx context.Context, filter ListFilter) ([]mod
 	}
 
 	var rows []models.Zone
-	if err := q.Preload("City").Order("created_at desc").Find(&rows).Error; err != nil {
+	if err := q.Preload("City").Preload("City.Translations").Order("created_at desc").Find(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	return rows, total, nil
@@ -247,6 +247,7 @@ func (r *GORMZoneRepository) ListWithLang(ctx context.Context, filter ListFilter
 		Joins("LEFT JOIN zone_translations tr_req ON tr_req.zone_id = zones.id AND tr_req.field = ? AND tr_req.lang = ?", "name", lang).
 		Joins("LEFT JOIN zone_translations tr_en ON tr_en.zone_id = zones.id AND tr_en.field = ? AND tr_en.lang = ?", "name", "en").
 		Preload("City").
+		Preload("City.Translations").
 		Order("created_at desc").
 		Find(&rows).Error
 	if err != nil {
