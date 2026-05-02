@@ -120,24 +120,30 @@ func (v *StoreValidator) ValidateOperatingHours(hours map[string]interface{}) er
 			)
 		}
 
-		// Each provided day must have open, close, and closed fields
-		if _, hasOpen := dayData["open"]; !hasOpen {
-			return errors.BadRequest(
-				fmt.Sprintf("Operating hours for '%s' must include 'open' field", day),
-				nil,
-			)
+		// Relax validation: accept any subset of fields. If present, validate types.
+		if v, ok := dayData["open"]; ok {
+			if _, ok := v.(string); !ok {
+				return errors.BadRequest(
+					fmt.Sprintf("Operating hours 'open' for '%s' must be a string", day),
+					nil,
+				)
+			}
 		}
-		if _, hasClose := dayData["close"]; !hasClose {
-			return errors.BadRequest(
-				fmt.Sprintf("Operating hours for '%s' must include 'close' field", day),
-				nil,
-			)
+		if v, ok := dayData["close"]; ok {
+			if _, ok := v.(string); !ok {
+				return errors.BadRequest(
+					fmt.Sprintf("Operating hours 'close' for '%s' must be a string", day),
+					nil,
+				)
+			}
 		}
-		if _, hasClosed := dayData["closed"]; !hasClosed {
-			return errors.BadRequest(
-				fmt.Sprintf("Operating hours for '%s' must include 'closed' field", day),
-				nil,
-			)
+		if v, ok := dayData["closed"]; ok {
+			if _, ok := v.(bool); !ok {
+				return errors.BadRequest(
+					fmt.Sprintf("Operating hours 'closed' for '%s' must be a boolean", day),
+					nil,
+				)
+			}
 		}
 	}
 
