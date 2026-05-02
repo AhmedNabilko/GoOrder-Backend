@@ -1040,6 +1040,10 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 			return nil, apperrors.BadRequest("Invalid zone_id", err)
 		}
 	}
+	if v := c.FormValue("has_delivery"); v != "" {
+		b := v == "true" || v == "1"
+		req.HasDelivery = &b
+	}
 	if v := c.FormValue("delivery_fee"); v != "" {
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil {

@@ -89,7 +89,7 @@ type UpdateStoreRequest struct {
 	// Operating Hours (optional, informational only)
 	OperatingHours map[string]interface{} `json:"operating_hours,omitempty"`
 
-	// Image URLs — set internally by handler after S3 upload, not from form input
+	// Image URLs — set internally by handler after upload, not from form input
 	LogoURL  *string `json:"-"`
 	CoverURL *string `json:"-"`
 }
