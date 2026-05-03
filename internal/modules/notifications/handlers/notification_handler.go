@@ -3,11 +3,14 @@ package handlers
 import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+
+	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/notifications/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/notifications/service"
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 )
 
 type NotificationHandler struct {
@@ -19,14 +22,11 @@ func NewNotificationHandler(svc *service.NotificationService) *NotificationHandl
 }
 
 func getUserID(c *fiber.Ctx) (uuid.UUID, error) {
-	v := c.Locals("userID")
-	if id, ok := v.(uuid.UUID); ok {
-		return id, nil
-	}
-	if s, ok := v.(string); ok {
-		return uuid.Parse(s)
-	}
-	return uuid.Nil, errors.Unauthorized("Unauthorized", nil)
+	return contextutil.GetUserID(c)
+}
+
+func getUserRole(c *fiber.Ctx) usermodels.UserRole {
+	return contextutil.GetUserRole(c)
 }
 
 // RegisterDevice godoc
@@ -110,8 +110,8 @@ func (h *NotificationHandler) UnregisterDevice(c *fiber.Ctx) error {
 // @Router       /api/v1/notifications/send [post]
 func (h *NotificationHandler) SendNotification(c *fiber.Ctx) error {
 	// Check if user has admin role or notifications permission
-	role := c.Locals("role")
-	if role != "admin" && role != "store_owner" {
+	role := getUserRole(c)
+	if role != usermodels.RoleAdmin && role != usermodels.RoleStoreOwner {
 		return responses.Error(c, errors.Unauthorized("Only admins and store owners can send notifications", nil))
 	}
 
