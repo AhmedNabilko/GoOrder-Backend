@@ -18,7 +18,7 @@ type City struct {
 	Status            bool            `gorm:"not null;default:true"`
 	IsDeliveryEnabled bool            `gorm:"not null;default:true"`
 	BaseDeliveryFee   float64         `gorm:"type:decimal(10,2);not null;default:0"`
-	ServiceFeeRate    float64         `gorm:"type:decimal(5,4);not null;default:0"`
+	ServiceFeeFixed   float64         `gorm:"type:decimal(10,2);not null;default:0"`
 	SupportPhone      *string         `gorm:"type:varchar(20)"`
 
 	Translations []CityTranslation `gorm:"foreignKey:CityID" json:"-"`

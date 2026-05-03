@@ -18,23 +18,23 @@ type FirebaseConfig struct {
 }
 
 type serviceAccount struct {
-	Type                  string `json:"type"`
-	ProjectID             string `json:"project_id"`
-	PrivateKeyID          string `json:"private_key_id"`
-	PrivateKey            string `json:"private_key"`
-	ClientEmail           string `json:"client_email"`
-	ClientID              string `json:"client_id"`
-	AuthURI               string `json:"auth_uri"`
-	TokenURI              string `json:"token_uri"`
+	Type                    string `json:"type"`
+	ProjectID               string `json:"project_id"`
+	PrivateKeyID            string `json:"private_key_id"`
+	PrivateKey              string `json:"private_key"`
+	ClientEmail             string `json:"client_email"`
+	ClientID                string `json:"client_id"`
+	AuthURI                 string `json:"auth_uri"`
+	TokenURI                string `json:"token_uri"`
 	AuthProviderX509CertURL string `json:"auth_provider_x509_cert_url"`
-	ClientX509CertURL     string `json:"client_x509_cert_url"`
+	ClientX509CertURL       string `json:"client_x509_cert_url"`
 }
 
 type Client struct {
-	cfg        *FirebaseConfig
-	httpClient *http.Client
-	sa        *serviceAccount
-	token      string
+	cfg         *FirebaseConfig
+	httpClient  *http.Client
+	sa          *serviceAccount
+	token       string
 	tokenExpiry time.Time
 }
 
@@ -65,9 +65,9 @@ func NewClient(cfg *FirebaseConfig) *Client {
 	}
 
 	return &Client{
-		cfg: cfg,
+		cfg:        cfg,
 		httpClient: &http.Client{Timeout: 30 * time.Second},
-		sa:       sa,
+		sa:         sa,
 	}
 }
 
@@ -85,7 +85,7 @@ func (c *Client) getAccessToken() (string, error) {
 		"sub": c.sa.ClientEmail,
 		"aud": "https://oauth2.googleapis.com/token",
 		"iat": time.Now().Unix(),
-		"exp": time.Now().Add(1*time.Hour).Unix(),
+		"exp": time.Now().Add(1 * time.Hour).Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
@@ -105,7 +105,10 @@ func (c *Client) getAccessToken() (string, error) {
 	}
 	defer resp.Body.Close()
 
-	var tr struct{ AccessToken string; ExpiresIn int }
+	var tr struct {
+		AccessToken string
+		ExpiresIn   int
+	}
 	if err := json.NewDecoder(resp.Body).Decode(&tr); err != nil {
 		return "", fmt.Errorf("failed to decode access token response: %w", err)
 	}
@@ -130,7 +133,7 @@ type NotificationPayload struct {
 
 type androidCfg struct {
 	Priority string `json:"priority"`
-	TTL     string `json:"ttl"`
+	TTL      string `json:"ttl"`
 }
 
 type fcmMessage struct {
@@ -148,10 +151,10 @@ func (c *Client) Send(ctx context.Context, token string, payload NotificationPay
 	}
 
 	msg := fcmMessage{
-		Token: token,
+		Token:        token,
 		Notification: payload,
-		Data:     payload.Data,
-		Android:  androidCfg{Priority: "HIGH", TTL: "24h"},
+		Data:         payload.Data,
+		Android:      androidCfg{Priority: "HIGH", TTL: "24h"},
 	}
 
 	body, _ := json.Marshal(msg)
@@ -201,7 +204,7 @@ func (c *Client) SendToTopic(ctx context.Context, topic string, payload Notifica
 		Topic:        topic,
 		Notification: payload,
 		Data:         payload.Data,
-		Android:     androidCfg{Priority: "HIGH", TTL: "24h"},
+		Android:      androidCfg{Priority: "HIGH", TTL: "24h"},
 	}
 
 	body, _ := json.Marshal(msg)

@@ -7,16 +7,16 @@ import (
 type EventType string
 
 const (
-	EventOrderPlaced       EventType = "order.placed"
-	EventOrderConfirmed   EventType = "order.confirmed"
-	EventOrderDelivered   EventType = "order.delivered"
-	EventOrderCancelled   EventType = "order.cancelled"
-	EventPromotionNew     EventType = "promotion.new"
+	EventOrderPlaced    EventType = "order.placed"
+	EventOrderConfirmed EventType = "order.confirmed"
+	EventOrderDelivered EventType = "order.delivered"
+	EventOrderCancelled EventType = "order.cancelled"
+	EventPromotionNew   EventType = "promotion.new"
 )
 
 type Event struct {
-	Type   EventType       `json:"type"`
-	UserID uuid.UUID     `json:"user_id"`
+	Type   EventType      `json:"type"`
+	UserID uuid.UUID      `json:"user_id"`
 	Data   map[string]any `json:"data"`
 }
 

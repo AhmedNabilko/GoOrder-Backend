@@ -14,11 +14,11 @@ const (
 )
 
 type Notification struct {
-	ID     uuid.UUID         `gorm:"type:uuid;primaryKey"`
-	UserID uuid.UUID        `gorm:"type:uuid;index"`
-	Type   events.EventType `gorm:"type:varchar(50)"`
-	Title  string         `gorm:"type:varchar(255)"`
-	Body   string         `gorm:"type:varchar(500)"`
+	ID     uuid.UUID          `gorm:"type:uuid;primaryKey"`
+	UserID uuid.UUID          `gorm:"type:uuid;index"`
+	Type   events.EventType   `gorm:"type:varchar(50)"`
+	Title  string             `gorm:"type:varchar(255)"`
+	Body   string             `gorm:"type:varchar(500)"`
 	Status NotificationStatus `gorm:"type:varchar(20)"`
 
 	CreatedAt time.Time `gorm:"autoUpdateTime"`

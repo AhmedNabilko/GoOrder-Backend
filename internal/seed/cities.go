@@ -14,7 +14,7 @@ type citySeed struct {
 	Latitude          float64
 	Longitude         float64
 	BaseDeliveryFee   float64
-	ServiceFeeRate    float64
+	ServiceFeeFixed   float64
 	SupportPhone      string
 	ImageURL          string
 	EnglishName       string
@@ -29,7 +29,7 @@ var demoCities = []citySeed{
 		Latitude:          30.0444,
 		Longitude:         31.2357,
 		BaseDeliveryFee:   10,
-		ServiceFeeRate:    0.05,
+		ServiceFeeFixed:   5.00,
 		SupportPhone:      "+20223456789",
 		ImageURL:          "https://via.placeholder.com/600x400?text=Cairo",
 		EnglishName:       "Cairo",
@@ -42,7 +42,7 @@ var demoCities = []citySeed{
 		Latitude:          31.2001,
 		Longitude:         29.9187,
 		BaseDeliveryFee:   15,
-		ServiceFeeRate:    0.05,
+		ServiceFeeFixed:   5.00,
 		SupportPhone:      "+20334567890",
 		ImageURL:          "https://via.placeholder.com/600x400?text=Alexandria",
 		EnglishName:       "Alexandria",
@@ -55,7 +55,7 @@ var demoCities = []citySeed{
 		Latitude:          30.0131,
 		Longitude:         31.2089,
 		BaseDeliveryFee:   12,
-		ServiceFeeRate:    0.05,
+		ServiceFeeFixed:   5.00,
 		SupportPhone:      "+20223456780",
 		ImageURL:          "https://via.placeholder.com/600x400?text=Giza",
 		EnglishName:       "Giza",
@@ -91,7 +91,7 @@ func SeedCities(db *gorm.DB) (int, error) {
 			Status:            cityData.Status,
 			IsDeliveryEnabled: cityData.IsDeliveryEnabled,
 			BaseDeliveryFee:   cityData.BaseDeliveryFee,
-			ServiceFeeRate:    cityData.ServiceFeeRate,
+			ServiceFeeFixed:   cityData.ServiceFeeFixed,
 			SupportPhone:      &supportPhone,
 		}
 

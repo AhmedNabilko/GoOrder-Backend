@@ -15,11 +15,11 @@ const (
 type Favorite struct {
 	commonModels.BaseModel
 
-	UserID      uuid.UUID   `gorm:"type:uuid;not null;index" json:"user_id"`
-	EntityID    uuid.UUID   `gorm:"type:uuid;not null" json:"entity_id"`
+	UserID      uuid.UUID    `gorm:"type:uuid;not null;index" json:"user_id"`
+	EntityID    uuid.UUID    `gorm:"type:uuid;not null" json:"entity_id"`
 	EntityType  FavoriteType `gorm:"type:varchar(10);not null" json:"entity_type"`
-	EntityName  string      `gorm:"type:varchar(255);not null" json:"entity_name"`
-	EntityImage *string     `gorm:"type:text" json:"entity_image,omitempty"`
+	EntityName  string       `gorm:"type:varchar(255);not null" json:"entity_name"`
+	EntityImage *string      `gorm:"type:text" json:"entity_image,omitempty"`
 }
 
 func (Favorite) TableName() string {

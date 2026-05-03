@@ -760,8 +760,8 @@ definitions:
       name:
         example: Cairo
         type: string
-      service_fee_rate:
-        example: 0.05
+      service_fee_fixed:
+        example: 5
         type: number
       status:
         example: true
@@ -795,8 +795,8 @@ definitions:
       name:
         example: Cairo
         type: string
-      service_fee_rate:
-        example: 0.05
+      service_fee_fixed:
+        example: 5
         type: number
       support_phone:
         example: "+201001234567"
@@ -1737,6 +1737,154 @@ definitions:
     - body
     - title
     - user_id
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferCouponRequest:
+    properties:
+      code:
+        example: SPRING10
+        type: string
+    required:
+    - code
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest:
+    properties:
+      coupon:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferCouponRequest'
+      description:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      discount_type:
+        enum:
+        - value
+        - percentage
+        - free_shipping
+        example: percentage
+        type: string
+      end_at:
+        example: "2026-05-31T23:59:59Z"
+        type: string
+      max_of_users:
+        example: 100
+        minimum: 1
+        type: integer
+      name:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      start_at:
+        example: "2026-05-01T00:00:00Z"
+        type: string
+      store_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      type:
+        enum:
+        - coupon
+        - bundle
+        - discount
+        example: coupon
+        type: string
+      value:
+        example: 10
+        type: number
+    required:
+    - description
+    - discount_type
+    - name
+    - start_at
+    - store_id
+    - type
+    - value
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.EvaluateCouponRequest:
+    properties:
+      coupon_code:
+        example: SPRING10
+        type: string
+      store_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    required:
+    - coupon_code
+    - store_id
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.EvaluateCouponResponse:
+    properties:
+      applied_amount:
+        example: 10
+        type: number
+      delivery_fee:
+        example: 15
+        type: number
+      final_total:
+        example: 135.5
+        type: number
+      new_subtotal:
+        example: 120.5
+        type: number
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText:
+    properties:
+      ar:
+        example: عرض الربيع
+        type: string
+      en:
+        example: Spring sale
+        type: string
+    required:
+    - ar
+    - en
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      description:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      discount_type:
+        example: percentage
+        type: string
+      end_at:
+        example: "2026-05-31T23:59:59Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      max_of_users:
+        example: 100
+        type: integer
+      name:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      start_at:
+        example: "2026-05-01T00:00:00Z"
+        type: string
+      status:
+        example: active
+        type: string
+      store_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      store_name:
+        example: Ahmed's Restaurant
+        type: string
+      type:
+        example: coupon
+        type: string
+      updated_at:
+        type: string
+      value:
+        example: 10
+        type: number
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferStatusRequest:
+    properties:
+      status:
+        enum:
+        - inactive
+        example: inactive
+        type: string
+    required:
+    - status
     type: object
   github_com_robaa12_goorder-backend_internal_modules_order_dto.AssignDriverRequest:
     properties:
@@ -3033,6 +3181,17 @@ definitions:
     - StatusInactive
     - StatusSuspended
     - StatusPending
+  github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest:
+    properties:
+      amount:
+        example: 100.5
+        type: number
+      description:
+        example: Manual payout
+        type: string
+    required:
+    - amount
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse:
     properties:
       categories:
@@ -5414,6 +5573,86 @@ paths:
       summary: Upsert update configuration
       tags:
       - updates-admin
+  /api/v1/admin/wallets:
+    get:
+      consumes:
+      - application/json
+      description: List wallets with optional search and pagination
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: page_size
+        type: integer
+      - description: Search wallet id, user id or user email
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: List wallets (admin)
+      tags:
+      - wallets
+  /api/v1/admin/wallets/{id}:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get wallet by ID (admin)
+      tags:
+      - wallets
+  /api/v1/admin/wallets/{id}/credit:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Credit payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Credit wallet (admin)
+      tags:
+      - wallets
   /api/v1/admin/zones/{id}:
     get:
       description: Fetch a single zone by UUID including all its translations, suitable
@@ -8225,6 +8464,297 @@ paths:
       summary: Unregister device from push notifications
       tags:
       - notifications
+  /api/v1/offers:
+    get:
+      description: List offers available to the authenticated user. Admins may filter
+        by store_id; store owners only see offers for their own store.
+      operationId: list-offers
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Filter by store ID (admin only)
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: query
+        name: store_id
+        type: string
+      - description: Filter by offer type
+        enum:
+        - coupon
+        - bundle
+        - discount
+        in: query
+        name: type
+        type: string
+      - description: Filter by discount type
+        enum:
+        - value
+        - percentage
+        - free_shipping
+        in: query
+        name: discount_type
+        type: string
+      - description: Filter by offer status
+        enum:
+        - active
+        - inactive
+        - expired
+        in: query
+        name: status
+        type: string
+      - default: 1
+        description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 'Items per page (default: 20, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offers fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse'
+                  type: array
+                meta:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Meta'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin or store owner role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List offers
+      tags:
+      - Offers
+  /api/v1/offers/{offer_id}:
+    delete:
+      description: Delete an offer. Admins can delete any offer; store owners can
+        delete only offers for their own store.
+      operationId: delete-offer
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Offer UUID
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offer deleted successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Offer not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete offer
+      tags:
+      - Offers
+  /api/v1/offers/{offer_id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Change offer status from active to inactive. Admins can update
+        any offer; store owners can update only offers for their own store.
+      operationId: update-offer-status
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Offer UUID
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      - description: Update offer status request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.UpdateOfferStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offer status updated successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Offer not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update offer status
+      tags:
+      - Offers
+  /api/v1/offers/coupons:
+    post:
+      consumes:
+      - application/json
+      description: 'Create a coupon offer. Allowed roles: admin and store_owner.'
+      operationId: create-offer-coupon
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Create coupon offer
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Offer created successfully
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin or store owner role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create coupon offer
+      tags:
+      - Offers
+  /api/v1/offers/coupons/evaluate:
+    post:
+      consumes:
+      - application/json
+      description: Evaluate a coupon for the authenticated customer using their cart
+        and store delivery fee. This is read-only and does not record usage.
+      operationId: evaluate-coupon-offer
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Evaluate coupon request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.EvaluateCouponRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Coupon evaluated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.EvaluateCouponResponse'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Coupon, cart, or store not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Evaluate coupon offer
+      tags:
+      - Offers
   /api/v1/orders:
     get:
       description: Returns a paginated list of orders placed by the current user,
@@ -10559,6 +11089,23 @@ paths:
       summary: Get store suspension or rejection reason
       tags:
       - stores-owner
+  /api/v1/stores/my-wallet:
+    get:
+      consumes:
+      - application/json
+      description: Returns the authenticated user's wallet and recent transactions
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get my wallet
+      tags:
+      - wallets
   /api/v1/stores/social-links:
     post:
       consumes:

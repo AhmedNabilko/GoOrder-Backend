@@ -24,6 +24,7 @@ import (
 	paymob "github.com/robaa12/goorder-backend/internal/pkg/paymob"
 	"gorm.io/gorm"
 
+	walletservice "github.com/robaa12/goorder-backend/internal/modules/wallet/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
 )
 
@@ -53,10 +54,11 @@ type orderService struct {
 	driverRepo driverrepo.DriverRepository
 	paymobSvc  *paymob.PaymobService
 	notifSvc   orderNotificationSender
+	walletSvc  walletservice.WalletService
 }
 
-func NewOrderService(db *gorm.DB, repo orderrepo.OrderRepository, cartRepo cartrepo.CartRepository, userRepo *userrepo.UserRepository, storeRepo storerepo.StoreRepository, driverRepo driverrepo.DriverRepository, paymobSvc *paymob.PaymobService, notifSvc *notifservice.NotificationService) OrderService {
-	return &orderService{db: db, repo: repo, cartRepo: cartRepo, userRepo: userRepo, storeRepo: storeRepo, driverRepo: driverRepo, paymobSvc: paymobSvc, notifSvc: notifSvc}
+func NewOrderService(db *gorm.DB, repo orderrepo.OrderRepository, cartRepo cartrepo.CartRepository, userRepo *userrepo.UserRepository, storeRepo storerepo.StoreRepository, driverRepo driverrepo.DriverRepository, paymobSvc *paymob.PaymobService, notifSvc *notifservice.NotificationService, walletSvc walletservice.WalletService) OrderService {
+	return &orderService{db: db, repo: repo, cartRepo: cartRepo, userRepo: userRepo, storeRepo: storeRepo, driverRepo: driverRepo, paymobSvc: paymobSvc, notifSvc: notifSvc, walletSvc: walletSvc}
 }
 
 func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput) (*ordermodels.Order, error) {
@@ -433,6 +435,12 @@ func (s *orderService) UpdateOrderStatus(ctx context.Context, orderID uuid.UUID,
 	updatedOrder, err := s.repo.GetByIDWithItems(ctx, orderID)
 	if err != nil {
 		return nil, err
+	}
+	// If order became delivered, attempt to deduct city service fee from store owner's wallet.
+	if newStatus == ordermodels.StatusDelivered && s.walletSvc != nil {
+		if err := s.walletSvc.DeductForDeliveredOrder(ctx, updatedOrder); err != nil {
+			logger.Error(err, "Failed to deduct city service fee for order "+updatedOrder.OrderNumber)
+		}
 	}
 	s.notifyOrderStatusUpdates(ctx, updatedOrder)
 	return updatedOrder, nil

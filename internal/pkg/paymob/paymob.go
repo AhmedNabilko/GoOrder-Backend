@@ -57,7 +57,7 @@ type IntentionResponse struct {
 	PaymentKeys          []PaymentKeyResponse    `json:"payment_keys"`
 	IntentionOrderID     int                     `json:"intention_order_id"`
 	IntentionDetail      IntentionDetail         `json:"intention_detail"`
-	SpecialReference    string                  `json:"special_reference"`
+	SpecialReference     string                  `json:"special_reference"`
 	Confirmed            bool                    `json:"confirmed"`
 	Status               string                  `json:"status"`
 	Created              string                  `json:"created"`
@@ -65,18 +65,18 @@ type IntentionResponse struct {
 }
 
 type PaymentKeyResponse struct {
-	Integration  int    `json:"integration"`
-	Key          string `json:"key"`
-	GatewayType  string `json:"gateway_type"`
-	IframeID     any    `json:"iframe_id"`
-	OrderID      int    `json:"order_id"`
+	Integration int    `json:"integration"`
+	Key         string `json:"key"`
+	GatewayType string `json:"gateway_type"`
+	IframeID    any    `json:"iframe_id"`
+	OrderID     int    `json:"order_id"`
 }
 
 type IntentionDetail struct {
-	Amount      int              `json:"amount"`
-	Items       []DetailItem    `json:"items"`
-	Currency    string          `json:"currency"`
-	BillingData BillingData     `json:"billing_data"`
+	Amount      int          `json:"amount"`
+	Items       []DetailItem `json:"items"`
+	Currency    string       `json:"currency"`
+	BillingData BillingData  `json:"billing_data"`
 }
 
 type DetailItem struct {

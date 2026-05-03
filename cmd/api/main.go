@@ -147,12 +147,13 @@ import (
 	notifHandlerSvc "github.com/robaa12/goorder-backend/internal/modules/notifications/handlers"
 	notificationRepo "github.com/robaa12/goorder-backend/internal/modules/notifications/repository"
 	notificationSvc "github.com/robaa12/goorder-backend/internal/modules/notifications/service"
+	offersHandlers "github.com/robaa12/goorder-backend/internal/modules/offers/handlers"
+	offersRepository "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
+	offersService "github.com/robaa12/goorder-backend/internal/modules/offers/service"
 	orderHandlers "github.com/robaa12/goorder-backend/internal/modules/order/handlers"
 	orderRepository "github.com/robaa12/goorder-backend/internal/modules/order/repository"
 	orderService "github.com/robaa12/goorder-backend/internal/modules/order/service"
-	promotionsHandlers "github.com/robaa12/goorder-backend/internal/modules/promotions/handlers"
 	promotionsRepo "github.com/robaa12/goorder-backend/internal/modules/promotions/repository"
-	promotionsService "github.com/robaa12/goorder-backend/internal/modules/promotions/service"
 	reviewHandlers "github.com/robaa12/goorder-backend/internal/modules/review/handlers"
 	reviewRepository "github.com/robaa12/goorder-backend/internal/modules/review/repository"
 	reviewService "github.com/robaa12/goorder-backend/internal/modules/review/service"
@@ -168,6 +169,9 @@ import (
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
+	walletHandlers "github.com/robaa12/goorder-backend/internal/modules/wallet/handlers"
+	walletRepository "github.com/robaa12/goorder-backend/internal/modules/wallet/repository"
+	walletService "github.com/robaa12/goorder-backend/internal/modules/wallet/service"
 	zoneHandlers "github.com/robaa12/goorder-backend/internal/modules/zones/handlers"
 	zoneRepository "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
 	zoneService "github.com/robaa12/goorder-backend/internal/modules/zones/service"
@@ -689,10 +693,22 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Order module
 	orderRepo := orderRepository.NewOrderRepository(db)
 	paymobSvc := paymobService.NewPaymobService(&cfg.PayMob)
-	orderSvc := orderService.NewOrderService(db, orderRepo, cartRepo, userRepository, storeRepo, driverRepo, paymobSvc, notifSvc)
+	// Wallet module wiring
+	walletRepo := walletRepository.NewWalletRepository(db)
+	walletSvc := walletService.NewWalletService(db, walletRepo, storeRepo, cityRepo, userRepository)
+	orderSvc := orderService.NewOrderService(db, orderRepo, cartRepo, userRepository, storeRepo, driverRepo, paymobSvc, notifSvc, walletSvc)
 	orderHandler := orderHandlers.NewOrderHandler(orderSvc)
 	orderHandlers.RegisterOrderRoutes(v1, authMW, prefLang, orderHandler)
 	orderHandlers.RegisterWebhookRoutes(v1, orderHandler)
+
+	// Wallet module handlers
+	walletHandler := walletHandlers.NewWalletHandler(walletSvc)
+
+	// Admin wallet endpoints
+	adminWallets := v1.Group("/admin/wallets", authMW, prefLang, middleware.RequireAdmin())
+	adminWallets.Get("", walletHandler.AdminListWallets)
+	adminWallets.Get(":id", walletHandler.AdminGetWalletByID)
+	adminWallets.Post(":id/credit", walletHandler.AdminCreditWallet)
 
 	// Favorites module
 	favoriteSvc := favoriteService.NewFavoriteService(favoriteRepo)
@@ -716,6 +732,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	stores.Get("", optionalAuthMW, prefLang, publicStoreHandler.ListStores)
 	stores.Get("/my-store", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetMyStore)
 	stores.Get("/my-store/status-reason", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetStatusReason)
+	stores.Get("/my-wallet", authMW, prefLang, middleware.RequireStoreOwner(), walletHandler.GetMyWallet)
 	stores.Get("/:id", optionalAuthMW, prefLang, publicStoreHandler.GetStoreByID)
 	stores.Get("/:store_id/menu-items", optionalAuthMW, prefLang, menuHandler.List)
 	stores.Get("/:store_id/menu-items/:id/edit", authMW, prefLang, middleware.RequireStoreOwner(), menuHandler.GetByIDForEdit)
@@ -812,39 +829,44 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	cartHandlers.RegisterCartRoutes(v1, authMW, prefLang, cartSvc, cartPromotionSvc)
 
-	promotionCoreService := promotionsService.NewPromotionsService(promotionRepository)
-	ownershipPolicyService := promotionsService.NewOwnershipPolicyService()
-	promotionManagementService := promotionsService.NewCampaignManagementService(
-		promotionCoreService,
-		promotionRepository,
-		offerBenefitRepository,
-		bundleRepository,
-		voucherRepository,
-		ownershipPolicyService,
-	)
-	promotionLifecycleService := promotionsService.NewCampaignLifecycleService(promotionCoreService)
-	promotionConflictService := promotionsService.NewConflictResolutionService()
-	voucherService := promotionsService.NewVoucherService()
-	promotionEvaluationService := promotionsService.NewCheckoutEvaluationService(
-		promotionRepository,
-		promotionRepository,
-		offerBenefitRepository,
-		bundleRepository,
-		voucherRepository,
-		voucherService,
-		promotionConflictService,
-	)
-	promotionCommitService := promotionsService.NewRedemptionCommitService(
-		promotionRepository,
-		promotionRepository,
-		voucherRepository,
-	)
-	promotionPerformanceService := promotionsService.NewPerformanceService(promotionRepository)
-	promotionManagementHandler := promotionsHandlers.NewCampaignManagementHandler(promotionManagementService)
-	promotionLifecycleHandler := promotionsHandlers.NewCampaignLifecycleHandler(promotionLifecycleService)
-	promotionEvaluationHandler := promotionsHandlers.NewCheckoutEvaluationHandler(promotionEvaluationService)
-	promotionCommitHandler := promotionsHandlers.NewCheckoutCommitHandler(promotionCommitService)
-	promotionPerformanceHandler := promotionsHandlers.NewPerformanceHandler(promotionPerformanceService)
+	// promotionCoreService := promotionsService.NewPromotionsService(promotionRepository)
+	// ownershipPolicyService := promotionsService.NewOwnershipPolicyService()
+	// promotionManagementService := promotionsService.NewCampaignManagementService(
+	// 	promotionCoreService,
+	// 	promotionRepository,
+	// 	offerBenefitRepository,
+	// 	bundleRepository,
+	// 	voucherRepository,
+	// 	ownershipPolicyService,
+	// )
+	// promotionLifecycleService := promotionsService.NewCampaignLifecycleService(promotionCoreService)
+	// promotionConflictService := promotionsService.NewConflictResolutionService()
+	// voucherService := promotionsService.NewVoucherService()
+	// promotionEvaluationService := promotionsService.NewCheckoutEvaluationService(
+	// 	promotionRepository,
+	// 	promotionRepository,
+	// 	offerBenefitRepository,
+	// 	bundleRepository,
+	// 	voucherRepository,
+	// 	voucherService,
+	// 	promotionConflictService,
+	// )
+	// promotionCommitService := promotionsService.NewRedemptionCommitService(
+	// 	promotionRepository,
+	// 	promotionRepository,
+	// 	voucherRepository,
+	// )
+	// promotionPerformanceService := promotionsService.NewPerformanceService(promotionRepository)
+	// promotionManagementHandler := promotionsHandlers.NewCampaignManagementHandler(promotionManagementService)
+	// promotionLifecycleHandler := promotionsHandlers.NewCampaignLifecycleHandler(promotionLifecycleService)
+	// promotionEvaluationHandler := promotionsHandlers.NewCheckoutEvaluationHandler(promotionEvaluationService)
+	// promotionCommitHandler := promotionsHandlers.NewCheckoutCommitHandler(promotionCommitService)
+	// promotionPerformanceHandler := promotionsHandlers.NewPerformanceHandler(promotionPerformanceService)
+	offerRepo := offersRepository.NewOfferRepository(db)
+	offerCouponRepo := offersRepository.NewOfferCouponRepository(db)
+	offerUsageRepo := offersRepository.NewOfferUsageRepository(db)
+	offerService := offersService.NewOfferService(offerRepo, offerCouponRepo, storeRepo, offerUsageRepo, cartRepo)
+	offerHandler := offersHandlers.NewOfferHandler(offerService)
 
 	// Update module
 	// Register public update routes before any empty-prefix authenticated groups.
@@ -855,19 +877,21 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
 	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
 
-	promotionsAdmin := v1.Group("",
-		authMW,
-		prefLang,
-		middleware.RequireAdminOrStoreOwner(),
-	)
-	promotionsHandlers.RegisterPromotionRoutes(
-		promotionsAdmin,
-		promotionManagementHandler,
-		promotionLifecycleHandler,
-		promotionEvaluationHandler,
-		promotionCommitHandler,
-		promotionPerformanceHandler,
-	)
+	// promotionsAdmin := v1.Group("",
+	// 	authMW,
+	// 	prefLang,
+	// 	middleware.RequireAdminOrStoreOwner(),
+	// )
+	// promotionsHandlers.RegisterPromotionRoutes(
+	// 	promotionsAdmin,
+	// 	promotionManagementHandler,
+	// 	promotionLifecycleHandler,
+	// 	promotionEvaluationHandler,
+	// 	promotionCommitHandler,
+	// 	promotionPerformanceHandler,
+	// )
+
+	offersHandlers.RegisterOfferRoutes(v1, authMW, prefLang, offerHandler)
 
 	// Serve React frontend static files
 	webDistPath := webDistDir()

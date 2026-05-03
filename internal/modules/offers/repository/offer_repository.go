@@ -1,0 +1,128 @@
+package repository
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/offers/models"
+	"gorm.io/gorm"
+)
+
+type OfferRepository interface {
+	Create(ctx context.Context, offer *models.Offer) error
+	CreateWithTx(ctx context.Context, tx *gorm.DB, offer *models.Offer) error
+	GetByID(ctx context.Context, id uuid.UUID) (*models.Offer, error)
+	UpdateStatus(ctx context.Context, id uuid.UUID, status string) error
+	Delete(ctx context.Context, id uuid.UUID) error
+	FindAll(ctx context.Context, filter OfferFilter) ([]models.Offer, int64, error)
+	GetDB() *gorm.DB
+}
+
+type OfferFilter struct {
+	StoreID      *uuid.UUID
+	Type         *string
+	DiscountType *string
+	Status       *string
+	Page         int
+	Limit        int
+}
+
+type GORMOfferRepository struct {
+	db *gorm.DB
+}
+
+func NewOfferRepository(db *gorm.DB) OfferRepository {
+	return &GORMOfferRepository{db: db}
+}
+
+func (r *GORMOfferRepository) GetDB() *gorm.DB {
+	return r.db
+}
+
+func (r *GORMOfferRepository) Create(ctx context.Context, offer *models.Offer) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return r.CreateWithTx(ctx, tx, offer)
+	})
+}
+
+func (r *GORMOfferRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, offer *models.Offer) error {
+	if err := tx.WithContext(ctx).Create(offer).Error; err != nil {
+		return err
+	}
+
+	if len(offer.Translations) == 0 {
+		return nil
+	}
+
+	for i := range offer.Translations {
+		offer.Translations[i].OfferID = offer.ID
+	}
+
+	return tx.WithContext(ctx).Omit("ID").Create(&offer.Translations).Error
+}
+
+func (r *GORMOfferRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Offer, error) {
+	var offer models.Offer
+	err := r.db.WithContext(ctx).
+		Preload("Store").
+		First(&offer, "id = ?", id).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, gorm.ErrRecordNotFound
+		}
+		return nil, err
+	}
+	return &offer, nil
+}
+
+func (r *GORMOfferRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status string) error {
+	return r.db.WithContext(ctx).
+		Model(&models.Offer{}).
+		Where("id = ?", id).
+		Update("status", status).
+		Error
+}
+
+func (r *GORMOfferRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Delete(&models.Offer{}, id).Error
+}
+
+func (r *GORMOfferRepository) FindAll(ctx context.Context, filter OfferFilter) ([]models.Offer, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.Offer{})
+
+	if filter.StoreID != nil {
+		q = q.Where("store_id = ?", *filter.StoreID)
+	}
+	if filter.Type != nil {
+		q = q.Where("type = ?", *filter.Type)
+	}
+	if filter.DiscountType != nil {
+		q = q.Where("discount_type = ?", *filter.DiscountType)
+	}
+	if filter.Status != nil {
+		q = q.Where("status = ?", *filter.Status)
+	}
+
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Page < 1 {
+		filter.Page = 1
+	}
+	if filter.Limit > 0 {
+		offset := (filter.Page - 1) * filter.Limit
+		q = q.Offset(offset).Limit(filter.Limit)
+	}
+
+	q = q.Preload("Translations").Preload("Store.Translations").Order("created_at DESC")
+
+	var offers []models.Offer
+	if err := q.Find(&offers).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return offers, total, nil
+}

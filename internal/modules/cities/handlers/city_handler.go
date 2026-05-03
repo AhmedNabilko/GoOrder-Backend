@@ -373,9 +373,9 @@ func parseCityCreateForm(c *fiber.Ctx) (*dto.CreateCityRequest, *apperrors.AppEr
 			req.BaseDeliveryFee = f
 		}
 	}
-	if v := c.FormValue("service_fee_rate"); v != "" {
+	if v := c.FormValue("service_fee_fixed"); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil {
-			req.ServiceFeeRate = f
+			req.ServiceFeeFixed = f
 		}
 	}
 	if v := c.FormValue("support_phone"); v != "" {
@@ -435,9 +435,9 @@ func parseCityUpdateForm(c *fiber.Ctx) (*dto.UpdateCityRequest, *apperrors.AppEr
 			req.BaseDeliveryFee = &f
 		}
 	}
-	if v := c.FormValue("service_fee_rate"); v != "" {
+	if v := c.FormValue("service_fee_fixed"); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil {
-			req.ServiceFeeRate = &f
+			req.ServiceFeeFixed = &f
 		}
 	}
 	if v := c.FormValue("support_phone"); v != "" {

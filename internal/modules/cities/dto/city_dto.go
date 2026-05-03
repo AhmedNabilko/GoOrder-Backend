@@ -27,7 +27,7 @@ type CreateCityRequest struct {
 	Status            bool               `json:"status"                                              example:"true"`
 	IsDeliveryEnabled bool               `json:"is_delivery_enabled"                                 example:"true"`
 	BaseDeliveryFee   float64            `json:"base_delivery_fee"   validate:"min=0"                example:"15.00"`
-	ServiceFeeRate    float64            `json:"service_fee_rate"    validate:"min=0,max=1"          example:"0.05"`
+	ServiceFeeFixed   float64            `json:"service_fee_fixed"   validate:"min=0"                example:"5.00"`
 	SupportPhone      *string            `json:"support_phone"       validate:"omitempty,max=20"     example:"+201001234567"`
 	Translations      []TranslationInput `json:"translations"      validate:"required,min=1,dive"`
 }
@@ -44,7 +44,7 @@ type UpdateCityRequest struct {
 	Status            *bool              `json:"status"                                              example:"true"`
 	IsDeliveryEnabled *bool              `json:"is_delivery_enabled"                                 example:"true"`
 	BaseDeliveryFee   *float64           `json:"base_delivery_fee"   validate:"omitempty,min=0"      example:"15.00"`
-	ServiceFeeRate    *float64           `json:"service_fee_rate"    validate:"omitempty,min=0,max=1" example:"0.05"`
+	ServiceFeeFixed   *float64           `json:"service_fee_fixed"   validate:"omitempty,min=0"       example:"5.00"`
 	SupportPhone      *string            `json:"support_phone"       validate:"omitempty,max=20"     example:"+201001234567"`
 	Translations      []TranslationInput `json:"translations"      validate:"omitempty,dive"`
 }
@@ -62,7 +62,7 @@ type CityResponse struct {
 	Status            bool            `json:"status"                  example:"true"`
 	IsDeliveryEnabled bool            `json:"is_delivery_enabled"     example:"true"`
 	BaseDeliveryFee   float64         `json:"base_delivery_fee"       example:"15.00"`
-	ServiceFeeRate    float64         `json:"service_fee_rate"        example:"0.05"`
+	ServiceFeeFixed   float64         `json:"service_fee_fixed"       example:"5.00"`
 	SupportPhone      *string         `json:"support_phone,omitempty" example:"+201001234567"`
 	Name              string          `json:"name"                    example:"Cairo"`
 	Description       *string         `json:"description,omitempty"   example:"The capital city of Egypt"`
@@ -75,7 +75,7 @@ type DeliveryInfoResponse struct {
 	ID              string  `json:"id"                example:"a1b2c3d4-e5f6-7890-abcd-ef1234567890"`
 	Name            string  `json:"name"              example:"Cairo"`
 	BaseDeliveryFee float64 `json:"base_delivery_fee" example:"15.00"`
-	ServiceFeeRate  float64 `json:"service_fee_rate"  example:"0.05"`
+	ServiceFeeFixed float64 `json:"service_fee_fixed" example:"5.00"`
 	SupportPhone    *string `json:"support_phone,omitempty" example:"+201001234567"`
 	CurrencyCode    string  `json:"currency_code"     example:"EGP"`
 }

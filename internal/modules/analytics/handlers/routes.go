@@ -3,8 +3,8 @@ package handlers
 import (
 	"github.com/gofiber/fiber/v2"
 
-	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
+	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	analyticsdto "github.com/robaa12/goorder-backend/internal/modules/analytics/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/analytics/service"

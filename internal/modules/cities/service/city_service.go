@@ -112,7 +112,7 @@ func (s *cityService) Create(ctx context.Context, req *dto.CreateCityRequest, la
 		Status:            req.Status,
 		IsDeliveryEnabled: req.IsDeliveryEnabled,
 		BaseDeliveryFee:   req.BaseDeliveryFee,
-		ServiceFeeRate:    req.ServiceFeeRate,
+		ServiceFeeFixed:   req.ServiceFeeFixed,
 		SupportPhone:      req.SupportPhone,
 	}
 
@@ -187,8 +187,8 @@ func (s *cityService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateC
 	if req.BaseDeliveryFee != nil {
 		city.BaseDeliveryFee = *req.BaseDeliveryFee
 	}
-	if req.ServiceFeeRate != nil {
-		city.ServiceFeeRate = *req.ServiceFeeRate
+	if req.ServiceFeeFixed != nil {
+		city.ServiceFeeFixed = *req.ServiceFeeFixed
 	}
 	if req.SupportPhone != nil {
 		city.SupportPhone = req.SupportPhone
@@ -369,7 +369,7 @@ func buildResponse(city *models.City, lang string) *dto.CityResponse {
 		Status:            city.Status,
 		IsDeliveryEnabled: city.IsDeliveryEnabled,
 		BaseDeliveryFee:   city.BaseDeliveryFee,
-		ServiceFeeRate:    city.ServiceFeeRate,
+		ServiceFeeFixed:   city.ServiceFeeFixed,
 		SupportPhone:      city.SupportPhone,
 		Name:              name,
 		Description:       description,
@@ -387,7 +387,7 @@ func buildDeliveryResponse(city *models.City, lang string) *dto.DeliveryCheckRes
 			ID:              city.ID.String(),
 			Name:            name,
 			BaseDeliveryFee: city.BaseDeliveryFee,
-			ServiceFeeRate:  city.ServiceFeeRate,
+			ServiceFeeFixed: city.ServiceFeeFixed,
 			SupportPhone:    city.SupportPhone,
 			CurrencyCode:    city.CurrencyCode,
 		},

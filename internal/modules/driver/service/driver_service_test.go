@@ -17,9 +17,9 @@ import (
 // ─── Mock Driver Repository ─────────────────────────────────────────────────
 
 type mockDriverRepo struct {
-	getByUserIDFn  func(ctx context.Context, userID uuid.UUID) (*models.DriverProfile, error)
-	upsertFn       func(ctx context.Context, profile *models.DriverProfile) error
-	updateStatusFn func(ctx context.Context, userID uuid.UUID, status models.AvailabilityStatus) error
+	getByUserIDFn         func(ctx context.Context, userID uuid.UUID) (*models.DriverProfile, error)
+	upsertFn              func(ctx context.Context, profile *models.DriverProfile) error
+	updateStatusFn        func(ctx context.Context, userID uuid.UUID, status models.AvailabilityStatus) error
 	findAvailableByCityFn func(ctx context.Context, cityID uuid.UUID) ([]*models.DriverProfile, error)
 }
 
