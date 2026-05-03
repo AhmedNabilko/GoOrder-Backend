@@ -17,8 +17,8 @@ RUN go mod download
 COPY . .
 
 # Install swag and generate swagger docs
-RUN go install github.com/swaggo/swag/cmd/swag@v1.16.2 && \
-    swag init -d "cmd/api,internal" -g main.go --parseDependency --parseInternal
+RUN CGO_ENABLED=0 go install github.com/swaggo/swag/cmd/swag@v1.16.6 && \
+    CGO_ENABLED=0 swag init -d cmd/api,internal -g main.go --parseDependency --parseInternal
 
 # Build the application
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main ./cmd/api

@@ -1,4 +1,4 @@
-package dto
+package walletdto
 
 import (
 	"github.com/google/uuid"
