@@ -13,6 +13,8 @@ import (
 	"gorm.io/gorm"
 )
 
+func ptrUUID(id uuid.UUID) *uuid.UUID { return &id }
+
 type mockCartRepository struct {
 	ensureCartFn                 func(ctx context.Context, customerID uuid.UUID) (*cartmodels.Cart, error)
 	getCartWithItemsByCustomerFn func(ctx context.Context, customerID uuid.UUID) (*cartmodels.Cart, error)
@@ -134,8 +136,8 @@ func TestCartServiceGetCart_ReturnsEmptyWhenNotFound(t *testing.T) {
 func TestBuildCartResponse_CalculatesTotals(t *testing.T) {
 	svc := &cartService{}
 	cartID := uuid.New()
-	item1 := cartmodels.CartItem{MenuItemID: uuid.New(), Quantity: 2, UnitPrice: 10, TotalPrice: 20, ItemName: "A"}
-	item2 := cartmodels.CartItem{MenuItemID: uuid.New(), Quantity: 1, UnitPrice: 15, TotalPrice: 15, ItemName: "B"}
+	item1 := cartmodels.CartItem{MenuItemID: ptrUUID(uuid.New()), Quantity: 2, UnitPrice: 10, TotalPrice: 20, ItemName: "A"}
+	item2 := cartmodels.CartItem{MenuItemID: ptrUUID(uuid.New()), Quantity: 1, UnitPrice: 15, TotalPrice: 15, ItemName: "B"}
 	cart := &cartmodels.Cart{Items: []cartmodels.CartItem{item1, item2}}
 	cart.ID = cartID
 

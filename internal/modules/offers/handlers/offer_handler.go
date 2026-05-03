@@ -25,7 +25,7 @@ func NewOfferHandler(svc service.OfferService) *OfferHandler {
 // @Summary Create coupon offer
 // @Description Create a coupon offer. Allowed roles: admin and store_owner.
 // @ID create-offer-coupon
-// @Tags Offers
+// @Tags offers
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -71,7 +71,7 @@ func (h *OfferHandler) CreateCouponOffer(c *fiber.Ctx) error {
 // @Summary Evaluate coupon offer
 // @Description Evaluate a coupon for the authenticated customer using their cart and store delivery fee. This is read-only and does not record usage.
 // @ID evaluate-coupon-offer
-// @Tags Offers
+// @Tags offers
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -101,7 +101,7 @@ func (h *OfferHandler) EvaluateCoupon(c *fiber.Ctx) error {
 		return responses.I18nError(c, apperrors.BadRequest("Invalid store ID", err), lang)
 	}
 
-	newSubtotal, deliveryFee, appliedAmount, err := h.svc.EvaluateCoupon(c.Context(), userID, storeID, req.CouponCode, lang)
+	_, newSubtotal, deliveryFee, appliedAmount, err := h.svc.EvaluateCoupon(c.Context(), userID, storeID, req.CouponCode, lang)
 	if err != nil {
 		return respondHandlerError(c, err, lang)
 	}
@@ -118,7 +118,7 @@ func (h *OfferHandler) EvaluateCoupon(c *fiber.Ctx) error {
 // @Summary List offers
 // @Description List offers available to the authenticated user. Admins may filter by store_id; store owners only see offers for their own store.
 // @ID list-offers
-// @Tags Offers
+// @Tags offers
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
@@ -174,7 +174,7 @@ func (h *OfferHandler) ListOffers(c *fiber.Ctx) error {
 // @Summary Update offer status
 // @Description Change offer status from active to inactive. Admins can update any offer; store owners can update only offers for their own store.
 // @ID update-offer-status
-// @Tags Offers
+// @Tags offers
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -218,7 +218,7 @@ func (h *OfferHandler) UpdateOfferStatus(c *fiber.Ctx) error {
 // @Summary Delete offer
 // @Description Delete an offer. Admins can delete any offer; store owners can delete only offers for their own store.
 // @ID delete-offer
-// @Tags Offers
+// @Tags offers
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
@@ -249,6 +249,52 @@ func (h *OfferHandler) DeleteOffer(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, "Offer deleted successfully", nil)
+}
+
+// CreateBundleOffer godoc
+// @Summary Create bundle offer
+// @Description Create a bundle offer with predefined items and fixed price. Allowed roles: admin and store_owner.
+// @ID create-offer-bundle
+// @Tags offers
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param request body dto.CreateOfferRequest true "Create bundle offer" example({"store_id":"550e8400-e29b-41d4-a716-446655440000","type":"bundle","discount_type":"value","value":29.99,"start_at":"2026-05-01T00:00:00Z","name":{"en":"Burger Combo","ar":"وجبة برجر"},"description":{"en":"Burger, fries, and drink","ar":"برجر، بطاطس، ومشروب"},"bundle":{"items":[{"menu_item_id":"550e8400-e29b-41d4-a716-446655440001","variant_id":"550e8400-e29b-41d4-a716-446655440010","value_id":"550e8400-e29b-41d4-a716-446655440020","item_name":"Burger - Regular","quantity":1},{"menu_item_id":"550e8400-e29b-41d4-a716-446655440002","variant_id":"550e8400-e29b-41d4-a716-446655440011","value_id":"550e8400-e29b-41d4-a716-446655440021","item_name":"Fries - Large","quantity":1},{"menu_item_id":"550e8400-e29b-41d4-a716-446655440003","variant_id":"550e8400-e29b-41d4-a716-446655440012","value_id":"550e8400-e29b-41d4-a716-446655440022","item_name":"Drink - Cola","quantity":1}]}})
+// @Success 201 {object} responses.Response{data=dto.OfferResponse} "Bundle offer created successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden - admin or store owner role required"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/offers/bundles [post]
+func (h *OfferHandler) CreateBundleOffer(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	var req dto.CreateOfferRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	if req.Type != "bundle" {
+		return responses.I18nError(c, apperrors.BadRequest("Offer type must be bundle", nil), lang)
+	}
+
+	if req.Bundle == nil {
+		return responses.I18nError(c, apperrors.BadRequest("Bundle payload is required for bundle offers", nil), lang)
+	}
+
+	userID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return respondHandlerError(c, err, lang)
+	}
+
+	userRole := contextutil.GetUserRole(c)
+	offer, err := h.svc.CreateOffer(c.Context(), &req, userID.String(), string(userRole))
+	if err != nil {
+		return respondHandlerError(c, err, lang)
+	}
+
+	return responses.Created(c, "Bundle offer created successfully", service.ToOfferResponse(offer, lang))
 }
 
 func optionalString(value string) *string {

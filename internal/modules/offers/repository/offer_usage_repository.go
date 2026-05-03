@@ -11,6 +11,7 @@ import (
 
 type OfferUsageRepository interface {
 	CountByOfferID(ctx context.Context, offerID uuid.UUID) (int64, error)
+	CreateWithTx(ctx context.Context, tx *gorm.DB, usage *models.OfferUsage) error
 }
 
 type GORMOfferUsageRepository struct {
@@ -29,4 +30,8 @@ func (r *GORMOfferUsageRepository) CountByOfferID(ctx context.Context, offerID u
 		Count(&count).
 		Error
 	return count, err
+}
+
+func (r *GORMOfferUsageRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, usage *models.OfferUsage) error {
+	return tx.WithContext(ctx).Create(usage).Error
 }

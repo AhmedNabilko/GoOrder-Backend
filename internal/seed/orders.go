@@ -325,7 +325,7 @@ func buildOrderItems(db *gorm.DB, storePhone string, itemSeeds []orderItemSeed) 
 		itemsTotal += totalPrice
 
 		items = append(items, ordermodels.OrderItem{
-			MenuItemID:  menuItemID,
+			MenuItemID:  &menuItemID,
 			Quantity:    itemSeed.Quantity,
 			UnitPrice:   unitPrice,
 			TotalPrice:  totalPrice,

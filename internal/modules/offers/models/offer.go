@@ -44,6 +44,7 @@ type Offer struct {
 	Store         *storeModels.Store `gorm:"foreignKey:StoreID" json:"-"`
 	CreatedByUser *userModels.User   `gorm:"foreignKey:CreatedBy" json:"-"`
 	Translations  []OfferTranslation `gorm:"foreignKey:OfferID" json:"translations,omitempty"`
+	BundleItems   []BundleItem       `gorm:"foreignKey:OfferID" json:"bundle_items,omitempty"`
 }
 
 func (Offer) TableName() string {

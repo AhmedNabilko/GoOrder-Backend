@@ -60,6 +60,8 @@ func (h *OrderHandler) PlaceOrder(c *fiber.Ctx) error {
 
 	deliveryNotes := req.DeliveryNotes
 
+	couponeCode := req.CouponCode
+
 	addressID, _ := uuid.Parse(req.AddressID)
 	var cardID *uuid.UUID
 	if req.CardID != "" {
@@ -74,7 +76,8 @@ func (h *OrderHandler) PlaceOrder(c *fiber.Ctx) error {
 		DeliveryNotes:  &deliveryNotes,
 		PaymentMethod:  req.PaymentMethod,
 		IdempotencyKey: idempotencyKey,
-	})
+		CouponCode:     couponeCode,
+	}, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)

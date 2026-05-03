@@ -14,12 +14,15 @@ import (
 	cartrepo "github.com/robaa12/goorder-backend/internal/modules/cart/repository"
 	menumodels "github.com/robaa12/goorder-backend/internal/modules/menu/models"
 	menurepo "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
+	offersModels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
+	offersRepo "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
 
 type CartService interface {
 	AddItem(ctx context.Context, customerID uuid.UUID, req *cartdto.AddCartItemRequest) (*cartdto.CartResponse, error)
+	AddBundleToCart(ctx context.Context, customerID uuid.UUID, req *cartdto.AddBundleToCartRequest) (*cartdto.CartResponse, error)
 	UpdateItem(ctx context.Context, customerID uuid.UUID, itemID uuid.UUID, req *cartdto.UpdateCartItemRequest) (*cartdto.CartResponse, error)
 	RemoveItem(ctx context.Context, customerID uuid.UUID, itemID uuid.UUID) (*cartdto.CartResponse, error)
 	ClearCart(ctx context.Context, customerID uuid.UUID) error
@@ -27,13 +30,14 @@ type CartService interface {
 }
 
 type cartService struct {
-	cartRepo cartrepo.CartRepository
-	menuRepo menurepo.MenuRepository
-	promoSvc PromotionService
+	cartRepo     cartrepo.CartRepository
+	menuRepo     menurepo.MenuRepository
+	offerRepo    offersRepo.OfferRepository
+	promoSvc     PromotionService
 }
 
-func NewCartService(cartRepo cartrepo.CartRepository, menuRepo menurepo.MenuRepository, promoSvc PromotionService) CartService {
-	return &cartService{cartRepo: cartRepo, menuRepo: menuRepo, promoSvc: promoSvc}
+func NewCartService(cartRepo cartrepo.CartRepository, menuRepo menurepo.MenuRepository, offerRepo offersRepo.OfferRepository, promoSvc PromotionService) CartService {
+	return &cartService{cartRepo: cartRepo, menuRepo: menuRepo, offerRepo: offerRepo, promoSvc: promoSvc}
 }
 
 func (s *cartService) AddItem(ctx context.Context, customerID uuid.UUID, req *cartdto.AddCartItemRequest) (*cartdto.CartResponse, error) {
@@ -107,7 +111,7 @@ func (s *cartService) AddItem(ctx context.Context, customerID uuid.UUID, req *ca
 
 	cartItem := &cartmodels.CartItem{
 		CartID:            cart.ID,
-		MenuItemID:        menuItemID,
+		MenuItemID:        &menuItemID,
 		SelectionKey:      selectionKey,
 		SelectionSnapshot: selectionSnapshot,
 		Quantity:          req.Quantity,
@@ -123,6 +127,133 @@ func (s *cartService) AddItem(ctx context.Context, customerID uuid.UUID, req *ca
 	}
 
 	return s.GetCart(ctx, customerID)
+}
+
+func (s *cartService) AddBundleToCart(ctx context.Context, customerID uuid.UUID, req *cartdto.AddBundleToCartRequest) (*cartdto.CartResponse, error) {
+	storeID, err := uuid.Parse(req.StoreID)
+	if err != nil {
+		return nil, apperrors.BadRequest("Invalid store ID", err)
+	}
+	bundleID, err := uuid.Parse(req.BundleID)
+	if err != nil {
+		return nil, apperrors.BadRequest("Invalid bundle ID", err)
+	}
+
+	offer, err := s.offerRepo.GetByID(ctx, bundleID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.NotFound("Bundle offer not found", err)
+		}
+		return nil, apperrors.InternalServerError("Failed to load bundle offer", err)
+	}
+
+	if offer.Type != "bundle" {
+		return nil, apperrors.BadRequest("Offer is not a bundle", nil)
+	}
+
+	if offer.Status != "active" {
+		return nil, apperrors.BadRequest("Bundle offer is not active", nil)
+	}
+
+	if offer.StoreID != storeID {
+		return nil, apperrors.BadRequest("Bundle offer does not belong to the specified store", nil)
+	}
+
+	if len(offer.BundleItems) == 0 {
+		return nil, apperrors.BadRequest("Bundle offer has no items", nil)
+	}
+
+	cart, err := s.cartRepo.EnsureCart(ctx, customerID)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load cart", err)
+	}
+
+	if cart.StoreID != nil && *cart.StoreID != storeID {
+		if err := s.cartRepo.ClearCart(ctx, cart.ID); err != nil {
+			return nil, apperrors.InternalServerError("Failed to clear cart", err)
+		}
+	}
+
+	cart.StoreID = &storeID
+	if err := s.cartRepo.UpdateCart(ctx, cart); err != nil {
+		return nil, apperrors.InternalServerError("Failed to update cart", err)
+	}
+
+	bundleName := s.getOfferName(offer)
+
+	bundleItems := make([]cartdto.BundleCartItem, len(offer.BundleItems))
+	for i, bi := range offer.BundleItems {
+		bundleItems[i] = cartdto.BundleCartItem{
+			MenuItemID: bi.MenuItemID.String(),
+			VariantID:  bi.VariantID.String(),
+			ValueID:    bi.ValueID.String(),
+			ItemName:   bi.ItemName,
+			Quantity:   bi.Quantity,
+		}
+	}
+
+	snapshot := cartdto.BundleSelectionSnapshot{
+		BasePrice: 0,
+		UnitPrice: offer.Value,
+		BundleID:  bundleID.String(),
+		Items:     bundleItems,
+	}
+
+	raw, err := json.Marshal(snapshot)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to build selection snapshot", err)
+	}
+
+	selectionKey, err := selectionSnapshotKey(raw)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to build selection key", err)
+	}
+
+	existingItem, itemErr := s.cartRepo.GetCartItemByCartIDMenuItemIDAndSelectionKey(ctx, cart.ID, bundleID, selectionKey)
+	if itemErr == nil {
+		existingItem.Quantity += req.Quantity
+		existingItem.TotalPrice = float64(existingItem.Quantity) * existingItem.UnitPrice
+		if err := s.cartRepo.UpdateCartItem(ctx, existingItem); err != nil {
+			return nil, apperrors.InternalServerError("Failed to update cart item", err)
+		}
+		return s.GetCart(ctx, customerID)
+	}
+
+	if !errors.Is(itemErr, gorm.ErrRecordNotFound) {
+		return nil, apperrors.InternalServerError("Failed to inspect cart", itemErr)
+	}
+
+	cartItem := &cartmodels.CartItem{
+		CartID:            cart.ID,
+		BundleOfferID:     &bundleID,
+		MenuItemID:        nil,
+		SelectionKey:      selectionKey,
+		SelectionSnapshot: datatypes.JSON(raw),
+		Quantity:          req.Quantity,
+		UnitPrice:         offer.Value,
+		TotalPrice:        float64(req.Quantity) * offer.Value,
+		ItemName:          bundleName,
+		ItemDetails:       "",
+		ImageURL:          "",
+	}
+
+	if err := s.cartRepo.CreateCartItem(ctx, cartItem); err != nil {
+		return nil, apperrors.InternalServerError("Failed to add bundle to cart", err)
+	}
+
+	return s.GetCart(ctx, customerID)
+}
+
+func (s *cartService) getOfferName(offer *offersModels.Offer) string {
+	if offer == nil || len(offer.Translations) == 0 {
+		return "Bundle"
+	}
+	for _, t := range offer.Translations {
+		if t.Field == "name" && t.Lang == "en" {
+			return t.Value
+		}
+	}
+	return offer.Translations[0].Value
 }
 
 func (s *cartService) UpdateItem(ctx context.Context, customerID uuid.UUID, itemID uuid.UUID, req *cartdto.UpdateCartItemRequest) (*cartdto.CartResponse, error) {
@@ -254,15 +385,24 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 	subtotal := 0.0
 	for _, item := range cart.Items {
 		var selections *cartdto.SelectionSnapshotResponse
+		var bundleItems []cartdto.BundleCartItem
+
 		if len(item.SelectionSnapshot) > 0 {
-			var snapshot cartdto.SelectionSnapshotResponse
-			if err := json.Unmarshal(item.SelectionSnapshot, &snapshot); err == nil {
-				selections = &snapshot
+			if item.BundleOfferID != nil {
+				var bundleSnapshot cartdto.BundleSelectionSnapshot
+				if err := json.Unmarshal(item.SelectionSnapshot, &bundleSnapshot); err == nil {
+					bundleItems = bundleSnapshot.Items
+				}
+			} else {
+				var snapshot cartdto.SelectionSnapshotResponse
+				if err := json.Unmarshal(item.SelectionSnapshot, &snapshot); err == nil {
+					selections = &snapshot
+				}
 			}
 		}
-		items = append(items, cartdto.CartItemResponse{
+
+		resp := cartdto.CartItemResponse{
 			ID:          item.ID.String(),
-			MenuItemID:  item.MenuItemID.String(),
 			Quantity:    item.Quantity,
 			UnitPrice:   item.UnitPrice,
 			TotalPrice:  item.TotalPrice,
@@ -272,7 +412,19 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 			Selections:  selections,
 			CreatedAt:   item.CreatedAt,
 			UpdatedAt:   item.UpdatedAt,
-		})
+		}
+
+		if item.MenuItemID != nil {
+			resp.MenuItemID = item.MenuItemID.String()
+		}
+
+		if item.BundleOfferID != nil {
+			bundleIDStr := item.BundleOfferID.String()
+			resp.BundleOfferID = &bundleIDStr
+			resp.BundleItems = bundleItems
+		}
+
+		items = append(items, resp)
 		totalQuantity += item.Quantity
 		subtotal += item.TotalPrice
 	}

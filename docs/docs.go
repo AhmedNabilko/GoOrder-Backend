@@ -4730,6 +4730,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/cart/bundles": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Adds a bundle offer to the user's shopping cart as a single item with a fixed price. The bundle's items and selections are stored in the selection snapshot.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cart"
+                ],
+                "summary": "Add bundle offer to cart",
+                "operationId": "add-bundle-to-cart",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Add bundle to cart request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddBundleToCartRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Bundle added to cart successfully",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request - validation failed or bundle not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - missing or invalid authentication token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/cart/items": {
             "post": {
                 "security": [
@@ -7703,7 +7768,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Offers"
+                    "offers"
                 ],
                 "summary": "List offers",
                 "operationId": "list-offers",
@@ -7822,6 +7887,89 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/offers/bundles": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a bundle offer with predefined items and fixed price. Allowed roles: admin and store_owner.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Create bundle offer",
+                "operationId": "create-offer-bundle",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Create bundle offer",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Bundle offer created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin or store owner role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/offers/coupons": {
             "post": {
                 "security": [
@@ -7837,7 +7985,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Offers"
+                    "offers"
                 ],
                 "summary": "Create coupon offer",
                 "operationId": "create-offer-coupon",
@@ -7908,7 +8056,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Offers"
+                    "offers"
                 ],
                 "summary": "Evaluate coupon offer",
                 "operationId": "evaluate-coupon-offer",
@@ -7988,7 +8136,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Offers"
+                    "offers"
                 ],
                 "summary": "Delete offer",
                 "operationId": "delete-offer",
@@ -8064,7 +8212,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Offers"
+                    "offers"
                 ],
                 "summary": "Update offer status",
                 "operationId": "update-offer-status",
@@ -15187,6 +15335,26 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddBundleToCartRequest": {
+            "type": "object",
+            "required": [
+                "bundle_id",
+                "quantity",
+                "store_id"
+            ],
+            "properties": {
+                "bundle_id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "store_id": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddCartItemRequest": {
             "type": "object",
             "required": [
@@ -16909,6 +17077,79 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleItemResponse": {
+            "type": "object",
+            "properties": {
+                "item_name": {
+                    "type": "string",
+                    "example": "Burger"
+                },
+                "menu_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "value_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "variant_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateBundleItemRequest": {
+            "type": "object",
+            "required": [
+                "item_name",
+                "menu_item_id",
+                "quantity",
+                "value_id",
+                "variant_id"
+            ],
+            "properties": {
+                "item_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Burger"
+                },
+                "menu_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "value_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "variant_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferBundleRequest": {
+            "type": "object",
+            "required": [
+                "items"
+            ],
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateBundleItemRequest"
+                    }
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferCouponRequest": {
             "type": "object",
             "required": [
@@ -16933,6 +17174,9 @@ const docTemplate = `{
                 "value"
             ],
             "properties": {
+                "bundle": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferBundleRequest"
+                },
                 "coupon": {
                     "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferCouponRequest"
                 },
@@ -17041,6 +17285,12 @@ const docTemplate = `{
         "github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse": {
             "type": "object",
             "properties": {
+                "bundle_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleItemResponse"
+                    }
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -17362,6 +17612,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "card_id": {
+                    "type": "string"
+                },
+                "coupon_code": {
                     "type": "string"
                 },
                 "delivery_notes": {
@@ -19317,6 +19570,10 @@ const docTemplate = `{
         {
             "description": "Offers, bundles, vouchers lifecycle and checkout evaluation",
             "name": "promotions"
+        },
+        {
+            "description": "Offers lifecycle management: create, list, update, delete, and evaluate coupons and bundles",
+            "name": "offers"
         },
         {
             "description": "Order placement, status management, and history",

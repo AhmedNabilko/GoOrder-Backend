@@ -229,6 +229,42 @@ func (h *CartHandler) ApplyVoucher(c *fiber.Ctx) error {
 	return responses.OK(c, "Voucher applied", result)
 }
 
+// AddBundleToCart godoc
+// @Summary Add bundle offer to cart
+// @Description Adds a bundle offer to the user's shopping cart as a single item with a fixed price. The bundle's items and selections are stored in the selection snapshot.
+// @ID add-bundle-to-cart
+// @Tags cart
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param request body github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddBundleToCartRequest true "Add bundle to cart request"
+// @Success 200 {object} responses.Response "Bundle added to cart successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request - validation failed or bundle not found"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/cart/bundles [post]
+func (h *CartHandler) AddBundleToCart(c *fiber.Ctx) error {
+	var req dto.AddBundleToCartRequest
+	if err := validators.ValidateRequest(c, &req); err != nil {
+		return err
+	}
+
+	userID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return responses.Error(c, err.(*apperrors.AppError))
+	}
+
+	result, err := h.svc.AddBundleToCart(c.Context(), userID, &req)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to add bundle to cart", err))
+	}
+	return responses.OK(c, "Cart updated", result)
+}
+
 // RemoveVoucher godoc
 // @Summary Remove voucher from cart
 // @Description Removes an applied promotion from the cart.

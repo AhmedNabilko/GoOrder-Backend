@@ -64,17 +64,19 @@ type AppliedPromotionDTO struct {
 }
 
 type CartItemResponse struct {
-	ID          string                     `json:"id"`
-	MenuItemID  string                     `json:"menu_item_id"`
-	Quantity    int                        `json:"quantity"`
-	UnitPrice   float64                    `json:"unit_price"`
-	TotalPrice  float64                    `json:"total_price"`
-	ItemName    string                     `json:"item_name"`
-	ItemDetails string                     `json:"item_details,omitempty"`
-	ImageURL    string                     `json:"image_url,omitempty"`
-	Selections  *SelectionSnapshotResponse `json:"selections,omitempty"`
-	CreatedAt   time.Time                  `json:"created_at"`
-	UpdatedAt   time.Time                  `json:"updated_at"`
+	ID            string                     `json:"id"`
+	BundleOfferID *string                    `json:"bundle_offer_id,omitempty"`
+	MenuItemID    string                     `json:"menu_item_id,omitempty"`
+	Quantity      int                        `json:"quantity"`
+	UnitPrice     float64                    `json:"unit_price"`
+	TotalPrice    float64                    `json:"total_price"`
+	ItemName      string                     `json:"item_name"`
+	ItemDetails   string                     `json:"item_details,omitempty"`
+	ImageURL      string                     `json:"image_url,omitempty"`
+	Selections    *SelectionSnapshotResponse `json:"selections,omitempty"`
+	BundleItems   []BundleCartItem           `json:"bundle_items,omitempty"`
+	CreatedAt     time.Time                  `json:"created_at"`
+	UpdatedAt     time.Time                  `json:"updated_at"`
 }
 
 type CartResponse struct {

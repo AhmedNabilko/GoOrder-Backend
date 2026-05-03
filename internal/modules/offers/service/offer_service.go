@@ -26,7 +26,7 @@ type OfferService interface {
 	ChangeOfferStatus(ctx context.Context, offerID uuid.UUID, actorID, actorRole string, status string) error
 	DeleteOffer(ctx context.Context, offerID uuid.UUID, actorID, actorRole string) error
 	CountOfferUsage(ctx context.Context, offerID uuid.UUID) (int64, error)
-	EvaluateCoupon(ctx context.Context, customerID uuid.UUID, storeID uuid.UUID, couponCode string, lang string) (float64, float64, float64, error)
+	EvaluateCoupon(ctx context.Context, customerID uuid.UUID, storeID uuid.UUID, couponCode string, lang string) (uuid.UUID, float64, float64, float64, error)
 }
 
 type offerService struct {
@@ -41,12 +41,14 @@ type offerService struct {
 func NewOfferService(
 	offerRepo repository.OfferRepository,
 	couponRepo repository.OfferCouponRepository,
+	bundleItemRepo repository.BundleItemRepository,
 	storeRepo storeRepository.StoreRepository,
 	usageRepo repository.OfferUsageRepository,
 	cartRepo cartRepository.CartRepository,
 ) OfferService {
 	handlers := map[models.OfferType]OfferTypeHandler{
 		models.OfferTypeCoupon: NewCouponOfferHandler(couponRepo),
+		models.OfferTypeBundle: NewBundleOfferHandler(bundleItemRepo),
 	}
 
 	return &offerService{
@@ -59,57 +61,57 @@ func NewOfferService(
 	}
 }
 
-func (s *offerService) EvaluateCoupon(ctx context.Context, customerID uuid.UUID, storeID uuid.UUID, couponCode string, lang string) (float64, float64, float64, error) {
+func (s *offerService) EvaluateCoupon(ctx context.Context, customerID uuid.UUID, storeID uuid.UUID, couponCode string, lang string) (uuid.UUID, float64, float64, float64, error) {
 	code := strings.TrimSpace(couponCode)
 	if code == "" {
-		return 0, 0, 0, apperrors.BadRequest("Coupon code is required", nil)
+		return uuid.Nil, 0, 0, 0, apperrors.BadRequest("Coupon code is required", nil)
 	}
 
 	coupon, err := s.couponRepo.GetByCodeAndStoreID(ctx, storeID, code)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return 0, 0, 0, apperrors.NotFound("Coupon not found", nil)
+			return uuid.Nil, 0, 0, 0, apperrors.NotFound("Coupon invalid or expired", nil)
 		}
-		return 0, 0, 0, err
+		return uuid.Nil, 0, 0, 0, err
 	}
 
 	if coupon.Offer == nil {
-		return 0, 0, 0, apperrors.InternalServerError("Coupon offer relationship not loaded", nil)
+		return uuid.Nil, 0, 0, 0, apperrors.InternalServerError("Coupon offer relationship not loaded", nil)
 	}
 	offer := coupon.Offer
 
 	if offer.Status != "active" {
-		return 0, 0, 0, apperrors.BadRequest("Offer is not active", nil)
+		return uuid.Nil, 0, 0, 0, apperrors.BadRequest("Offer is not active", nil)
 	}
 
 	now := time.Now().UTC()
 	if offer.EndAt != nil && offer.EndAt.Before(now) {
-		return 0, 0, 0, apperrors.BadRequest("Offer has expired", nil)
+		return uuid.Nil, 0, 0, 0, apperrors.BadRequest("Offer has expired", nil)
 	}
 
 	if offer.MaxOfUsers != nil {
 		count, err := s.usageRepo.CountByOfferID(ctx, offer.ID)
 		if err != nil {
-			return 0, 0, 0, err
+			return uuid.Nil, 0, 0, 0, err
 		}
 		if count >= int64(*offer.MaxOfUsers) {
-			return 0, 0, 0, apperrors.BadRequest("Offer usage limit reached", nil)
+			return uuid.Nil, 0, 0, 0, apperrors.BadRequest("Offer usage limit reached", nil)
 		}
 	}
 
 	cart, err := s.cartRepo.GetCartWithItemsByCustomerID(ctx, customerID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return 0, 0, 0, apperrors.NotFound("Cart not found", nil)
+			return uuid.Nil, 0, 0, 0, apperrors.NotFound("Cart not found", nil)
 		}
-		return 0, 0, 0, err
+		return uuid.Nil, 0, 0, 0, err
 	}
 
 	if cart.StoreID == nil {
-		return 0, 0, 0, apperrors.BadRequest("Cart has no store assigned", nil)
+		return uuid.Nil, 0, 0, 0, apperrors.BadRequest("Cart has no store assigned", nil)
 	}
 	if *cart.StoreID != storeID {
-		return 0, 0, 0, apperrors.BadRequest("Cart store does not match provided store", nil)
+		return uuid.Nil, 0, 0, 0, apperrors.BadRequest("Cart store does not match provided store", nil)
 	}
 
 	subtotal := 0.0
@@ -120,9 +122,9 @@ func (s *offerService) EvaluateCoupon(ctx context.Context, customerID uuid.UUID,
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return 0, 0, 0, apperrors.NotFound("Store not found", nil)
+			return uuid.Nil, 0, 0, 0, apperrors.NotFound("Store not found", nil)
 		}
-		return 0, 0, 0, err
+		return uuid.Nil, 0, 0, 0, err
 	}
 
 	delivery := 0.0
@@ -142,15 +144,16 @@ func (s *offerService) EvaluateCoupon(ctx context.Context, customerID uuid.UUID,
 		applied = 0
 		delivery = 0
 	default:
-		return 0, 0, 0, apperrors.BadRequest("Unsupported discount type", nil)
+		return uuid.Nil, 0, 0, 0, apperrors.BadRequest("Unsupported discount type", nil)
 	}
 
 	newSubtotal := subtotal - applied
 	if newSubtotal < 0 {
-		newSubtotal = 0
+		// newSubtotal = 0
+		return uuid.Nil, 0, 0, 0, apperrors.BadRequest("This offer invalid", nil)
 	}
 
-	return newSubtotal, delivery, applied, nil
+	return offer.ID, newSubtotal, delivery, applied, nil
 }
 
 func (s *offerService) CreateOffer(ctx context.Context, req *dto.CreateOfferRequest, actorID, actorRole string) (*models.Offer, error) {
@@ -328,6 +331,18 @@ func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
 		}
 	}
 
+	// Map bundle items if present
+	bundleItems := make([]dto.BundleItemResponse, 0, len(offer.BundleItems))
+	for _, item := range offer.BundleItems {
+		bundleItems = append(bundleItems, dto.BundleItemResponse{
+			MenuItemID: item.MenuItemID,
+			VariantID:  item.VariantID,
+			ValueID:    item.ValueID,
+			ItemName:   item.ItemName,
+			Quantity:   item.Quantity,
+		})
+	}
+
 	return dto.OfferResponse{
 		ID:           offer.ID,
 		StoreID:      offer.StoreID,
@@ -344,7 +359,12 @@ func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
 		UpdatedAt:    offer.UpdatedAt,
 		Name:         name,
 		Description:  description,
+		BundleItems:  bundleItems,
 	}
+}
+
+func ToOfferResponse(offer *models.Offer, lang string) dto.OfferResponse {
+	return mapOfferToResponse(offer, lang)
 }
 
 func resolveStoreName(store *storeModels.Store, lang string) string {
@@ -408,10 +428,16 @@ func (s *offerService) buildOffer(req *dto.CreateOfferRequest, actorID string) (
 		return nil, err
 	}
 
+	// Default discount_type to "value" for bundles
+	discountType := req.DiscountType
+	if req.Type == "bundle" && discountType == "" {
+		discountType = "value"
+	}
+
 	offer := &models.Offer{
 		StoreID:      storeID,
 		Type:         models.OfferType(req.Type),
-		DiscountType: models.DiscountType(req.DiscountType),
+		DiscountType: models.DiscountType(discountType),
 		Value:        req.Value,
 		StartAt:      startAt,
 		EndAt:        endAt,
@@ -477,13 +503,15 @@ func (s *offerService) validateCommonFields(req *dto.CreateOfferRequest) error {
 		return apperrors.BadRequest("Invalid offer type", nil)
 	}
 
-	supportedDiscountTypes := map[string]struct{}{
-		"value":         {},
-		"percentage":    {},
-		"free_shipping": {},
-	}
-	if _, ok := supportedDiscountTypes[req.DiscountType]; !ok {
-		return apperrors.BadRequest("Invalid discount type", nil)
+	if req.Type != "bundle" {
+		supportedDiscountTypes := map[string]struct{}{
+			"value":         {},
+			"percentage":    {},
+			"free_shipping": {},
+		}
+		if _, ok := supportedDiscountTypes[req.DiscountType]; !ok {
+			return apperrors.BadRequest("Discount type is required for non-bundle offers", nil)
+		}
 	}
 
 	if req.Value <= 0 {
@@ -496,6 +524,10 @@ func (s *offerService) validateCommonFields(req *dto.CreateOfferRequest) error {
 
 	if req.MaxOfUsers != nil && *req.MaxOfUsers < 1 {
 		return apperrors.BadRequest("max_of_users must be at least 1", nil)
+	}
+
+	if req.DiscountType == "percentage" && req.Value > 100 {
+		return apperrors.BadRequest("Percentage discount cannot exceed 100%", nil)
 	}
 
 	return nil

@@ -87,7 +87,8 @@ type OrderItem struct {
 	commonModels.BaseModel
 
 	OrderID           uuid.UUID      `gorm:"type:uuid;not null;index" json:"order_id"`
-	MenuItemID        uuid.UUID      `gorm:"type:uuid;not null;index" json:"menu_item_id"`
+	BundleOfferID     *uuid.UUID     `gorm:"type:uuid;index" json:"bundle_offer_id,omitempty"`
+	MenuItemID        *uuid.UUID     `gorm:"type:uuid;index" json:"menu_item_id,omitempty"`
 	SelectionSnapshot datatypes.JSON `gorm:"type:jsonb;not null;default:'[]'" json:"selection_snapshot,omitempty"`
 	Quantity          int            `gorm:"not null;default:1" json:"quantity"`
 	UnitPrice         float64        `gorm:"type:decimal(10,2);not null" json:"unit_price"`

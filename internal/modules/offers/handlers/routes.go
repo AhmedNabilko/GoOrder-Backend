@@ -13,4 +13,5 @@ func RegisterOfferRoutes(router fiber.Router, authMW fiber.Handler, prefLang fib
 	offers.Patch("/:offer_id/status", handler.UpdateOfferStatus)
 	offers.Delete("/:offer_id", handler.DeleteOffer)
 	offers.Post("/coupons", handler.CreateCouponOffer)
+	offers.Post("/bundles", handler.CreateBundleOffer)
 }

@@ -16,6 +16,9 @@ import (
 	cartrepo "github.com/robaa12/goorder-backend/internal/modules/cart/repository"
 	driverrepo "github.com/robaa12/goorder-backend/internal/modules/driver/repository"
 	notifservice "github.com/robaa12/goorder-backend/internal/modules/notifications/service"
+	offermodels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
+	offerrepo "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
+	offersvc "github.com/robaa12/goorder-backend/internal/modules/offers/service"
 	orderdto "github.com/robaa12/goorder-backend/internal/modules/order/dto"
 	ordermodels "github.com/robaa12/goorder-backend/internal/modules/order/models"
 	orderrepo "github.com/robaa12/goorder-backend/internal/modules/order/repository"
@@ -34,7 +37,7 @@ type orderNotificationSender interface {
 }
 
 type OrderService interface {
-	PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput) (*ordermodels.Order, error)
+	PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput, lang string) (*ordermodels.Order, error)
 	GetOrderByID(ctx context.Context, orderID uuid.UUID) (*ordermodels.Order, error)
 	GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int, lang string) (*orderdto.PaginatedOrdersResponse, error)
 	GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter, lang string) (*orderdto.PaginatedOrdersResponse, error)
@@ -46,24 +49,26 @@ type OrderService interface {
 }
 
 type orderService struct {
-	db         *gorm.DB
-	repo       orderrepo.OrderRepository
-	cartRepo   cartrepo.CartRepository
-	userRepo   *userrepo.UserRepository
-	storeRepo  storerepo.StoreRepository
-	driverRepo driverrepo.DriverRepository
-	paymobSvc  *paymob.PaymobService
-	notifSvc   orderNotificationSender
-	walletSvc  walletservice.WalletService
+	db             *gorm.DB
+	repo           orderrepo.OrderRepository
+	cartRepo       cartrepo.CartRepository
+	userRepo       *userrepo.UserRepository
+	storeRepo      storerepo.StoreRepository
+	driverRepo     driverrepo.DriverRepository
+	paymobSvc      *paymob.PaymobService
+	offerSvc       offersvc.OfferService
+	offerUsageRepo offerrepo.OfferUsageRepository
+	notifSvc       orderNotificationSender
+	walletSvc      walletservice.WalletService
 }
 
-func NewOrderService(db *gorm.DB, repo orderrepo.OrderRepository, cartRepo cartrepo.CartRepository, userRepo *userrepo.UserRepository, storeRepo storerepo.StoreRepository, driverRepo driverrepo.DriverRepository, paymobSvc *paymob.PaymobService, notifSvc *notifservice.NotificationService, walletSvc walletservice.WalletService) OrderService {
-	return &orderService{db: db, repo: repo, cartRepo: cartRepo, userRepo: userRepo, storeRepo: storeRepo, driverRepo: driverRepo, paymobSvc: paymobSvc, notifSvc: notifSvc, walletSvc: walletSvc}
+func NewOrderService(db *gorm.DB, repo orderrepo.OrderRepository, cartRepo cartrepo.CartRepository, userRepo *userrepo.UserRepository, storeRepo storerepo.StoreRepository, driverRepo driverrepo.DriverRepository, paymobSvc *paymob.PaymobService, notifSvc *notifservice.NotificationService, walletSvc walletservice.WalletService, offerSvc offersvc.OfferService, offerUsageRepo offerrepo.OfferUsageRepository) OrderService {
+	return &orderService{db: db, repo: repo, cartRepo: cartRepo, userRepo: userRepo, storeRepo: storeRepo, driverRepo: driverRepo, paymobSvc: paymobSvc, notifSvc: notifSvc, walletSvc: walletSvc, offerSvc: offerSvc, offerUsageRepo: offerUsageRepo}
 }
 
-func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput) (*ordermodels.Order, error) {
-	cartDiscountAmount := 0.0
-	cartFreeShipping := false
+func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput, lang string) (*ordermodels.Order, error) {
+	// cartDiscountAmount := 0.0
+	// cartFreeShipping := false
 
 	if input.IdempotencyKey != "" {
 		existing, err := s.repo.GetByIdempotencyKey(ctx, input.IdempotencyKey)
@@ -73,7 +78,7 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 	}
 
 	if len(input.CartItems) == 0 {
-		cart, err := s.cartRepo.GetCartWithItemsAndPromotionsByCustomerID(ctx, input.CustomerID)
+		cart, err := s.cartRepo.GetCartWithItemsByCustomerID(ctx, input.CustomerID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, apperrors.BadRequest("Cart is empty", nil)
@@ -93,6 +98,7 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 		for i, item := range cart.Items {
 			input.CartItems[i] = orderdto.CartItemInput{
 				MenuItemID:        item.MenuItemID,
+				BundleOfferID:     item.BundleOfferID,
 				SelectionSnapshot: item.SelectionSnapshot,
 				Quantity:          item.Quantity,
 				UnitPrice:         item.UnitPrice,
@@ -103,20 +109,20 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 			}
 		}
 
-		cartDiscountAmount = cart.DiscountAmount
-		cartFreeShipping = cart.FreeShipping
+		// cartDiscountAmount = cart.DiscountAmount
+		// cartFreeShipping = cart.FreeShipping
 
-		if len(cart.AppliedPromotions) > 0 {
-			input.AppliedPromotions = make([]orderdto.AppliedPromotionInput, len(cart.AppliedPromotions))
-			for i, promo := range cart.AppliedPromotions {
-				input.AppliedPromotions[i] = orderdto.AppliedPromotionInput{
-					CampaignID:     promo.CampaignID,
-					CampaignType:   promo.CampaignType,
-					CampaignName:   promo.CampaignName,
-					DiscountAmount: promo.DiscountAmount,
-				}
-			}
-		}
+		// if len(cart.AppliedPromotions) > 0 {
+		// 	input.AppliedPromotions = make([]orderdto.AppliedPromotionInput, len(cart.AppliedPromotions))
+		// 	for i, promo := range cart.AppliedPromotions {
+		// 		input.AppliedPromotions[i] = orderdto.AppliedPromotionInput{
+		// 			CampaignID:     promo.CampaignID,
+		// 			CampaignType:   promo.CampaignType,
+		// 			CampaignName:   promo.CampaignName,
+		// 			DiscountAmount: promo.DiscountAmount,
+		// 		}
+		// 	}
+		// }
 	}
 
 	orderNumber, err := s.generateOrderNumber()
@@ -154,18 +160,34 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 		deliveryFee = *store.DeliveryFee
 	}
 
-	if cartFreeShipping {
-		deliveryFee = 0
-	}
+	// if cartFreeShipping {
+	// 	deliveryFee = 0
+	// }
 
 	itemsTotal := 0.0
 	for _, item := range input.CartItems {
 		itemsTotal += item.TotalPrice
 	}
 
-	discountAmount := cartDiscountAmount
-	if input.DiscountAmount > 0 {
-		discountAmount = input.DiscountAmount
+	discountAmount := input.DiscountAmount
+	var couponOfferID uuid.UUID
+	var evaluatedDeliveryFee float64
+	var appliedAmount float64
+	if input.CouponCode != nil {
+		if s.offerSvc == nil {
+			return nil, apperrors.InternalServerError("Coupon evaluation service is not configured", nil)
+		}
+		if input.StoreID == uuid.Nil {
+			return nil, apperrors.BadRequest("Coupon requires a valid store", nil)
+		}
+
+		couponOfferID, _, evaluatedDeliveryFee, appliedAmount, err = s.offerSvc.EvaluateCoupon(ctx, input.CustomerID, input.StoreID, *input.CouponCode, lang)
+		if err != nil {
+			return nil, err
+		}
+
+		discountAmount = appliedAmount
+		deliveryFee = evaluatedDeliveryFee
 	}
 
 	totalAmount := itemsTotal + deliveryFee - discountAmount
@@ -201,6 +223,7 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 	for i, item := range input.CartItems {
 		orderItems[i] = ordermodels.OrderItem{
 			MenuItemID:        item.MenuItemID,
+			BundleOfferID:     item.BundleOfferID,
 			SelectionSnapshot: item.SelectionSnapshot,
 			Quantity:          item.Quantity,
 			UnitPrice:         item.UnitPrice,
@@ -275,12 +298,26 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 		if err := tx.Create(order).Error; err != nil {
 			return err
 		}
+
+		if input.CouponCode != nil && couponOfferID != uuid.Nil {
+			usage := &offermodels.OfferUsage{
+				OfferID: couponOfferID,
+				UserID:  input.CustomerID,
+				OrderID: order.ID,
+				UsedAt:  time.Now().UTC(),
+			}
+			if err := s.offerUsageRepo.CreateWithTx(ctx, tx, usage); err != nil {
+				return err
+			}
+		}
+
 		cart, err := s.cartRepo.EnsureCart(ctx, input.CustomerID)
 		if err == nil && cart.ID != uuid.Nil {
 			if err := tx.Where("cart_id = ?", cart.ID).Delete(&cartmodels.CartItem{}).Error; err != nil {
 				return err
 			}
 		}
+
 		return nil
 	})
 
@@ -435,12 +472,6 @@ func (s *orderService) UpdateOrderStatus(ctx context.Context, orderID uuid.UUID,
 	updatedOrder, err := s.repo.GetByIDWithItems(ctx, orderID)
 	if err != nil {
 		return nil, err
-	}
-	// If order became delivered, attempt to deduct city service fee from store owner's wallet.
-	if newStatus == ordermodels.StatusDelivered && s.walletSvc != nil {
-		if err := s.walletSvc.DeductForDeliveredOrder(ctx, updatedOrder); err != nil {
-			logger.Error(err, "Failed to deduct city service fee for order "+updatedOrder.OrderNumber)
-		}
 	}
 	s.notifyOrderStatusUpdates(ctx, updatedOrder)
 	return updatedOrder, nil

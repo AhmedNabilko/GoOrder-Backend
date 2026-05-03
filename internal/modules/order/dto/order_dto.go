@@ -14,10 +14,11 @@ import (
 )
 
 type PlaceOrderRequest struct {
-	AddressID     string `json:"address_id" validate:"required,uuid4"`
-	CardID        string `json:"card_id,omitempty" validate:"omitempty,uuid4"`
-	DeliveryNotes string `json:"delivery_notes,omitempty"`
-	PaymentMethod string `json:"payment_method" validate:"required,oneof=cash card"`
+	AddressID     string  `json:"address_id" validate:"required,uuid4"`
+	CardID        string  `json:"card_id,omitempty" validate:"omitempty,uuid4"`
+	DeliveryNotes string  `json:"delivery_notes,omitempty"`
+	PaymentMethod string  `json:"payment_method" validate:"required,oneof=cash card"`
+	CouponCode    *string `json:"coupon_code" validate:"omitempty"`
 }
 
 type UpdateOrderStatusRequest struct {
@@ -30,7 +31,7 @@ type CancelOrderRequest struct {
 
 type OrderItemResponse struct {
 	ID          string                             `json:"id"`
-	MenuItemID  string                             `json:"menu_item_id"`
+	MenuItemID  string                             `json:"menu_item_id,omitempty"`
 	Quantity    int                                `json:"quantity"`
 	UnitPrice   float64                            `json:"unit_price"`
 	TotalPrice  float64                            `json:"total_price"`
@@ -107,9 +108,8 @@ type StoreOrdersFilter struct {
 func ToOrderResponse(order *ordermodels.Order, lang string) OrderResponse {
 	items := make([]OrderItemResponse, len(order.Items))
 	for i, item := range order.Items {
-		items[i] = OrderItemResponse{
+		resp := OrderItemResponse{
 			ID:          item.ID.String(),
-			MenuItemID:  item.MenuItemID.String(),
 			Quantity:    item.Quantity,
 			UnitPrice:   item.UnitPrice,
 			TotalPrice:  item.TotalPrice,
@@ -120,6 +120,10 @@ func ToOrderResponse(order *ordermodels.Order, lang string) OrderResponse {
 			CreatedAt:   item.CreatedAt,
 			UpdatedAt:   item.UpdatedAt,
 		}
+		if item.MenuItemID != nil {
+			resp.MenuItemID = item.MenuItemID.String()
+		}
+		items[i] = resp
 	}
 
 	var paymentRef any
@@ -305,10 +309,12 @@ type PlaceOrderFromCartInput struct {
 	DeliveryNotes     *string
 	PaymentMethod     string
 	IdempotencyKey    string
+	CouponCode        *string
 }
 
 type CartItemInput struct {
-	MenuItemID        uuid.UUID
+	MenuItemID        *uuid.UUID
+	BundleOfferID     *uuid.UUID
 	SelectionSnapshot datatypes.JSON
 	Quantity          int
 	UnitPrice         float64

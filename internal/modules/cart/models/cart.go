@@ -31,7 +31,8 @@ type CartItem struct {
 	commonModels.BaseModel
 
 	CartID            uuid.UUID      `gorm:"type:uuid;not null;index:idx_cart_items_cart_id_menu_item_selection,priority:1" json:"cart_id"`
-	MenuItemID        uuid.UUID      `gorm:"type:uuid;not null;index:idx_cart_items_cart_id_menu_item_selection,priority:2" json:"menu_item_id"`
+	BundleOfferID     *uuid.UUID     `gorm:"type:uuid;index" json:"bundle_offer_id,omitempty"`
+	MenuItemID        *uuid.UUID     `gorm:"type:uuid;index:idx_cart_items_cart_id_menu_item_selection,priority:2" json:"menu_item_id,omitempty"`
 	SelectionKey      string         `gorm:"type:varchar(128);not null;default:'';index:idx_cart_items_cart_id_menu_item_selection,priority:3" json:"selection_key"`
 	SelectionSnapshot datatypes.JSON `gorm:"type:jsonb;not null;default:'[]'" json:"selection_snapshot,omitempty"`
 	Quantity          int            `gorm:"not null;default:1" json:"quantity"`

@@ -20,4 +20,5 @@ type CreateOfferRequest struct {
 	Name         LocalizedText             `json:"name" validate:"required"`
 	Description  LocalizedText             `json:"description" validate:"required"`
 	Coupon       *CreateOfferCouponRequest `json:"coupon,omitempty" validate:"omitempty"`
+	Bundle       *CreateOfferBundleRequest `json:"bundle,omitempty" validate:"omitempty"`
 }
