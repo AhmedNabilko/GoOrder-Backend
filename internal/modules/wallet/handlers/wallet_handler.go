@@ -8,10 +8,9 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
-	"github.com/robaa12/goorder-backend/internal/common/errors"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
-	walletdto "github.com/robaa12/goorder-backend/internal/modules/wallet/dto"
+	walletDto "github.com/robaa12/goorder-backend/internal/modules/wallet/dto"
 	walletmodels "github.com/robaa12/goorder-backend/internal/modules/wallet/models"
 	walletsvc "github.com/robaa12/goorder-backend/internal/modules/wallet/service"
 )
@@ -41,7 +40,7 @@ func (h *WalletHandler) GetMyWallet(c *fiber.Ctx) error {
 
 	w, err := h.svc.GetOrCreateWalletByUserID(c.UserContext(), userID)
 	if err != nil {
-		if appErr, ok := err.(*errors.AppError); ok {
+		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
 		}
 		return responses.Error(c, apperrors.InternalServerError("Failed to get or create wallet", err))
@@ -57,11 +56,11 @@ func (h *WalletHandler) GetMyWallet(c *fiber.Ctx) error {
 	}
 
 	res := map[string]interface{}{
-		"wallet": walletdto.ToWalletResponse(w),
-		"transactions": func() []walletdto.WalletTransactionResponse {
-			out := make([]walletdto.WalletTransactionResponse, 0, len(txs))
+		"wallet": walletDto.ToWalletResponse(w),
+		"transactions": func() []walletDto.WalletTransactionResponse {
+			out := make([]walletDto.WalletTransactionResponse, 0, len(txs))
 			for _, t := range txs {
-				out = append(out, *walletdto.ToWalletTransactionResponse(&t))
+				out = append(out, *walletDto.ToWalletTransactionResponse(&t))
 			}
 			return out
 		}(),
@@ -88,15 +87,15 @@ func (h *WalletHandler) AdminListWallets(c *fiber.Ctx) error {
 
 	wallets, total, err := h.svc.ListWallets(c.UserContext(), search, page, pageSize)
 	if err != nil {
-		if appErr, ok := err.(*errors.AppError); ok {
+		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
 		}
 		return responses.Error(c, apperrors.InternalServerError("Failed to list wallets", err))
 	}
 
-	items := make([]walletdto.WalletResponse, 0, len(wallets))
+	items := make([]walletDto.WalletResponse, 0, len(wallets))
 	for _, w := range wallets {
-		items = append(items, *walletdto.ToWalletResponse(&w))
+		items = append(items, *walletDto.ToWalletResponse(&w))
 	}
 
 	return responses.OK(c, "Wallets retrieved", map[string]interface{}{"items": items, "total": total, "page": page, "page_size": pageSize})
@@ -122,12 +121,12 @@ func (h *WalletHandler) AdminGetWalletByID(c *fiber.Ctx) error {
 		if err == gorm.ErrRecordNotFound {
 			return responses.Error(c, apperrors.NotFound("Wallet not found", err))
 		}
-		if appErr, ok := err.(*errors.AppError); ok {
+		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)
 		}
 		return responses.Error(c, apperrors.InternalServerError("Failed to get wallet", err))
 	}
-	return responses.OK(c, "Wallet retrieved", walletdto.ToWalletResponse(w))
+	return responses.OK(c, "Wallet retrieved", walletDto.ToWalletResponse(w))
 }
 
 // Admin: Credit wallet (pay)
@@ -137,7 +136,7 @@ func (h *WalletHandler) AdminGetWalletByID(c *fiber.Ctx) error {
 // @Accept json
 // @Produce json
 // @Param id path string true "Wallet ID"
-// @Param body body walletdto.CreditRequest true "Credit payload"
+// @Param body body walletDto.CreditRequest true "Credit payload"
 // @Success 200 {object} responses.Response
 // @Router /api/v1/admin/wallets/{id}/credit [post]
 func (h *WalletHandler) AdminCreditWallet(c *fiber.Ctx) error {
@@ -146,7 +145,7 @@ func (h *WalletHandler) AdminCreditWallet(c *fiber.Ctx) error {
 	if err != nil {
 		return responses.Error(c, apperrors.BadRequest("Invalid wallet id", err))
 	}
-	var req walletdto.CreditRequest
+	var req walletDto.CreditRequest
 	if err := c.BodyParser(&req); err != nil {
 		return responses.Error(c, apperrors.BadRequest("Invalid payload", err))
 	}
