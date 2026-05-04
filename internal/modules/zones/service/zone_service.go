@@ -12,6 +12,7 @@ import (
 	citymodels "github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	cityrepo "github.com/robaa12/goorder-backend/internal/modules/cities/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/zones/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/zones/models"
 	zonesmodels "github.com/robaa12/goorder-backend/internal/modules/zones/models"
 	zonerepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
 	"gorm.io/gorm"
@@ -28,14 +29,15 @@ type ZoneService interface {
 }
 
 type zoneService struct {
+	db           *gorm.DB
 	repo         zonerepo.ZoneRepository
 	cityRepo     cityrepo.CityRepository
 	categoryRepo categoryrepo.CategoryRepository
 }
 
 // NewZoneService constructs a ZoneService.
-func NewZoneService(repo zonerepo.ZoneRepository, cityRepo cityrepo.CityRepository, categoryRepo categoryrepo.CategoryRepository) ZoneService {
-	return &zoneService{repo: repo, cityRepo: cityRepo, categoryRepo: categoryRepo}
+func NewZoneService(db *gorm.DB, repo zonerepo.ZoneRepository, cityRepo cityrepo.CityRepository, categoryRepo categoryrepo.CategoryRepository) ZoneService {
+	return &zoneService{db: db, repo: repo, cityRepo: cityRepo, categoryRepo: categoryRepo}
 }
 
 // ListParams carries query parameters for listing zones.
@@ -78,9 +80,22 @@ func (s *zoneService) Create(ctx context.Context, req *dto.CreateZoneRequest, la
 	}
 
 	// convert inputs to translation rows (ZoneID will be set by repo inside tx)
-	rows := inputToRows(uuid.Nil, req.Translations)
+	var rows []models.ZoneTranslation
 
-	if err := s.repo.CreateWithTranslations(ctx, z, rows); err != nil {
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		txRepo := s.repo.WithTX(tx)
+		if err := txRepo.CreateZone(ctx, z); err != nil {
+			return apperrors.InternalServerError("Failed to create zone", err)
+		}
+
+		rows = inputToRows(z.ID, req.Translations)
+		if err := txRepo.CreateTranslations(ctx, rows); err != nil {
+			return apperrors.InternalServerError("Failed to create zone", err)
+		}
+		return nil
+	})
+
+	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to create zone", err)
 	}
 

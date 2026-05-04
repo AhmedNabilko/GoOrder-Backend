@@ -541,7 +541,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Zones
 	zoneRepo := zoneRepository.NewZoneRepository(db)
-	zoneSvc := zoneService.NewZoneService(zoneRepo, cityRepo, categoryRepo)
+	zoneSvc := zoneService.NewZoneService(db, zoneRepo, cityRepo, categoryRepo)
 	zoneHandler := zoneHandlers.NewZoneHandler(zoneSvc)
 
 	// Public city routes — delivery-check MUST be registered before /:id

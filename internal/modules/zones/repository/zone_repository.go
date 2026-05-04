@@ -20,8 +20,9 @@ type ListFilter struct {
 
 // ZoneRepository defines DB ops for zones.
 type ZoneRepository interface {
-	// CreateWithTranslations creates a Zone and its translations inside a single transaction.
-	CreateWithTranslations(ctx context.Context, zone *models.Zone, translations []models.ZoneTranslation) error
+	WithTX(tx *gorm.DB) *GORMZoneRepository
+	CreateZone(ctx context.Context, zone *models.Zone) error
+	CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error
 	// GetByID fetches a zone by ID (without translation name).
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Zone, error)
 	// GetByIDWithLang fetches a zone by ID and resolves the `name` translation
@@ -36,8 +37,6 @@ type ZoneRepository interface {
 	ListWithLang(ctx context.Context, filter ListFilter, lang string) ([]models.Zone, []string, int64, error)
 	Update(ctx context.Context, zone *models.Zone) error
 	GetZoneMetrics(ctx context.Context, zoneIDs []uuid.UUID) (map[uuid.UUID]ZoneMetrics, error)
-	// CreateTranslations inserts zone translation rows. It must include both "en" and "ar" translations.
-	CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error
 	// UpsertTranslations inserts or updates ZoneTranslation rows using
 	// the (zone_id, field, lang) unique constraint.
 	UpsertTranslations(ctx context.Context, translations []models.ZoneTranslation) error
@@ -59,28 +58,24 @@ func NewZoneRepository(db *gorm.DB) ZoneRepository {
 	return &GORMZoneRepository{db: db}
 }
 
-// CreateWithTranslations creates a Zone and its ZoneTranslation rows in one transaction.
-func (r *GORMZoneRepository) CreateWithTranslations(ctx context.Context, zone *models.Zone, translations []models.ZoneTranslation) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(zone).Error; err != nil {
-			return err
-		}
+func (r *GORMZoneRepository) WithTX(tx *gorm.DB) *GORMZoneRepository {
+	if tx == nil {
+		return r
+	}
+	return &GORMZoneRepository{db: tx}
+}
 
-		// assign the persisted zone ID to each translation and set Field if empty
-		for i := range translations {
-			translations[i].ZoneID = zone.ID
-			if translations[i].Field == "" {
-				translations[i].Field = "name"
-			}
-		}
+func (r *GORMZoneRepository) CreateZone(ctx context.Context, zone *models.Zone) error {
+	return r.db.WithContext(ctx).Create(&zone).Error
+}
 
-		if len(translations) > 0 {
-			if err := tx.Create(&translations).Error; err != nil {
-				return err
-			}
-		}
+// CreateTranslations inserts multiple ZoneTranslation rows in a single operation.
+func (r *GORMZoneRepository) CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error {
+	if len(translations) == 0 {
 		return nil
-	})
+	}
+	// Use a transaction for safety and bulk create for efficiency.
+	return r.db.WithContext(ctx).Create(&translations).Error
 }
 
 // Update saves changes to an existing zone's scalar fields.
@@ -306,18 +301,6 @@ func (r *GORMZoneRepository) GetZoneMetrics(ctx context.Context, zoneIDs []uuid.
 	}
 
 	return metrics, nil
-}
-
-// CreateTranslations inserts multiple ZoneTranslation rows in a single operation.
-func (r *GORMZoneRepository) CreateTranslations(ctx context.Context, translations []models.ZoneTranslation) error {
-	if len(translations) == 0 {
-		return nil
-	}
-
-	// Use a transaction for safety and bulk create for efficiency.
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return tx.Create(&translations).Error
-	})
 }
 
 // UpsertTranslations inserts or updates ZoneTranslation rows using the

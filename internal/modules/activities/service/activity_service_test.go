@@ -9,8 +9,10 @@ import (
 	activitydto "github.com/robaa12/goorder-backend/internal/modules/activities/dto"
 	activitymodels "github.com/robaa12/goorder-backend/internal/modules/activities/models"
 	activityrepo "github.com/robaa12/goorder-backend/internal/modules/activities/repository"
+	"github.com/robaa12/goorder-backend/internal/modules/zones/models"
 	zonemodels "github.com/robaa12/goorder-backend/internal/modules/zones/models"
 	zonerepo "github.com/robaa12/goorder-backend/internal/modules/zones/repository"
+	"gorm.io/gorm"
 )
 
 type mockActivityRepository struct {
@@ -89,6 +91,13 @@ func (m *mockZoneRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	return errors.New("not implemented")
 }
 func (m *mockZoneRepository) UpsertTranslations(ctx context.Context, translations []zonemodels.ZoneTranslation) error {
+	return errors.New("not implemented")
+}
+
+func (m *mockZoneRepository) WithTX(tx *gorm.DB) *zonerepo.GORMZoneRepository {
+	return nil
+}
+func (m *mockZoneRepository) CreateZone(ctx context.Context, zone *models.Zone) error {
 	return errors.New("not implemented")
 }
 
