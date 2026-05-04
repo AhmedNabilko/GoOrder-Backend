@@ -20,7 +20,6 @@ type ListFilter struct {
 
 // ZoneRepository defines DB ops for zones.
 type ZoneRepository interface {
-	Create(ctx context.Context, zone *models.Zone) error
 	// CreateWithTranslations creates a Zone and its translations inside a single transaction.
 	CreateWithTranslations(ctx context.Context, zone *models.Zone, translations []models.ZoneTranslation) error
 	// GetByID fetches a zone by ID (without translation name).
@@ -58,11 +57,6 @@ type ZoneMetrics struct {
 // NewZoneRepository creates a new GORMZoneRepository.
 func NewZoneRepository(db *gorm.DB) ZoneRepository {
 	return &GORMZoneRepository{db: db}
-}
-
-// Create inserts a new zone record.
-func (r *GORMZoneRepository) Create(ctx context.Context, zone *models.Zone) error {
-	return r.db.WithContext(ctx).Create(zone).Error
 }
 
 // CreateWithTranslations creates a Zone and its ZoneTranslation rows in one transaction.
