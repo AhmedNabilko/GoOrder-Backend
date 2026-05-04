@@ -114,36 +114,36 @@ func (r *GORMStoreRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, sto
 // Create inserts a new store and its translations within a transaction
 func (r *GORMStoreRepository) Create(ctx context.Context, store *models.Store, translations []models.StoreTranslation, categoryIDs []uuid.UUID) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(store).Error; err != nil {
-			return err
-		}
-		for i := range translations {
-			translations[i].StoreID = store.ID
-		}
-		if len(translations) > 0 {
-			if err := tx.Create(&translations).Error; err != nil {
-				return err
-			}
-		}
-		if err := r.replaceCategoriesWithTx(tx, store.ID, categoryIDs); err != nil {
-			return err
-		}
-		return nil
+		return r.CreateWithTx(ctx, tx, store, translations, categoryIDs)
 	})
+}
+
+func buildStoreQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
+	return db.WithContext(ctx).
+		Preload("Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("store_id, field, value, lang")
+		}).
+		Preload("Categories.Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("category_id, field, value, lang")
+		}).
+		Preload("City.Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("city_id, field, value, lang")
+		}).
+		Preload("Owner", func(db *gorm.DB) *gorm.DB {
+			return db.Select("id, first_name, last_name, email, phone")
+		}).
+		Preload("GalleryImages", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order ASC, created_at DESC")
+		}).
+		Preload("SocialLinks", func(db *gorm.DB) *gorm.DB {
+			return db.Select("id, store_id, type, value, custom_name")
+		})
 }
 
 // GetByID fetches a store with its translations by ID
 func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Store, error) {
 	var store models.Store
-	err := r.db.WithContext(ctx).
-		Preload("Translations").
-		Preload("Categories.Translations").
-		Preload("City.Translations").
-		Preload("Owner").
-		Preload("GalleryImages", func(db *gorm.DB) *gorm.DB {
-			return db.Order("sort_order ASC, created_at DESC")
-		}).
-		Preload("SocialLinks").
+	err := buildStoreQuery(ctx, r.db).
 		First(&store, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -157,14 +157,7 @@ func (r *GORMStoreRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 // GetByOwnerID fetches a store by owner ID
 func (r *GORMStoreRepository) GetByOwnerID(ctx context.Context, ownerID uuid.UUID) (*models.Store, error) {
 	var store models.Store
-	err := r.db.WithContext(ctx).
-		Preload("Translations").
-		Preload("Categories.Translations").
-		Preload("City.Translations").
-		Preload("GalleryImages", func(db *gorm.DB) *gorm.DB {
-			return db.Order("sort_order ASC, created_at DESC")
-		}).
-		Preload("SocialLinks").
+	err := buildStoreQuery(ctx, r.db).
 		First(&store, "owner_id = ?", ownerID).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -218,9 +211,15 @@ func (r *GORMStoreRepository) List(ctx context.Context, filter StoreFilter) ([]m
 	// Fetch stores with preloads
 	var stores []models.Store
 	err := q.
-		Preload("Translations").
-		Preload("Categories.Translations").
-		Preload("City.Translations").
+		Preload("Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("store_id, field, value, lang")
+		}).
+		Preload("Categories.Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("category_id, field, value, lang")
+		}).
+		Preload("City.Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("city_id, field, value, lang")
+		}).
 		Order(orderClause).
 		Find(&stores).Error
 	if err != nil {
@@ -255,9 +254,15 @@ func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, ra
 	// Fetch stores with preloads
 	var stores []models.Store
 	err := q.
-		Preload("Translations").
-		Preload("Categories.Translations").
-		Preload("City.Translations").
+		Preload("Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("store_id, field, value, lang")
+		}).
+		Preload("Categories.Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("category_id, field, value, lang")
+		}).
+		Preload("City.Translations", func(db *gorm.DB) *gorm.DB {
+			return db.Select("city_id, field, value, lang")
+		}).
 		Order("created_at DESC").
 		Find(&stores).Error
 	if err != nil {
@@ -286,7 +291,7 @@ func (r *GORMStoreRepository) Update(ctx context.Context, store *models.Store) e
 
 // UpdateStatus updates the status of a store
 func (r *GORMStoreRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status models.StoreStatus, reason *string) error {
-	updates := map[string]interface{}{
+	updates := map[string]any{
 		"status": status,
 	}
 	if reason != nil {
@@ -331,7 +336,7 @@ func (r *GORMStoreRepository) UpsertTranslations(ctx context.Context, translatio
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, trans := range translations {
 			result := tx.Where("store_id = ? AND field = ? AND lang = ?", trans.StoreID, trans.Field, trans.Lang).
-				Assign(map[string]interface{}{
+				Assign(map[string]any{
 					"value": trans.Value,
 				}).
 				FirstOrCreate(&trans)
@@ -399,7 +404,7 @@ func (r *GORMStoreRepository) CreateSocialLink(ctx context.Context, link *models
 func (r *GORMStoreRepository) UpdateSocialLink(ctx context.Context, id uuid.UUID, storeID uuid.UUID, linkType models.SocialLinkType, value string, customName *string) error {
 	return r.db.WithContext(ctx).Model(&models.StoreSocialLink{}).
 		Where("id = ? AND store_id = ?", id, storeID).
-		Updates(map[string]interface{}{
+		Updates(map[string]any{
 			"type":        linkType,
 			"value":       value,
 			"custom_name": customName,
@@ -543,7 +548,7 @@ func sqrtApprox(x float64) float64 {
 	}
 	// Newton's method
 	z := x
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		z = (z + x/z) / 2
 	}
 	return z

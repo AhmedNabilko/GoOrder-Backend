@@ -3420,7 +3420,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest"
+                            "$ref": "#/definitions/walletdto.CreditRequest"
                         }
                     }
                 ],
@@ -19251,22 +19251,6 @@ const docTemplate = `{
                 "StatusPending"
             ]
         },
-        "github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest": {
-            "type": "object",
-            "required": [
-                "amount"
-            ],
-            "properties": {
-                "amount": {
-                    "type": "number",
-                    "example": 100.5
-                },
-                "description": {
-                    "type": "string",
-                    "example": "Manual payout"
-                }
-            }
-        },
         "github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse": {
             "type": "object",
             "properties": {
@@ -19490,6 +19474,22 @@ const docTemplate = `{
                     "maxLength": 255,
                     "minLength": 1,
                     "example": "Downtown"
+                }
+            }
+        },
+        "walletdto.CreditRequest": {
+            "type": "object",
+            "required": [
+                "amount"
+            ],
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 100.5
+                },
+                "description": {
+                    "type": "string",
+                    "example": "Manual payout"
                 }
             }
         }

@@ -3256,17 +3256,6 @@ definitions:
     - StatusInactive
     - StatusSuspended
     - StatusPending
-  github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest:
-    properties:
-      amount:
-        example: 100.5
-        type: number
-      description:
-        example: Manual payout
-        type: string
-    required:
-    - amount
-    type: object
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse:
     properties:
       categories:
@@ -3431,6 +3420,17 @@ definitions:
     required:
     - lang
     - name
+    type: object
+  walletdto.CreditRequest:
+    properties:
+      amount:
+        example: 100.5
+        type: number
+      description:
+        example: Manual payout
+        type: string
+    required:
+    - amount
     type: object
 host: localhost:8080
 info:
@@ -5715,7 +5715,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest'
+          $ref: '#/definitions/walletdto.CreditRequest'
       produces:
       - application/json
       responses:
