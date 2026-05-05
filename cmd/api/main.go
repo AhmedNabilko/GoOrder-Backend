@@ -852,8 +852,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	offerBundleItemRepo := offersRepository.NewBundleItemRepository(db)
 	offerDiscountProductRepo := offersRepository.NewDiscountProductRepository(db)
 	offerUsageRepo := offersRepository.NewOfferUsageRepository(db)
-	offerService := offersService.NewOfferService(offerRepo, offerCouponRepo, offerBundleItemRepo, offerDiscountProductRepo, storeRepo, offerUsageRepo, cartRepo)
+	offerService := offersService.NewOfferService(offerRepo, offerCouponRepo, offerBundleItemRepo, offerDiscountProductRepo, storeRepo, offerUsageRepo, cartRepo, menuRepo)
 	offerHandler := offersHandlers.NewOfferHandler(offerService, bunnySvc)
+	publicOfferHandler := offersHandlers.NewPublicOfferHandler(offerService)
 
 	cartSvc = cartService.NewCartService(cartRepo, menuRepo, offerRepo, cartPromotionSvc)
 	cartHandler := cartHandlers.NewCartHandler(cartSvc, cartPromotionSvc)
@@ -878,6 +879,10 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	updateSvc := updateService.NewUpdateService(updateRepo)
 	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
 	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
+
+	publicOffers := v1.Group("/public/offers")
+	publicOffers.Get("", optionalAuthMW, prefLang, publicOfferHandler.ListActiveOffers)
+	publicOffers.Get("/:id", optionalAuthMW, prefLang, publicOfferHandler.GetActiveOfferByID)
 
 	offersHandlers.RegisterOfferRoutes(v1, authMW, prefLang, offerHandler)
 

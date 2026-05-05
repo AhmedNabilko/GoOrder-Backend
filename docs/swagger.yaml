@@ -1965,6 +1965,8 @@ definitions:
         items:
           $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleItemResponse'
         type: array
+      code:
+        type: string
       created_at:
         type: string
       created_by:
@@ -2009,6 +2011,111 @@ definitions:
         example: coupon
         type: string
       updated_at:
+        type: string
+      value:
+        example: 10
+        type: number
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicBundleItemResponse:
+    properties:
+      item_image:
+        example: https://cdn.example.com/menu/550e8400-e29b-41d4-a716-446655440000.jpg
+        type: string
+      item_name:
+        example: Burger
+        type: string
+      menu_item_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      quantity:
+        example: 1
+        type: integer
+      value_id:
+        example: 550e8400-e29b-41d4-a716-446655440020
+        type: string
+      value_name:
+        example: Large
+        type: string
+      variant_id:
+        example: 550e8400-e29b-41d4-a716-446655440010
+        type: string
+      variant_name:
+        example: Size
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicDiscountItemResponse:
+    properties:
+      item_image:
+        example: https://cdn.example.com/menu/550e8400-e29b-41d4-a716-446655440000.jpg
+        type: string
+      item_name:
+        example: Burger
+        type: string
+      menu_item_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      price_after:
+        example: 12
+        type: number
+      price_before:
+        example: 15
+        type: number
+      quantity:
+        example: 1
+        type: integer
+      value_id:
+        example: 550e8400-e29b-41d4-a716-446655440020
+        type: string
+      value_name:
+        example: Large
+        type: string
+      variant_id:
+        example: 550e8400-e29b-41d4-a716-446655440010
+        type: string
+      variant_name:
+        example: Size
+        type: string
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse:
+    properties:
+      bundle_items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicBundleItemResponse'
+        type: array
+      code:
+        example: SPRING10
+        type: string
+      description:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      discount_items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicDiscountItemResponse'
+        type: array
+      discount_type:
+        example: percentage
+        type: string
+      end_at:
+        example: "2026-05-31T23:59:59Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      image_url:
+        example: https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg
+        type: string
+      name:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      start_at:
+        example: "2026-05-01T00:00:00Z"
+        type: string
+      store_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      store_name:
+        example: Ahmed's Restaurant
+        type: string
+      type:
+        example: coupon
         type: string
       value:
         example: 10
@@ -9920,6 +10027,117 @@ paths:
       summary: View campaign performance metrics
       tags:
       - promotions
+  /api/v1/public/offers:
+    get:
+      description: Returns a paginated list of active offers. Supports filtering by
+        store_id, type, and discount_type.
+      operationId: list-active-offers
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Filter by store ID
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: query
+        name: store_id
+        type: string
+      - description: Filter by offer type
+        enum:
+        - coupon
+        - bundle
+        - discount
+        in: query
+        name: type
+        type: string
+      - description: Filter by discount type
+        enum:
+        - value
+        - percentage
+        - free_shipping
+        in: query
+        name: discount_type
+        type: string
+      - default: 1
+        description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 'Items per page (default: 20, max: 100)'
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offers fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse'
+                  type: array
+                meta:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Meta'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: List active offers
+      tags:
+      - offers
+  /api/v1/public/offers/{id}:
+    get:
+      description: Fetch a single active offer by its UUID.
+      operationId: get-active-offer-by-id
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Offer UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offer fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Offer not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Get active offer by ID
+      tags:
+      - offers
   /api/v1/stores:
     get:
       description: Returns a paginated list of approved stores. Supports filtering

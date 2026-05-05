@@ -3,19 +3,23 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/robaa12/goorder-backend/internal/modules/offers/models"
 	"gorm.io/gorm"
+
+	"github.com/robaa12/goorder-backend/internal/modules/offers/models"
 )
 
 type OfferRepository interface {
 	Create(ctx context.Context, offer *models.Offer) error
 	CreateWithTx(ctx context.Context, tx *gorm.DB, offer *models.Offer) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Offer, error)
+	GetActiveByID(ctx context.Context, id uuid.UUID) (*models.Offer, error)
 	UpdateStatus(ctx context.Context, id uuid.UUID, status string) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	FindAll(ctx context.Context, filter OfferFilter) ([]models.Offer, int64, error)
+	FindActivePublic(ctx context.Context, filter PublicOfferFilter) ([]models.Offer, int64, error)
 	GetDB() *gorm.DB
 }
 
@@ -26,6 +30,14 @@ type OfferFilter struct {
 	Status       *string
 	Page         int
 	Limit        int
+}
+
+type PublicOfferFilter struct {
+	StoreID      *uuid.UUID
+	Type         *string
+	DiscountType *string
+	Page         int
+	PageSize     int
 }
 
 type GORMOfferRepository struct {
@@ -76,6 +88,32 @@ func (r *GORMOfferRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 	return &offer, nil
 }
 
+func (r *GORMOfferRepository) GetActiveByID(ctx context.Context, id uuid.UUID) (*models.Offer, error) {
+	now := time.Now().UTC()
+
+	var offer models.Offer
+	err := r.db.WithContext(ctx).
+		Preload("Store").
+		Preload("Translations").
+		Preload("Store.Translations").
+		Preload("BundleItems").
+		Preload("DiscountProducts").
+		Preload("CupondeCode").
+		Where("id = ?", id).
+		Where("status = ?", "active").
+		Where("start_at <= ?", now).
+		Where("end_at IS NULL OR end_at > ?", now).
+		First(&offer).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, gorm.ErrRecordNotFound
+		}
+		return nil, err
+	}
+
+	return &offer, nil
+}
+
 func (r *GORMOfferRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status string) error {
 	return r.db.WithContext(ctx).
 		Model(&models.Offer{}).
@@ -120,6 +158,52 @@ func (r *GORMOfferRepository) FindAll(ctx context.Context, filter OfferFilter) (
 	q = q.Preload("CupondeCode")
 
 	q = q.Preload("Translations").Preload("Store.Translations").Order("created_at DESC")
+
+	var offers []models.Offer
+	if err := q.Find(&offers).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return offers, total, nil
+}
+
+func (r *GORMOfferRepository) FindActivePublic(ctx context.Context, filter PublicOfferFilter) ([]models.Offer, int64, error) {
+	now := time.Now().UTC()
+
+	q := r.db.WithContext(ctx).Model(&models.Offer{})
+	q = q.Where("status = ?", "active").
+		Where("start_at <= ?", now).
+		Where("end_at IS NULL OR end_at > ?", now)
+
+	if filter.StoreID != nil {
+		q = q.Where("store_id = ?", *filter.StoreID)
+	}
+	if filter.Type != nil {
+		q = q.Where("type = ?", *filter.Type)
+	}
+	if filter.DiscountType != nil {
+		q = q.Where("discount_type = ?", *filter.DiscountType)
+	}
+
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Page < 1 {
+		filter.Page = 1
+	}
+	if filter.PageSize > 0 {
+		offset := (filter.Page - 1) * filter.PageSize
+		q = q.Offset(offset).Limit(filter.PageSize)
+	}
+
+	q = q.Preload("CupondeCode").
+		Preload("Translations").
+		Preload("Store.Translations").
+		Preload("BundleItems").
+		Preload("DiscountProducts").
+		Order("created_at DESC")
 
 	var offers []models.Offer
 	if err := q.Find(&offers).Error; err != nil {

@@ -9670,6 +9670,176 @@
                 }
             }
         },
+        "/api/v1/public/offers": {
+            "get": {
+                "description": "Returns a paginated list of active offers. Supports filtering by store_id, type, and discount_type.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "List active offers",
+                "operationId": "list-active-offers",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
+                        "description": "Filter by store ID",
+                        "name": "store_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "coupon",
+                            "bundle",
+                            "discount"
+                        ],
+                        "type": "string",
+                        "description": "Filter by offer type",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "value",
+                            "percentage",
+                            "free_shipping"
+                        ],
+                        "type": "string",
+                        "description": "Filter by discount type",
+                        "name": "discount_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Items per page (default: 20, max: 100)",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Offers fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse"
+                                            }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Meta"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/public/offers/{id}": {
+            "get": {
+                "description": "Fetch a single active offer by its UUID.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Get active offer by ID",
+                "operationId": "get-active-offer-by-id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Offer UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Offer fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Offer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/stores": {
             "get": {
                 "description": "Returns a paginated list of approved stores. Supports filtering by category, city (UUID or name), full-text search, proximity search, featured status, open status, and max delivery fee. All filters can be combined.",
@@ -17641,6 +17811,9 @@
                         "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.BundleItemResponse"
                     }
                 },
+                "code": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -17702,6 +17875,151 @@
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "value": {
+                    "type": "number",
+                    "example": 10
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicBundleItemResponse": {
+            "type": "object",
+            "properties": {
+                "item_image": {
+                    "type": "string",
+                    "example": "https://cdn.example.com/menu/550e8400-e29b-41d4-a716-446655440000.jpg"
+                },
+                "item_name": {
+                    "type": "string",
+                    "example": "Burger"
+                },
+                "menu_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "value_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "value_name": {
+                    "type": "string",
+                    "example": "Large"
+                },
+                "variant_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                },
+                "variant_name": {
+                    "type": "string",
+                    "example": "Size"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicDiscountItemResponse": {
+            "type": "object",
+            "properties": {
+                "item_image": {
+                    "type": "string",
+                    "example": "https://cdn.example.com/menu/550e8400-e29b-41d4-a716-446655440000.jpg"
+                },
+                "item_name": {
+                    "type": "string",
+                    "example": "Burger"
+                },
+                "menu_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "price_after": {
+                    "type": "number",
+                    "example": 12
+                },
+                "price_before": {
+                    "type": "number",
+                    "example": 15
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "value_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "value_name": {
+                    "type": "string",
+                    "example": "Large"
+                },
+                "variant_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                },
+                "variant_name": {
+                    "type": "string",
+                    "example": "Size"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse": {
+            "type": "object",
+            "properties": {
+                "bundle_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicBundleItemResponse"
+                    }
+                },
+                "code": {
+                    "type": "string",
+                    "example": "SPRING10"
+                },
+                "description": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText"
+                },
+                "discount_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicDiscountItemResponse"
+                    }
+                },
+                "discount_type": {
+                    "type": "string",
+                    "example": "percentage"
+                },
+                "end_at": {
+                    "type": "string",
+                    "example": "2026-05-31T23:59:59Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "image_url": {
+                    "type": "string",
+                    "example": "https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg"
+                },
+                "name": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText"
+                },
+                "start_at": {
+                    "type": "string",
+                    "example": "2026-05-01T00:00:00Z"
+                },
+                "store_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "store_name": {
+                    "type": "string",
+                    "example": "Ahmed's Restaurant"
+                },
+                "type": {
+                    "type": "string",
+                    "example": "coupon"
                 },
                 "value": {
                     "type": "number",
