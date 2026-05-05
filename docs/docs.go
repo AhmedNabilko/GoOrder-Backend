@@ -8219,6 +8219,187 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/offers/discounts": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a discount offer with predefined items and discount type. Allowed roles: admin and store_owner.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Create discount offer",
+                "operationId": "create-offer-discount",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "description": "Store UUID",
+                        "name": "store_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "discount"
+                        ],
+                        "type": "string",
+                        "default": "discount",
+                        "description": "Offer type (defaults to discount)",
+                        "name": "type",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "value",
+                            "percentage",
+                            "free_shipping"
+                        ],
+                        "type": "string",
+                        "default": "value",
+                        "description": "Discount type",
+                        "name": "discount_type",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "example": 10,
+                        "description": "Discount value",
+                        "name": "value",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-05-01T00:00:00Z",
+                        "description": "Start time (RFC3339)",
+                        "name": "start_at",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-05-31T23:59:59Z",
+                        "description": "End time (RFC3339)",
+                        "name": "end_at",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 100,
+                        "description": "Max usage",
+                        "name": "max_of_users",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "Spring Discount",
+                        "description": "Name (English)",
+                        "name": "name_en",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "خصم الربيع",
+                        "description": "Name (Arabic)",
+                        "name": "name_ar",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "Discount on selected items",
+                        "description": "Description (English)",
+                        "name": "description_en",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "خصم على عناصر محددة",
+                        "description": "Description (Arabic)",
+                        "name": "description_ar",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "[{\"menu_item_id\":\"550e8400-e29b-41d4-a716-446655440001\",\"variant_id\":\"550e8400-e29b-41d4-a716-446655440010\",\"value_id\":\"550e8400-e29b-41d4-a716-446655440020\",\"item_name\":\"Burger - Regular\",\"quantity\":1}]",
+                        "description": "JSON array of items",
+                        "name": "discount_items",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Discount offer image (JPEG/PNG/WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Discount offer created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - admin or store owner role required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/offers/{offer_id}": {
             "delete": {
                 "security": [
@@ -17230,6 +17411,39 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateDiscountItemRequest": {
+            "type": "object",
+            "required": [
+                "item_name",
+                "menu_item_id",
+                "quantity",
+                "value_id",
+                "variant_id"
+            ],
+            "properties": {
+                "item_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Burger"
+                },
+                "menu_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "value_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "variant_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferBundleRequest": {
             "type": "object",
             "required": [
@@ -17257,6 +17471,21 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferDiscountRequest": {
+            "type": "object",
+            "required": [
+                "items"
+            ],
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateDiscountItemRequest"
+                    }
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest": {
             "type": "object",
             "required": [
@@ -17277,6 +17506,9 @@ const docTemplate = `{
                 },
                 "description": {
                     "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText"
+                },
+                "discount_items": {
+                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferDiscountRequest"
                 },
                 "discount_type": {
                     "type": "string",
@@ -17323,6 +17555,31 @@ const docTemplate = `{
                 "value": {
                     "type": "number",
                     "example": 10
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_offers_dto.DiscountItemResponse": {
+            "type": "object",
+            "properties": {
+                "item_name": {
+                    "type": "string",
+                    "example": "Burger"
+                },
+                "menu_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "value_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "variant_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
                 }
             }
         },
@@ -17399,6 +17656,12 @@ const docTemplate = `{
                 },
                 "description": {
                     "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText"
+                },
+                "discount_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.DiscountItemResponse"
+                    }
                 },
                 "discount_type": {
                     "type": "string",

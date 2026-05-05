@@ -850,8 +850,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	offerRepo := offersRepository.NewOfferRepository(db)
 	offerCouponRepo := offersRepository.NewOfferCouponRepository(db)
 	offerBundleItemRepo := offersRepository.NewBundleItemRepository(db)
+	offerDiscountProductRepo := offersRepository.NewDiscountProductRepository(db)
 	offerUsageRepo := offersRepository.NewOfferUsageRepository(db)
-	offerService := offersService.NewOfferService(offerRepo, offerCouponRepo, offerBundleItemRepo, storeRepo, offerUsageRepo, cartRepo)
+	offerService := offersService.NewOfferService(offerRepo, offerCouponRepo, offerBundleItemRepo, offerDiscountProductRepo, storeRepo, offerUsageRepo, cartRepo)
 	offerHandler := offersHandlers.NewOfferHandler(offerService, bunnySvc)
 
 	cartSvc = cartService.NewCartService(cartRepo, menuRepo, offerRepo, cartPromotionSvc)

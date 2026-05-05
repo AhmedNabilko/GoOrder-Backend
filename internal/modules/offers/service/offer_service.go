@@ -42,13 +42,15 @@ func NewOfferService(
 	offerRepo repository.OfferRepository,
 	couponRepo repository.OfferCouponRepository,
 	bundleItemRepo repository.BundleItemRepository,
+	discountProductRepo repository.DiscountProductRepository,
 	storeRepo storeRepository.StoreRepository,
 	usageRepo repository.OfferUsageRepository,
 	cartRepo cartRepository.CartRepository,
 ) OfferService {
 	handlers := map[models.OfferType]OfferTypeHandler{
-		models.OfferTypeCoupon: NewCouponOfferHandler(couponRepo),
-		models.OfferTypeBundle: NewBundleOfferHandler(bundleItemRepo),
+		models.OfferTypeCoupon:   NewCouponOfferHandler(couponRepo),
+		models.OfferTypeBundle:   NewBundleOfferHandler(bundleItemRepo),
+		models.OfferTypeDiscount: NewDiscountOfferHandler(discountProductRepo),
 	}
 
 	return &offerService{
@@ -343,6 +345,18 @@ func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
 		})
 	}
 
+	// Map discount items if present
+	discountItems := make([]dto.DiscountItemResponse, 0, len(offer.DiscountProducts))
+	for _, item := range offer.DiscountProducts {
+		discountItems = append(discountItems, dto.DiscountItemResponse{
+			MenuItemID: item.MenuItemID,
+			VariantID:  item.VariantID,
+			ValueID:    item.ValueID,
+			ItemName:   item.ItemName,
+			Quantity:   item.Quantity,
+		})
+	}
+
 	return dto.OfferResponse{
 		ID:           offer.ID,
 		StoreID:      offer.StoreID,
@@ -361,6 +375,7 @@ func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
 		Name:         name,
 		Description:  description,
 		BundleItems:  bundleItems,
+		DiscountItems: discountItems,
 	}
 }
 
@@ -516,8 +531,8 @@ func (s *offerService) validateCommonFields(req *dto.CreateOfferRequest) error {
 		}
 	}
 
-	if req.ImageURL != nil && req.Type != "bundle" {
-		return apperrors.BadRequest("image_url is only supported for bundle offers", nil)
+	if req.ImageURL != nil && req.Type != "bundle" && req.Type != "discount" {
+		return apperrors.BadRequest("image_url is only supported for bundle or discount offers", nil)
 	}
 
 	if req.Value <= 0 {

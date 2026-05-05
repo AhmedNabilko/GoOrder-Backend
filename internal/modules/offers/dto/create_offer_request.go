@@ -22,4 +22,5 @@ type CreateOfferRequest struct {
 	ImageURL     *string                   `json:"image_url,omitempty" validate:"omitempty,url" example:"https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg"`
 	Coupon       *CreateOfferCouponRequest `json:"coupon,omitempty" validate:"omitempty"`
 	Bundle       *CreateOfferBundleRequest `json:"bundle,omitempty" validate:"omitempty"`
+	DiscountItems *CreateOfferDiscountRequest `json:"discount_items,omitempty" validate:"omitempty"`
 }

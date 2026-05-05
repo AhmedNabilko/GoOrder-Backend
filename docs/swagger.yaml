@@ -1795,6 +1795,31 @@ definitions:
     - value_id
     - variant_id
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateDiscountItemRequest:
+    properties:
+      item_name:
+        example: Burger
+        maxLength: 255
+        type: string
+      menu_item_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      quantity:
+        example: 1
+        type: integer
+      value_id:
+        example: 550e8400-e29b-41d4-a716-446655440020
+        type: string
+      variant_id:
+        example: 550e8400-e29b-41d4-a716-446655440010
+        type: string
+    required:
+    - item_name
+    - menu_item_id
+    - quantity
+    - value_id
+    - variant_id
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferBundleRequest:
     properties:
       items:
@@ -1813,6 +1838,16 @@ definitions:
     required:
     - code
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferDiscountRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateDiscountItemRequest'
+        minItems: 1
+        type: array
+    required:
+    - items
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest:
     properties:
       bundle:
@@ -1821,6 +1856,8 @@ definitions:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferCouponRequest'
       description:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      discount_items:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferDiscountRequest'
       discount_type:
         enum:
         - value
@@ -1864,6 +1901,24 @@ definitions:
     - store_id
     - type
     - value
+    type: object
+  github_com_robaa12_goorder-backend_internal_modules_offers_dto.DiscountItemResponse:
+    properties:
+      item_name:
+        example: Burger
+        type: string
+      menu_item_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      quantity:
+        example: 1
+        type: integer
+      value_id:
+        example: 550e8400-e29b-41d4-a716-446655440020
+        type: string
+      variant_id:
+        example: 550e8400-e29b-41d4-a716-446655440010
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_offers_dto.EvaluateCouponRequest:
     properties:
@@ -1917,6 +1972,10 @@ definitions:
         type: string
       description:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.LocalizedText'
+      discount_items:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.DiscountItemResponse'
+        type: array
       discount_type:
         example: percentage
         type: string
@@ -9001,6 +9060,132 @@ paths:
       security:
       - BearerAuth: []
       summary: Evaluate coupon offer
+      tags:
+      - offers
+  /api/v1/offers/discounts:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Create a discount offer with predefined items and discount type.
+        Allowed roles: admin and store_owner.'
+      operationId: create-offer-discount
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Store UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: formData
+        name: store_id
+        required: true
+        type: string
+      - default: discount
+        description: Offer type (defaults to discount)
+        enum:
+        - discount
+        in: formData
+        name: type
+        type: string
+      - default: value
+        description: Discount type
+        enum:
+        - value
+        - percentage
+        - free_shipping
+        in: formData
+        name: discount_type
+        required: true
+        type: string
+      - description: Discount value
+        example: 10
+        in: formData
+        name: value
+        required: true
+        type: number
+      - description: Start time (RFC3339)
+        example: "2026-05-01T00:00:00Z"
+        in: formData
+        name: start_at
+        required: true
+        type: string
+      - description: End time (RFC3339)
+        example: "2026-05-31T23:59:59Z"
+        in: formData
+        name: end_at
+        type: string
+      - description: Max usage
+        example: 100
+        in: formData
+        name: max_of_users
+        type: integer
+      - description: Name (English)
+        example: Spring Discount
+        in: formData
+        name: name_en
+        required: true
+        type: string
+      - description: Name (Arabic)
+        example: خصم الربيع
+        in: formData
+        name: name_ar
+        required: true
+        type: string
+      - description: Description (English)
+        example: Discount on selected items
+        in: formData
+        name: description_en
+        required: true
+        type: string
+      - description: Description (Arabic)
+        example: خصم على عناصر محددة
+        in: formData
+        name: description_ar
+        required: true
+        type: string
+      - description: JSON array of items
+        example: '[{"menu_item_id":"550e8400-e29b-41d4-a716-446655440001","variant_id":"550e8400-e29b-41d4-a716-446655440010","value_id":"550e8400-e29b-41d4-a716-446655440020","item_name":"Burger
+          - Regular","quantity":1}]'
+        in: formData
+        name: discount_items
+        required: true
+        type: string
+      - description: Discount offer image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Discount offer created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - admin or store owner role required
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create discount offer
       tags:
       - offers
   /api/v1/orders:
