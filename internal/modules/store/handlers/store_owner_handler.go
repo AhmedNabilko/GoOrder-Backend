@@ -146,8 +146,8 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 }
 
 // UpdateStore godoc
-// @Summary Update store representational data
-// @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
+// @Summary Update store representational
+// @Description Allows a store owner to update their store's presentational, delivery, and location information. All fields are optional. Cannot update rejected stores. Featured status is managed by admins only (PUT /api/v1/admin/stores/{id}).
 // @ID update-store
 // @Tags stores-owner
 // @Accept multipart/form-data
@@ -157,6 +157,8 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Param translations formData string false "JSON array of translations [{lang, name, description}]"
 // @Param categories formData string false "JSON array of category UUIDs (replace all when provided)"
 // @Param phone formData string false "Phone number (E.164 format)"
+// @Param city_id formData string false "City UUID (resetting zone when changed)"
+// @Param zone_id formData string false "Zone UUID (must belong to the store's city)"
 // @Param email formData string false "Email address"
 // @Param has_delivery formData boolean false "Whether the store offers delivery"
 // @Param delivery_fee formData number false "Delivery fee (0-1000)"
@@ -1027,6 +1029,13 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 	}
 	if v := c.FormValue("email"); v != "" {
 		req.Email = &v
+	}
+	if v := c.FormValue("city_id"); v != "" {
+		if id, err := uuid.Parse(v); err == nil {
+			req.CityID = &id
+		} else {
+			return nil, apperrors.BadRequest("Invalid city_id", err)
+		}
 	}
 	if v := c.FormValue("zone_id"); v != "" {
 		if id, err := uuid.Parse(v); err == nil {

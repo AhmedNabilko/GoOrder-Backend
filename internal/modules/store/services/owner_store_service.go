@@ -159,6 +159,23 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 	if req.Email != nil {
 		store.Email = req.Email
 	}
+	if req.CityID != nil {
+		city, err := s.cityRepo.GetByID(ctx, *req.CityID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, errors.BadRequest("Invalid city", err)
+			}
+			return nil, errors.InternalServerError("Failed to validate city", err)
+		}
+		if !city.Status {
+			return nil, errors.BadRequest("City is not active", nil)
+		}
+		store.CityID = *req.CityID
+		// Reset zone when city changes, unless zone is also being updated
+		if req.ZoneID == nil {
+			store.ZoneID = nil
+		}
+	}
 	if req.ZoneID != nil {
 		z, err := s.zoneRepo.GetByID(ctx, *req.ZoneID)
 		if err != nil {
@@ -208,6 +225,15 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 
 	if err := s.storeRepo.Update(ctx, store); err != nil {
 		return nil, errors.InternalServerError("Failed to update store", err)
+	}
+
+	if req.CityID != nil && req.ZoneID == nil {
+		if err := s.storeRepo.GetDB().WithContext(ctx).
+			Model(&models.Store{}).
+			Where("id = ?", storeID).
+			Updates(map[string]any{"zone_id": nil}).Error; err != nil {
+			return nil, errors.InternalServerError("Failed to reset zone after city update", err)
+		}
 	}
 
 	if len(req.Translations) > 0 {

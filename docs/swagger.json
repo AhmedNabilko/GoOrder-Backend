@@ -10197,7 +10197,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).",
+                "description": "Allows a store owner to update their store's presentational, delivery, and location information. All fields are optional. Cannot update rejected stores. Featured status is managed by admins only (PUT /api/v1/admin/stores/{id}).",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -10207,7 +10207,7 @@
                 "tags": [
                     "stores-owner"
                 ],
-                "summary": "Update store representational data",
+                "summary": "Update store representational",
                 "operationId": "update-store",
                 "parameters": [
                     {
@@ -10233,6 +10233,18 @@
                         "type": "string",
                         "description": "Phone number (E.164 format)",
                         "name": "phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "City UUID (resetting zone when changed)",
+                        "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID (must belong to the store's city)",
+                        "name": "zone_id",
                         "in": "formData"
                     },
                     {

@@ -11192,9 +11192,9 @@ paths:
     put:
       consumes:
       - multipart/form-data
-      description: Allows a store owner to update their store's presentational and
-        delivery information. All fields are optional. Cannot update rejected stores.
-        Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
+      description: Allows a store owner to update their store's presentational, delivery,
+        and location information. All fields are optional. Cannot update rejected
+        stores. Featured status is managed by admins only (PUT /api/v1/admin/stores/{id}).
       operationId: update-store
       parameters:
       - default: en
@@ -11213,6 +11213,14 @@ paths:
       - description: Phone number (E.164 format)
         in: formData
         name: phone
+        type: string
+      - description: City UUID (resetting zone when changed)
+        in: formData
+        name: city_id
+        type: string
+      - description: Zone UUID (must belong to the store's city)
+        in: formData
+        name: zone_id
         type: string
       - description: Email address
         in: formData
@@ -11304,7 +11312,7 @@ paths:
             $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Update store representational data
+      summary: Update store representational
       tags:
       - stores-owner
   /api/v1/stores/my-store/status-reason:

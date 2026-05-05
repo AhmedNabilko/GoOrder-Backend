@@ -63,8 +63,8 @@ type CreateStoreRequest struct {
 }
 
 // UpdateStoreRequest represents the store owner's request to update representational store data.
-// Owners can only update branding, contact info, delivery settings, and translations.
-// Operational data (location, category) is admin-only via AdminUpdateStoreRequest.
+// Owners can update branding, contact info, delivery settings, translations, location, and categories.
+// Cannot update rejected stores.
 type UpdateStoreRequest struct {
 	// Translations (optional, only updated languages need to be provided)
 	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
@@ -74,6 +74,7 @@ type UpdateStoreRequest struct {
 
 	// Contact Information
 	Phone  *string    `json:"phone,omitempty" validate:"omitempty,e164" example:"+201009876543"`
+	CityID *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid" example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
 	ZoneID *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid"`
 	Email  *string    `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
 
