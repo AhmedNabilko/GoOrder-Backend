@@ -154,7 +154,6 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param id path string true "Store UUID to update"
 // @Param translations formData string false "JSON array of translations [{lang, name, description}]"
 // @Param categories formData string false "JSON array of category UUIDs (replace all when provided)"
 // @Param phone formData string false "Phone number (E.164 format)"
@@ -177,18 +176,13 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Failure 404 {object} responses.ErrorResponse "Store not found"
 // @Failure 422 {object} responses.ErrorResponse "Validation error - check field requirements"
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
-// @Router /api/v1/stores/{id} [put]
+// @Router /api/v1/stores/my-store [put]
 func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
 	ownerID, err := contextutil.GetUserID(c)
 	if err != nil {
 		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
-	}
-
-	storeID, err := uuid.Parse(c.Params("id"))
-	if err != nil {
-		return responses.I18nError(c, apperrors.NotFound("Store not found", err), lang)
 	}
 
 	form, err := c.MultipartForm()
@@ -222,6 +216,7 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 		}
 		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
 	}
+	storeID := currentStore.ID
 
 	// Upload logo if provided
 	if logoFiles := form.File["logo"]; len(logoFiles) > 0 && logoFiles[0].Size > 0 {

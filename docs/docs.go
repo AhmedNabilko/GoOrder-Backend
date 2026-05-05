@@ -10119,6 +10119,184 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stores-owner"
+                ],
+                "summary": "Update store representational data",
+                "operationId": "update-store",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translations [{lang, name, description}]",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of category UUIDs (replace all when provided)",
+                        "name": "categories",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Phone number (E.164 format)",
+                        "name": "phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Email address",
+                        "name": "email",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Whether the store offers delivery",
+                        "name": "has_delivery",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Delivery fee (0-1000)",
+                        "name": "delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Minimum order amount (0-10000)",
+                        "name": "minimum_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Estimated delivery time in minutes (10-180)",
+                        "name": "estimated_delivery_time_minutes",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "normal",
+                            "quick"
+                        ],
+                        "type": "string",
+                        "description": "Store UI type",
+                        "name": "store_ui_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON object of operating hours",
+                        "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New gallery images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
+                        "name": "images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store logo image (JPEG, PNG, WebP, max 5MB)",
+                        "name": "logo",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store cover image (JPEG, PNG, WebP, max 5MB)",
+                        "name": "cover",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Store updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or validation errors",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - missing or invalid authentication token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - not store owner or attempting to update rejected store",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Store not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error - check field requirements",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/api/v1/stores/my-store/status-reason": {
@@ -10527,191 +10705,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Store not found or not approved",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "stores-owner"
-                ],
-                "summary": "Update store representational data",
-                "operationId": "update-store",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Store UUID to update",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON array of translations [{lang, name, description}]",
-                        "name": "translations",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON array of category UUIDs (replace all when provided)",
-                        "name": "categories",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Phone number (E.164 format)",
-                        "name": "phone",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Email address",
-                        "name": "email",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Whether the store offers delivery",
-                        "name": "has_delivery",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "number",
-                        "description": "Delivery fee (0-1000)",
-                        "name": "delivery_fee",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "number",
-                        "description": "Minimum order amount (0-10000)",
-                        "name": "minimum_order",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Estimated delivery time in minutes (10-180)",
-                        "name": "estimated_delivery_time_minutes",
-                        "in": "formData"
-                    },
-                    {
-                        "enum": [
-                            "normal",
-                            "quick"
-                        ],
-                        "type": "string",
-                        "description": "Store UI type",
-                        "name": "store_ui_type",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON object of operating hours",
-                        "name": "operating_hours",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
-                        "name": "old_image_ids",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "New gallery images to upload and append",
-                        "name": "new_images",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Deprecated alias for new_images",
-                        "name": "images",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Store logo image (JPEG, PNG, WebP, max 5MB)",
-                        "name": "logo",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Store cover image (JPEG, PNG, WebP, max 5MB)",
-                        "name": "cover",
-                        "in": "formData"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Store updated successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request data or validation errors",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - missing or invalid authentication token",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - not store owner or attempting to update rejected store",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Store not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "422": {
-                        "description": "Validation error - check field requirements",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }

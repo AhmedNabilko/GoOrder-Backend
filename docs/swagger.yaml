@@ -10042,129 +10042,6 @@ paths:
       summary: Get store details by ID
       tags:
       - stores
-    put:
-      consumes:
-      - multipart/form-data
-      description: Allows a store owner to update their store's presentational and
-        delivery information. All fields are optional. Cannot update rejected stores.
-        Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
-      operationId: update-store
-      parameters:
-      - default: en
-        description: Response language (en or ar)
-        in: header
-        name: Accept-Language
-        type: string
-      - description: Store UUID to update
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: JSON array of translations [{lang, name, description}]
-        in: formData
-        name: translations
-        type: string
-      - description: JSON array of category UUIDs (replace all when provided)
-        in: formData
-        name: categories
-        type: string
-      - description: Phone number (E.164 format)
-        in: formData
-        name: phone
-        type: string
-      - description: Email address
-        in: formData
-        name: email
-        type: string
-      - description: Whether the store offers delivery
-        in: formData
-        name: has_delivery
-        type: boolean
-      - description: Delivery fee (0-1000)
-        in: formData
-        name: delivery_fee
-        type: number
-      - description: Minimum order amount (0-10000)
-        in: formData
-        name: minimum_order
-        type: number
-      - description: Estimated delivery time in minutes (10-180)
-        in: formData
-        name: estimated_delivery_time_minutes
-        type: integer
-      - description: Store UI type
-        enum:
-        - normal
-        - quick
-        in: formData
-        name: store_ui_type
-        type: string
-      - description: JSON object of operating hours
-        in: formData
-        name: operating_hours
-        type: string
-      - description: JSON array or CSV of existing gallery image UUIDs to delete
-        in: formData
-        name: old_image_ids
-        type: string
-      - description: New gallery images to upload and append
-        in: formData
-        name: new_images
-        type: file
-      - description: Deprecated alias for new_images
-        in: formData
-        name: images
-        type: file
-      - description: Store logo image (JPEG, PNG, WebP, max 5MB)
-        in: formData
-        name: logo
-        type: file
-      - description: Store cover image (JPEG, PNG, WebP, max 5MB)
-        in: formData
-        name: cover
-        type: file
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Store updated successfully
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
-            - properties:
-                data:
-                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreResponse'
-              type: object
-        "400":
-          description: Invalid request data or validation errors
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "401":
-          description: Unauthorized - missing or invalid authentication token
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "403":
-          description: Forbidden - not store owner or attempting to update rejected
-            store
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "404":
-          description: Store not found
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "422":
-          description: Validation error - check field requirements
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Update store representational data
-      tags:
-      - stores-owner
   /api/v1/stores/{id}/toggle-open:
     patch:
       description: Opens or closes a store. Accessible by store owners (own store
@@ -11214,6 +11091,124 @@ paths:
       security:
       - BearerAuth: []
       summary: Get my store details
+      tags:
+      - stores-owner
+    put:
+      consumes:
+      - multipart/form-data
+      description: Allows a store owner to update their store's presentational and
+        delivery information. All fields are optional. Cannot update rejected stores.
+        Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
+      operationId: update-store
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: JSON array of translations [{lang, name, description}]
+        in: formData
+        name: translations
+        type: string
+      - description: JSON array of category UUIDs (replace all when provided)
+        in: formData
+        name: categories
+        type: string
+      - description: Phone number (E.164 format)
+        in: formData
+        name: phone
+        type: string
+      - description: Email address
+        in: formData
+        name: email
+        type: string
+      - description: Whether the store offers delivery
+        in: formData
+        name: has_delivery
+        type: boolean
+      - description: Delivery fee (0-1000)
+        in: formData
+        name: delivery_fee
+        type: number
+      - description: Minimum order amount (0-10000)
+        in: formData
+        name: minimum_order
+        type: number
+      - description: Estimated delivery time in minutes (10-180)
+        in: formData
+        name: estimated_delivery_time_minutes
+        type: integer
+      - description: Store UI type
+        enum:
+        - normal
+        - quick
+        in: formData
+        name: store_ui_type
+        type: string
+      - description: JSON object of operating hours
+        in: formData
+        name: operating_hours
+        type: string
+      - description: JSON array or CSV of existing gallery image UUIDs to delete
+        in: formData
+        name: old_image_ids
+        type: string
+      - description: New gallery images to upload and append
+        in: formData
+        name: new_images
+        type: file
+      - description: Deprecated alias for new_images
+        in: formData
+        name: images
+        type: file
+      - description: Store logo image (JPEG, PNG, WebP, max 5MB)
+        in: formData
+        name: logo
+        type: file
+      - description: Store cover image (JPEG, PNG, WebP, max 5MB)
+        in: formData
+        name: cover
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Store updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreResponse'
+              type: object
+        "400":
+          description: Invalid request data or validation errors
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized - missing or invalid authentication token
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden - not store owner or attempting to update rejected
+            store
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Store not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "422":
+          description: Validation error - check field requirements
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update store representational data
       tags:
       - stores-owner
   /api/v1/stores/my-store/status-reason:
