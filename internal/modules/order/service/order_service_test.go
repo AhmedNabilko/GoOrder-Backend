@@ -151,3 +151,32 @@ func TestOrderServiceGetStoreOrders_Pagination(t *testing.T) {
 	}
 	_ = orderdto.PaginatedOrdersResponse{}
 }
+
+func TestCollectUsedOfferIDs_DeduplicatesCouponBundleAndDiscount(t *testing.T) {
+	couponID := uuid.New()
+	bundleID := uuid.New()
+	discountID := uuid.New()
+
+	items := []ordermodels.OrderItem{
+		{BundleOfferID: &bundleID},
+		{BundleOfferID: &bundleID},
+		{BundleOfferID: &couponID}, // overlaps coupon id on purpose
+	}
+	discountOfferIDs := map[uuid.UUID]struct{}{
+		discountID: {},
+	}
+
+	ids := collectUsedOfferIDs(items, couponID, discountOfferIDs)
+	if len(ids) != 3 {
+		t.Fatalf("expected 3 unique offer ids, got %d", len(ids))
+	}
+	if _, ok := ids[couponID]; !ok {
+		t.Fatalf("expected coupon id to exist in usage set")
+	}
+	if _, ok := ids[bundleID]; !ok {
+		t.Fatalf("expected bundle id to exist in usage set")
+	}
+	if _, ok := ids[discountID]; !ok {
+		t.Fatalf("expected discount id to exist in usage set")
+	}
+}

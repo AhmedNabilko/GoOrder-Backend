@@ -16,6 +16,7 @@ import (
 	menurepo "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	offersModels "github.com/robaa12/goorder-backend/internal/modules/offers/models"
 	offersRepo "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
+	offersService "github.com/robaa12/goorder-backend/internal/modules/offers/service"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
@@ -30,10 +31,10 @@ type CartService interface {
 }
 
 type cartService struct {
-	cartRepo     cartrepo.CartRepository
-	menuRepo     menurepo.MenuRepository
-	offerRepo    offersRepo.OfferRepository
-	promoSvc     PromotionService
+	cartRepo  cartrepo.CartRepository
+	menuRepo  menurepo.MenuRepository
+	offerRepo offersRepo.OfferRepository
+	promoSvc  PromotionService
 }
 
 func NewCartService(cartRepo cartrepo.CartRepository, menuRepo menurepo.MenuRepository, offerRepo offersRepo.OfferRepository, promoSvc PromotionService) CartService {
@@ -74,9 +75,13 @@ func (s *cartService) AddItem(ctx context.Context, customerID uuid.UUID, req *ca
 		}
 	}
 
-	selectionSnapshot, selectionKey, unitPrice, err := s.buildSelectionSnapshot(menuItem, req)
+	selectionSnapshot, selectionKey, unitPriceBeforeDiscount, err := s.buildSelectionSnapshot(menuItem, req)
 	if err != nil {
 		return nil, err
+	}
+	unitPrice := unitPriceBeforeDiscount
+	if discountedPrice, _, err := s.resolveDiscountedUnitPrice(ctx, storeID, menuItemID, unitPriceBeforeDiscount); err == nil {
+		unitPrice = discountedPrice
 	}
 
 	existingItem, itemErr := s.cartRepo.GetCartItemByCartIDMenuItemIDAndSelectionKey(ctx, cart.ID, menuItemID, selectionKey)
@@ -277,6 +282,13 @@ func (s *cartService) UpdateItem(ctx context.Context, customerID uuid.UUID, item
 	}
 
 	cartItem.Quantity = req.Quantity
+	if cartItem.MenuItemID != nil && cart.StoreID != nil {
+		baseUnitPrice := s.resolveBaseUnitPriceFromSnapshot(cartItem.SelectionSnapshot, cartItem.UnitPrice)
+		discountedPrice, _, discountErr := s.resolveDiscountedUnitPrice(ctx, *cart.StoreID, *cartItem.MenuItemID, baseUnitPrice)
+		if discountErr == nil {
+			cartItem.UnitPrice = discountedPrice
+		}
+	}
 	cartItem.TotalPrice = float64(req.Quantity) * cartItem.UnitPrice
 	if err := s.cartRepo.UpdateCartItem(ctx, cartItem); err != nil {
 		return nil, apperrors.InternalServerError("Failed to update cart item", err)
@@ -325,14 +337,14 @@ func (s *cartService) ClearCart(ctx context.Context, customerID uuid.UUID) error
 }
 
 func (s *cartService) GetCart(ctx context.Context, customerID uuid.UUID) (*cartdto.CartResponse, error) {
-	if s.promoSvc != nil {
-		if err := s.promoSvc.RefreshPromotions(ctx, customerID); err != nil {
-			if appErr, ok := err.(*apperrors.AppError); ok {
-				return nil, appErr
-			}
-			return nil, apperrors.InternalServerError("Failed to refresh cart promotions", err)
-		}
-	}
+	// if s.promoSvc != nil {
+	// 	if err := s.promoSvc.RefreshPromotions(ctx, customerID); err != nil {
+	// 		if appErr, ok := err.(*apperrors.AppError); ok {
+	// 			return nil, appErr
+	// 		}
+	// 		return nil, apperrors.InternalServerError("Failed to refresh cart promotions", err)
+	// 	}
+	// }
 
 	cart, err := s.cartRepo.EnsureCart(ctx, customerID)
 	if err != nil {
@@ -342,19 +354,19 @@ func (s *cartService) GetCart(ctx context.Context, customerID uuid.UUID) (*cartd
 		return nil, apperrors.InternalServerError("Invalid cart state", nil)
 	}
 
-	loaded, err := s.cartRepo.GetCartWithItemsAndPromotionsByCustomerID(ctx, customerID)
+	loaded, err := s.cartRepo.GetCartWithItemsByCustomerID(ctx, customerID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return &cartdto.CartResponse{
-				ID:                cart.ID.String(),
-				Items:             []cartdto.CartItemResponse{},
-				TotalQuantity:     0,
-				Subtotal:          0,
-				DiscountAmount:    0,
-				FreeShipping:      false,
-				DeliveryFee:       0,
-				TotalAmount:       0,
-				AppliedPromotions: []cartdto.AppliedPromotionDTO{},
+				ID:             cart.ID.String(),
+				Items:          []cartdto.CartItemResponse{},
+				TotalQuantity:  0,
+				Subtotal:       0,
+				DiscountAmount: 0,
+				FreeShipping:   false,
+				DeliveryFee:    0,
+				TotalAmount:    0,
+				// AppliedPromotions: []cartdto.AppliedPromotionDTO{},
 			}, nil
 		}
 		return nil, apperrors.InternalServerError("Failed to load cart items", err)
@@ -380,6 +392,25 @@ func (s *cartService) synchronizeCartStore(ctx context.Context, cart *cartmodels
 }
 
 func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResponse {
+	discountByMenuItem := map[uuid.UUID]offersService.MenuItemDiscountPrice{}
+	if cart.StoreID != nil {
+		menuItemIDs := make([]uuid.UUID, 0)
+		basePriceByMenuItem := make(map[uuid.UUID]float64)
+		for _, item := range cart.Items {
+			if item.MenuItemID == nil {
+				continue
+			}
+			menuItemIDs = append(menuItemIDs, *item.MenuItemID)
+			basePriceByMenuItem[*item.MenuItemID] = s.resolveBaseUnitPriceFromSnapshot(item.SelectionSnapshot, item.UnitPrice)
+		}
+
+		if len(menuItemIDs) > 0 {
+			if offers, err := s.offerRepo.FindActiveDiscountOffersForMenuItems(context.Background(), *cart.StoreID, menuItemIDs); err == nil {
+				discountByMenuItem = offersService.BuildBestDiscountPriceMap(offers, basePriceByMenuItem)
+			}
+		}
+	}
+
 	items := make([]cartdto.CartItemResponse, 0, len(cart.Items))
 	totalQuantity := 0
 	subtotal := 0.0
@@ -401,11 +432,23 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 			}
 		}
 
+		priceBefore := item.UnitPrice
+		priceAfter := item.UnitPrice
+		if item.MenuItemID != nil {
+			if discount, ok := discountByMenuItem[*item.MenuItemID]; ok {
+				priceBefore = discount.PriceBefore
+				priceAfter = discount.PriceAfter
+			}
+		}
+
+		totalPrice := float64(item.Quantity) * priceAfter
 		resp := cartdto.CartItemResponse{
 			ID:          item.ID.String(),
 			Quantity:    item.Quantity,
-			UnitPrice:   item.UnitPrice,
-			TotalPrice:  item.TotalPrice,
+			UnitPrice:   priceAfter,
+			PriceBefore: priceBefore,
+			PriceAfter:  priceAfter,
+			TotalPrice:  totalPrice,
 			ItemName:    item.ItemName,
 			ItemDetails: item.ItemDetails,
 			ImageURL:    item.ImageURL,
@@ -426,34 +469,63 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 
 		items = append(items, resp)
 		totalQuantity += item.Quantity
-		subtotal += item.TotalPrice
+		subtotal += totalPrice
 	}
 
-	promos := mapAppliedPromotionsToDTO(cart.AppliedPromotions)
+	// promos := mapAppliedPromotionsToDTO(cart.AppliedPromotions)
 
-	discountAmount := cart.DiscountAmount
-	if !cart.FreeShipping && discountAmount == 0 {
-		discountAmount = calculatePromotionsDiscount(cart.AppliedPromotions)
-	}
+	// discountAmount := cart.DiscountAmount
+	// if !cart.FreeShipping && discountAmount == 0 {
+	// 	discountAmount = calculatePromotionsDiscount(cart.AppliedPromotions)
+	// }
 
-	totalAmount := subtotal - discountAmount
+	totalAmount := subtotal
 	if totalAmount < 0 {
 		totalAmount = 0
 	}
 
 	return &cartdto.CartResponse{
-		ID:                cart.ID.String(),
-		Items:             items,
-		TotalQuantity:     totalQuantity,
-		Subtotal:          subtotal,
-		DiscountAmount:    discountAmount,
-		FreeShipping:      cart.FreeShipping,
-		DeliveryFee:       0,
-		TotalAmount:       totalAmount,
-		AppliedPromotions: promos,
-		CreatedAt:         cart.CreatedAt,
-		UpdatedAt:         cart.UpdatedAt,
+		ID:            cart.ID.String(),
+		Items:         items,
+		TotalQuantity: totalQuantity,
+		Subtotal:      subtotal,
+		// DiscountAmount:    discountAmount,
+		FreeShipping: cart.FreeShipping,
+		DeliveryFee:  0,
+		TotalAmount:  totalAmount,
+		// AppliedPromotions: promos,
+		CreatedAt: cart.CreatedAt,
+		UpdatedAt: cart.UpdatedAt,
 	}
+}
+
+func (s *cartService) resolveDiscountedUnitPrice(ctx context.Context, storeID uuid.UUID, menuItemID uuid.UUID, unitPrice float64) (float64, uuid.UUID, error) {
+	offers, err := s.offerRepo.FindActiveDiscountOffersForMenuItems(ctx, storeID, []uuid.UUID{menuItemID})
+	if err != nil {
+		return 0, uuid.Nil, err
+	}
+
+	best := offersService.BuildBestDiscountPriceMap(offers, map[uuid.UUID]float64{menuItemID: unitPrice})
+	discount, ok := best[menuItemID]
+	if !ok {
+		return unitPrice, uuid.Nil, nil
+	}
+	return discount.PriceAfter, discount.OfferID, nil
+}
+
+func (s *cartService) resolveBaseUnitPriceFromSnapshot(snapshotJSON []byte, fallback float64) float64 {
+	if len(snapshotJSON) == 0 {
+		return fallback
+	}
+
+	var snapshot cartdto.SelectionSnapshotResponse
+	if err := json.Unmarshal(snapshotJSON, &snapshot); err != nil {
+		return fallback
+	}
+	if snapshot.UnitPrice <= 0 {
+		return fallback
+	}
+	return snapshot.UnitPrice
 }
 
 func (s *cartService) buildSelectionSnapshot(item *menumodels.MenuItem, req *cartdto.AddCartItemRequest) (datatypes.JSON, string, float64, error) {

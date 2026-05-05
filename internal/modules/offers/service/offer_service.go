@@ -3,30 +3,40 @@ package service
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"time"
 
-	"math"
-
 	"github.com/google/uuid"
+	"gorm.io/gorm"
+
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	cartRepository "github.com/robaa12/goorder-backend/internal/modules/cart/repository"
+	menuModels "github.com/robaa12/goorder-backend/internal/modules/menu/models"
+	menuRepository "github.com/robaa12/goorder-backend/internal/modules/menu/repository"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/models"
 	"github.com/robaa12/goorder-backend/internal/modules/offers/repository"
 	storeModels "github.com/robaa12/goorder-backend/internal/modules/store/models"
 	storeRepository "github.com/robaa12/goorder-backend/internal/modules/store/repository"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
-	"gorm.io/gorm"
 )
 
 type OfferService interface {
 	CreateOffer(ctx context.Context, req *dto.CreateOfferRequest, actorID, actorRole string) (*models.Offer, error)
 	ListOffers(ctx context.Context, req dto.OfferListQueryRequest, actorID, actorRole, lang string) ([]dto.OfferResponse, int64, error)
+	ListActivePublicOffers(ctx context.Context, req dto.PublicOfferListRequest, lang string) ([]dto.PublicOfferResponse, int64, error)
+	GetActivePublicOfferByID(ctx context.Context, offerID uuid.UUID, lang string) (*dto.PublicOfferResponse, error)
 	ChangeOfferStatus(ctx context.Context, offerID uuid.UUID, actorID, actorRole string, status string) error
 	DeleteOffer(ctx context.Context, offerID uuid.UUID, actorID, actorRole string) error
 	CountOfferUsage(ctx context.Context, offerID uuid.UUID) (int64, error)
 	EvaluateCoupon(ctx context.Context, customerID uuid.UUID, storeID uuid.UUID, couponCode string, lang string) (uuid.UUID, float64, float64, float64, error)
+}
+
+type MenuItemDiscountPrice struct {
+	OfferID     uuid.UUID
+	PriceBefore float64
+	PriceAfter  float64
 }
 
 type offerService struct {
@@ -36,19 +46,23 @@ type offerService struct {
 	usageRepo  repository.OfferUsageRepository
 	handlers   map[models.OfferType]OfferTypeHandler
 	cartRepo   cartRepository.CartRepository
+	menuRepo   menuRepository.MenuRepository
 }
 
 func NewOfferService(
 	offerRepo repository.OfferRepository,
 	couponRepo repository.OfferCouponRepository,
 	bundleItemRepo repository.BundleItemRepository,
+	discountProductRepo repository.DiscountProductRepository,
 	storeRepo storeRepository.StoreRepository,
 	usageRepo repository.OfferUsageRepository,
 	cartRepo cartRepository.CartRepository,
+	menuRepo menuRepository.MenuRepository,
 ) OfferService {
 	handlers := map[models.OfferType]OfferTypeHandler{
-		models.OfferTypeCoupon: NewCouponOfferHandler(couponRepo),
-		models.OfferTypeBundle: NewBundleOfferHandler(bundleItemRepo),
+		models.OfferTypeCoupon:   NewCouponOfferHandler(couponRepo),
+		models.OfferTypeBundle:   NewBundleOfferHandler(bundleItemRepo),
+		models.OfferTypeDiscount: NewDiscountOfferHandler(discountProductRepo),
 	}
 
 	return &offerService{
@@ -58,6 +72,7 @@ func NewOfferService(
 		usageRepo:  usageRepo,
 		handlers:   handlers,
 		cartRepo:   cartRepo,
+		menuRepo:   menuRepo,
 	}
 }
 
@@ -244,6 +259,61 @@ func (s *offerService) ListOffers(ctx context.Context, req dto.OfferListQueryReq
 	return results, total, nil
 }
 
+func (s *offerService) ListActivePublicOffers(ctx context.Context, req dto.PublicOfferListRequest, lang string) ([]dto.PublicOfferResponse, int64, error) {
+	if req.Page < 1 {
+		req.Page = 1
+	}
+	if req.PageSize < 1 {
+		req.PageSize = 20
+	}
+	if req.PageSize > 100 {
+		req.PageSize = 100
+	}
+
+	filter := repository.PublicOfferFilter{
+		StoreID:      req.StoreID,
+		Type:         req.Type,
+		DiscountType: req.DiscountType,
+		Page:         req.Page,
+		PageSize:     req.PageSize,
+	}
+
+	offers, total, err := s.offerRepo.FindActivePublic(ctx, filter)
+	if err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to list offers", err)
+	}
+
+	menuItemMap, err := s.loadMenuItemsForOffers(ctx, offers)
+	if err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to load offer items", err)
+	}
+
+	results := make([]dto.PublicOfferResponse, 0, len(offers))
+	for i := range offers {
+		results = append(results, mapOfferToPublicResponse(&offers[i], lang, menuItemMap))
+	}
+
+	return results, total, nil
+}
+
+func (s *offerService) GetActivePublicOfferByID(ctx context.Context, offerID uuid.UUID, lang string) (*dto.PublicOfferResponse, error) {
+	offer, err := s.offerRepo.GetActiveByID(ctx, offerID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.NotFound("Offer not found", nil)
+		}
+		return nil, err
+	}
+
+	menuItemMap, err := s.loadMenuItemsForOffers(ctx, []models.Offer{*offer})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to load offer items", err)
+	}
+
+	resp := mapOfferToPublicResponse(offer, lang, menuItemMap)
+	return &resp, nil
+}
+
 func (s *offerService) ChangeOfferStatus(ctx context.Context, offerID uuid.UUID, actorID, actorRole string, status string) error {
 	offer, err := s.getOfferForManagement(ctx, offerID, actorID, actorRole)
 	if err != nil {
@@ -343,23 +413,126 @@ func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
 		})
 	}
 
+	// Map discount items if present
+	discountItems := make([]dto.DiscountItemResponse, 0, len(offer.DiscountProducts))
+	for _, item := range offer.DiscountProducts {
+		discountItems = append(discountItems, dto.DiscountItemResponse{
+			MenuItemID: item.MenuItemID,
+			VariantID:  item.VariantID,
+			ValueID:    item.ValueID,
+			ItemName:   item.ItemName,
+			Quantity:   item.Quantity,
+		})
+	}
+
 	return dto.OfferResponse{
-		ID:           offer.ID,
-		StoreID:      offer.StoreID,
-		Type:         string(offer.Type),
-		DiscountType: string(offer.DiscountType),
-		Value:        offer.Value,
-		StartAt:      offer.StartAt,
-		EndAt:        offer.EndAt,
-		Status:       offer.Status,
-		MaxOfUsers:   offer.MaxOfUsers,
-		CreatedBy:    offer.CreatedBy,
-		StoreName:    resolveStoreName(offer.Store, lang),
-		CreatedAt:    offer.CreatedAt,
-		UpdatedAt:    offer.UpdatedAt,
-		Name:         name,
-		Description:  description,
-		BundleItems:  bundleItems,
+		ID:            offer.ID,
+		StoreID:       offer.StoreID,
+		Type:          string(offer.Type),
+		DiscountType:  string(offer.DiscountType),
+		Value:         offer.Value,
+		StartAt:       offer.StartAt,
+		EndAt:         offer.EndAt,
+		Status:        offer.Status,
+		MaxOfUsers:    offer.MaxOfUsers,
+		CreatedBy:     offer.CreatedBy,
+		StoreName:     resolveStoreName(offer.Store, lang),
+		ImageURL:      offer.ImageURL,
+		CreatedAt:     offer.CreatedAt,
+		UpdatedAt:     offer.UpdatedAt,
+		Name:          name,
+		Description:   description,
+		BundleItems:   bundleItems,
+		DiscountItems: discountItems,
+		Code:          offer.CupondeCode.Code,
+	}
+}
+
+func mapOfferToPublicResponse(offer *models.Offer, lang string, menuItemMap map[uuid.UUID]*menuModels.MenuItem) dto.PublicOfferResponse {
+	name := dto.LocalizedText{}
+	description := dto.LocalizedText{}
+	for _, translation := range offer.Translations {
+		switch translation.Field {
+		case "name":
+			if translation.Lang == "en" {
+				name.En = translation.Value
+			} else if translation.Lang == "ar" {
+				name.Ar = translation.Value
+			}
+		case "description":
+			if translation.Lang == "en" {
+				description.En = translation.Value
+			} else if translation.Lang == "ar" {
+				description.Ar = translation.Value
+			}
+		}
+	}
+
+	bundleItems := make([]dto.PublicBundleItemResponse, 0, len(offer.BundleItems))
+	for _, item := range offer.BundleItems {
+		menuItem := menuItemMap[item.MenuItemID]
+		itemName := resolveMenuItemName(menuItem, lang)
+		if itemName == "" {
+			itemName = item.ItemName
+		}
+
+		bundleItems = append(bundleItems, dto.PublicBundleItemResponse{
+			MenuItemID:  item.MenuItemID,
+			VariantID:   item.VariantID,
+			ValueID:     item.ValueID,
+			ItemName:    itemName,
+			ItemImage:   resolveMenuItemImage(menuItem),
+			VariantName: resolveOptionGroupName(menuItem, item.VariantID, lang),
+			ValueName:   resolveOptionValueName(menuItem, item.ValueID, lang),
+			Quantity:    item.Quantity,
+		})
+	}
+
+	discountItems := make([]dto.PublicDiscountItemResponse, 0, len(offer.DiscountProducts))
+	for _, item := range offer.DiscountProducts {
+		menuItem := menuItemMap[item.MenuItemID]
+		itemName := resolveMenuItemName(menuItem, lang)
+		if itemName == "" {
+			itemName = item.ItemName
+		}
+
+		priceBefore := resolveMenuItemPrice(menuItem, item.ValueID)
+		priceAfter := calculateDiscountedPrice(priceBefore, offer)
+
+		discountItems = append(discountItems, dto.PublicDiscountItemResponse{
+			MenuItemID:  item.MenuItemID,
+			VariantID:   item.VariantID,
+			ValueID:     item.ValueID,
+			ItemName:    itemName,
+			ItemImage:   resolveMenuItemImage(menuItem),
+			VariantName: resolveOptionGroupName(menuItem, item.VariantID, lang),
+			ValueName:   resolveOptionValueName(menuItem, item.ValueID, lang),
+			Quantity:    item.Quantity,
+			PriceBefore: priceBefore,
+			PriceAfter:  priceAfter,
+		})
+	}
+
+	code := ""
+	if offer.Type == models.OfferTypeCoupon {
+		code = offer.CupondeCode.Code
+	}
+
+	return dto.PublicOfferResponse{
+		ID:            offer.ID,
+		StoreID:       offer.StoreID,
+		Type:          string(offer.Type),
+		DiscountType:  string(offer.DiscountType),
+		Value:         offer.Value,
+		StartAt:       offer.StartAt,
+		EndAt:         offer.EndAt,
+		StoreName:     resolveStoreName(offer.Store, lang),
+		ImageURL:      offer.ImageURL,
+		Name:          name,
+		Description:   description,
+		BundleItems:   bundleItems,
+		DiscountItems: discountItems,
+		Code:          code,
 	}
 }
 
@@ -384,6 +557,206 @@ func resolveStoreName(store *storeModels.Store, lang string) string {
 		}
 	}
 	return name
+}
+
+func (s *offerService) loadMenuItemsForOffers(ctx context.Context, offers []models.Offer) (map[uuid.UUID]*menuModels.MenuItem, error) {
+	ids := make(map[uuid.UUID]struct{})
+	for i := range offers {
+		for _, item := range offers[i].BundleItems {
+			ids[item.MenuItemID] = struct{}{}
+		}
+		for _, item := range offers[i].DiscountProducts {
+			ids[item.MenuItemID] = struct{}{}
+		}
+	}
+
+	if len(ids) == 0 {
+		return map[uuid.UUID]*menuModels.MenuItem{}, nil
+	}
+
+	menuIDs := make([]uuid.UUID, 0, len(ids))
+	for id := range ids {
+		menuIDs = append(menuIDs, id)
+	}
+
+	items, err := s.menuRepo.GetByIDsWithDetails(ctx, menuIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	itemMap := make(map[uuid.UUID]*menuModels.MenuItem, len(items))
+	for i := range items {
+		itemMap[items[i].ID] = &items[i]
+	}
+
+	return itemMap, nil
+}
+
+func resolveMenuItemName(item *menuModels.MenuItem, lang string) string {
+	if item == nil {
+		return ""
+	}
+
+	name := ""
+	for _, tr := range item.Translations {
+		if tr.Field != "name" {
+			continue
+		}
+		if tr.Lang == lang {
+			return tr.Value
+		}
+		if tr.Lang == "en" {
+			name = tr.Value
+		}
+	}
+
+	return name
+}
+
+func resolveMenuItemImage(item *menuModels.MenuItem) *string {
+	if item == nil {
+		return nil
+	}
+
+	var fallback *string
+	for i := range item.Images {
+		img := item.Images[i]
+		if fallback == nil {
+			fallback = &img.URL
+		}
+		if img.IsPrimary {
+			return &img.URL
+		}
+	}
+
+	return fallback
+}
+
+func resolveOptionGroupName(item *menuModels.MenuItem, groupID uuid.UUID, lang string) string {
+	if item == nil {
+		return ""
+	}
+	for _, group := range item.OptionGroups {
+		if group.ID != groupID {
+			continue
+		}
+		name := ""
+		for _, tr := range group.Translations {
+			if tr.Field != "name" {
+				continue
+			}
+			if tr.Lang == lang {
+				return tr.Value
+			}
+			if tr.Lang == "en" {
+				name = tr.Value
+			}
+		}
+		return name
+	}
+	return ""
+}
+
+func resolveOptionValueName(item *menuModels.MenuItem, valueID uuid.UUID, lang string) string {
+	if item == nil {
+		return ""
+	}
+	for _, group := range item.OptionGroups {
+		for _, val := range group.Values {
+			if val.ID != valueID {
+				continue
+			}
+			name := ""
+			for _, tr := range val.Translations {
+				if tr.Field != "name" {
+					continue
+				}
+				if tr.Lang == lang {
+					return tr.Value
+				}
+				if tr.Lang == "en" {
+					name = tr.Value
+				}
+			}
+			return name
+		}
+	}
+	return ""
+}
+
+func resolveMenuItemPrice(item *menuModels.MenuItem, valueID uuid.UUID) float64 {
+	if item == nil {
+		return 0
+	}
+	price := item.BasePrice
+	for _, group := range item.OptionGroups {
+		for _, val := range group.Values {
+			if val.ID == valueID {
+				price += val.PriceAdjustment
+				return price
+			}
+		}
+	}
+	return price
+}
+
+func calculateDiscountedPrice(priceBefore float64, offer *models.Offer) float64 {
+	if offer == nil {
+		return priceBefore
+	}
+	priceAfter := priceBefore
+	if priceBefore < 0 {
+		priceBefore = 0
+	}
+
+	switch offer.DiscountType {
+	case models.DiscountTypeValue:
+		priceAfter = priceBefore - offer.Value
+	case models.DiscountTypePercentage:
+		priceAfter = priceBefore * (1 - (offer.Value / 100.0))
+	case models.DiscountTypeFreeShipping:
+		priceAfter = priceBefore
+	default:
+		priceAfter = priceBefore
+	}
+
+	if priceAfter < 0 {
+		return 0
+	}
+	return priceAfter
+}
+
+func BuildBestDiscountPriceMap(offers []models.Offer, basePriceByMenuItem map[uuid.UUID]float64) map[uuid.UUID]MenuItemDiscountPrice {
+	best := make(map[uuid.UUID]MenuItemDiscountPrice, len(basePriceByMenuItem))
+
+	for menuItemID, basePrice := range basePriceByMenuItem {
+		best[menuItemID] = MenuItemDiscountPrice{
+			PriceBefore: basePrice,
+			PriceAfter:  basePrice,
+		}
+	}
+
+	for i := range offers {
+		offer := &offers[i]
+		for _, dp := range offer.DiscountProducts {
+			basePrice, ok := basePriceByMenuItem[dp.MenuItemID]
+			if !ok {
+				continue
+			}
+
+			priceAfter := calculateDiscountedPrice(basePrice, offer)
+			existing := best[dp.MenuItemID]
+			if existing.OfferID == uuid.Nil || priceAfter < existing.PriceAfter {
+				best[dp.MenuItemID] = MenuItemDiscountPrice{
+					OfferID:     offer.ID,
+					PriceBefore: basePrice,
+					PriceAfter:  priceAfter,
+				}
+			}
+		}
+	}
+
+	return best
 }
 
 func (s *offerService) validateRequest(req *dto.CreateOfferRequest) error {
@@ -444,6 +817,7 @@ func (s *offerService) buildOffer(req *dto.CreateOfferRequest, actorID string) (
 		Status:       "active",
 		MaxOfUsers:   req.MaxOfUsers,
 		CreatedBy:    actorUUID,
+		ImageURL:     req.ImageURL,
 	}
 
 	offer.Translations = []models.OfferTranslation{
@@ -512,6 +886,10 @@ func (s *offerService) validateCommonFields(req *dto.CreateOfferRequest) error {
 		if _, ok := supportedDiscountTypes[req.DiscountType]; !ok {
 			return apperrors.BadRequest("Discount type is required for non-bundle offers", nil)
 		}
+	}
+
+	if req.ImageURL != nil && req.Type != "bundle" && req.Type != "discount" {
+		return apperrors.BadRequest("image_url is only supported for bundle or discount offers", nil)
 	}
 
 	if req.Value <= 0 {

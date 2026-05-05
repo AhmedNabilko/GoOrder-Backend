@@ -46,7 +46,7 @@ func (s *adminMenuService) ListAdmin(ctx context.Context, storeID uuid.UUID, fil
 
 	responses := make([]dto.MenuItemListResponse, len(items))
 	for i, item := range items {
-		responses[i] = s.buildMenuItemListResponse(&item, lang)
+		responses[i] = s.buildMenuItemListResponse(&item, lang, nil)
 	}
 
 	return responses, total, nil

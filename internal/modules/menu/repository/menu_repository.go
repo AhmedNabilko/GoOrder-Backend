@@ -4,9 +4,10 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/robaa12/goorder-backend/internal/modules/menu/models"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/robaa12/goorder-backend/internal/modules/menu/models"
 )
 
 type ListFilter struct {
@@ -46,6 +47,7 @@ type SortOrderItem struct {
 type MenuRepository interface {
 	Create(ctx context.Context, item *models.MenuItem, translations []models.MenuItemTranslation, images []models.MenuItemImage, groups []models.MenuItemOptionGroup) error
 	GetByID(ctx context.Context, id, storeID uuid.UUID) (*models.MenuItem, error)
+	GetByIDsWithDetails(ctx context.Context, ids []uuid.UUID) ([]models.MenuItem, error)
 	UpsertItemTranslations(ctx context.Context, rows []models.MenuItemTranslation) error
 	Delete(ctx context.Context, id, storeID uuid.UUID) error
 	List(ctx context.Context, filter ListFilter) ([]models.MenuItem, int64, error)
@@ -172,6 +174,32 @@ func (r *gormMenuRepository) GetByID(ctx context.Context, id, storeID uuid.UUID)
 		return nil, err
 	}
 	return &item, nil
+}
+
+func (r *gormMenuRepository) GetByIDsWithDetails(ctx context.Context, ids []uuid.UUID) ([]models.MenuItem, error) {
+	if len(ids) == 0 {
+		return []models.MenuItem{}, nil
+	}
+
+	var items []models.MenuItem
+	err := r.db.WithContext(ctx).
+		Where("id IN ? AND deleted_at IS NULL", ids).
+		Preload("Translations").
+		Preload("Images").
+		Preload("OptionGroups", "deleted_at IS NULL", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order asc")
+		}).
+		Preload("OptionGroups.Translations").
+		Preload("OptionGroups.Values", "deleted_at IS NULL", func(db *gorm.DB) *gorm.DB {
+			return db.Order("sort_order asc")
+		}).
+		Preload("OptionGroups.Values.Translations").
+		Find(&items).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return items, nil
 }
 
 func (r *gormMenuRepository) Delete(ctx context.Context, id, storeID uuid.UUID) error {

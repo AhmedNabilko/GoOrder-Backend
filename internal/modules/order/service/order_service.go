@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
+	cartdto "github.com/robaa12/goorder-backend/internal/modules/cart/dto"
 	cartmodels "github.com/robaa12/goorder-backend/internal/modules/cart/models"
 	cartrepo "github.com/robaa12/goorder-backend/internal/modules/cart/repository"
 	driverrepo "github.com/robaa12/goorder-backend/internal/modules/driver/repository"
@@ -57,13 +58,14 @@ type orderService struct {
 	driverRepo     driverrepo.DriverRepository
 	paymobSvc      *paymob.PaymobService
 	offerSvc       offersvc.OfferService
+	offerRepo      offerrepo.OfferRepository
 	offerUsageRepo offerrepo.OfferUsageRepository
 	notifSvc       orderNotificationSender
 	walletSvc      walletservice.WalletService
 }
 
-func NewOrderService(db *gorm.DB, repo orderrepo.OrderRepository, cartRepo cartrepo.CartRepository, userRepo *userrepo.UserRepository, storeRepo storerepo.StoreRepository, driverRepo driverrepo.DriverRepository, paymobSvc *paymob.PaymobService, notifSvc *notifservice.NotificationService, walletSvc walletservice.WalletService, offerSvc offersvc.OfferService, offerUsageRepo offerrepo.OfferUsageRepository) OrderService {
-	return &orderService{db: db, repo: repo, cartRepo: cartRepo, userRepo: userRepo, storeRepo: storeRepo, driverRepo: driverRepo, paymobSvc: paymobSvc, notifSvc: notifSvc, walletSvc: walletSvc, offerSvc: offerSvc, offerUsageRepo: offerUsageRepo}
+func NewOrderService(db *gorm.DB, repo orderrepo.OrderRepository, cartRepo cartrepo.CartRepository, userRepo *userrepo.UserRepository, storeRepo storerepo.StoreRepository, driverRepo driverrepo.DriverRepository, paymobSvc *paymob.PaymobService, notifSvc *notifservice.NotificationService, walletSvc walletservice.WalletService, offerSvc offersvc.OfferService, offerRepo offerrepo.OfferRepository, offerUsageRepo offerrepo.OfferUsageRepository) OrderService {
+	return &orderService{db: db, repo: repo, cartRepo: cartRepo, userRepo: userRepo, storeRepo: storeRepo, driverRepo: driverRepo, paymobSvc: paymobSvc, notifSvc: notifSvc, walletSvc: walletSvc, offerSvc: offerSvc, offerRepo: offerRepo, offerUsageRepo: offerUsageRepo}
 }
 
 func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput, lang string) (*ordermodels.Order, error) {
@@ -299,9 +301,15 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 			return err
 		}
 
-		if input.CouponCode != nil && couponOfferID != uuid.Nil {
+		discountOfferIDs, inferErr := s.inferDiscountOfferIDsForOrderItems(ctx, input.StoreID, order.Items)
+		if inferErr != nil {
+			return inferErr
+		}
+
+		usageOfferIDs := collectUsedOfferIDs(order.Items, couponOfferID, discountOfferIDs)
+		for offerID := range usageOfferIDs {
 			usage := &offermodels.OfferUsage{
-				OfferID: couponOfferID,
+				OfferID: offerID,
 				UserID:  input.CustomerID,
 				OrderID: order.ID,
 				UsedAt:  time.Now().UTC(),
@@ -326,6 +334,125 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 	}
 
 	return s.repo.GetByIDWithItems(ctx, order.ID)
+}
+
+func collectUsedOfferIDs(items []ordermodels.OrderItem, couponOfferID uuid.UUID, discountOfferIDs map[uuid.UUID]struct{}) map[uuid.UUID]struct{} {
+	offerIDs := make(map[uuid.UUID]struct{})
+	if couponOfferID != uuid.Nil {
+		offerIDs[couponOfferID] = struct{}{}
+	}
+	for offerID := range discountOfferIDs {
+		if offerID == uuid.Nil {
+			continue
+		}
+		offerIDs[offerID] = struct{}{}
+	}
+
+	for _, item := range items {
+		if item.BundleOfferID != nil && *item.BundleOfferID != uuid.Nil {
+			offerIDs[*item.BundleOfferID] = struct{}{}
+		}
+	}
+
+	return offerIDs
+}
+
+func (s *orderService) inferDiscountOfferIDsForOrderItems(ctx context.Context, storeID uuid.UUID, items []ordermodels.OrderItem) (map[uuid.UUID]struct{}, error) {
+	offerIDs := make(map[uuid.UUID]struct{})
+	if s.offerRepo == nil || storeID == uuid.Nil || len(items) == 0 {
+		return offerIDs, nil
+	}
+
+	menuItemIDs := make([]uuid.UUID, 0)
+	seenMenuItems := make(map[uuid.UUID]struct{})
+	for _, item := range items {
+		if item.MenuItemID == nil || *item.MenuItemID == uuid.Nil {
+			continue
+		}
+		if _, ok := seenMenuItems[*item.MenuItemID]; ok {
+			continue
+		}
+		seenMenuItems[*item.MenuItemID] = struct{}{}
+		menuItemIDs = append(menuItemIDs, *item.MenuItemID)
+	}
+
+	if len(menuItemIDs) == 0 {
+		return offerIDs, nil
+	}
+
+	offers, err := s.offerRepo.FindActiveDiscountOffersForMenuItems(ctx, storeID, menuItemIDs)
+	if err != nil {
+		return nil, err
+	}
+	if len(offers) == 0 {
+		return offerIDs, nil
+	}
+
+	offersByMenuItem := make(map[uuid.UUID][]offermodels.Offer)
+	for i := range offers {
+		for _, product := range offers[i].DiscountProducts {
+			offersByMenuItem[product.MenuItemID] = append(offersByMenuItem[product.MenuItemID], offers[i])
+		}
+	}
+
+	for _, item := range items {
+		if item.MenuItemID == nil || *item.MenuItemID == uuid.Nil {
+			continue
+		}
+		candidates := offersByMenuItem[*item.MenuItemID]
+		if len(candidates) == 0 {
+			continue
+		}
+
+		basePrice := resolveOrderItemBasePrice(item)
+		bestID := uuid.Nil
+		bestPrice := basePrice
+		for _, offer := range candidates {
+			priceAfter := calculateOfferDiscountedPrice(basePrice, offer)
+			if bestID == uuid.Nil || priceAfter < bestPrice {
+				bestID = offer.ID
+				bestPrice = priceAfter
+			}
+		}
+		if bestID != uuid.Nil {
+			offerIDs[bestID] = struct{}{}
+		}
+	}
+
+	return offerIDs, nil
+}
+
+func resolveOrderItemBasePrice(item ordermodels.OrderItem) float64 {
+	if len(item.SelectionSnapshot) > 0 {
+		var snapshot cartdto.SelectionSnapshotResponse
+		if err := json.Unmarshal(item.SelectionSnapshot, &snapshot); err == nil && snapshot.UnitPrice > 0 {
+			return snapshot.UnitPrice
+		}
+	}
+	return item.UnitPrice
+}
+
+func calculateOfferDiscountedPrice(priceBefore float64, offer offermodels.Offer) float64 {
+	if priceBefore < 0 {
+		priceBefore = 0
+	}
+
+	priceAfter := priceBefore
+	switch offer.DiscountType {
+	case offermodels.DiscountTypeValue:
+		priceAfter = priceBefore - offer.Value
+	case offermodels.DiscountTypePercentage:
+		priceAfter = priceBefore * (1 - (offer.Value / 100.0))
+	case offermodels.DiscountTypeFreeShipping:
+		priceAfter = priceBefore
+	default:
+		priceAfter = priceBefore
+	}
+
+	if priceAfter < 0 {
+		return 0
+	}
+	return priceAfter
 }
 
 func (s *orderService) GetOrderByID(ctx context.Context, orderID uuid.UUID) (*ordermodels.Order, error) {

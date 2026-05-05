@@ -7,14 +7,17 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/repository"
+	offersRepository "github.com/robaa12/goorder-backend/internal/modules/offers/repository"
+	offersService "github.com/robaa12/goorder-backend/internal/modules/offers/service"
 )
 
 type publicMenuService struct {
 	*menuServiceBase
+	offerRepo offersRepository.OfferRepository
 }
 
-func NewPublicMenuService(base *menuServiceBase) PublicMenuService {
-	return &publicMenuService{base}
+func NewPublicMenuService(base *menuServiceBase, offerRepo offersRepository.OfferRepository) PublicMenuService {
+	return &publicMenuService{menuServiceBase: base, offerRepo: offerRepo}
 }
 
 func (s *publicMenuService) GetByID(ctx context.Context, id, storeID uuid.UUID, lang string) (*dto.MenuItemResponse, error) {
@@ -22,7 +25,11 @@ func (s *publicMenuService) GetByID(ctx context.Context, id, storeID uuid.UUID, 
 	if err != nil {
 		return nil, errors.NewAppError("menu_item.not_found", "Menu item not found", 404, err)
 	}
-	return s.buildMenuItemResponse(item, lang), nil
+	discountMap, err := s.getBestDiscountsForItems(ctx, storeID, []uuid.UUID{item.ID}, map[uuid.UUID]float64{item.ID: item.BasePrice})
+	if err != nil {
+		return nil, errors.NewAppError("error.internal", "Failed to evaluate discount offers", 500, err)
+	}
+	return s.buildMenuItemResponse(item, lang, discountMap[item.ID]), nil
 }
 
 func (s *publicMenuService) List(ctx context.Context, storeID uuid.UUID, filter dto.ListMenuItemsFilter, isOwnerOrAdmin bool, lang string) ([]dto.MenuItemListResponse, int64, error) {
@@ -57,9 +64,20 @@ func (s *publicMenuService) List(ctx context.Context, storeID uuid.UUID, filter 
 		return nil, 0, errors.NewAppError("error.internal", "Failed to list menu items", 500, err)
 	}
 
+	basePriceByItem := make(map[uuid.UUID]float64, len(items))
+	itemIDs := make([]uuid.UUID, 0, len(items))
+	for i := range items {
+		itemIDs = append(itemIDs, items[i].ID)
+		basePriceByItem[items[i].ID] = items[i].BasePrice
+	}
+	discountMap, err := s.getBestDiscountsForItems(ctx, storeID, itemIDs, basePriceByItem)
+	if err != nil {
+		return nil, 0, errors.NewAppError("error.internal", "Failed to evaluate discount offers", 500, err)
+	}
+
 	responses := make([]dto.MenuItemListResponse, len(items))
 	for i, item := range items {
-		responses[i] = s.buildMenuItemListResponse(&item, lang)
+		responses[i] = s.buildMenuItemListResponse(&item, lang, discountMap[item.ID])
 	}
 
 	return responses, total, nil
@@ -78,6 +96,16 @@ func (s *publicMenuService) GetStoreSectionedMenu(ctx context.Context, storeID u
 	items, _, err := s.repo.ListWithDetails(ctx, repoFilter)
 	if err != nil {
 		return nil, errors.NewAppError("error.internal", "Failed to fetch store menu", 500, err)
+	}
+	basePriceByItem := make(map[uuid.UUID]float64, len(items))
+	itemIDs := make([]uuid.UUID, 0, len(items))
+	for i := range items {
+		itemIDs = append(itemIDs, items[i].ID)
+		basePriceByItem[items[i].ID] = items[i].BasePrice
+	}
+	discountMap, err := s.getBestDiscountsForItems(ctx, storeID, itemIDs, basePriceByItem)
+	if err != nil {
+		return nil, errors.NewAppError("error.internal", "Failed to evaluate discount offers", 500, err)
 	}
 
 	categoryNames := make(map[uuid.UUID]string)
@@ -103,7 +131,7 @@ func (s *publicMenuService) GetStoreSectionedMenu(ctx context.Context, storeID u
 	var uncategorized *dto.MenuSection
 
 	for _, item := range items {
-		resp := s.buildMenuItemResponse(&item, lang)
+		resp := s.buildMenuItemResponse(&item, lang, discountMap[item.ID])
 		if resp == nil {
 			continue
 		}
@@ -143,4 +171,24 @@ func (s *publicMenuService) GetStoreSectionedMenu(ctx context.Context, storeID u
 	}
 
 	return &dto.StoreSectionedMenuResponse{Sections: sections}, nil
+}
+
+func (s *publicMenuService) getBestDiscountsForItems(ctx context.Context, storeID uuid.UUID, itemIDs []uuid.UUID, basePriceByMenuItem map[uuid.UUID]float64) (map[uuid.UUID]*offersService.MenuItemDiscountPrice, error) {
+	result := make(map[uuid.UUID]*offersService.MenuItemDiscountPrice, len(itemIDs))
+	if len(itemIDs) == 0 || s.offerRepo == nil {
+		return result, nil
+	}
+
+	offers, err := s.offerRepo.FindActiveDiscountOffersForMenuItems(ctx, storeID, itemIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	best := offersService.BuildBestDiscountPriceMap(offers, basePriceByMenuItem)
+	for menuItemID, discount := range best {
+		d := discount
+		result[menuItemID] = &d
+	}
+
+	return result, nil
 }
