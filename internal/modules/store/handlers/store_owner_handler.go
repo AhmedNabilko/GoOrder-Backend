@@ -1044,6 +1044,32 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 			return nil, apperrors.BadRequest("Invalid zone_id", err)
 		}
 	}
+	if v := c.FormValue("address"); v != "" {
+		req.Address = &v
+	}
+	if v := c.FormValue("state"); v != "" {
+		req.State = &v
+	}
+	if v := c.FormValue("country"); v != "" {
+		req.Country = &v
+	}
+	if v := c.FormValue("postal_code"); v != "" {
+		req.PostalCode = &v
+	}
+	if v := c.FormValue("latitude"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid latitude format", err)
+		}
+		req.Latitude = &f
+	}
+	if v := c.FormValue("longitude"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid longitude format", err)
+		}
+		req.Longitude = &f
+	}
 	if v := c.FormValue("has_delivery"); v != "" {
 		b := v == "true" || v == "1"
 		req.HasDelivery = &b

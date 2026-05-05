@@ -78,6 +78,16 @@ type UpdateStoreRequest struct {
 	ZoneID *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid"`
 	Email  *string    `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
 
+	// Physical Address
+	Address    *string  `json:"address,omitempty" validate:"omitempty,min=5,max=500" example:"123 Tahrir Square, Downtown"`
+	State      *string  `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
+	Country    *string  `json:"country,omitempty" validate:"omitempty,min=2,max=100" example:"Egypt"`
+	PostalCode *string  `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
+
+	// Geolocation
+	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0444"`
+	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2357"`
+
 	// Delivery Settings
 	HasDelivery                  *bool    `json:"has_delivery,omitempty" form:"has_delivery"`
 	DeliveryFee                  *float64 `json:"delivery_fee,omitempty" validate:"omitempty,min=0,max=1000" example:"12.50"`
