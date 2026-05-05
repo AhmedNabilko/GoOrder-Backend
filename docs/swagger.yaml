@@ -683,6 +683,18 @@ definitions:
           type: string
         type: array
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryImageResponse:
+    properties:
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      sort_order:
+        example: 0
+        type: integer
+      url:
+        example: https://cdn.goorder.com/categories/electronics-1.webp
+        type: string
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse:
     properties:
       children:
@@ -707,6 +719,10 @@ definitions:
       image_url:
         example: https://cdn.goorder.com/categories/electronics.webp
         type: string
+      images:
+        items:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryImageResponse'
+        type: array
       is_coming_soon:
         example: false
         type: boolean
@@ -6949,9 +6965,14 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: Category image (JPEG, PNG, or WebP, max 5 MB)
+      - description: Legacy single category image (JPEG, PNG, or WebP, max 5 MB)
         in: formData
         name: image
+        type: file
+      - description: Category images (up to 10; repeatable field; JPEG, PNG, or WebP,
+          max 5 MB each)
+        in: formData
+        name: images
         type: file
       - default: electronics
         description: Custom URL-friendly slug (auto-generated if omitted)

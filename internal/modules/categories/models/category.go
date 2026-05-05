@@ -21,4 +21,5 @@ type Category struct {
 	Parent       *Category             `gorm:"foreignKey:ParentID"   json:"-"`
 	Children     []Category            `gorm:"foreignKey:ParentID"   json:"-"`
 	Translations []CategoryTranslation `gorm:"foreignKey:CategoryID" json:"-"`
+	Images       []CategoryImage       `gorm:"foreignKey:CategoryID" json:"-"`
 }

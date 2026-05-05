@@ -41,7 +41,7 @@ type ExportRow struct {
 
 // CategoryRepository defines the database operations for categories.
 type CategoryRepository interface {
-	Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation) error
+	Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation, images []models.CategoryImage) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Category, error)
 	GetBySlug(ctx context.Context, slug string) (*models.Category, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Category, int64, error)
@@ -67,8 +67,8 @@ func NewCategoryRepository(db *gorm.DB) CategoryRepository {
 	return &GORMCategoryRepository{db: db}
 }
 
-// Create inserts a new category and its translation rows within a transaction.
-func (r *GORMCategoryRepository) Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation) error {
+// Create inserts a new category, its translation rows, and its image rows within a transaction.
+func (r *GORMCategoryRepository) Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation, images []models.CategoryImage) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(cat).Error; err != nil {
 			return err
@@ -78,6 +78,14 @@ func (r *GORMCategoryRepository) Create(ctx context.Context, cat *models.Categor
 		}
 		if len(rows) > 0 {
 			if err := tx.Create(&rows).Error; err != nil {
+				return err
+			}
+		}
+		for i := range images {
+			images[i].CategoryID = cat.ID
+		}
+		if len(images) > 0 {
+			if err := tx.Create(&images).Error; err != nil {
 				return err
 			}
 		}

@@ -5233,8 +5233,14 @@ const docTemplate = `{
                     },
                     {
                         "type": "file",
-                        "description": "Category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "description": "Legacy single category image (JPEG, PNG, or WebP, max 5 MB)",
                         "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Category images (up to 10; repeatable field; JPEG, PNG, or WebP, max 5 MB each)",
+                        "name": "images",
                         "in": "formData"
                     },
                     {
@@ -15647,6 +15653,23 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryImageResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "sort_order": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "url": {
+                    "type": "string",
+                    "example": "https://cdn.goorder.com/categories/electronics-1.webp"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse": {
             "type": "object",
             "properties": {
@@ -15679,6 +15702,12 @@ const docTemplate = `{
                 "image_url": {
                     "type": "string",
                     "example": "https://cdn.goorder.com/categories/electronics.webp"
+                },
+                "images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryImageResponse"
+                    }
                 },
                 "is_coming_soon": {
                     "type": "boolean",
