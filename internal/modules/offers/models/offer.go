@@ -42,11 +42,11 @@ type Offer struct {
 	ImageURL     *string      `gorm:"type:text" json:"image_url,omitempty" example:"https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg"`
 
 	// Relationships
-	Store         *storeModels.Store `gorm:"foreignKey:StoreID" json:"-"`
-	CreatedByUser *userModels.User   `gorm:"foreignKey:CreatedBy" json:"-"`
-	Translations  []OfferTranslation `gorm:"foreignKey:OfferID" json:"translations,omitempty"`
-	BundleItems   []BundleItem       `gorm:"foreignKey:OfferID" json:"bundle_items,omitempty"`
-	DiscountProducts []DiscountProduct `gorm:"foreignKey:OfferID" json:"discount_products,omitempty"`
+	Store            *storeModels.Store `gorm:"foreignKey:StoreID" json:"-"`
+	CreatedByUser    *userModels.User   `gorm:"foreignKey:CreatedBy" json:"-"`
+	Translations     []OfferTranslation `gorm:"foreignKey:OfferID" json:"translations,omitempty"`
+	BundleItems      []BundleItem       `gorm:"foreignKey:OfferID" json:"bundle_items,omitempty"`
+	DiscountProducts []DiscountProduct  `gorm:"foreignKey:OfferID" json:"discount_products,omitempty"`
 }
 
 func (Offer) TableName() string {
