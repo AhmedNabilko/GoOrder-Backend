@@ -616,6 +616,11 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminDrivers.Get("/:driverId/profile", adminDriverHandler.GetDriverProfile)
 	adminDrivers.Put("/:driverId/profile", adminDriverHandler.UpdateDriverProfile)
 
+	// Public driver registration (no auth)
+	publicDriverHandler := driverHandlers.NewPublicDriverHandler(userRepository, driverRepo)
+	driversPublic := v1.Group("/drivers")
+	driversPublic.Post("/register", publicDriverHandler.Register)
+
 	// Driver self-service routes
 	driverStatusHandler := driverHandlers.NewDriverStatusHandler(driverSvc)
 

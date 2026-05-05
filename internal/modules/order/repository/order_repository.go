@@ -73,6 +73,7 @@ func (r *orderRepository) GetByIDWithItems(ctx context.Context, id uuid.UUID) (*
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
+		Preload("Driver").
 		Where("id = ? AND deleted_at IS NULL", id).
 		First(&order).Error
 	if err != nil {
@@ -99,6 +100,7 @@ func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.U
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
+		Preload("Driver").
 		Order("created_at desc").
 		Offset(offset).
 		Limit(pageSize).
@@ -139,6 +141,7 @@ func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, p
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
+		Preload("Driver").
 		Order("created_at desc").
 		Offset(offset).
 		Limit(pageSize).
@@ -167,6 +170,7 @@ func (r *orderRepository) GetByIdempotencyKey(ctx context.Context, key string) (
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
+		Preload("Driver").
 		Where("idempotency_key = ? AND deleted_at IS NULL", key).
 		First(&order).Error
 	if err != nil {
@@ -182,6 +186,7 @@ func (r *orderRepository) GetByIDWithStore(ctx context.Context, id uuid.UUID) (*
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
+		Preload("Driver").
 		Joins("JOIN stores ON stores.id = orders.store_id").
 		Where("orders.id = ? AND orders.deleted_at IS NULL", id).
 		First(&order).Error
@@ -235,6 +240,7 @@ func (r *orderRepository) GetByIDsWithStoreCity(ctx context.Context, ids []uuid.
 		Preload("Store.Translations", "deleted_at IS NULL").
 		Preload("Customer").
 		Preload("Address").
+		Preload("Driver").
 		Joins("JOIN stores ON stores.id = orders.store_id").
 		Where("orders.id IN ? AND orders.deleted_at IS NULL", ids).
 		Find(&orders).Error

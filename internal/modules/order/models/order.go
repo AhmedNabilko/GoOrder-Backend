@@ -69,6 +69,7 @@ type Order struct {
 	Store    *storemodels.Store  `gorm:"foreignKey:StoreID" json:"-"`
 	Customer *usermodels.User    `gorm:"foreignKey:CustomerID" json:"-"`
 	Address  *usermodels.Address `gorm:"foreignKey:AddressID" json:"-"`
+	Driver   *usermodels.User    `gorm:"foreignKey:DriverID" json:"-"`
 }
 
 func (Order) TableName() string {
