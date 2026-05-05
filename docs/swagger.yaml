@@ -1310,6 +1310,9 @@ definitions:
       description:
         example: A delicious classic burger
         type: string
+      discount_offer_id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
       id:
         example: 123e4567-e89b-12d3-a456-426614174000
         type: string
@@ -1324,6 +1327,12 @@ definitions:
         type: string
       price:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.PriceResponse'
+      price_after:
+        example: 12
+        type: number
+      price_before:
+        example: 15
+        type: number
       primary_image:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.ImageResponse'
       sort_order:
@@ -1347,6 +1356,9 @@ definitions:
       description:
         example: A delicious classic burger
         type: string
+      discount_offer_id:
+        example: 123e4567-e89b-12d3-a456-426614174000
+        type: string
       id:
         example: 123e4567-e89b-12d3-a456-426614174000
         type: string
@@ -1369,6 +1381,12 @@ definitions:
         type: array
       price:
         $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.PriceResponse'
+      price_after:
+        example: 12
+        type: number
+      price_before:
+        example: 15
+        type: number
       sort_order:
         example: 1
         type: integer

@@ -20,6 +20,7 @@ type OfferRepository interface {
 	Delete(ctx context.Context, id uuid.UUID) error
 	FindAll(ctx context.Context, filter OfferFilter) ([]models.Offer, int64, error)
 	FindActivePublic(ctx context.Context, filter PublicOfferFilter) ([]models.Offer, int64, error)
+	FindActiveDiscountOffersForMenuItems(ctx context.Context, storeID uuid.UUID, menuItemIDs []uuid.UUID) ([]models.Offer, error)
 	GetDB() *gorm.DB
 }
 
@@ -211,4 +212,34 @@ func (r *GORMOfferRepository) FindActivePublic(ctx context.Context, filter Publi
 	}
 
 	return offers, total, nil
+}
+
+func (r *GORMOfferRepository) FindActiveDiscountOffersForMenuItems(ctx context.Context, storeID uuid.UUID, menuItemIDs []uuid.UUID) ([]models.Offer, error) {
+	if len(menuItemIDs) == 0 {
+		return []models.Offer{}, nil
+	}
+
+	now := time.Now().UTC()
+	offers := make([]models.Offer, 0)
+	err := r.db.WithContext(ctx).
+		Model(&models.Offer{}).
+		Where("store_id = ?", storeID).
+		Where("type = ?", models.OfferTypeDiscount).
+		Where("status = ?", "active").
+		Where("start_at <= ?", now).
+		Where("end_at IS NULL OR end_at > ?", now).
+		Preload("DiscountProducts", "menu_item_id IN ?", menuItemIDs).
+		Find(&offers).Error
+	if err != nil {
+		return nil, err
+	}
+
+	filtered := make([]models.Offer, 0, len(offers))
+	for i := range offers {
+		if len(offers[i].DiscountProducts) > 0 {
+			filtered = append(filtered, offers[i])
+		}
+	}
+
+	return filtered, nil
 }

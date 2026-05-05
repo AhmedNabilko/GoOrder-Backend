@@ -74,35 +74,41 @@ type CreateMenuItemRequest struct {
 }
 
 type MenuItemListResponse struct {
-	ID           string         `json:"id" example:"123e4567-e89b-12d3-a456-426614174000"`
-	StoreID      string         `json:"store_id" example:"123e4567-e89b-12d3-a456-426614174001"`
-	CategoryID   *string        `json:"category_id,omitempty" example:"123e4567-e89b-12d3-a456-426614174002"`
-	Name         string         `json:"name" example:"Classic Burger"`
-	Description  *string        `json:"description,omitempty" example:"A delicious classic burger"`
-	Price        PriceResponse  `json:"price"`
-	IsAvailable  bool           `json:"is_available" example:"true"`
-	IsActive     bool           `json:"is_active" example:"true"`
-	SortOrder    int            `json:"sort_order" example:"1"`
-	PrimaryImage *ImageResponse `json:"primary_image,omitempty"`
-	CreatedAt    time.Time      `json:"created_at" example:"2026-03-24T00:00:00Z"`
-	UpdatedAt    time.Time      `json:"updated_at" example:"2026-03-24T00:00:00Z"`
+	ID              string         `json:"id" example:"123e4567-e89b-12d3-a456-426614174000"`
+	StoreID         string         `json:"store_id" example:"123e4567-e89b-12d3-a456-426614174001"`
+	CategoryID      *string        `json:"category_id,omitempty" example:"123e4567-e89b-12d3-a456-426614174002"`
+	Name            string         `json:"name" example:"Classic Burger"`
+	Description     *string        `json:"description,omitempty" example:"A delicious classic burger"`
+	Price           PriceResponse  `json:"price"`
+	PriceBefore     float64        `json:"price_before" example:"15.00"`
+	PriceAfter      float64        `json:"price_after" example:"12.00"`
+	DiscountOfferID *string        `json:"discount_offer_id,omitempty" example:"123e4567-e89b-12d3-a456-426614174000"`
+	IsAvailable     bool           `json:"is_available" example:"true"`
+	IsActive        bool           `json:"is_active" example:"true"`
+	SortOrder       int            `json:"sort_order" example:"1"`
+	PrimaryImage    *ImageResponse `json:"primary_image,omitempty"`
+	CreatedAt       time.Time      `json:"created_at" example:"2026-03-24T00:00:00Z"`
+	UpdatedAt       time.Time      `json:"updated_at" example:"2026-03-24T00:00:00Z"`
 }
 
 type MenuItemResponse struct {
-	ID          string                `json:"id" example:"123e4567-e89b-12d3-a456-426614174000"`
-	StoreID     string                `json:"store_id" example:"123e4567-e89b-12d3-a456-426614174001"`
-	CategoryID  *string               `json:"category_id,omitempty" example:"123e4567-e89b-12d3-a456-426614174002"`
-	Name        string                `json:"name" example:"Classic Burger"`
-	Description *string               `json:"description,omitempty" example:"A delicious classic burger"`
-	Price       PriceResponse         `json:"price"`
-	IsAvailable bool                  `json:"is_available" example:"true"`
-	IsActive    bool                  `json:"is_active" example:"true"`
-	SortOrder   int                   `json:"sort_order" example:"1"`
-	Images      []ImageResponse       `json:"images"`
-	Variants    []OptionGroupResponse `json:"variants"`
-	Options     []OptionGroupResponse `json:"options"`
-	CreatedAt   time.Time             `json:"created_at" example:"2026-03-24T00:00:00Z"`
-	UpdatedAt   time.Time             `json:"updated_at" example:"2026-03-24T00:00:00Z"`
+	ID              string                `json:"id" example:"123e4567-e89b-12d3-a456-426614174000"`
+	StoreID         string                `json:"store_id" example:"123e4567-e89b-12d3-a456-426614174001"`
+	CategoryID      *string               `json:"category_id,omitempty" example:"123e4567-e89b-12d3-a456-426614174002"`
+	Name            string                `json:"name" example:"Classic Burger"`
+	Description     *string               `json:"description,omitempty" example:"A delicious classic burger"`
+	Price           PriceResponse         `json:"price"`
+	PriceBefore     float64               `json:"price_before" example:"15.00"`
+	PriceAfter      float64               `json:"price_after" example:"12.00"`
+	DiscountOfferID *string               `json:"discount_offer_id,omitempty" example:"123e4567-e89b-12d3-a456-426614174000"`
+	IsAvailable     bool                  `json:"is_available" example:"true"`
+	IsActive        bool                  `json:"is_active" example:"true"`
+	SortOrder       int                   `json:"sort_order" example:"1"`
+	Images          []ImageResponse       `json:"images"`
+	Variants        []OptionGroupResponse `json:"variants"`
+	Options         []OptionGroupResponse `json:"options"`
+	CreatedAt       time.Time             `json:"created_at" example:"2026-03-24T00:00:00Z"`
+	UpdatedAt       time.Time             `json:"updated_at" example:"2026-03-24T00:00:00Z"`
 }
 
 type OptionGroupResponse struct {

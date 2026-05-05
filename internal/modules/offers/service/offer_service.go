@@ -33,6 +33,12 @@ type OfferService interface {
 	EvaluateCoupon(ctx context.Context, customerID uuid.UUID, storeID uuid.UUID, couponCode string, lang string) (uuid.UUID, float64, float64, float64, error)
 }
 
+type MenuItemDiscountPrice struct {
+	OfferID     uuid.UUID
+	PriceBefore float64
+	PriceAfter  float64
+}
+
 type offerService struct {
 	offerRepo  repository.OfferRepository
 	couponRepo repository.OfferCouponRepository
@@ -718,6 +724,39 @@ func calculateDiscountedPrice(priceBefore float64, offer *models.Offer) float64 
 		return 0
 	}
 	return priceAfter
+}
+
+func BuildBestDiscountPriceMap(offers []models.Offer, basePriceByMenuItem map[uuid.UUID]float64) map[uuid.UUID]MenuItemDiscountPrice {
+	best := make(map[uuid.UUID]MenuItemDiscountPrice, len(basePriceByMenuItem))
+
+	for menuItemID, basePrice := range basePriceByMenuItem {
+		best[menuItemID] = MenuItemDiscountPrice{
+			PriceBefore: basePrice,
+			PriceAfter:  basePrice,
+		}
+	}
+
+	for i := range offers {
+		offer := &offers[i]
+		for _, dp := range offer.DiscountProducts {
+			basePrice, ok := basePriceByMenuItem[dp.MenuItemID]
+			if !ok {
+				continue
+			}
+
+			priceAfter := calculateDiscountedPrice(basePrice, offer)
+			existing := best[dp.MenuItemID]
+			if existing.OfferID == uuid.Nil || priceAfter < existing.PriceAfter {
+				best[dp.MenuItemID] = MenuItemDiscountPrice{
+					OfferID:     offer.ID,
+					PriceBefore: basePrice,
+					PriceAfter:  priceAfter,
+				}
+			}
+		}
+	}
+
+	return best
 }
 
 func (s *offerService) validateRequest(req *dto.CreateOfferRequest) error {

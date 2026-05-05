@@ -9,6 +9,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/menu/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/models"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/repository"
+	offersService "github.com/robaa12/goorder-backend/internal/modules/offers/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 )
 
@@ -237,23 +238,38 @@ func (s *menuServiceBase) buildGroupModels(itemID uuid.UUID, inputs []dto.Option
 	return groups
 }
 
-func (s *menuServiceBase) buildMenuItemResponse(item *models.MenuItem, lang string) *dto.MenuItemResponse {
+func (s *menuServiceBase) buildMenuItemResponse(item *models.MenuItem, lang string, discount *offersService.MenuItemDiscountPrice) *dto.MenuItemResponse {
+	priceBefore := item.BasePrice
+	priceAfter := item.BasePrice
+	var discountOfferID *string
+	if discount != nil {
+		priceBefore = discount.PriceBefore
+		priceAfter = discount.PriceAfter
+		if discount.OfferID != uuid.Nil {
+			offerID := discount.OfferID.String()
+			discountOfferID = &offerID
+		}
+	}
+
 	resp := &dto.MenuItemResponse{
 		ID:      item.ID.String(),
 		StoreID: item.StoreID.String(),
 		Name:    s.resolveTranslation(item.Translations, "name", lang),
 		Price: dto.PriceResponse{
 			Base:      item.BasePrice,
-			CompareAt: item.CompareAtPrice,
+			CompareAt: &priceAfter,
 		},
-		IsAvailable: item.IsAvailable,
-		IsActive:    item.IsActive,
-		SortOrder:   item.SortOrder,
-		CreatedAt:   item.CreatedAt,
-		UpdatedAt:   item.UpdatedAt,
-		Images:      []dto.ImageResponse{},
-		Variants:    []dto.OptionGroupResponse{},
-		Options:     []dto.OptionGroupResponse{},
+		PriceBefore:     priceBefore,
+		PriceAfter:      priceAfter,
+		DiscountOfferID: discountOfferID,
+		IsAvailable:     item.IsAvailable,
+		IsActive:        item.IsActive,
+		SortOrder:       item.SortOrder,
+		CreatedAt:       item.CreatedAt,
+		UpdatedAt:       item.UpdatedAt,
+		Images:          []dto.ImageResponse{},
+		Variants:        []dto.OptionGroupResponse{},
+		Options:         []dto.OptionGroupResponse{},
 	}
 
 	if item.CategoryID != nil {
@@ -306,20 +322,35 @@ func (s *menuServiceBase) buildMenuItemResponse(item *models.MenuItem, lang stri
 	return resp
 }
 
-func (s *menuServiceBase) buildMenuItemListResponse(item *models.MenuItem, lang string) dto.MenuItemListResponse {
+func (s *menuServiceBase) buildMenuItemListResponse(item *models.MenuItem, lang string, discount *offersService.MenuItemDiscountPrice) dto.MenuItemListResponse {
+	priceBefore := item.BasePrice
+	priceAfter := item.BasePrice
+	var discountOfferID *string
+	if discount != nil {
+		priceBefore = discount.PriceBefore
+		priceAfter = discount.PriceAfter
+		if discount.OfferID != uuid.Nil {
+			offerID := discount.OfferID.String()
+			discountOfferID = &offerID
+		}
+	}
+
 	resp := dto.MenuItemListResponse{
 		ID:      item.ID.String(),
 		StoreID: item.StoreID.String(),
 		Name:    s.resolveTranslation(item.Translations, "name", lang),
 		Price: dto.PriceResponse{
 			Base:      item.BasePrice,
-			CompareAt: item.CompareAtPrice,
+			CompareAt: &priceAfter,
 		},
-		IsAvailable: item.IsAvailable,
-		IsActive:    item.IsActive,
-		SortOrder:   item.SortOrder,
-		CreatedAt:   item.CreatedAt,
-		UpdatedAt:   item.UpdatedAt,
+		PriceBefore:     priceBefore,
+		PriceAfter:      priceAfter,
+		DiscountOfferID: discountOfferID,
+		IsAvailable:     item.IsAvailable,
+		IsActive:        item.IsActive,
+		SortOrder:       item.SortOrder,
+		CreatedAt:       item.CreatedAt,
+		UpdatedAt:       item.UpdatedAt,
 	}
 
 	if item.CategoryID != nil {

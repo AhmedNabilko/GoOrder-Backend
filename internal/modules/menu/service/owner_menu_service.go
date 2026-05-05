@@ -112,7 +112,7 @@ func (s *ownerMenuService) Create(ctx context.Context, storeID uuid.UUID, req *d
 		return nil, err
 	}
 
-	return s.buildMenuItemResponse(freshItem, lang), nil
+	return s.buildMenuItemResponse(freshItem, lang, nil), nil
 }
 
 func (s *ownerMenuService) Delete(ctx context.Context, storeID, id uuid.UUID, lang string) error {
@@ -250,7 +250,7 @@ func (s *ownerMenuService) Update(ctx context.Context, id, storeID uuid.UUID, re
 		return nil, err
 	}
 
-	return s.buildMenuItemResponse(freshItem, lang), nil
+	return s.buildMenuItemResponse(freshItem, lang, nil), nil
 }
 
 func (s *ownerMenuService) GetByIDForEdit(ctx context.Context, id, storeID uuid.UUID) (*dto.MenuItemEditResponse, error) {

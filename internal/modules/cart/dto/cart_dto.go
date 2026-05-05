@@ -69,6 +69,8 @@ type CartItemResponse struct {
 	MenuItemID    string                     `json:"menu_item_id,omitempty"`
 	Quantity      int                        `json:"quantity"`
 	UnitPrice     float64                    `json:"unit_price"`
+	PriceBefore   float64                    `json:"price_before"`
+	PriceAfter    float64                    `json:"price_after"`
 	TotalPrice    float64                    `json:"total_price"`
 	ItemName      string                     `json:"item_name"`
 	ItemDetails   string                     `json:"item_details,omitempty"`

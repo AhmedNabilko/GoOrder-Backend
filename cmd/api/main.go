@@ -657,11 +657,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	activitiesHandler := activityHandlers.NewActivityHandler(activitiesSvc, imageStoreSvc)
 	activityHandlers.RegisterActivityRoutes(v1, authMW, prefLang, middleware.RequireAdmin(), activitiesHandler)
 
+	offerRepo := offersRepository.NewOfferRepository(db)
 	menuRepo := menuRepository.NewGORMMenuRepository(db)
 	menuBaseSvc := menuService.NewMenuServiceBase(menuRepo, categorySvc, bunnySvc)
 	adminMenuSvc := menuService.NewAdminMenuService(menuBaseSvc)
 	ownerMenuSvc := menuService.NewOwnerMenuService(menuBaseSvc)
-	publicMenuSvc := menuService.NewPublicMenuService(menuBaseSvc)
+	publicMenuSvc := menuService.NewPublicMenuService(menuBaseSvc, offerRepo)
 	menuHandler := menuHandlers.NewMenuHandler(adminMenuSvc, ownerMenuSvc, publicMenuSvc, bunnySvc)
 
 	cartRepo := cartRepository.NewCartRepository(db)
@@ -847,7 +848,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	promotionEvaluationHandler := promotionsHandlers.NewCheckoutEvaluationHandler(promotionEvaluationService)
 	promotionCommitHandler := promotionsHandlers.NewCheckoutCommitHandler(promotionCommitService)
 	promotionPerformanceHandler := promotionsHandlers.NewPerformanceHandler(promotionPerformanceService)
-	offerRepo := offersRepository.NewOfferRepository(db)
 	offerCouponRepo := offersRepository.NewOfferCouponRepository(db)
 	offerBundleItemRepo := offersRepository.NewBundleItemRepository(db)
 	offerDiscountProductRepo := offersRepository.NewDiscountProductRepository(db)

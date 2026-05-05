@@ -16899,6 +16899,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "A delicious classic burger"
                 },
+                "discount_offer_id": {
+                    "type": "string",
+                    "example": "123e4567-e89b-12d3-a456-426614174000"
+                },
                 "id": {
                     "type": "string",
                     "example": "123e4567-e89b-12d3-a456-426614174000"
@@ -16917,6 +16921,14 @@ const docTemplate = `{
                 },
                 "price": {
                     "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.PriceResponse"
+                },
+                "price_after": {
+                    "type": "number",
+                    "example": 12
+                },
+                "price_before": {
+                    "type": "number",
+                    "example": 15
                 },
                 "primary_image": {
                     "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.ImageResponse"
@@ -16950,6 +16962,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "A delicious classic burger"
                 },
+                "discount_offer_id": {
+                    "type": "string",
+                    "example": "123e4567-e89b-12d3-a456-426614174000"
+                },
                 "id": {
                     "type": "string",
                     "example": "123e4567-e89b-12d3-a456-426614174000"
@@ -16980,6 +16996,14 @@ const docTemplate = `{
                 },
                 "price": {
                     "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_menu_dto.PriceResponse"
+                },
+                "price_after": {
+                    "type": "number",
+                    "example": 12
+                },
+                "price_before": {
+                    "type": "number",
+                    "example": 15
                 },
                 "sort_order": {
                     "type": "integer",
