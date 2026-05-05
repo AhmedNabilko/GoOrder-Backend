@@ -39,6 +39,7 @@ type Offer struct {
 	Status       string       `gorm:"type:varchar(50);not null;default:'active'" json:"status" example:"active" enums:"active,inactive,expired"`
 	MaxOfUsers   *int         `gorm:"default:null" json:"max_of_users,omitempty" example:"100"`
 	CreatedBy    uuid.UUID    `gorm:"type:uuid;not null;index" json:"created_by" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ImageURL     *string      `gorm:"type:text" json:"image_url,omitempty" example:"https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg"`
 
 	// Relationships
 	Store         *storeModels.Store `gorm:"foreignKey:StoreID" json:"-"`

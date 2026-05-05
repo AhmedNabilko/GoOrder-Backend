@@ -355,6 +355,7 @@ func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
 		MaxOfUsers:   offer.MaxOfUsers,
 		CreatedBy:    offer.CreatedBy,
 		StoreName:    resolveStoreName(offer.Store, lang),
+		ImageURL:     offer.ImageURL,
 		CreatedAt:    offer.CreatedAt,
 		UpdatedAt:    offer.UpdatedAt,
 		Name:         name,
@@ -444,6 +445,7 @@ func (s *offerService) buildOffer(req *dto.CreateOfferRequest, actorID string) (
 		Status:       "active",
 		MaxOfUsers:   req.MaxOfUsers,
 		CreatedBy:    actorUUID,
+		ImageURL:     req.ImageURL,
 	}
 
 	offer.Translations = []models.OfferTranslation{
@@ -512,6 +514,10 @@ func (s *offerService) validateCommonFields(req *dto.CreateOfferRequest) error {
 		if _, ok := supportedDiscountTypes[req.DiscountType]; !ok {
 			return apperrors.BadRequest("Discount type is required for non-bundle offers", nil)
 		}
+	}
+
+	if req.ImageURL != nil && req.Type != "bundle" {
+		return apperrors.BadRequest("image_url is only supported for bundle offers", nil)
 	}
 
 	if req.Value <= 0 {

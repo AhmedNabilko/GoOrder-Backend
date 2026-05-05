@@ -7890,7 +7890,7 @@
                 ],
                 "description": "Create a bundle offer with predefined items and fixed price. Allowed roles: admin and store_owner.",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -7909,13 +7909,108 @@
                         "in": "header"
                     },
                     {
-                        "description": "Create bundle offer",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest"
-                        }
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "description": "Store UUID",
+                        "name": "store_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "bundle"
+                        ],
+                        "type": "string",
+                        "default": "bundle",
+                        "description": "Offer type (defaults to bundle)",
+                        "name": "type",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "value"
+                        ],
+                        "type": "string",
+                        "default": "value",
+                        "description": "Discount type (fixed price for bundle)",
+                        "name": "discount_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "example": 29.99,
+                        "description": "Bundle price",
+                        "name": "value",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-05-01T00:00:00Z",
+                        "description": "Start time (RFC3339)",
+                        "name": "start_at",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-05-31T23:59:59Z",
+                        "description": "End time (RFC3339)",
+                        "name": "end_at",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 100,
+                        "description": "Max usage",
+                        "name": "max_of_users",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "Burger Combo",
+                        "description": "Name (English)",
+                        "name": "name_en",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "وجبة برجر",
+                        "description": "Name (Arabic)",
+                        "name": "name_ar",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "Burger, fries, and drink",
+                        "description": "Description (English)",
+                        "name": "description_en",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "برجر، بطاطس، ومشروب",
+                        "description": "Description (Arabic)",
+                        "name": "description_ar",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "[{\"menu_item_id\":\"550e8400-e29b-41d4-a716-446655440001\",\"variant_id\":\"550e8400-e29b-41d4-a716-446655440010\",\"value_id\":\"550e8400-e29b-41d4-a716-446655440020\",\"item_name\":\"Burger - Regular\",\"quantity\":1}]",
+                        "description": "JSON array of bundle items",
+                        "name": "bundle_items",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Bundle offer image (JPEG/PNG/WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
                     }
                 ],
                 "responses": {
@@ -17190,6 +17285,10 @@
                     "type": "string",
                     "example": "2026-05-31T23:59:59Z"
                 },
+                "image_url": {
+                    "type": "string",
+                    "example": "https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg"
+                },
                 "max_of_users": {
                     "type": "integer",
                     "minimum": 1,
@@ -17306,6 +17405,10 @@
                 "id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "image_url": {
+                    "type": "string",
+                    "example": "https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg"
                 },
                 "max_of_users": {
                     "type": "integer",

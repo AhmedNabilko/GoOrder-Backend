@@ -18,6 +18,7 @@ type OfferResponse struct {
 	MaxOfUsers   *int                 `json:"max_of_users,omitempty" example:"100"`
 	CreatedBy    uuid.UUID            `json:"created_by" example:"550e8400-e29b-41d4-a716-446655440000"`
 	StoreName    string               `json:"store_name,omitempty" example:"Ahmed's Restaurant"`
+	ImageURL     *string              `json:"image_url,omitempty" example:"https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg"`
 	CreatedAt    time.Time            `json:"created_at"`
 	UpdatedAt    time.Time            `json:"updated_at"`
 	Name         LocalizedText        `json:"name"`

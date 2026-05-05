@@ -1831,6 +1831,9 @@ definitions:
       end_at:
         example: "2026-05-31T23:59:59Z"
         type: string
+      image_url:
+        example: https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg
+        type: string
       max_of_users:
         example: 100
         minimum: 1
@@ -1922,6 +1925,9 @@ definitions:
         type: string
       id:
         example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      image_url:
+        example: https://cdn.example.com/offers/bundles/550e8400-e29b-41d4-a716-446655440000.jpg
         type: string
       max_of_users:
         example: 100
@@ -8779,7 +8785,7 @@ paths:
   /api/v1/offers/bundles:
     post:
       consumes:
-      - application/json
+      - multipart/form-data
       description: 'Create a bundle offer with predefined items and fixed price. Allowed
         roles: admin and store_owner.'
       operationId: create-offer-bundle
@@ -8789,12 +8795,83 @@ paths:
         in: header
         name: Accept-Language
         type: string
-      - description: Create bundle offer
-        in: body
-        name: request
+      - description: Store UUID
+        example: 550e8400-e29b-41d4-a716-446655440000
+        in: formData
+        name: store_id
         required: true
-        schema:
-          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.CreateOfferRequest'
+        type: string
+      - default: bundle
+        description: Offer type (defaults to bundle)
+        enum:
+        - bundle
+        in: formData
+        name: type
+        type: string
+      - default: value
+        description: Discount type (fixed price for bundle)
+        enum:
+        - value
+        in: formData
+        name: discount_type
+        type: string
+      - description: Bundle price
+        example: 29.99
+        in: formData
+        name: value
+        required: true
+        type: number
+      - description: Start time (RFC3339)
+        example: "2026-05-01T00:00:00Z"
+        in: formData
+        name: start_at
+        required: true
+        type: string
+      - description: End time (RFC3339)
+        example: "2026-05-31T23:59:59Z"
+        in: formData
+        name: end_at
+        type: string
+      - description: Max usage
+        example: 100
+        in: formData
+        name: max_of_users
+        type: integer
+      - description: Name (English)
+        example: Burger Combo
+        in: formData
+        name: name_en
+        required: true
+        type: string
+      - description: Name (Arabic)
+        example: وجبة برجر
+        in: formData
+        name: name_ar
+        required: true
+        type: string
+      - description: Description (English)
+        example: Burger, fries, and drink
+        in: formData
+        name: description_en
+        required: true
+        type: string
+      - description: Description (Arabic)
+        example: برجر، بطاطس، ومشروب
+        in: formData
+        name: description_ar
+        required: true
+        type: string
+      - description: JSON array of bundle items
+        example: '[{"menu_item_id":"550e8400-e29b-41d4-a716-446655440001","variant_id":"550e8400-e29b-41d4-a716-446655440010","value_id":"550e8400-e29b-41d4-a716-446655440020","item_name":"Burger
+          - Regular","quantity":1}]'
+        in: formData
+        name: bundle_items
+        required: true
+        type: string
+      - description: Bundle offer image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
       produces:
       - application/json
       responses:
