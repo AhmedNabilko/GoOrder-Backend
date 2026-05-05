@@ -51,6 +51,8 @@ type OrderResponse struct {
 	StoreLogo      *string             `json:"store_logo,omitempty"`
 	CustomerName   string              `json:"customer_name,omitempty"`
 	CustomerPhone  string              `json:"customer_phone,omitempty"`
+	DriverName     *string             `json:"driver_name,omitempty"`
+	DriverPhone    *string             `json:"driver_phone,omitempty"`
 	Address        string              `json:"address,omitempty"`
 	AddressID      string              `json:"address_id"`
 	CardID         *string             `json:"card_id,omitempty"`
@@ -80,6 +82,8 @@ type OrderListResponse struct {
 	StoreLogo     *string   `json:"store_logo,omitempty"`
 	CustomerName  string    `json:"customer_name,omitempty"`
 	CustomerPhone string    `json:"customer_phone,omitempty"`
+	DriverName    *string   `json:"driver_name,omitempty"`
+	DriverPhone   *string   `json:"driver_phone,omitempty"`
 	Address       string    `json:"address,omitempty"`
 	DriverID      *string   `json:"driver_id,omitempty"`
 	Status        string    `json:"status"`
@@ -175,6 +179,14 @@ func ToOrderResponse(order *ordermodels.Order, lang string) OrderResponse {
 		customerPhone = order.Customer.Phone
 	}
 
+	var driverName *string
+	var driverPhone *string
+	if order.Driver != nil {
+		name := strings.TrimSpace(order.Driver.FirstName + " " + order.Driver.LastName)
+		driverName = &name
+		driverPhone = &order.Driver.Phone
+	}
+
 	address := formatAddress(order.Address)
 
 	return OrderResponse{
@@ -185,6 +197,8 @@ func ToOrderResponse(order *ordermodels.Order, lang string) OrderResponse {
 		StoreLogo:      storeLogo,
 		CustomerName:   customerName,
 		CustomerPhone:  customerPhone,
+		DriverName:     driverName,
+		DriverPhone:    driverPhone,
 		Address:        address,
 		AddressID:      order.AddressID.String(),
 		CardID:         cardID,
@@ -228,6 +242,14 @@ func ToOrderListResponse(order *ordermodels.Order, lang string) OrderListRespons
 		customerPhone = order.Customer.Phone
 	}
 
+	var driverName *string
+	var driverPhone *string
+	if order.Driver != nil {
+		name := strings.TrimSpace(order.Driver.FirstName + " " + order.Driver.LastName)
+		driverName = &name
+		driverPhone = &order.Driver.Phone
+	}
+
 	return OrderListResponse{
 		ID:            order.ID.String(),
 		OrderNumber:   order.OrderNumber,
@@ -236,6 +258,8 @@ func ToOrderListResponse(order *ordermodels.Order, lang string) OrderListRespons
 		StoreLogo:     storeLogo,
 		CustomerName:  customerName,
 		CustomerPhone: customerPhone,
+		DriverName:    driverName,
+		DriverPhone:   driverPhone,
 		Address:       formatAddress(order.Address),
 		DriverID:      driverID,
 		Status:        string(order.Status),

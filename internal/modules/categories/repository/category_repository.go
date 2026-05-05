@@ -41,13 +41,13 @@ type ExportRow struct {
 
 // CategoryRepository defines the database operations for categories.
 type CategoryRepository interface {
-	Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation) error
+	Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation, images []models.CategoryImage) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Category, error)
 	GetBySlug(ctx context.Context, slug string) (*models.Category, error)
 	List(ctx context.Context, filter ListFilter) ([]models.Category, int64, error)
 	ListUsed(ctx context.Context, filter UsageFilter) ([]models.Category, error)
 	ListTree(ctx context.Context, publishedOnly bool) ([]models.Category, error)
-	Update(ctx context.Context, cat *models.Category) error
+	Update(ctx context.Context, cat *models.Category, images []models.CategoryImage, replaceImages bool) error
 	UpsertTranslations(ctx context.Context, rows []models.CategoryTranslation) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	GetTranslations(ctx context.Context, categoryID uuid.UUID) ([]models.CategoryTranslation, error)
@@ -67,8 +67,8 @@ func NewCategoryRepository(db *gorm.DB) CategoryRepository {
 	return &GORMCategoryRepository{db: db}
 }
 
-// Create inserts a new category and its translation rows within a transaction.
-func (r *GORMCategoryRepository) Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation) error {
+// Create inserts a new category, its translation rows, and its image rows within a transaction.
+func (r *GORMCategoryRepository) Create(ctx context.Context, cat *models.Category, rows []models.CategoryTranslation, images []models.CategoryImage) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(cat).Error; err != nil {
 			return err
@@ -78,6 +78,14 @@ func (r *GORMCategoryRepository) Create(ctx context.Context, cat *models.Categor
 		}
 		if len(rows) > 0 {
 			if err := tx.Create(&rows).Error; err != nil {
+				return err
+			}
+		}
+		for i := range images {
+			images[i].CategoryID = cat.ID
+		}
+		if len(images) > 0 {
+			if err := tx.Create(&images).Error; err != nil {
 				return err
 			}
 		}
@@ -299,9 +307,29 @@ func (r *GORMCategoryRepository) ListTree(ctx context.Context, publishedOnly boo
 	return cats, nil
 }
 
-// Update saves changes to an existing category's scalar fields.
-func (r *GORMCategoryRepository) Update(ctx context.Context, cat *models.Category) error {
-	return r.db.WithContext(ctx).Save(cat).Error
+// Update saves changes to an existing category's scalar fields and optionally replaces images.
+func (r *GORMCategoryRepository) Update(ctx context.Context, cat *models.Category, images []models.CategoryImage, replaceImages bool) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(cat).Error; err != nil {
+			return err
+		}
+
+		if replaceImages {
+			if err := tx.Where("category_id = ?", cat.ID).Delete(&models.CategoryImage{}).Error; err != nil {
+				return err
+			}
+			for i := range images {
+				images[i].CategoryID = cat.ID
+			}
+			if len(images) > 0 {
+				if err := tx.Create(&images).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	})
 }
 
 // UpsertTranslations inserts or updates EAV translation rows using the

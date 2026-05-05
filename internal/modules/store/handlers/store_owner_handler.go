@@ -146,18 +146,19 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 }
 
 // UpdateStore godoc
-// @Summary Update store representational data
-// @Description Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).
+// @Summary Update store representational
+// @Description Allows a store owner to update their store's presentational, delivery, and location information. All fields are optional. Cannot update rejected stores. Featured status is managed by admins only (PUT /api/v1/admin/stores/{id}).
 // @ID update-store
 // @Tags stores-owner
 // @Accept multipart/form-data
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param id path string true "Store UUID to update"
 // @Param translations formData string false "JSON array of translations [{lang, name, description}]"
 // @Param categories formData string false "JSON array of category UUIDs (replace all when provided)"
 // @Param phone formData string false "Phone number (E.164 format)"
+// @Param city_id formData string false "City UUID (resetting zone when changed)"
+// @Param zone_id formData string false "Zone UUID (must belong to the store's city)"
 // @Param email formData string false "Email address"
 // @Param has_delivery formData boolean false "Whether the store offers delivery"
 // @Param delivery_fee formData number false "Delivery fee (0-1000)"
@@ -177,18 +178,13 @@ func (h *StoreOwnerHandler) CreateStore(c *fiber.Ctx) error {
 // @Failure 404 {object} responses.ErrorResponse "Store not found"
 // @Failure 422 {object} responses.ErrorResponse "Validation error - check field requirements"
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
-// @Router /api/v1/stores/{id} [put]
+// @Router /api/v1/stores/my-store [put]
 func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
 	ownerID, err := contextutil.GetUserID(c)
 	if err != nil {
 		return responses.I18nError(c, apperrors.Unauthorized("Authentication required", nil), lang)
-	}
-
-	storeID, err := uuid.Parse(c.Params("id"))
-	if err != nil {
-		return responses.I18nError(c, apperrors.NotFound("Store not found", err), lang)
 	}
 
 	form, err := c.MultipartForm()
@@ -222,6 +218,7 @@ func (h *StoreOwnerHandler) UpdateStore(c *fiber.Ctx) error {
 		}
 		return responses.I18nError(c, apperrors.InternalServerError("Failed to fetch store", err), lang)
 	}
+	storeID := currentStore.ID
 
 	// Upload logo if provided
 	if logoFiles := form.File["logo"]; len(logoFiles) > 0 && logoFiles[0].Size > 0 {
@@ -1033,12 +1030,45 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 	if v := c.FormValue("email"); v != "" {
 		req.Email = &v
 	}
+	if v := c.FormValue("city_id"); v != "" {
+		if id, err := uuid.Parse(v); err == nil {
+			req.CityID = &id
+		} else {
+			return nil, apperrors.BadRequest("Invalid city_id", err)
+		}
+	}
 	if v := c.FormValue("zone_id"); v != "" {
 		if id, err := uuid.Parse(v); err == nil {
 			req.ZoneID = &id
 		} else {
 			return nil, apperrors.BadRequest("Invalid zone_id", err)
 		}
+	}
+	if v := c.FormValue("address"); v != "" {
+		req.Address = &v
+	}
+	if v := c.FormValue("state"); v != "" {
+		req.State = &v
+	}
+	if v := c.FormValue("country"); v != "" {
+		req.Country = &v
+	}
+	if v := c.FormValue("postal_code"); v != "" {
+		req.PostalCode = &v
+	}
+	if v := c.FormValue("latitude"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid latitude format", err)
+		}
+		req.Latitude = &f
+	}
+	if v := c.FormValue("longitude"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid longitude format", err)
+		}
+		req.Longitude = &f
 	}
 	if v := c.FormValue("has_delivery"); v != "" {
 		b := v == "true" || v == "1"

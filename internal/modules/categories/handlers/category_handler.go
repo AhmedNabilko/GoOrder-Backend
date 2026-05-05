@@ -19,13 +19,17 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	"github.com/robaa12/goorder-backend/internal/pkg/storage"
 	"github.com/rs/zerolog/log"
 )
 
-const maxCategoryImageSize = 5 * 1024 * 1024 // 5 MB
+const (
+	maxCategoryImageSize = 5 * 1024 * 1024 // 5 MB
+	maxCategoryImages    = 10
+)
 
 // CategoryHandler handles HTTP requests for the categories module.
 type CategoryHandler struct {
@@ -57,7 +61,6 @@ func NewCategoryHandler(svc service.CategoryService, storageBackend storage.Stor
 func (h *CategoryHandler) List(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 
-	// Tree view — return nested structure without pagination
 	if c.Query("tree") == "true" {
 		publishedOnly := c.Query("published") != "all"
 		tree, err := h.svc.ListTree(c.Context(), publishedOnly, lang)
@@ -70,7 +73,6 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 		return responses.OK(c, i18n.T(lang, "category.fetched"), tree)
 	}
 
-	// Flat paginated list
 	page, _ := strconv.Atoi(c.Query("page", "1"))
 	limit, _ := strconv.Atoi(c.Query("limit", "20"))
 	if page < 1 {
@@ -152,12 +154,9 @@ func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 	var cat *dto.CategoryResponse
 	var err error
 
-	// Detect identifier type: UUID or slug
 	if id, parseErr := uuid.Parse(identifier); parseErr == nil {
-		// Valid UUID - lookup by ID
 		cat, err = h.svc.GetByID(c.Context(), id, lang)
 	} else {
-		// Not a UUID - lookup by slug
 		cat, err = h.svc.GetBySlug(c.Context(), identifier, lang)
 	}
 
@@ -180,7 +179,8 @@ func (h *CategoryHandler) GetByID(c *fiber.Ctx) error {
 // @Produce      json
 // @Security     BearerAuth
 // @Param        Accept-Language header   string false "Preferred language (en or ar). Default: en" default(en)
-// @Param        image           formData file   false "Category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param        image           formData file   false "Legacy single category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param        images          formData file   false "Category images (up to 10; repeatable field; JPEG, PNG, or WebP, max 5 MB each)"
 // @Param        slug            formData string false "Custom URL-friendly slug (auto-generated if omitted)" default(electronics)
 // @Param        parent_id       formData string false "Parent category UUID"
 // @Param        href            formData string false "Category URL path" default(/categories/food)
@@ -205,21 +205,31 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 		return responses.I18nError(c, parseErr, lang)
 	}
 
-	// Upload image if provided
-	if fileHeader, err := c.FormFile("image"); err == nil {
-		imageURL, uploadErr := h.uploadCategoryImage(c.Context(), fileHeader)
-		if uploadErr != nil {
-			return responses.I18nError(c, uploadErr, lang)
-		}
-		req.ImageURL = &imageURL
-	}
-
 	if err := validators.ValidateStructI18n(c, req, lang); err != nil {
 		return err
 	}
 
+	form, err := c.MultipartForm()
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid form data", err), lang)
+	}
+
+	imageFiles := collectCategoryImageFiles(form)
+	if len(imageFiles) > maxCategoryImages {
+		return responses.I18nError(c, apperrors.BadRequest(fmt.Sprintf("Maximum %d images allowed", maxCategoryImages), nil), lang)
+	}
+	imageURLs, uploadErr := h.uploadCategoryImageURLs(c.Context(), imageFiles)
+	if uploadErr != nil {
+		return responses.I18nError(c, uploadErr, lang)
+	}
+	if len(imageURLs) > 0 {
+		req.ImageURLs = imageURLs
+		req.ImageURL = &imageURLs[0]
+	}
+
 	result, err := h.svc.Create(c.Context(), req, lang)
 	if err != nil {
+		_ = h.cleanupCategoryImageURLs(context.Background(), imageURLs)
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
@@ -231,7 +241,7 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 
 // Update godoc
 // @Summary Update a category
-// @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the `translations` JSON array; existing translations not in the request are left unchanged.
+// @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update images, use `old_image_ids` to specify which existing images to delete and `images` to upload new ones. Existing images not in `old_image_ids` are preserved.
 // @ID           update-category
 // @Tags categories
 // @Accept multipart/form-data
@@ -239,7 +249,9 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id                path     string true  "Category UUID"
-// @Param image             formData file   false "New category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param image             formData file   false "Legacy single category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param images            formData file   false "New category images (up to 10 total including kept images; repeatable field; JPEG, PNG, or WebP, max 5 MB each)"
+// @Param old_image_ids     formData string false "JSON array or comma-separated UUIDs of existing images to delete"
 // @Param parent_id         formData string false "Parent category UUID"
 // @Param clear_parent_id   formData bool   false "Set to true to remove/unset parent category"
 // @Param href              formData string false "Category URL path" default(/categories/food)
@@ -271,25 +283,95 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 		return responses.I18nError(c, parseErr, lang)
 	}
 
-	// Upload new image if provided
-	if fileHeader, err := c.FormFile("image"); err == nil {
-		imageURL, uploadErr := h.uploadCategoryImage(c.Context(), fileHeader)
-		if uploadErr != nil {
-			return responses.I18nError(c, uploadErr, lang)
-		}
-		req.ImageURL = &imageURL
-	}
-
 	if err := validators.ValidateStructI18n(c, req, lang); err != nil {
 		return err
 	}
 
-	result, err := h.svc.Update(c.Context(), id, req, lang)
+	form, err := c.MultipartForm()
 	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid form data", err), lang)
+	}
+
+	existing, svcErr := h.svc.GetByID(c.Context(), id, lang)
+	if svcErr != nil {
+		if appErr, ok := svcErr.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, svcErr), lang)
+	}
+
+	oldImageIDs, parseErr := parseImageIDs(c.FormValue("old_image_ids"))
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	newImageFiles := form.File["images"]
+	if len(newImageFiles) == 0 {
+		newImageFiles = form.File["image"]
+	}
+
+	replaceImages := len(oldImageIDs) > 0 || len(newImageFiles) > 0
+	images := []models.CategoryImage{}
+	imageURLsToDelete := []string{}
+	uploadedURLs := []string{}
+
+	if replaceImages {
+		removeByID := make(map[uuid.UUID]struct{}, len(oldImageIDs))
+		for _, imageID := range oldImageIDs {
+			removeByID[imageID] = struct{}{}
+		}
+
+		seenRemovals := make(map[uuid.UUID]bool, len(removeByID))
+		for _, existingImage := range existing.Images {
+			if _, shouldDelete := removeByID[existingImage.ID]; shouldDelete {
+				seenRemovals[existingImage.ID] = true
+				imageURLsToDelete = append(imageURLsToDelete, existingImage.URL)
+				continue
+			}
+			images = append(images, models.CategoryImage{
+				URL:       existingImage.URL,
+				SortOrder: existingImage.SortOrder,
+			})
+		}
+
+		for _, imageID := range oldImageIDs {
+			if !seenRemovals[imageID] {
+				return responses.I18nError(c, apperrors.BadRequest("old_image_ids contains an image that does not belong to this category", nil), lang)
+			}
+		}
+
+		if len(newImageFiles) > 0 {
+			if len(images)+len(newImageFiles) > maxCategoryImages {
+				return responses.I18nError(c, apperrors.BadRequest(fmt.Sprintf("Maximum %d images allowed", maxCategoryImages), nil), lang)
+			}
+
+			newURLs, uploadErr := h.uploadCategoryImageURLs(c.Context(), newImageFiles)
+			if uploadErr != nil {
+				return responses.I18nError(c, uploadErr, lang)
+			}
+			uploadedURLs = newURLs
+			for index, url := range newURLs {
+				images = append(images, models.CategoryImage{
+					URL:       url,
+					SortOrder: len(images) + index,
+				})
+			}
+		}
+
+		normalizeCategoryImages(images)
+	}
+
+	result, err := h.svc.Update(c.Context(), id, req, lang, images, replaceImages)
+	if err != nil {
+		_ = h.cleanupCategoryImageURLs(context.Background(), uploadedURLs)
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
 		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
+	}
+
+	for _, imageURL := range imageURLsToDelete {
+		_ = h.deleteCategoryImageURL(c.Context(), imageURL)
 	}
 
 	return responses.OK(c, i18n.T(lang, "category.updated"), result)
@@ -349,14 +431,12 @@ func (h *CategoryHandler) ExportCSV(c *fiber.Ctx) error {
 	csvFilename := fmt.Sprintf("categories_export_%s.csv", timestamp)
 	zipFilename := fmt.Sprintf("categories_export_%s.zip", timestamp)
 
-	// Write CSV into an in-memory buffer
 	var csvBuf bytes.Buffer
 	if err := h.svc.ExportCSV(c.Context(), &csvBuf, publishedOnly); err != nil {
 		log.Error().Err(err).Msg("Failed to export categories CSV")
 		return responses.I18nError(c, apperrors.InternalServerError("Failed to export categories", err), lang)
 	}
 
-	// Create ZIP archive containing the CSV
 	var zipBuf bytes.Buffer
 	zipWriter := zip.NewWriter(&zipBuf)
 
@@ -384,7 +464,6 @@ func (h *CategoryHandler) ExportCSV(c *fiber.Ctx) error {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-// uploadCategoryImage validates and uploads a category image to storage, returning the public URL.
 func (h *CategoryHandler) uploadCategoryImage(ctx context.Context, fileHeader *multipart.FileHeader) (string, *apperrors.AppError) {
 	if fileHeader.Size > maxCategoryImageSize {
 		return "", apperrors.NewAppError("category.image_too_large", "Image file too large (max 5 MB)", fiber.StatusBadRequest, nil)
@@ -420,8 +499,65 @@ func (h *CategoryHandler) uploadCategoryImage(ctx context.Context, fileHeader *m
 	return url, nil
 }
 
-// parseCategoryCreateForm reads all fields of CreateCategoryRequest from a multipart form.
-// The translations field is expected as a JSON string.
+func collectCategoryImageFiles(form *multipart.Form) []*multipart.FileHeader {
+	if form == nil {
+		return nil
+	}
+	files := make([]*multipart.FileHeader, 0, len(form.File["images"])+len(form.File["image"]))
+	if legacyFiles := form.File["image"]; len(legacyFiles) > 0 {
+		files = append(files, legacyFiles...)
+	}
+	if imageFiles := form.File["images"]; len(imageFiles) > 0 {
+		files = append(files, imageFiles...)
+	}
+	return files
+}
+
+func (h *CategoryHandler) uploadCategoryImageURLs(ctx context.Context, files []*multipart.FileHeader) ([]string, *apperrors.AppError) {
+	if len(files) == 0 {
+		return nil, nil
+	}
+
+	urls := make([]string, 0, len(files))
+	for _, file := range files {
+		url, err := h.uploadCategoryImage(ctx, file)
+		if err != nil {
+			_ = h.cleanupCategoryImageURLs(context.Background(), urls)
+			return nil, err
+		}
+		urls = append(urls, url)
+	}
+
+	return urls, nil
+}
+
+func (h *CategoryHandler) cleanupCategoryImageURLs(ctx context.Context, urls []string) error {
+	for _, imageURL := range urls {
+		if err := h.deleteCategoryImageURL(ctx, imageURL); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (h *CategoryHandler) deleteCategoryImageURL(ctx context.Context, imageURL string) error {
+	if imageURL == "" {
+		return nil
+	}
+
+	parts := strings.Split(imageURL, "/")
+	if len(parts) < 2 {
+		return apperrors.BadRequest("Invalid image URL format", nil)
+	}
+
+	key := strings.Join(parts[len(parts)-2:], "/")
+	if err := h.storage.DeleteFile(ctx, key); err != nil {
+		return apperrors.NewAppError("error.internal", "Failed to delete category image", fiber.StatusInternalServerError, err)
+	}
+
+	return nil
+}
+
 func parseCategoryCreateForm(c *fiber.Ctx) (*dto.CreateCategoryRequest, *apperrors.AppError) {
 	req := &dto.CreateCategoryRequest{}
 
@@ -467,8 +603,6 @@ func parseCategoryCreateForm(c *fiber.Ctx) (*dto.CreateCategoryRequest, *apperro
 	return req, nil
 }
 
-// parseCategoryUpdateForm reads all fields of UpdateCategoryRequest from a multipart form.
-// Only fields present in the form are set (partial update semantics).
 func parseCategoryUpdateForm(c *fiber.Ctx) (*dto.UpdateCategoryRequest, *apperrors.AppError) {
 	req := &dto.UpdateCategoryRequest{}
 
@@ -514,4 +648,36 @@ func parseCategoryUpdateForm(c *fiber.Ctx) (*dto.UpdateCategoryRequest, *apperro
 	}
 
 	return req, nil
+}
+
+func parseImageIDs(raw string) ([]uuid.UUID, *apperrors.AppError) {
+	if raw == "" {
+		return nil, nil
+	}
+
+	ids := []uuid.UUID{}
+	if err := json.Unmarshal([]byte(raw), &ids); err == nil {
+		return ids, nil
+	}
+
+	parts := strings.Split(raw, ",")
+	parsed := make([]uuid.UUID, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		id, err := uuid.Parse(part)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid image ID format", err)
+		}
+		parsed = append(parsed, id)
+	}
+	return parsed, nil
+}
+
+func normalizeCategoryImages(images []models.CategoryImage) {
+	for i := range images {
+		images[i].SortOrder = i
+	}
 }

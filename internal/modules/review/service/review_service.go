@@ -41,7 +41,79 @@ func (s *ReviewService) CreateReview(ctx context.Context, storeID uuid.UUID, use
 	if err := s.repo.Create(ctx, rv); err != nil {
 		return nil, apperrors.InternalServerError("Failed to create review", err)
 	}
+
+	if updateErr := s.updateStoreRating(ctx, storeID); updateErr != nil {
+		return rv, updateErr
+	}
+
 	return rv, nil
+}
+
+func (s *ReviewService) UpdateReview(ctx context.Context, reviewID uuid.UUID, userID uuid.UUID, rating int, comment string) (*reviewedModels.Review, error) {
+	rv, err := s.repo.GetByID(ctx, reviewID)
+	if err != nil {
+		return nil, apperrors.NotFound("Review not found", err)
+	}
+
+	if rv.UserID != userID {
+		return nil, apperrors.Forbidden("You can only edit your own reviews", nil)
+	}
+
+	if rv.ReviewableType != "store" {
+		return nil, apperrors.BadRequest("This review is not for a store", nil)
+	}
+
+	rv.Rating = rating
+	rv.Comment = comment
+
+	if err := s.repo.Update(ctx, rv); err != nil {
+		return nil, apperrors.InternalServerError("Failed to update review", err)
+	}
+
+	if updateErr := s.updateStoreRating(ctx, rv.ReviewableID); updateErr != nil {
+		return rv, updateErr
+	}
+
+	return rv, nil
+}
+
+func (s *ReviewService) DeleteReview(ctx context.Context, reviewID uuid.UUID, userID uuid.UUID) error {
+	rv, err := s.repo.GetByID(ctx, reviewID)
+	if err != nil {
+		return apperrors.NotFound("Review not found", err)
+	}
+
+	if rv.UserID != userID {
+		return apperrors.Forbidden("You can only delete your own reviews", nil)
+	}
+
+	reviewableID := rv.ReviewableID
+	reviewableType := rv.ReviewableType
+
+	if err := s.repo.Delete(ctx, reviewID); err != nil {
+		return apperrors.InternalServerError("Failed to delete review", err)
+	}
+
+	if reviewableType == "store" {
+		if updateErr := s.updateStoreRating(ctx, reviewableID); updateErr != nil {
+			return updateErr
+		}
+	}
+
+	return nil
+}
+
+func (s *ReviewService) updateStoreRating(ctx context.Context, storeID uuid.UUID) error {
+	avgRating, totalReviews, err := s.repo.RecalculateRating(ctx, storeID, "store")
+	if err != nil {
+		return apperrors.InternalServerError("Failed to recalculate store rating", err)
+	}
+
+	if err := s.storeRepo.UpdateRating(ctx, storeID, avgRating, totalReviews); err != nil {
+		return apperrors.InternalServerError("Failed to update store rating", err)
+	}
+
+	return nil
 }
 
 func (s *ReviewService) ListReviews(ctx context.Context, storeID uuid.UUID, page, limit int) ([]*reviewedModels.Review, int64, error) {

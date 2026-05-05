@@ -63,8 +63,8 @@ type CreateStoreRequest struct {
 }
 
 // UpdateStoreRequest represents the store owner's request to update representational store data.
-// Owners can only update branding, contact info, delivery settings, and translations.
-// Operational data (location, category) is admin-only via AdminUpdateStoreRequest.
+// Owners can update branding, contact info, delivery settings, translations, location, and categories.
+// Cannot update rejected stores.
 type UpdateStoreRequest struct {
 	// Translations (optional, only updated languages need to be provided)
 	Translations []TranslationInput `json:"translations,omitempty" validate:"omitempty,dive"`
@@ -74,8 +74,19 @@ type UpdateStoreRequest struct {
 
 	// Contact Information
 	Phone  *string    `json:"phone,omitempty" validate:"omitempty,e164" example:"+201009876543"`
+	CityID *uuid.UUID `json:"city_id,omitempty" validate:"omitempty,uuid" example:"a1b2c3d4-5678-90ab-cdef-1234567890ab"`
 	ZoneID *uuid.UUID `json:"zone_id,omitempty" validate:"omitempty,uuid"`
 	Email  *string    `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
+
+	// Physical Address
+	Address    *string  `json:"address,omitempty" validate:"omitempty,min=5,max=500" example:"123 Tahrir Square, Downtown"`
+	State      *string  `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
+	Country    *string  `json:"country,omitempty" validate:"omitempty,min=2,max=100" example:"Egypt"`
+	PostalCode *string  `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
+
+	// Geolocation
+	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0444"`
+	Longitude *float64 `json:"longitude,omitempty" validate:"omitempty,min=-180,max=180" example:"31.2357"`
 
 	// Delivery Settings
 	HasDelivery                  *bool    `json:"has_delivery,omitempty" form:"has_delivery"`

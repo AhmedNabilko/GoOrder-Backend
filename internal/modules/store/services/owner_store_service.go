@@ -134,8 +134,7 @@ func (s *storeServiceBase) CreateStore(ctx context.Context, req *dto.CreateStore
 }
 
 // UpdateStore updates representational store data (store owner only).
-// Owners can update: translations, phone, email, delivery settings, UI type, operating hours.
-// Operational/location data is managed exclusively by admins via AdminUpdateStore.
+// Owners can update: translations, phone, email, address, location, delivery settings, UI type, operating hours.
 func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, req *dto.UpdateStoreRequest, ownerID uuid.UUID, lang string) (*dto.StoreResponse, error) {
 	store, err := s.storeRepo.GetByID(ctx, storeID)
 	if err != nil {
@@ -159,6 +158,23 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 	if req.Email != nil {
 		store.Email = req.Email
 	}
+	if req.CityID != nil {
+		city, err := s.cityRepo.GetByID(ctx, *req.CityID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil, errors.BadRequest("Invalid city", err)
+			}
+			return nil, errors.InternalServerError("Failed to validate city", err)
+		}
+		if !city.Status {
+			return nil, errors.BadRequest("City is not active", nil)
+		}
+		store.CityID = *req.CityID
+		// Reset zone when city changes, unless zone is also being updated
+		if req.ZoneID == nil {
+			store.ZoneID = nil
+		}
+	}
 	if req.ZoneID != nil {
 		z, err := s.zoneRepo.GetByID(ctx, *req.ZoneID)
 		if err != nil {
@@ -171,6 +187,24 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 			return nil, errors.BadRequest("Zone does not belong to the store's city", nil)
 		}
 		store.ZoneID = req.ZoneID
+	}
+	if req.Address != nil {
+		store.Address = *req.Address
+	}
+	if req.State != nil {
+		store.State = req.State
+	}
+	if req.Country != nil {
+		store.Country = *req.Country
+	}
+	if req.PostalCode != nil {
+		store.PostalCode = req.PostalCode
+	}
+	if req.Latitude != nil {
+		store.Latitude = req.Latitude
+	}
+	if req.Longitude != nil {
+		store.Longitude = req.Longitude
 	}
 	// Apply delivery settings for owner update
 	if err := s.applyDeliverySettingsToStore(store, req.HasDelivery, req.DeliveryFee, req.MinimumOrder, req.EstimatedDeliveryTimeMinutes); err != nil {
@@ -208,6 +242,15 @@ func (s *storeServiceBase) UpdateStore(ctx context.Context, storeID uuid.UUID, r
 
 	if err := s.storeRepo.Update(ctx, store); err != nil {
 		return nil, errors.InternalServerError("Failed to update store", err)
+	}
+
+	if req.CityID != nil && req.ZoneID == nil {
+		if err := s.storeRepo.GetDB().WithContext(ctx).
+			Model(&models.Store{}).
+			Where("id = ?", storeID).
+			Updates(map[string]any{"zone_id": nil}).Error; err != nil {
+			return nil, errors.InternalServerError("Failed to reset zone after city update", err)
+		}
 	}
 
 	if len(req.Translations) > 0 {

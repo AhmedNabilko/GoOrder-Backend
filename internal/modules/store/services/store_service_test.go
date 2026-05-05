@@ -74,6 +74,11 @@ func (m *MockStoreRepository) UpdateImage(ctx context.Context, id uuid.UUID, ima
 	return args.Error(0)
 }
 
+func (m *MockStoreRepository) UpdateRating(ctx context.Context, id uuid.UUID, rating float64, totalReviews int) error {
+	args := m.Called(ctx, id, rating, totalReviews)
+	return args.Error(0)
+}
+
 func (m *MockStoreRepository) UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error {
 	args := m.Called(ctx, translations)
 	return args.Error(0)

@@ -35,7 +35,7 @@ type CategoryService interface {
 	ListUsed(ctx context.Context, source, lang string) ([]dto.CategoryResponse, error)
 	ListUsedInZone(ctx context.Context, zoneID uuid.UUID, lang string) ([]dto.CategoryResponse, error)
 	ListTree(ctx context.Context, publishedOnly bool, lang string) ([]dto.CategoryResponse, error)
-	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error)
+	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string, images []models.CategoryImage, replaceImages bool) (*dto.CategoryResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	ExportCSV(ctx context.Context, w io.Writer, publishedOnly bool) error
 }
@@ -91,10 +91,11 @@ func (s *categoryService) Create(ctx context.Context, req *dto.CreateCategoryReq
 	}
 
 	// Build model
+	imageURLs := resolveCategoryImageURLs(req.ImageURL, req.ImageURLs)
 	cat := &models.Category{
 		ParentID:     parentUUID,
 		Slug:         categorySlug,
-		ImageURL:     req.ImageURL,
+		ImageURL:     firstImageURL(imageURLs),
 		Href:         req.Href,
 		Color:        req.Color,
 		IsNew:        req.IsNew,
@@ -103,10 +104,11 @@ func (s *categoryService) Create(ctx context.Context, req *dto.CreateCategoryReq
 		SortOrder:    req.SortOrder,
 	}
 
-	// Build EAV rows
-	rows := inputToRows(uuid.Nil, req.Translations) // category ID set inside repo.Create
+	// Build EAV rows and images
+	rows := inputToRows(uuid.Nil, req.Translations)
+	images := buildCategoryImages(imageURLs)
 
-	if err := s.repo.Create(ctx, cat, rows); err != nil {
+	if err := s.repo.Create(ctx, cat, rows, images); err != nil {
 		return nil, apperrors.InternalServerError("Failed to create category", err)
 	}
 
@@ -281,7 +283,7 @@ func (s *categoryService) ListTree(ctx context.Context, publishedOnly bool, lang
 // ─── Update ─────────────────────────────────────────────────────────────────
 
 // Update applies changes to an existing category.
-func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error) {
+func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string, images []models.CategoryImage, replaceImages bool) (*dto.CategoryResponse, error) {
 	cat, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
@@ -321,9 +323,10 @@ func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.Upd
 		}
 	}
 
-	// Apply scalar field updates
-	if req.ImageURL != nil {
-		cat.ImageURL = req.ImageURL
+	imageURLs := resolveCategoryImageURLs(req.ImageURL, req.ImageURLs)
+
+	if len(imageURLs) > 0 {
+		cat.ImageURL = firstImageURL(imageURLs)
 	}
 	if req.Href != nil {
 		cat.Href = req.Href
@@ -344,7 +347,7 @@ func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.Upd
 		cat.SortOrder = *req.SortOrder
 	}
 
-	if err := s.repo.Update(ctx, cat); err != nil {
+	if err := s.repo.Update(ctx, cat, images, replaceImages); err != nil {
 		return nil, apperrors.InternalServerError("Failed to update category", err)
 	}
 
@@ -472,6 +475,35 @@ func resolveTranslation(rows []models.CategoryTranslation, lang string) (name st
 	return
 }
 
+func resolveCategoryImageURLs(primary *string, imageURLs []string) []string {
+	resolved := make([]string, 0, len(imageURLs)+1)
+	if len(imageURLs) > 0 {
+		resolved = append(resolved, imageURLs...)
+	} else if primary != nil && *primary != "" {
+		resolved = append(resolved, *primary)
+	}
+	return resolved
+}
+
+func firstImageURL(imageURLs []string) *string {
+	if len(imageURLs) == 0 {
+		return nil
+	}
+	first := imageURLs[0]
+	return &first
+}
+
+func buildCategoryImages(imageURLs []string) []models.CategoryImage {
+	images := make([]models.CategoryImage, 0, len(imageURLs))
+	for index, url := range imageURLs {
+		images = append(images, models.CategoryImage{
+			URL:       url,
+			SortOrder: index,
+		})
+	}
+	return images
+}
+
 // buildResponse assembles a CategoryResponse from a Category model for the given lang.
 func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
 	name, description := resolveTranslation(cat.Translations, lang)
@@ -490,6 +522,21 @@ func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
 		Description:  description,
 		CreatedAt:    cat.CreatedAt,
 		UpdatedAt:    cat.UpdatedAt,
+	}
+
+	if len(cat.Images) > 0 {
+		resp.Images = make([]dto.CategoryImageResponse, 0, len(cat.Images))
+		for _, image := range cat.Images {
+			resp.Images = append(resp.Images, dto.CategoryImageResponse{
+				ID:        image.ID,
+				URL:       image.URL,
+				SortOrder: image.SortOrder,
+			})
+		}
+		if resp.ImageURL == nil {
+			first := cat.Images[0].URL
+			resp.ImageURL = &first
+		}
 	}
 
 	if cat.ParentID != nil {

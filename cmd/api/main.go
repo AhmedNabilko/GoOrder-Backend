@@ -616,6 +616,11 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminDrivers.Get("/:driverId/profile", adminDriverHandler.GetDriverProfile)
 	adminDrivers.Put("/:driverId/profile", adminDriverHandler.UpdateDriverProfile)
 
+	// Public driver registration (no auth)
+	publicDriverHandler := driverHandlers.NewPublicDriverHandler(userRepository, driverRepo)
+	driversPublic := v1.Group("/drivers")
+	driversPublic.Post("/register", publicDriverHandler.Register)
+
 	// Driver self-service routes
 	driverStatusHandler := driverHandlers.NewDriverStatusHandler(driverSvc)
 
@@ -735,7 +740,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		middleware.RequireStoreOwner(),
 	)
 	storeOwner.Post("", storeOwnerHandler.CreateStore)
-	storeOwner.Put("/:id", storeOwnerHandler.UpdateStore)
+	storeOwner.Put("/my-store", storeOwnerHandler.UpdateStore)
 	storeOwner.Post("/:id/upload-image", storeOwnerHandler.UploadImage)
 	storeOwner.Post("/gallery-images", storeOwnerHandler.UploadGalleryImage)
 	storeOwner.Delete("/gallery-images/:image_id", storeOwnerHandler.DeleteGalleryImage)

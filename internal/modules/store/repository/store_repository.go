@@ -28,6 +28,7 @@ type StoreRepository interface {
 	UpdateStatus(ctx context.Context, id uuid.UUID, status models.StoreStatus, reason *string) error
 	ToggleOpen(ctx context.Context, id uuid.UUID, isOpen bool) error
 	UpdateImage(ctx context.Context, id uuid.UUID, imageType string, imageURL string) error
+	UpdateRating(ctx context.Context, id uuid.UUID, rating float64, totalReviews int) error
 	UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error
 	ReplaceCategories(ctx context.Context, storeID uuid.UUID, categoryIDs []uuid.UUID) error
 
@@ -286,7 +287,10 @@ func (r *GORMStoreRepository) SearchByLocation(ctx context.Context, lat, lng, ra
 
 // Update updates a store
 func (r *GORMStoreRepository) Update(ctx context.Context, store *models.Store) error {
-	return r.db.WithContext(ctx).Save(store).Error
+	return r.db.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("id = ?", store.ID).
+		Updates(store).Error
 }
 
 // UpdateStatus updates the status of a store
@@ -325,6 +329,17 @@ func (r *GORMStoreRepository) UpdateImage(ctx context.Context, id uuid.UUID, ima
 		Model(&models.Store{}).
 		Where("id = ?", id).
 		Update(field, imageURL).Error
+}
+
+// UpdateRating updates the store's average rating and total review count
+func (r *GORMStoreRepository) UpdateRating(ctx context.Context, id uuid.UUID, rating float64, totalReviews int) error {
+	return r.db.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("id = ?", id).
+		Updates(map[string]interface{}{
+			"rating":        rating,
+			"total_reviews": totalReviews,
+		}).Error
 }
 
 // UpsertTranslations inserts or updates store translations

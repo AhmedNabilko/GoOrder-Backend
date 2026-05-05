@@ -5227,8 +5227,14 @@
                     },
                     {
                         "type": "file",
-                        "description": "Category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "description": "Legacy single category image (JPEG, PNG, or WebP, max 5 MB)",
                         "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Category images (up to 10; repeatable field; JPEG, PNG, or WebP, max 5 MB each)",
+                        "name": "images",
                         "in": "formData"
                     },
                     {
@@ -5538,7 +5544,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the `translations` JSON array; existing translations not in the request are left unchanged.",
+                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update images, use `old_image_ids` to specify which existing images to delete and `images` to upload new ones. Existing images not in `old_image_ids` are preserved.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -5567,8 +5573,20 @@
                     },
                     {
                         "type": "file",
-                        "description": "New category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "description": "Legacy single category image (JPEG, PNG, or WebP, max 5 MB)",
                         "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New category images (up to 10 total including kept images; repeatable field; JPEG, PNG, or WebP, max 5 MB each)",
+                        "name": "images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or comma-separated UUIDs of existing images to delete",
+                        "name": "old_image_ids",
                         "in": "formData"
                     },
                     {
@@ -6536,6 +6554,83 @@
                     },
                     "422": {
                         "description": "Validation failed — status must be 'online' or 'offline'",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/drivers/register": {
+            "post": {
+                "description": "Register a new driver account. By default this endpoint does not send verification codes — it creates an active driver account immediately.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "driver"
+                ],
+                "summary": "Register a driver (public)",
+                "operationId": "driver-register",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Preferred language (en or ar). Default: en",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "description": "Driver registration details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_driver_dto.RegisterRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Driver registered successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_driver_dto.RegisterResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Email or phone already exists",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
@@ -9670,72 +9765,45 @@
                 }
             }
         },
-        "/api/v1/public/offers": {
-            "get": {
-                "description": "Returns a paginated list of active offers. Supports filtering by store_id, type, and discount_type.",
+        "/api/v1/reviews/{review_id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing review for a store by the authenticated user who created it",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "offers"
+                    "reviews"
                 ],
-                "summary": "List active offers",
-                "operationId": "list-active-offers",
+                "summary": "Update a store review",
                 "parameters": [
                     {
                         "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
+                        "description": "Review UUID",
+                        "name": "review_id",
+                        "in": "path",
+                        "required": true
                     },
                     {
-                        "type": "string",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
-                        "description": "Filter by store ID",
-                        "name": "store_id",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            "coupon",
-                            "bundle",
-                            "discount"
-                        ],
-                        "type": "string",
-                        "description": "Filter by offer type",
-                        "name": "type",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            "value",
-                            "percentage",
-                            "free_shipping"
-                        ],
-                        "type": "string",
-                        "description": "Filter by discount type",
-                        "name": "discount_type",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "Page number (default: 1)",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 20,
-                        "description": "Items per page (default: 20, max: 100)",
-                        "name": "page_size",
-                        "in": "query"
+                        "description": "Updated review payload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.CreateReviewRequest"
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Offers fetched successfully",
+                        "description": "OK",
                         "schema": {
                             "allOf": [
                                 {
@@ -9745,13 +9813,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse"
-                                            }
-                                        },
-                                        "meta": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Meta"
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_review_dto.ReviewResponse"
                                         }
                                     }
                                 }
@@ -9759,80 +9821,75 @@
                         }
                     },
                     "400": {
-                        "description": "Invalid request",
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
-                    "500": {
-                        "description": "Internal server error",
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/public/offers/{id}": {
-            "get": {
-                "description": "Fetch a single active offer by its UUID.",
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Delete an existing review by the authenticated user who created it",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "offers"
+                    "reviews"
                 ],
-                "summary": "Get active offer by ID",
-                "operationId": "get-active-offer-by-id",
+                "summary": "Delete a review",
                 "parameters": [
                     {
                         "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Offer UUID",
-                        "name": "id",
+                        "description": "Review UUID",
+                        "name": "review_id",
                         "in": "path",
                         "required": true
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Offer fetched successfully",
+                        "description": "OK",
                         "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.PublicOfferResponse"
-                                        }
-                                    }
-                                }
-                            ]
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
                         }
                     },
-                    "400": {
-                        "description": "Invalid request",
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Offer not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
@@ -10559,6 +10616,196 @@
                         }
                     }
                 }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows a store owner to update their store's presentational, delivery, and location information. All fields are optional. Cannot update rejected stores. Featured status is managed by admins only (PUT /api/v1/admin/stores/{id}).",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stores-owner"
+                ],
+                "summary": "Update store representational",
+                "operationId": "update-store",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of translations [{lang, name, description}]",
+                        "name": "translations",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array of category UUIDs (replace all when provided)",
+                        "name": "categories",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Phone number (E.164 format)",
+                        "name": "phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "City UUID (resetting zone when changed)",
+                        "name": "city_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Zone UUID (must belong to the store's city)",
+                        "name": "zone_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Email address",
+                        "name": "email",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Whether the store offers delivery",
+                        "name": "has_delivery",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Delivery fee (0-1000)",
+                        "name": "delivery_fee",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Minimum order amount (0-10000)",
+                        "name": "minimum_order",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Estimated delivery time in minutes (10-180)",
+                        "name": "estimated_delivery_time_minutes",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "normal",
+                            "quick"
+                        ],
+                        "type": "string",
+                        "description": "Store UI type",
+                        "name": "store_ui_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON object of operating hours",
+                        "name": "operating_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
+                        "name": "old_image_ids",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New gallery images to upload and append",
+                        "name": "new_images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Deprecated alias for new_images",
+                        "name": "images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store logo image (JPEG, PNG, WebP, max 5MB)",
+                        "name": "logo",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Store cover image (JPEG, PNG, WebP, max 5MB)",
+                        "name": "cover",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Store updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or validation errors",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - missing or invalid authentication token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - not store owner or attempting to update rejected store",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Store not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error - check field requirements",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/api/v1/stores/my-store/status-reason": {
@@ -10967,191 +11214,6 @@
                     },
                     "404": {
                         "description": "Store not found or not approved",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Allows a store owner to update their store's presentational and delivery information. All fields are optional. Cannot update rejected stores. Location and featured status are managed by admins only (PUT /api/v1/admin/stores/{id}).",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "stores-owner"
-                ],
-                "summary": "Update store representational data",
-                "operationId": "update-store",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "en",
-                        "description": "Response language (en or ar)",
-                        "name": "Accept-Language",
-                        "in": "header"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Store UUID to update",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON array of translations [{lang, name, description}]",
-                        "name": "translations",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON array of category UUIDs (replace all when provided)",
-                        "name": "categories",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Phone number (E.164 format)",
-                        "name": "phone",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Email address",
-                        "name": "email",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Whether the store offers delivery",
-                        "name": "has_delivery",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "number",
-                        "description": "Delivery fee (0-1000)",
-                        "name": "delivery_fee",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "number",
-                        "description": "Minimum order amount (0-10000)",
-                        "name": "minimum_order",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Estimated delivery time in minutes (10-180)",
-                        "name": "estimated_delivery_time_minutes",
-                        "in": "formData"
-                    },
-                    {
-                        "enum": [
-                            "normal",
-                            "quick"
-                        ],
-                        "type": "string",
-                        "description": "Store UI type",
-                        "name": "store_ui_type",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON object of operating hours",
-                        "name": "operating_hours",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "JSON array or CSV of existing gallery image UUIDs to delete",
-                        "name": "old_image_ids",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "New gallery images to upload and append",
-                        "name": "new_images",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Deprecated alias for new_images",
-                        "name": "images",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Store logo image (JPEG, PNG, WebP, max 5MB)",
-                        "name": "logo",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
-                        "description": "Store cover image (JPEG, PNG, WebP, max 5MB)",
-                        "name": "cover",
-                        "in": "formData"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Store updated successfully",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_store_dto.StoreResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request data or validation errors",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - missing or invalid authentication token",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - not store owner or attempting to update rejected store",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Store not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
-                        }
-                    },
-                    "422": {
-                        "description": "Validation error - check field requirements",
                         "schema": {
                             "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
                         }
@@ -15993,6 +16055,23 @@
                 }
             }
         },
+        "github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryImageResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "sort_order": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "url": {
+                    "type": "string",
+                    "example": "https://cdn.goorder.com/categories/electronics-1.webp"
+                }
+            }
+        },
         "github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryResponse": {
             "type": "object",
             "properties": {
@@ -16025,6 +16104,12 @@
                 "image_url": {
                     "type": "string",
                     "example": "https://cdn.goorder.com/categories/electronics.webp"
+                },
+                "images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_categories_dto.CategoryImageResponse"
+                    }
                 },
                 "is_coming_soon": {
                     "type": "boolean",
@@ -16194,6 +16279,58 @@
                     "maximum": 180,
                     "minimum": -180,
                     "example": 31.2357
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_driver_dto.RegisterRequest": {
+            "type": "object",
+            "required": [
+                "first_name",
+                "last_name",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "driver@example.com"
+                },
+                "first_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2,
+                    "example": "John"
+                },
+                "language": {
+                    "type": "string",
+                    "enum": [
+                        "en",
+                        "ar"
+                    ],
+                    "example": "en"
+                },
+                "last_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2,
+                    "example": "Doe"
+                },
+                "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "example": "Driver@123"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "+201001234567"
+                }
+            }
+        },
+        "github_com_robaa12_goorder-backend_internal_modules_driver_dto.RegisterResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "Driver registered successfully"
                 }
             }
         },
@@ -18161,6 +18298,12 @@
                 "driver_id": {
                     "type": "string"
                 },
+                "driver_name": {
+                    "type": "string"
+                },
+                "driver_phone": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -18233,6 +18376,12 @@
                     "type": "number"
                 },
                 "driver_id": {
+                    "type": "string"
+                },
+                "driver_name": {
+                    "type": "string"
+                },
+                "driver_phone": {
                     "type": "string"
                 },
                 "id": {
