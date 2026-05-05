@@ -78,8 +78,7 @@ func (r *GORMOfferRepository) CreateWithTx(ctx context.Context, tx *gorm.DB, off
 func (r *GORMOfferRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Offer, error) {
 	var offer models.Offer
 	err := r.db.WithContext(ctx).
-		Preload("Store").
-		First(&offer, "id = ?", id).Error
+		Preload("Store").Preload("BundleItems").First(&offer, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, gorm.ErrRecordNotFound
