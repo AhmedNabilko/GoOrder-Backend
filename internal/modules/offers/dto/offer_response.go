@@ -25,4 +25,5 @@ type OfferResponse struct {
 	Description   LocalizedText          `json:"description"`
 	BundleItems   []BundleItemResponse   `json:"bundle_items,omitempty"`
 	DiscountItems []DiscountItemResponse `json:"discount_items,omitempty"`
+	Code          string                 `json:"code,omitempty"`
 }

@@ -376,6 +376,7 @@ func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
 		Description:   description,
 		BundleItems:   bundleItems,
 		DiscountItems: discountItems,
+		Code:          offer.CupondeCode.Code,
 	}
 }
 

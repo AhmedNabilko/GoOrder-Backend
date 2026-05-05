@@ -117,7 +117,9 @@ func (r *GORMOfferRepository) FindAll(ctx context.Context, filter OfferFilter) (
 		q = q.Offset(offset).Limit(filter.Limit)
 	}
 
-	q = q.Preload("Translations").Preload("Store.Translations").Preload("DiscountProducts").Order("created_at DESC")
+	q = q.Preload("CupondeCode")
+
+	q = q.Preload("Translations").Preload("Store.Translations").Order("created_at DESC")
 
 	var offers []models.Offer
 	if err := q.Find(&offers).Error; err != nil {
