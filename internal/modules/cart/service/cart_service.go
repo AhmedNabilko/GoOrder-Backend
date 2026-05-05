@@ -337,14 +337,14 @@ func (s *cartService) ClearCart(ctx context.Context, customerID uuid.UUID) error
 }
 
 func (s *cartService) GetCart(ctx context.Context, customerID uuid.UUID) (*cartdto.CartResponse, error) {
-	if s.promoSvc != nil {
-		if err := s.promoSvc.RefreshPromotions(ctx, customerID); err != nil {
-			if appErr, ok := err.(*apperrors.AppError); ok {
-				return nil, appErr
-			}
-			return nil, apperrors.InternalServerError("Failed to refresh cart promotions", err)
-		}
-	}
+	// if s.promoSvc != nil {
+	// 	if err := s.promoSvc.RefreshPromotions(ctx, customerID); err != nil {
+	// 		if appErr, ok := err.(*apperrors.AppError); ok {
+	// 			return nil, appErr
+	// 		}
+	// 		return nil, apperrors.InternalServerError("Failed to refresh cart promotions", err)
+	// 	}
+	// }
 
 	cart, err := s.cartRepo.EnsureCart(ctx, customerID)
 	if err != nil {
@@ -354,19 +354,19 @@ func (s *cartService) GetCart(ctx context.Context, customerID uuid.UUID) (*cartd
 		return nil, apperrors.InternalServerError("Invalid cart state", nil)
 	}
 
-	loaded, err := s.cartRepo.GetCartWithItemsAndPromotionsByCustomerID(ctx, customerID)
+	loaded, err := s.cartRepo.GetCartWithItemsByCustomerID(ctx, customerID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return &cartdto.CartResponse{
-				ID:                cart.ID.String(),
-				Items:             []cartdto.CartItemResponse{},
-				TotalQuantity:     0,
-				Subtotal:          0,
-				DiscountAmount:    0,
-				FreeShipping:      false,
-				DeliveryFee:       0,
-				TotalAmount:       0,
-				AppliedPromotions: []cartdto.AppliedPromotionDTO{},
+				ID:             cart.ID.String(),
+				Items:          []cartdto.CartItemResponse{},
+				TotalQuantity:  0,
+				Subtotal:       0,
+				DiscountAmount: 0,
+				FreeShipping:   false,
+				DeliveryFee:    0,
+				TotalAmount:    0,
+				// AppliedPromotions: []cartdto.AppliedPromotionDTO{},
 			}, nil
 		}
 		return nil, apperrors.InternalServerError("Failed to load cart items", err)
@@ -472,30 +472,30 @@ func (s *cartService) buildCartResponse(cart *cartmodels.Cart) *cartdto.CartResp
 		subtotal += totalPrice
 	}
 
-	promos := mapAppliedPromotionsToDTO(cart.AppliedPromotions)
+	// promos := mapAppliedPromotionsToDTO(cart.AppliedPromotions)
 
-	discountAmount := cart.DiscountAmount
-	if !cart.FreeShipping && discountAmount == 0 {
-		discountAmount = calculatePromotionsDiscount(cart.AppliedPromotions)
-	}
+	// discountAmount := cart.DiscountAmount
+	// if !cart.FreeShipping && discountAmount == 0 {
+	// 	discountAmount = calculatePromotionsDiscount(cart.AppliedPromotions)
+	// }
 
-	totalAmount := subtotal - discountAmount
+	totalAmount := subtotal
 	if totalAmount < 0 {
 		totalAmount = 0
 	}
 
 	return &cartdto.CartResponse{
-		ID:                cart.ID.String(),
-		Items:             items,
-		TotalQuantity:     totalQuantity,
-		Subtotal:          subtotal,
-		DiscountAmount:    discountAmount,
-		FreeShipping:      cart.FreeShipping,
-		DeliveryFee:       0,
-		TotalAmount:       totalAmount,
-		AppliedPromotions: promos,
-		CreatedAt:         cart.CreatedAt,
-		UpdatedAt:         cart.UpdatedAt,
+		ID:            cart.ID.String(),
+		Items:         items,
+		TotalQuantity: totalQuantity,
+		Subtotal:      subtotal,
+		// DiscountAmount:    discountAmount,
+		FreeShipping: cart.FreeShipping,
+		DeliveryFee:  0,
+		TotalAmount:  totalAmount,
+		// AppliedPromotions: promos,
+		CreatedAt: cart.CreatedAt,
+		UpdatedAt: cart.UpdatedAt,
 	}
 }
 
