@@ -11,9 +11,12 @@ import (
 
 type ReviewRepository interface {
 	Create(ctx context.Context, r *reviewModels.Review) error
+	Update(ctx context.Context, r *reviewModels.Review) error
+	Delete(ctx context.Context, id uuid.UUID) error
 	GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewModels.Review, int64, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*reviewModels.Review, error)
 	ExistsByUserAndReviewable(ctx context.Context, userID uuid.UUID, reviewableID uuid.UUID, reviewableType string) (bool, error)
+	RecalculateRating(ctx context.Context, reviewableID uuid.UUID, reviewableType string) (float64, int, error)
 }
 
 type gormReviewRepository struct {
@@ -64,4 +67,30 @@ func (r *gormReviewRepository) ExistsByUserAndReviewable(ctx context.Context, us
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (r *gormReviewRepository) Update(ctx context.Context, rv *reviewModels.Review) error {
+	return r.db.WithContext(ctx).Save(rv).Error
+}
+
+func (r *gormReviewRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	return r.db.WithContext(ctx).Delete(&reviewModels.Review{}, "id = ?", id).Error
+}
+
+func (r *gormReviewRepository) RecalculateRating(ctx context.Context, reviewableID uuid.UUID, reviewableType string) (float64, int, error) {
+	var result struct {
+		AvgRating float64
+		Count     int
+	}
+
+	err := r.db.WithContext(ctx).
+		Table("reviews").
+		Select("COALESCE(AVG(rating), 0) AS avg_rating, COUNT(*) AS count").
+		Where("reviewable_id = ? AND reviewable_type = ? AND deleted_at IS NULL", reviewableID, reviewableType).
+		Scan(&result).Error
+	if err != nil {
+		return 0, 0, err
+	}
+
+	return result.AvgRating, result.Count, nil
 }
