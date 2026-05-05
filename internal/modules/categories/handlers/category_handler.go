@@ -19,6 +19,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/dto"
+	"github.com/robaa12/goorder-backend/internal/modules/categories/models"
 	"github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 	"github.com/robaa12/goorder-backend/internal/pkg/storage"
@@ -231,7 +232,7 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 
 // Update godoc
 // @Summary Update a category
-// @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the `translations` JSON array; existing translations not in the request are left unchanged.
+// @Description Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update images, use `old_image_ids` to specify which existing images to delete and `images` to upload new ones. Existing images not in `old_image_ids` are preserved.
 // @ID           update-category
 // @Tags categories
 // @Accept multipart/form-data
@@ -239,7 +240,9 @@ func (h *CategoryHandler) Create(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language   header   string false "Preferred language (en or ar). Default: en" default(en)
 // @Param id                path     string true  "Category UUID"
-// @Param image             formData file   false "New category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param image             formData file   false "Legacy single category image (JPEG, PNG, or WebP, max 5 MB)"
+// @Param images            formData file   false "New category images (up to 10 total including kept images; repeatable field; JPEG, PNG, or WebP, max 5 MB each)"
+// @Param old_image_ids     formData string false "JSON array or comma-separated UUIDs of existing images to delete"
 // @Param parent_id         formData string false "Parent category UUID"
 // @Param clear_parent_id   formData bool   false "Set to true to remove/unset parent category"
 // @Param href              formData string false "Category URL path" default(/categories/food)
@@ -284,12 +287,86 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 		return err
 	}
 
-	result, err := h.svc.Update(c.Context(), id, req, lang)
+
+	existing, svcErr := h.svc.GetByID(c.Context(), id, lang)
+	if svcErr != nil {
+		if appErr, ok := svcErr.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, svcErr), lang)
+	}
+
+	oldImageIDs, parseErr := parseImageIDs(c.FormValue("old_image_ids"))
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	newImageFiles := form.File["images"]
+	if len(newImageFiles) == 0 {
+		newImageFiles = form.File["image"]
+	}
+
+	replaceImages := len(oldImageIDs) > 0 || len(newImageFiles) > 0
+	images := []models.CategoryImage{}
+	imageURLsToDelete := []string{}
+	uploadedURLs := []string{}
+
+	if replaceImages {
+		removeByID := make(map[uuid.UUID]struct{}, len(oldImageIDs))
+		for _, imageID := range oldImageIDs {
+			removeByID[imageID] = struct{}{}
+		}
+
+		seenRemovals := make(map[uuid.UUID]bool, len(removeByID))
+		for _, existingImage := range existing.Images {
+			if _, shouldDelete := removeByID[existingImage.ID]; shouldDelete {
+				seenRemovals[existingImage.ID] = true
+				imageURLsToDelete = append(imageURLsToDelete, existingImage.URL)
+				continue
+			}
+			images = append(images, models.CategoryImage{
+				URL:       existingImage.URL,
+				SortOrder: existingImage.SortOrder,
+			})
+		}
+
+		for _, imageID := range oldImageIDs {
+			if !seenRemovals[imageID] {
+				return responses.I18nError(c, apperrors.BadRequest("old_image_ids contains an image that does not belong to this category", nil), lang)
+			}
+		}
+
+		if len(newImageFiles) > 0 {
+			if len(images)+len(newImageFiles) > maxCategoryImages {
+				return responses.I18nError(c, apperrors.BadRequest(fmt.Sprintf("Maximum %d images allowed", maxCategoryImages), nil), lang)
+			}
+
+			newURLs, uploadErr := h.uploadCategoryImageURLs(c.Context(), newImageFiles)
+			if uploadErr != nil {
+				return responses.I18nError(c, uploadErr, lang)
+			}
+			uploadedURLs = newURLs
+			for index, url := range newURLs {
+				images = append(images, models.CategoryImage{
+					URL:       url,
+					SortOrder: len(images) + index,
+				})
+			}
+		}
+
+		normalizeCategoryImages(images)
+	}
+
+	result, err := h.svc.Update(c.Context(), id, req, lang, images, replaceImages)
 	if err != nil {
+		_ = h.cleanupCategoryImageURLs(context.Background(), uploadedURLs)
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)
 		}
-		return responses.I18nError(c, apperrors.NewAppError("error.internal", "Internal server error", fiber.StatusInternalServerError, err), lang)
+	}
+
+	for _, imageURL := range imageURLsToDelete {
+		_ = h.deleteCategoryImageURL(c.Context(), imageURL)
 	}
 
 	return responses.OK(c, i18n.T(lang, "category.updated"), result)
@@ -514,4 +591,36 @@ func parseCategoryUpdateForm(c *fiber.Ctx) (*dto.UpdateCategoryRequest, *apperro
 	}
 
 	return req, nil
+}
+
+func parseImageIDs(raw string) ([]uuid.UUID, *apperrors.AppError) {
+	if raw == "" {
+		return nil, nil
+	}
+
+	ids := []uuid.UUID{}
+	if err := json.Unmarshal([]byte(raw), &ids); err == nil {
+		return ids, nil
+	}
+
+	parts := strings.Split(raw, ",")
+	parsed := make([]uuid.UUID, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		id, err := uuid.Parse(part)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid image ID format", err)
+		}
+		parsed = append(parsed, id)
+	}
+	return parsed, nil
+}
+
+func normalizeCategoryImages(images []models.CategoryImage) {
+	for i := range images {
+		images[i].SortOrder = i
+	}
 }

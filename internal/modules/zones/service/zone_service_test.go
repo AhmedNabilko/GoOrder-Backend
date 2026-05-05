@@ -72,7 +72,7 @@ func (m *mockZoneRepo) UpsertTranslations(ctx context.Context, translations []zo
 	return nil
 }
 
-func (m *mockCategoryRepo) Create(ctx context.Context, cat *categorymodels.Category, rows []categorymodels.CategoryTranslation) error {
+func (m *mockCategoryRepo) Create(ctx context.Context, cat *categorymodels.Category, rows []categorymodels.CategoryTranslation, images []categorymodels.CategoryImage) error {
 	return nil
 }
 func (m *mockCategoryRepo) GetByID(ctx context.Context, id uuid.UUID) (*categorymodels.Category, error) {
@@ -93,7 +93,7 @@ func (m *mockCategoryRepo) ListUsed(ctx context.Context, filter categoryrepo.Usa
 func (m *mockCategoryRepo) ListTree(ctx context.Context, publishedOnly bool) ([]categorymodels.Category, error) {
 	return nil, nil
 }
-func (m *mockCategoryRepo) Update(ctx context.Context, cat *categorymodels.Category) error {
+func (m *mockCategoryRepo) Update(ctx context.Context, cat *categorymodels.Category, images []categorymodels.CategoryImage, replaceImages bool) error {
 	return nil
 }
 func (m *mockCategoryRepo) UpsertTranslations(ctx context.Context, rows []categorymodels.CategoryTranslation) error {

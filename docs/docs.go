@@ -5544,7 +5544,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update translations, provide the ` + "`" + `translations` + "`" + ` JSON array; existing translations not in the request are left unchanged.",
+                "description": "Update an existing category by its UUID. All fields are optional — only supplied fields are changed. To update images, use ` + "`" + `old_image_ids` + "`" + ` to specify which existing images to delete and ` + "`" + `images` + "`" + ` to upload new ones. Existing images not in ` + "`" + `old_image_ids` + "`" + ` are preserved.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -5573,8 +5573,20 @@ const docTemplate = `{
                     },
                     {
                         "type": "file",
-                        "description": "New category image (JPEG, PNG, or WebP, max 5 MB)",
+                        "description": "Legacy single category image (JPEG, PNG, or WebP, max 5 MB)",
                         "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New category images (up to 10 total including kept images; repeatable field; JPEG, PNG, or WebP, max 5 MB each)",
+                        "name": "images",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array or comma-separated UUIDs of existing images to delete",
+                        "name": "old_image_ids",
                         "in": "formData"
                     },
                     {

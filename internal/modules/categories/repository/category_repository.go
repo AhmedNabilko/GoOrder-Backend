@@ -47,7 +47,7 @@ type CategoryRepository interface {
 	List(ctx context.Context, filter ListFilter) ([]models.Category, int64, error)
 	ListUsed(ctx context.Context, filter UsageFilter) ([]models.Category, error)
 	ListTree(ctx context.Context, publishedOnly bool) ([]models.Category, error)
-	Update(ctx context.Context, cat *models.Category) error
+	Update(ctx context.Context, cat *models.Category, images []models.CategoryImage, replaceImages bool) error
 	UpsertTranslations(ctx context.Context, rows []models.CategoryTranslation) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	GetTranslations(ctx context.Context, categoryID uuid.UUID) ([]models.CategoryTranslation, error)
@@ -299,9 +299,29 @@ func (r *GORMCategoryRepository) ListTree(ctx context.Context, publishedOnly boo
 	return cats, nil
 }
 
-// Update saves changes to an existing category's scalar fields.
-func (r *GORMCategoryRepository) Update(ctx context.Context, cat *models.Category) error {
-	return r.db.WithContext(ctx).Save(cat).Error
+// Update saves changes to an existing category's scalar fields and optionally replaces images.
+func (r *GORMCategoryRepository) Update(ctx context.Context, cat *models.Category, images []models.CategoryImage, replaceImages bool) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(cat).Error; err != nil {
+			return err
+		}
+
+		if replaceImages {
+			if err := tx.Where("category_id = ?", cat.ID).Delete(&models.CategoryImage{}).Error; err != nil {
+				return err
+			}
+			for i := range images {
+				images[i].CategoryID = cat.ID
+			}
+			if len(images) > 0 {
+				if err := tx.Create(&images).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	})
 }
 
 // UpsertTranslations inserts or updates EAV translation rows using the

@@ -35,7 +35,7 @@ type CategoryService interface {
 	ListUsed(ctx context.Context, source, lang string) ([]dto.CategoryResponse, error)
 	ListUsedInZone(ctx context.Context, zoneID uuid.UUID, lang string) ([]dto.CategoryResponse, error)
 	ListTree(ctx context.Context, publishedOnly bool, lang string) ([]dto.CategoryResponse, error)
-	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error)
+	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string, images []models.CategoryImage, replaceImages bool) (*dto.CategoryResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	ExportCSV(ctx context.Context, w io.Writer, publishedOnly bool) error
 }
@@ -281,7 +281,7 @@ func (s *categoryService) ListTree(ctx context.Context, publishedOnly bool, lang
 // ─── Update ─────────────────────────────────────────────────────────────────
 
 // Update applies changes to an existing category.
-func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string) (*dto.CategoryResponse, error) {
+func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.UpdateCategoryRequest, lang string, images []models.CategoryImage, replaceImages bool) (*dto.CategoryResponse, error) {
 	cat, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
@@ -321,9 +321,10 @@ func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.Upd
 		}
 	}
 
-	// Apply scalar field updates
-	if req.ImageURL != nil {
-		cat.ImageURL = req.ImageURL
+	imageURLs := resolveCategoryImageURLs(req.ImageURL, req.ImageURLs)
+
+	if len(imageURLs) > 0 {
+		cat.ImageURL = firstImageURL(imageURLs)
 	}
 	if req.Href != nil {
 		cat.Href = req.Href
@@ -344,7 +345,7 @@ func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.Upd
 		cat.SortOrder = *req.SortOrder
 	}
 
-	if err := s.repo.Update(ctx, cat); err != nil {
+	if err := s.repo.Update(ctx, cat, images, replaceImages); err != nil {
 		return nil, apperrors.InternalServerError("Failed to update category", err)
 	}
 
