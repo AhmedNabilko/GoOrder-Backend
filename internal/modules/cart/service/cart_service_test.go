@@ -260,6 +260,39 @@ func TestBuildCartResponse_AppliesBestDiscountPrice(t *testing.T) {
 	}
 }
 
+func TestResolveDiscountedUnitPrice_ReturnsOfferID(t *testing.T) {
+	menuItemID := uuid.New()
+	offerID := uuid.New()
+
+	svc := &cartService{
+		offerRepo: &mockOfferRepository{
+			findActiveDiscountFn: func(ctx context.Context, storeID uuid.UUID, menuItemIDs []uuid.UUID) ([]offermodels.Offer, error) {
+				offer := offermodels.Offer{
+					Type:         offermodels.OfferTypeDiscount,
+					DiscountType: offermodels.DiscountTypeValue,
+					Value:        5,
+					DiscountProducts: []offermodels.DiscountProduct{
+						{MenuItemID: menuItemID},
+					},
+				}
+				offer.ID = offerID
+				return []offermodels.Offer{offer}, nil
+			},
+		},
+	}
+
+	priceAfter, returnedOfferID, err := svc.resolveDiscountedUnitPrice(context.Background(), uuid.New(), menuItemID, 20)
+	if err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+	if priceAfter != 15 {
+		t.Fatalf("expected discounted price 15, got %v", priceAfter)
+	}
+	if returnedOfferID != offerID {
+		t.Fatalf("expected offer id %s, got %s", offerID, returnedOfferID)
+	}
+}
+
 func TestGetTranslation_Fallbacks(t *testing.T) {
 	translations := []menumodels.MenuItemTranslation{
 		{Lang: "ar", Field: "name", Value: "اسم"},

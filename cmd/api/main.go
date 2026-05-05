@@ -866,7 +866,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Wallet module wiring
 	walletRepo := walletRepository.NewWalletRepository(db)
 	walletSvc := walletService.NewWalletService(db, walletRepo, storeRepo, cityRepo, userRepository)
-	orderSvc := orderService.NewOrderService(db, orderRepo, cartRepo, userRepository, storeRepo, driverRepo, paymobSvc, notifSvc, walletSvc, offerService, offerUsageRepo)
+	orderSvc := orderService.NewOrderService(db, orderRepo, cartRepo, userRepository, storeRepo, driverRepo, paymobSvc, notifSvc, walletSvc, offerService, offerRepo, offerUsageRepo)
 	orderHandler := orderHandlers.NewOrderHandler(orderSvc)
 	orderHandlers.RegisterOrderRoutes(v1, authMW, prefLang, orderHandler)
 	orderHandlers.RegisterWebhookRoutes(v1, orderHandler)
