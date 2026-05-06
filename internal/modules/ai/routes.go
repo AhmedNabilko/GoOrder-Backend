@@ -17,6 +17,7 @@ import (
 	orderService "github.com/robaa12/goorder-backend/internal/modules/order/service"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
+	offerService "github.com/robaa12/goorder-backend/internal/modules/offers/service"
 )
 
 // RegisterRoutes initializes all AI dependencies, sets up the /api/v1/ai/chat route,
@@ -32,6 +33,7 @@ func RegisterRoutes(
 	userSvc *userservice.UserService,
 	cartSvc cartService.CartService,
 	orderSvc orderService.OrderService,
+	offerSvc offerService.OfferService,
 ) *tools.Registry {
 	// Initialize AI module dependencies
 	sessionStore := service.NewRedisSessionStore(redisClient, cfg.MaxMessages)
@@ -43,6 +45,8 @@ func RegisterRoutes(
 	_ = registry.Register(tools.NewSearchStoresTool(storeSvc))
 	_ = registry.Register(tools.NewGetStoreDetailsTool(storeSvc))
 	_ = registry.Register(tools.NewGetAvailableCitiesTool(citySvc))
+	_ = registry.Register(tools.NewGetStoreOffersTool(offerSvc))
+	_ = registry.Register(tools.NewSuggestOffersTool(offerSvc))
 
 	// Register Location Tools
 	_ = registry.Register(tools.NewRequestLocationTool())

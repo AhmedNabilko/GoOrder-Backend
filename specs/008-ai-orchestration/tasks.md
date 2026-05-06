@@ -121,9 +121,9 @@
 
 ### Implementation for User Story 4
 
-- [ ] T035 [P] [US4] Implement `getStoreOffers` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetStoreOffersTool(offerSvc)` that wraps `OfferService.ListActivePublicOffers()` with store_id filter. Return active promotions and deals for the specified store.
-- [ ] T036 [P] [US4] Implement `suggestOffers` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewSuggestOffersTool(offerSvc)` that wraps `OfferService.ListActivePublicOffers()` with user context (preferences, past orders if available). Return personalized offer recommendations.
-- [ ] T037 [US4] Register offer discovery tools in `internal/modules/ai/routes.go`: Add `getStoreOffers`, `suggestOffers` to the tool registry.
+- [X] T035 [P] [US4] Implement `getStoreOffers` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetStoreOffersTool(offerSvc)` that wraps `OfferService.ListActivePublicOffers()` with store_id filter. Return active promotions and deals for the specified store.
+- [X] T036 [P] [US4] Implement `suggestOffers` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewSuggestOffersTool(offerSvc)` that wraps `OfferService.ListActivePublicOffers()` with user context (preferences, past orders if available). Return personalized offer recommendations.
+- [X] T037 [US4] Register offer discovery tools in `internal/modules/ai/routes.go`: Add `getStoreOffers`, `suggestOffers` to the tool registry.
 
 **Checkpoint**: At this point, the AI assistant can help customers discover stores, browse offers, and get personalized suggestions. User Stories 1–4 are functional.
 
