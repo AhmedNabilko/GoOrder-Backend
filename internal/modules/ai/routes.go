@@ -59,6 +59,7 @@ func RegisterRoutes(
 	_ = registry.Register(tools.NewUpdateCartTool(cartSvc))
 	_ = registry.Register(tools.NewMakeOrderTool(orderSvc))
 	_ = registry.Register(tools.NewCancelOrderTool(orderSvc))
+	_ = registry.Register(tools.NewGetOrderStatusTool(orderSvc))
 
 	idempotencyStore := service.NewRedisIdempotencyStore(redisClient, cfg.IdempotencyTTL)
 	llmClient := service.NewOpenAIClient(cfg)

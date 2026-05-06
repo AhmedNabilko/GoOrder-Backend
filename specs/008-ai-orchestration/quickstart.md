@@ -102,12 +102,28 @@ func NewMyCustomTool(someSvc SomeService) *Tool {
         }`),
         Timeout: 10 * time.Second,
         Handler: func(ctx context.Context, input ToolCallInput) (ToolCallOutput, error) {
+            var args struct {
+                Query string `json:"query"`
+            }
+            if err := json.Unmarshal([]byte(input.Arguments), &args); err != nil {
+                return ToolCallOutput{}, fmt.Errorf("failed to parse arguments: %w", err)
+            }
+
             // Call domain service
-            result, err := someSvc.DoSomething(ctx, input.Args["query"].(string))
+            result, err := someSvc.DoSomething(ctx, args.Query)
             if err != nil {
                 return ToolCallOutput{}, err
             }
-            return ToolCallOutput{Data: result}, nil
+            
+            resultBytes, err := json.Marshal(result)
+            if err != nil {
+                return ToolCallOutput{}, fmt.Errorf("failed to marshal result: %w", err)
+            }
+
+            return ToolCallOutput{
+                Data:    json.RawMessage(resultBytes),
+                Success: true,
+            }, nil
         },
     }
 }

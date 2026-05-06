@@ -137,8 +137,8 @@
 
 ### Implementation for User Story 5
 
-- [ ] T038 [US5] Implement `getOrderStatus` tool in `internal/modules/ai/tools/order_tools.go`: Create `NewGetOrderStatusTool(orderSvc)` that wraps `OrderService.GetOrderByID()` with order_id parameter. Return current status, estimated delivery time, and human-readable status description. Handle the case where user has multiple active orders by listing them for disambiguation.
-- [ ] T039 [US5] Register `getOrderStatus` tool in `internal/modules/ai/routes.go`.
+- [X] T038 [US5] Implement `getOrderStatus` tool in `internal/modules/ai/tools/order_tools.go`: Create `NewGetOrderStatusTool(orderSvc)` that wraps `OrderService.GetOrderByID()` with order_id parameter. Return current status, estimated delivery time, and human-readable status description. Handle the case where user has multiple active orders by listing them for disambiguation.
+- [X] T039 [US5] Register `getOrderStatus` tool in `internal/modules/ai/routes.go`.
 
 **Checkpoint**: At this point, the AI assistant supports full lifecycle interactions: search → cart → order → track status. User Stories 1–5 are functional.
 
@@ -152,8 +152,8 @@
 
 ### Implementation for User Story 6
 
-- [ ] T040 [US6] Validate extensibility of `internal/modules/ai/tools/registry.go`: Ensure `Register` validates tool schema completeness (name, description, parameters, handler, timeout). Confirm registration rejection with clear error messages for invalid tools (missing fields, duplicate names, nil handler). Verify that `GetOpenAITools()` automatically includes newly registered tools in the LLM function definitions.
-- [ ] T041 [US6] Add developer documentation for tool creation in `specs/008-ai-orchestration/quickstart.md`: Update the "Adding a New Tool" section with a complete, working example including JSON schema definition, handler implementation, service injection, and registration — referencing actual code paths.
+- [X] T040 [US6] Validate extensibility of `internal/modules/ai/tools/registry.go`: Ensure `Register` validates tool schema completeness (name, description, parameters, handler, timeout). Confirm registration rejection with clear error messages for invalid tools (missing fields, duplicate names, nil handler). Verify that `GetOpenAITools()` automatically includes newly registered tools in the LLM function definitions.
+- [X] T041 [US6] Add developer documentation for tool creation in `specs/008-ai-orchestration/quickstart.md`: Update the "Adding a New Tool" section with a complete, working example including JSON schema definition, handler implementation, service injection, and registration — referencing actual code paths.
 
 **Checkpoint**: The tool registry is validated for extensibility. New tools can be added by developers in under 30 minutes with zero changes to orchestration code.
 
