@@ -10,6 +10,7 @@ import (
 )
 
 func NewSuggestOffersTool(offerSvc service.OfferService) *Tool {
+	breaker := newToolBreaker("ai.tool.suggestOffers")
 	return &Tool{
 		Name:        "suggestOffers",
 		Description: "Suggest personalized offers and promotions to the user. Use this when a user asks for general deals, 'what's on sale', or 'show me offers'.",
@@ -31,17 +32,26 @@ func NewSuggestOffersTool(offerSvc service.OfferService) *Tool {
 				PageSize: 10,
 			}
 
-			offers, total, err := offerSvc.ListActivePublicOffers(ctx, req, lang)
-			if err != nil {
-				return ToolCallOutput{}, fmt.Errorf("failed to list offers: %w", err)
-			}
+		result, err := executeWithBreaker(breaker, func() (struct {
+			offers []dto.PublicOfferResponse
+			total  int64
+		}, error) {
+			offers, total, svcErr := offerSvc.ListActivePublicOffers(ctx, req, lang)
+			return struct {
+				offers []dto.PublicOfferResponse
+				total  int64
+			}{offers: offers, total: total}, svcErr
+		})
+		if err != nil {
+			return ToolCallOutput{}, fmt.Errorf("failed to list offers: %w", err)
+		}
 
-			result := map[string]interface{}{
-				"offers": offers,
-				"total":  total,
-			}
+		resultPayload := map[string]interface{}{
+			"offers": result.offers,
+			"total":  result.total,
+		}
 
-			resultBytes, err := json.Marshal(result)
+		resultBytes, err := json.Marshal(resultPayload)
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to marshal result: %w", err)
 			}

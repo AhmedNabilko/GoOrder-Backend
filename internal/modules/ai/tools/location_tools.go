@@ -6,7 +6,9 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	citydto "github.com/robaa12/goorder-backend/internal/modules/cities/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/cities/service"
+	userdto "github.com/robaa12/goorder-backend/internal/modules/user/dto"
 	userService "github.com/robaa12/goorder-backend/internal/modules/user/service"
 )
 
@@ -41,6 +43,7 @@ func NewRequestLocationTool() *Tool {
 }
 
 func NewGetUserAddressesTool(userSvc *userService.UserService) *Tool {
+	breaker := newToolBreaker("ai.tool.getUserAddresses")
 	return &Tool{
 		Name:        "getUserAddresses",
 		Description: "Get the authenticated user's saved delivery addresses.",
@@ -58,7 +61,9 @@ func NewGetUserAddressesTool(userSvc *userService.UserService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid user id: %w", err)
 			}
 
-			addresses, err := userSvc.GetAddresses(userID)
+			addresses, err := executeWithBreaker(breaker, func() ([]*userdto.AddressResponse, error) {
+				return userSvc.GetAddresses(userID)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to get addresses: %w", err)
 			}
@@ -77,6 +82,7 @@ func NewGetUserAddressesTool(userSvc *userService.UserService) *Tool {
 }
 
 func NewSearchCityTool(citySvc service.CityService) *Tool {
+	breaker := newToolBreaker("ai.tool.searchCity")
 	return &Tool{
 		Name:        "searchCity",
 		Description: "Search for a city by name to get its ID.",
@@ -110,17 +116,26 @@ func NewSearchCityTool(citySvc service.CityService) *Tool {
 				Limit: 10,
 			}
 
-			cities, total, err := citySvc.List(ctx, params, lang)
+			result, err := executeWithBreaker(breaker, func() (struct {
+				cities []citydto.CityResponse
+				total  int64
+			}, error) {
+				cities, total, svcErr := citySvc.List(ctx, params, lang)
+				return struct {
+					cities []citydto.CityResponse
+					total  int64
+				}{cities: cities, total: total}, svcErr
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to search cities: %w", err)
 			}
 
-			result := map[string]interface{}{
-				"cities": cities,
-				"total":  total,
+			resultPayload := map[string]interface{}{
+				"cities": result.cities,
+				"total":  result.total,
 			}
 
-			resultBytes, err := json.Marshal(result)
+			resultBytes, err := json.Marshal(resultPayload)
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to marshal result: %w", err)
 			}
@@ -134,6 +149,7 @@ func NewSearchCityTool(citySvc service.CityService) *Tool {
 }
 
 func NewCheckLocationAvailabilityTool(citySvc service.CityService) *Tool {
+	breaker := newToolBreaker("ai.tool.checkLocationAvailability")
 	return &Tool{
 		Name:        "checkLocationAvailability",
 		Description: "Check if delivery is available at a specific latitude and longitude.",
@@ -166,7 +182,9 @@ func NewCheckLocationAvailabilityTool(citySvc service.CityService) *Tool {
 				lang = l
 			}
 
-			availability, err := citySvc.CheckDelivery(ctx, args.Latitude, args.Longitude, lang)
+			availability, err := executeWithBreaker(breaker, func() (*citydto.DeliveryCheckResponse, error) {
+				return citySvc.CheckDelivery(ctx, args.Latitude, args.Longitude, lang)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to check availability: %w", err)
 			}

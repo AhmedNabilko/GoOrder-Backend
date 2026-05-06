@@ -11,6 +11,7 @@ import (
 )
 
 func NewGetCartTool(cartSvc service.CartService) *Tool {
+	breaker := newToolBreaker("ai.tool.getCart")
 	return &Tool{
 		Name:        "getCart",
 		Description: "Get the current contents of the user's cart, including items, quantities, prices, and total amount.",
@@ -28,7 +29,9 @@ func NewGetCartTool(cartSvc service.CartService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid user id: %w", err)
 			}
 
-			cart, err := cartSvc.GetCart(ctx, userID)
+			cart, err := executeWithBreaker(breaker, func() (*dto.CartResponse, error) {
+				return cartSvc.GetCart(ctx, userID)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to get cart: %w", err)
 			}
@@ -47,6 +50,7 @@ func NewGetCartTool(cartSvc service.CartService) *Tool {
 }
 
 func NewUpdateCartTool(cartSvc service.CartService) *Tool {
+	breaker := newToolBreaker("ai.tool.updateCart")
 	return &Tool{
 		Name:        "updateCart",
 		Description: "Update the user's cart. You can add items, remove items, update quantities, or clear the cart completely.",
@@ -110,7 +114,9 @@ func NewUpdateCartTool(cartSvc service.CartService) *Tool {
 					MenuItemID: args.MenuItemID,
 					Quantity:   args.Quantity,
 				}
-				updatedCart, err = cartSvc.AddItem(ctx, userID, req)
+				updatedCart, err = executeWithBreaker(breaker, func() (*dto.CartResponse, error) {
+					return cartSvc.AddItem(ctx, userID, req)
+				})
 
 			case "remove":
 				if args.ItemID == "" {
@@ -120,7 +126,9 @@ func NewUpdateCartTool(cartSvc service.CartService) *Tool {
 				if parseErr != nil {
 					return ToolCallOutput{}, fmt.Errorf("invalid item_id: %w", parseErr)
 				}
-				updatedCart, err = cartSvc.RemoveItem(ctx, userID, itemID)
+				updatedCart, err = executeWithBreaker(breaker, func() (*dto.CartResponse, error) {
+					return cartSvc.RemoveItem(ctx, userID, itemID)
+				})
 
 			case "update_quantity":
 				if args.ItemID == "" || args.Quantity < 1 {
@@ -133,10 +141,14 @@ func NewUpdateCartTool(cartSvc service.CartService) *Tool {
 				req := &dto.UpdateCartItemRequest{
 					Quantity: args.Quantity,
 				}
-				updatedCart, err = cartSvc.UpdateItem(ctx, userID, itemID, req)
+				updatedCart, err = executeWithBreaker(breaker, func() (*dto.CartResponse, error) {
+					return cartSvc.UpdateItem(ctx, userID, itemID, req)
+				})
 
 			case "clear":
-				err = cartSvc.ClearCart(ctx, userID)
+				_, err = executeWithBreaker(breaker, func() (struct{}, error) {
+					return struct{}{}, cartSvc.ClearCart(ctx, userID)
+				})
 				if err == nil {
 					// Return an empty cart response
 					updatedCart = &dto.CartResponse{}

@@ -11,6 +11,7 @@ import (
 )
 
 func NewSearchItemsTool(menuSvc service.PublicMenuService) *Tool {
+	breaker := newToolBreaker("ai.tool.searchItems")
 	return &Tool{
 		Name:        "searchItems",
 		Description: "Search for menu items within a specific store. Use this to find products, prices, and categories in a store.",
@@ -81,17 +82,27 @@ func NewSearchItemsTool(menuSvc service.PublicMenuService) *Tool {
 				lang = l
 			}
 
-			items, total, err := menuSvc.List(ctx, storeID, filter, false, lang)
+
+			result, err := executeWithBreaker(breaker, func() (struct {
+				items []dto.MenuItemListResponse
+				total int64
+			}, error) {
+				items, total, svcErr := menuSvc.List(ctx, storeID, filter, false, lang)
+				return struct {
+					items []dto.MenuItemListResponse
+					total int64
+				}{items: items, total: total}, svcErr
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to list items: %w", err)
 			}
 
-			result := map[string]interface{}{
-				"items": items,
-				"total": total,
+			resultPayload := map[string]interface{}{
+				"items": result.items,
+				"total": result.total,
 			}
 
-			resultBytes, err := json.Marshal(result)
+			resultBytes, err := json.Marshal(resultPayload)
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to marshal result: %w", err)
 			}

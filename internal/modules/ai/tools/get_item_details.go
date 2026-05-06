@@ -6,10 +6,12 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/menu/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/menu/service"
 )
 
 func NewGetItemDetailsTool(menuSvc service.PublicMenuService) *Tool {
+	breaker := newToolBreaker("ai.tool.getItemDetails")
 	return &Tool{
 		Name:        "getItemDetails",
 		Description: "Get detailed information about a specific menu item including its variants, options, and full description.",
@@ -52,7 +54,9 @@ func NewGetItemDetailsTool(menuSvc service.PublicMenuService) *Tool {
 				lang = l
 			}
 
-			item, err := menuSvc.GetByID(ctx, itemID, storeID, lang)
+			item, err := executeWithBreaker(breaker, func() (*dto.MenuItemResponse, error) {
+				return menuSvc.GetByID(ctx, itemID, storeID, lang)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to get item details: %w", err)
 			}

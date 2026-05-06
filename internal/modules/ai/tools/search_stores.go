@@ -11,6 +11,7 @@ import (
 )
 
 func NewSearchStoresTool(storeSvc services.PublicStoreService) *Tool {
+	breaker := newToolBreaker("ai.tool.searchStores")
 	return &Tool{
 		Name:        "searchStores",
 		Description: "Search for stores or restaurants based on name, location, and status. Use this to find stores matching user's criteria or near their location.",
@@ -91,7 +92,9 @@ func NewSearchStoresTool(storeSvc services.PublicStoreService) *Tool {
 			}
 			req.Lang = lang
 
-			stores, err := storeSvc.ListStores(ctx, req)
+			stores, err := executeWithBreaker(breaker, func() (*dto.StoreListResponse, error) {
+				return storeSvc.ListStores(ctx, req)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to list stores: %w", err)
 			}

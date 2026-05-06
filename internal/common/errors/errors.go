@@ -91,6 +91,12 @@ var (
 	ErrTranslationKeyExists    = NewAppError("error.conflict", "Translation key already exists", http.StatusConflict, nil)
 	ErrOtpInvalid              = NewAppError("auth.otp_invalid", "Invalid OTP code", http.StatusBadRequest, nil)
 
+	// AI-specific errors
+	ErrAILLMUnavailable = NewAppError("AI_LLM_UNAVAILABLE", "LLM provider unavailable", http.StatusServiceUnavailable, nil)
+	ErrAIToolTimeout    = NewAppError("AI_TOOL_TIMEOUT", "Tool execution timed out", http.StatusServiceUnavailable, nil)
+	ErrAISessionExpired = NewAppError("AI_SESSION_EXPIRED", "AI session expired", http.StatusUnauthorized, nil)
+	ErrAIRateLimited    = NewAppError("AI_RATE_LIMITED", "AI rate limit exceeded", http.StatusTooManyRequests, nil)
+
 	// Auth-specific errors
 	ErrAccountNotActive    = NewAppError("auth.account_not_active", "Account is not active", http.StatusForbidden, nil)
 	ErrAccountNotVerified  = NewAppError("auth.account_not_verified", "Account is not verified", http.StatusForbidden, nil)

@@ -6,11 +6,13 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/order/models"
 	"github.com/robaa12/goorder-backend/internal/modules/order/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/order/service"
 )
 
 func NewMakeOrderTool(orderSvc service.OrderService) *Tool {
+	breaker := newToolBreaker("ai.tool.makeOrder")
 	return &Tool{
 		Name:        "makeOrder",
 		Description: "Place an order using the current items in the user's cart. You must provide an address_id and payment_method.",
@@ -75,7 +77,9 @@ func NewMakeOrderTool(orderSvc service.OrderService) *Tool {
 				IdempotencyKey: uuid.New().String(), // Generate a unique key for this tool call
 			}
 
-			order, err := orderSvc.PlaceOrderFromCart(ctx, req, lang)
+			order, err := executeWithBreaker(breaker, func() (*models.Order, error) {
+				return orderSvc.PlaceOrderFromCart(ctx, req, lang)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to place order: %w", err)
 			}
@@ -96,6 +100,7 @@ func NewMakeOrderTool(orderSvc service.OrderService) *Tool {
 }
 
 func NewCancelOrderTool(orderSvc service.OrderService) *Tool {
+	breaker := newToolBreaker("ai.tool.cancelOrder")
 	return &Tool{
 		Name:        "cancelOrder",
 		Description: "Cancel an existing order. Orders can only be cancelled if they are in 'pending' or 'confirmed' status.",
@@ -141,7 +146,9 @@ func NewCancelOrderTool(orderSvc service.OrderService) *Tool {
 				lang = l
 			}
 
-			order, err := orderSvc.CancelOrder(ctx, orderID, args.Reason)
+			order, err := executeWithBreaker(breaker, func() (*models.Order, error) {
+				return orderSvc.CancelOrder(ctx, orderID, args.Reason)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to cancel order: %w", err)
 			}
@@ -162,6 +169,7 @@ func NewCancelOrderTool(orderSvc service.OrderService) *Tool {
 }
 
 func NewGetOrderStatusTool(orderSvc service.OrderService) *Tool {
+	breaker := newToolBreaker("ai.tool.getOrderStatus")
 	return &Tool{
 		Name:        "getOrderStatus",
 		Description: "Check the status of an order. If order_id is not provided, it will list the user's recent orders so they can choose.",
@@ -198,7 +206,9 @@ func NewGetOrderStatusTool(orderSvc service.OrderService) *Tool {
 
 			if args.OrderID == "" {
 				// Fetch recent orders for disambiguation
-				ordersResp, err := orderSvc.GetCustomerOrders(ctx, userID, 1, 5, lang)
+				ordersResp, err := executeWithBreaker(breaker, func() (*dto.PaginatedOrdersResponse, error) {
+					return orderSvc.GetCustomerOrders(ctx, userID, 1, 5, lang)
+				})
 				if err != nil {
 					return ToolCallOutput{}, fmt.Errorf("failed to list recent orders: %w", err)
 				}
@@ -219,7 +229,9 @@ func NewGetOrderStatusTool(orderSvc service.OrderService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid order_id: %w", err)
 			}
 
-			order, err := orderSvc.GetOrderByID(ctx, orderID)
+			order, err := executeWithBreaker(breaker, func() (*models.Order, error) {
+				return orderSvc.GetOrderByID(ctx, orderID)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to get order: %w", err)
 			}

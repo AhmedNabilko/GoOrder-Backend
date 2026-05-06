@@ -146,7 +146,7 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 
 		// Execute each tool and append results.
 		for _, tc := range llmResp.ToolCalls {
-			result := o.executeTool(ctx, userID, tc)
+			result := o.executeTool(ctx, userID, conversationID, tc)
 			toolCallResults = append(toolCallResults, result)
 
 			// Detect if the tool explicitly requested missing input (e.g. requestLocation)
@@ -208,11 +208,18 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 }
 
 // executeTool runs a single tool call with timeout enforcement and structured error handling.
-func (o *Orchestrator) executeTool(ctx context.Context, userID string, tc LLMToolCall) dto.ToolCallResult {
+func (o *Orchestrator) executeTool(ctx context.Context, userID, conversationID string, tc LLMToolCall) dto.ToolCallResult {
 	start := time.Now()
+	logger := log.Ctx(ctx).With().
+		Str("conversation_id", conversationID).
+		Str("tool_call_id", tc.ID).
+		Str("tool", tc.Function.Name).
+		Str("user_id", userID).
+		Logger()
 
 	tool, err := o.registry.Get(tc.Function.Name)
 	if err != nil {
+		logger.Error().Err(err).Msg("ai: tool lookup failed")
 		return dto.ToolCallResult{
 			ToolName: tc.Function.Name,
 			Success:  false,
@@ -239,11 +246,9 @@ func (o *Orchestrator) executeTool(ctx context.Context, userID string, tc LLMToo
 	duration := time.Since(start)
 
 	if err != nil {
-		log.Ctx(ctx).Error().
+		logger.Error().
 			Err(err).
-			Str("tool", tc.Function.Name).
-			Str("user_id", userID).
-			Dur("duration_ms", duration).
+			Dur("duration", duration).
 			Msg("ai: tool execution failed")
 
 		errMsg := err.Error()
@@ -257,10 +262,8 @@ func (o *Orchestrator) executeTool(ctx context.Context, userID string, tc LLMToo
 		}
 	}
 
-	log.Ctx(ctx).Debug().
-		Str("tool", tc.Function.Name).
-		Str("user_id", userID).
-		Dur("duration_ms", duration).
+	logger.Info().
+		Dur("duration", duration).
 		Msg("ai: tool executed successfully")
 
 	return dto.ToolCallResult{

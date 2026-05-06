@@ -11,6 +11,7 @@ import (
 )
 
 func NewGetStoreOffersTool(offerSvc service.OfferService) *Tool {
+	breaker := newToolBreaker("ai.tool.getStoreOffers")
 	return &Tool{
 		Name:        "getStoreOffers",
 		Description: "Get active offers, promotions, and discounts for a specific store. Use this when a user asks for deals, coupons, or offers at a store.",
@@ -50,17 +51,26 @@ func NewGetStoreOffersTool(offerSvc service.OfferService) *Tool {
 				PageSize: 20,
 			}
 
-			offers, total, err := offerSvc.ListActivePublicOffers(ctx, req, lang)
+			result, err := executeWithBreaker(breaker, func() (struct {
+				offers []dto.PublicOfferResponse
+				total  int64
+			}, error) {
+				offers, total, svcErr := offerSvc.ListActivePublicOffers(ctx, req, lang)
+				return struct {
+					offers []dto.PublicOfferResponse
+					total  int64
+				}{offers: offers, total: total}, svcErr
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to list offers: %w", err)
 			}
 
-			result := map[string]interface{}{
-				"offers": offers,
-				"total":  total,
+			resultPayload := map[string]interface{}{
+				"offers": result.offers,
+				"total":  result.total,
 			}
 
-			resultBytes, err := json.Marshal(result)
+			resultBytes, err := json.Marshal(resultPayload)
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to marshal result: %w", err)
 			}

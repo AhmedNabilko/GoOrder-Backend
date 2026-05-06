@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 
+	citydto "github.com/robaa12/goorder-backend/internal/modules/cities/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/cities/service"
 )
 
 func NewGetAvailableCitiesTool(citySvc service.CityService) *Tool {
+	breaker := newToolBreaker("ai.tool.getAvailableCities")
 	return &Tool{
 		Name:        "getAvailableCities",
 		Description: "Get a list of all cities where the service operates.",
@@ -28,17 +30,26 @@ func NewGetAvailableCitiesTool(citySvc service.CityService) *Tool {
 				Limit: 100, // Reasonable limit for cities
 			}
 
-			cities, total, err := citySvc.List(ctx, params, lang)
+			result, err := executeWithBreaker(breaker, func() (struct {
+				cities []citydto.CityResponse
+				total  int64
+			}, error) {
+				cities, total, svcErr := citySvc.List(ctx, params, lang)
+				return struct {
+					cities []citydto.CityResponse
+					total  int64
+				}{cities: cities, total: total}, svcErr
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to get cities: %w", err)
 			}
 
-			result := map[string]interface{}{
-				"cities": cities,
-				"total":  total,
+			resultPayload := map[string]interface{}{
+				"cities": result.cities,
+				"total":  result.total,
 			}
 
-			resultBytes, err := json.Marshal(result)
+			resultBytes, err := json.Marshal(resultPayload)
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to marshal result: %w", err)
 			}

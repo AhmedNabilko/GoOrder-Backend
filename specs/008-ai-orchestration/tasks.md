@@ -163,11 +163,11 @@
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T042 [P] Add structured logging for all tool invocations in `internal/modules/ai/service/orchestrator.go`: Log user ID, conversation ID, tool name, execution time, success/failure using zerolog per FR-017.
-- [ ] T043 [P] Add circuit breaker wrapping for domain service calls in tool handlers across `internal/modules/ai/tools/*.go`: Use `sony/gobreaker` with configurable thresholds (3 failures → open, 10s half-open) per research.md section 4.
-- [ ] T044 [P] Implement graceful degradation in `internal/modules/ai/service/orchestrator.go`: When LLM is unavailable (circuit breaker open), return a best-effort fallback response with suggested UI actions (browse stores, try again) per contracts/api.md 503 response.
-- [ ] T045 [P] Add AI-specific error codes to `internal/common/errors/`: Define `AI_LLM_UNAVAILABLE`, `AI_TOOL_TIMEOUT`, `AI_SESSION_EXPIRED`, `AI_RATE_LIMITED` error codes per research.md section 7.
-- [ ] T046 Review and validate system prompt configuration in `internal/modules/ai/service/llm_client.go`: Ensure the default system prompt from contracts/api.md is used when `AI_SYSTEM_PROMPT` env var is not set. Validate bilingual response behavior (respond in user's language).
+- [X] T042 [P] Add structured logging for all tool invocations in `internal/modules/ai/service/orchestrator.go`: Log user ID, conversation ID, tool name, execution time, success/failure using zerolog per FR-017.
+- [X] T043 [P] Add circuit breaker wrapping for domain service calls in tool handlers across `internal/modules/ai/tools/*.go`: Use `sony/gobreaker` with configurable thresholds (3 failures → open, 10s half-open) per research.md section 4.
+- [X] T044 [P] Implement graceful degradation in `internal/modules/ai/service/orchestrator.go`: When LLM is unavailable (circuit breaker open), return a best-effort fallback response with suggested UI actions (browse stores, try again) per contracts/api.md 503 response.
+- [X] T045 [P] Add AI-specific error codes to `internal/common/errors/`: Define `AI_LLM_UNAVAILABLE`, `AI_TOOL_TIMEOUT`, `AI_SESSION_EXPIRED`, `AI_RATE_LIMITED` error codes per research.md section 7.
+- [X] T046 Review and validate system prompt configuration in `internal/modules/ai/service/llm_client.go`: Ensure the default system prompt from contracts/api.md is used when `AI_SYSTEM_PROMPT` env var is not set. Validate bilingual response behavior (respond in user's language).
 - [ ] T047 Run quickstart.md validation: Execute the quick test scenarios from quickstart.md against a running instance to verify end-to-end functionality.
 
 ---

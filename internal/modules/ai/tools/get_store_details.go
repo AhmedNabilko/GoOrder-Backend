@@ -6,10 +6,12 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/robaa12/goorder-backend/internal/modules/store/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/store/services"
 )
 
 func NewGetStoreDetailsTool(storeSvc services.PublicStoreService) *Tool {
+	breaker := newToolBreaker("ai.tool.getStoreDetails")
 	return &Tool{
 		Name:        "getStoreDetails",
 		Description: "Get detailed information about a specific store, including its categories, contact info, and delivery info.",
@@ -45,7 +47,9 @@ func NewGetStoreDetailsTool(storeSvc services.PublicStoreService) *Tool {
 
 			// We don't have user coordinates or userID natively in AI context yet.
 			// Passing nil and Nil UUID.
-			store, err := storeSvc.GetStoreByID(ctx, storeID, lang, nil, nil, uuid.Nil)
+			store, err := executeWithBreaker(breaker, func() (*dto.StoreResponse, error) {
+				return storeSvc.GetStoreByID(ctx, storeID, lang, nil, nil, uuid.Nil)
+			})
 			if err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to get store details: %w", err)
 			}
