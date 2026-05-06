@@ -85,6 +85,17 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 
 	// --- Build LLM message list ---
 	llmMessages := sessionToLLMMessages(session.Messages)
+
+	// Inject pending intent contextualization
+	if session.PendingIntent != nil {
+		req.Message = fmt.Sprintf("Context: We were trying to %s (%s). The user just provided: %s. Please resume the operation with this new information.",
+			session.PendingIntent.IntentName,
+			session.PendingIntent.OriginalQuery,
+			req.Message)
+		// Clear pending intent since we've now received the follow-up
+		session.PendingIntent = nil
+	}
+
 	llmMessages = append(llmMessages, LLMMessage{
 		Role:    "user",
 		Content: req.Message,
@@ -137,6 +148,21 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 		for _, tc := range llmResp.ToolCalls {
 			result := o.executeTool(ctx, userID, tc)
 			toolCallResults = append(toolCallResults, result)
+
+			// Detect if the tool explicitly requested missing input (e.g. requestLocation)
+			var toolData struct {
+				NeedsInput    bool     `json:"needs_input"`
+				MissingFields []string `json:"missing_fields"`
+			}
+			if err := json.Unmarshal(result.Data, &toolData); err == nil && toolData.NeedsInput {
+				needsInput = true
+				missingFields = toolData.MissingFields
+				session.PendingIntent = &PendingIntent{
+					OriginalQuery: req.Message,
+					IntentName:    tc.Function.Name,
+					MissingFields: missingFields,
+				}
+			}
 
 			// Encode the tool result as a JSON string for the LLM.
 			resultContent := ""

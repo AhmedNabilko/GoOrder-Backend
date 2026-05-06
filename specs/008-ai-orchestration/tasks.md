@@ -63,12 +63,12 @@
 
 ### Implementation for User Story 1
 
-- [ ] T016 [P] [US1] Implement `searchItems` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewSearchItemsTool(menuSvc)` that wraps `PublicMenuService.List()` with keyword parameter extraction. Define JSON schema for input parameters (query string, optional category, optional sort_by). Return structured item results (id, name, price, store_name, image_url).
-- [ ] T017 [P] [US1] Implement `searchStores` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewSearchStoresTool(storeSvc)` that wraps `PublicStoreService.ListStores()` with location/category filter parameters. Return structured store results (id, name, rating, delivery_fee, is_open).
-- [ ] T018 [P] [US1] Implement `getItemDetails` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetItemDetailsTool(menuSvc)` that wraps `PublicMenuService.GetByID()` with item_id parameter. Return full item details.
-- [ ] T019 [P] [US1] Implement `getStoreDetails` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetStoreDetailsTool(storeSvc)` that wraps `PublicStoreService.GetStoreByID()` with store_id parameter. Return full store details.
-- [ ] T020 [P] [US1] Implement `getStoreByCategory` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetStoreByCategoryTool(storeSvc)` that wraps `PublicStoreService.ListStores()` with category_id filter.
-- [ ] T021 [US1] Register all discovery tools in `internal/modules/ai/routes.go`: Add `searchItems`, `searchStores`, `getItemDetails`, `getStoreDetails`, `getStoreByCategory` to the tool registry during route initialization.
+- [X] T016 [P] [US1] Implement `searchItems` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewSearchItemsTool(menuSvc)` that wraps `PublicMenuService.List()` with keyword parameter extraction. Define JSON schema for input parameters (query string, optional category, optional sort_by). Return structured item results (id, name, price, store_name, image_url).
+- [X] T017 [P] [US1] Implement `searchStores` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewSearchStoresTool(storeSvc)` that wraps `PublicStoreService.ListStores()` with location/category filter parameters. Return structured store results (id, name, rating, delivery_fee, is_open).
+- [X] T018 [P] [US1] Implement `getItemDetails` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetItemDetailsTool(menuSvc)` that wraps `PublicMenuService.GetByID()` with item_id parameter. Return full item details.
+- [X] T019 [P] [US1] Implement `getStoreDetails` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetStoreDetailsTool(storeSvc)` that wraps `PublicStoreService.GetStoreByID()` with store_id parameter. Return full store details.
+- [X] T020 [P] [US1] Implement `getStoreByCategory` tool in `internal/modules/ai/tools/discovery_tools.go`: Create `NewGetStoreByCategoryTool(storeSvc)` that wraps `PublicStoreService.ListStores()` with category_id filter.
+- [X] T021 [US1] Register all discovery tools in `internal/modules/ai/routes.go`: Add `searchItems`, `searchStores`, `getItemDetails`, `getStoreDetails`, `getStoreByCategory` to the tool registry during route initialization.
 
 **Checkpoint**: At this point, the AI assistant can understand search queries in English and Arabic, execute item/store discovery tools, and return structured results. User Story 1 is fully functional and testable independently.
 
@@ -82,13 +82,13 @@
 
 ### Implementation for User Story 2
 
-- [ ] T022 [P] [US2] Implement `requestLocation` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewRequestLocationTool()` — a special tool that returns a clarification response asking the user for their location. Sets `needs_input: true` and `missing_fields: ["location"]` on the response. No domain service call needed.
-- [ ] T023 [P] [US2] Implement `getUserAddresses` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewGetUserAddressesTool(userSvc)` that wraps `UserService.GetAddresses()` with user_id parameter. Return list of saved addresses (id, label, city, full_address).
-- [ ] T024 [P] [US2] Implement `getAvailableCities` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewGetAvailableCitiesTool(citySvc)` that wraps `CityService.ListCities()`. Return list of available cities.
-- [ ] T025 [P] [US2] Implement `searchCity` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewSearchCityTool(citySvc)` that wraps `CityService.ListCities()` with name filter parameter.
-- [ ] T026 [P] [US2] Implement `checkLocationAvailability` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewCheckLocationAvailabilityTool(citySvc)` that wraps `CityService.DeliveryCheck()` with city/area parameters. Return availability status.
-- [ ] T027 [US2] Register all location tools in `internal/modules/ai/routes.go`: Add `requestLocation`, `getUserAddresses`, `getAvailableCities`, `searchCity`, `checkLocationAvailability` to the tool registry.
-- [ ] T028 [US2] Enhance orchestrator slot-filling logic in `internal/modules/ai/service/orchestrator.go`: Ensure `PendingIntent` is correctly stored/restored when the LLM identifies missing fields (e.g., location). When the user provides the missing field in a follow-up message, the orchestrator must resume the original intent with the newly collected data and chain the subsequent tool calls.
+- [X] T022 [P] [US2] Implement `requestLocation` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewRequestLocationTool()` — a special tool that returns a clarification response asking the user for their location. Sets `needs_input: true` and `missing_fields: ["location"]` on the response. No domain service call needed.
+- [X] T023 [P] [US2] Implement `getUserAddresses` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewGetUserAddressesTool(userSvc)` that wraps `UserService.GetAddresses()` with user_id parameter. Return list of saved addresses (id, label, city, full_address).
+- [X] T024 [P] [US2] Implement `getAvailableCities` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewGetAvailableCitiesTool(citySvc)` that wraps `CityService.ListCities()`. Return list of available cities.
+- [X] T025 [P] [US2] Implement `searchCity` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewSearchCityTool(citySvc)` that wraps `CityService.ListCities()` with name filter parameter.
+- [X] T026 [P] [US2] Implement `checkLocationAvailability` tool in `internal/modules/ai/tools/location_tools.go`: Create `NewCheckLocationAvailabilityTool(citySvc)` that wraps `CityService.DeliveryCheck()` with city/area parameters. Return availability status.
+- [X] T027 [US2] Register all location tools in `internal/modules/ai/routes.go`: Add `requestLocation`, `getUserAddresses`, `getAvailableCities`, `searchCity`, `checkLocationAvailability` to the tool registry.
+- [X] T028 [US2] Enhance orchestrator slot-filling logic in `internal/modules/ai/service/orchestrator.go`: Ensure `PendingIntent` is correctly stored/restored when the LLM identifies missing fields (e.g., location). When the user provides the missing field in a follow-up message, the orchestrator must resume the original intent with the newly collected data and chain the subsequent tool calls.
 
 **Checkpoint**: At this point, the AI assistant can handle multi-step conversations that require location context. It asks for missing information, remembers the original intent, and chains tool calls to deliver complete answers. User Stories 1 AND 2 are both functional.
 
@@ -102,12 +102,12 @@
 
 ### Implementation for User Story 3
 
-- [ ] T029 [P] [US3] Implement `getCart` tool in `internal/modules/ai/tools/cart_tools.go`: Create `NewGetCartTool(cartSvc)` that wraps `CartService.GetCart()` with user_id parameter. Return cart contents (items, quantities, prices, total).
-- [ ] T030 [P] [US3] Implement `updateCart` tool in `internal/modules/ai/tools/cart_tools.go`: Create `NewUpdateCartTool(cartSvc)` that wraps `CartService.AddItem/RemoveItem/UpdateItem/ClearCart()`. Accept `action` parameter (add, remove, update_quantity, clear) plus item_id, quantity. Validate action type before delegating to the appropriate CartService method.
-- [ ] T031 [US3] Register cart tools in `internal/modules/ai/routes.go`: Add `getCart`, `updateCart` to the tool registry.
-- [ ] T032 [P] [US3] Implement `makeOrder` tool in `internal/modules/ai/tools/order_tools.go`: Create `NewMakeOrderTool(orderSvc)` that wraps `OrderService.PlaceOrderFromCart()` with address_id and payment_method parameters. Return order confirmation (order_id, estimated_delivery_time, total).
-- [ ] T033 [P] [US3] Implement `cancelOrder` tool in `internal/modules/ai/tools/order_tools.go`: Create `NewCancelOrderTool(orderSvc)` that wraps `OrderService.CancelOrder()` with order_id parameter. Check cancellation eligibility (time/status) and return result or reason for denial.
-- [ ] T034 [US3] Register order tools in `internal/modules/ai/routes.go`: Add `makeOrder`, `cancelOrder` to the tool registry.
+- [X] T029 [P] [US3] Implement `getCart` tool in `internal/modules/ai/tools/cart_tools.go`: Create `NewGetCartTool(cartSvc)` that wraps `CartService.GetCart()` with user_id parameter. Return cart contents (items, quantities, prices, total).
+- [X] T030 [P] [US3] Implement `updateCart` tool in `internal/modules/ai/tools/cart_tools.go`: Create `NewUpdateCartTool(cartSvc)` that wraps `CartService.AddItem/RemoveItem/UpdateItem/ClearCart()`. Accept `action` parameter (add, remove, update_quantity, clear) plus item_id, quantity. Validate action type before delegating to the appropriate CartService method.
+- [X] T031 [US3] Register cart tools in `internal/modules/ai/routes.go`: Add `getCart`, `updateCart` to the tool registry.
+- [X] T032 [P] [US3] Implement `makeOrder` tool in `internal/modules/ai/tools/order_tools.go`: Create `NewMakeOrderTool(orderSvc)` that wraps `OrderService.PlaceOrderFromCart()` with address_id and payment_method parameters. Return order confirmation (order_id, estimated_delivery_time, total).
+- [X] T033 [P] [US3] Implement `cancelOrder` tool in `internal/modules/ai/tools/order_tools.go`: Create `NewCancelOrderTool(orderSvc)` that wraps `OrderService.CancelOrder()` with order_id parameter. Check cancellation eligibility (time/status) and return result or reason for denial.
+- [X] T034 [US3] Register order tools in `internal/modules/ai/routes.go`: Add `makeOrder`, `cancelOrder` to the tool registry.
 
 **Checkpoint**: At this point, the AI assistant can handle full transactional flows — search, add to cart, and place orders — entirely through natural language. User Stories 1, 2, AND 3 are functional.
 

@@ -11,6 +11,12 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/ai/service"
 	"github.com/robaa12/goorder-backend/internal/modules/ai/tools"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
+	cartService "github.com/robaa12/goorder-backend/internal/modules/cart/service"
+	cityService "github.com/robaa12/goorder-backend/internal/modules/cities/service"
+	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
+	orderService "github.com/robaa12/goorder-backend/internal/modules/order/service"
+	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
+	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
 )
 
 // RegisterRoutes initializes all AI dependencies, sets up the /api/v1/ai/chat route,
@@ -20,12 +26,38 @@ func RegisterRoutes(
 	authMW fiber.Handler,
 	cfg *config.AIConfig,
 	redisClient *cache.RedisClient,
+	menuSvc menuService.PublicMenuService,
+	storeSvc storeService.PublicStoreService,
+	citySvc cityService.CityService,
+	userSvc *userservice.UserService,
+	cartSvc cartService.CartService,
+	orderSvc orderService.OrderService,
 ) *tools.Registry {
 	// Initialize AI module dependencies
 	sessionStore := service.NewRedisSessionStore(redisClient, cfg.MaxMessages)
+	registry := tools.NewRegistry()
+
+	// Register Discovery Tools
+	_ = registry.Register(tools.NewSearchItemsTool(menuSvc))
+	_ = registry.Register(tools.NewGetItemDetailsTool(menuSvc))
+	_ = registry.Register(tools.NewSearchStoresTool(storeSvc))
+	_ = registry.Register(tools.NewGetStoreDetailsTool(storeSvc))
+	_ = registry.Register(tools.NewGetAvailableCitiesTool(citySvc))
+
+	// Register Location Tools
+	_ = registry.Register(tools.NewRequestLocationTool())
+	_ = registry.Register(tools.NewGetUserAddressesTool(userSvc))
+	_ = registry.Register(tools.NewSearchCityTool(citySvc))
+	_ = registry.Register(tools.NewCheckLocationAvailabilityTool(citySvc))
+
+	// Register Cart and Order Tools
+	_ = registry.Register(tools.NewGetCartTool(cartSvc))
+	_ = registry.Register(tools.NewUpdateCartTool(cartSvc))
+	_ = registry.Register(tools.NewMakeOrderTool(orderSvc))
+	_ = registry.Register(tools.NewCancelOrderTool(orderSvc))
+
 	idempotencyStore := service.NewRedisIdempotencyStore(redisClient, cfg.IdempotencyTTL)
 	llmClient := service.NewOpenAIClient(cfg)
-	registry := tools.NewRegistry()
 
 	orchestrator := service.NewOrchestrator(
 		sessionStore,
