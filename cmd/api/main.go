@@ -171,6 +171,7 @@ import (
 	updateRepository "github.com/robaa12/goorder-backend/internal/modules/update/repository"
 	updateService "github.com/robaa12/goorder-backend/internal/modules/update/service"
 	"github.com/robaa12/goorder-backend/internal/modules/user"
+	"github.com/robaa12/goorder-backend/internal/modules/ai"
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
@@ -884,6 +885,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	updateSvc := updateService.NewUpdateService(updateRepo)
 	updateHandler := updateHandlers.NewUpdateHandler(updateSvc)
 	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
+
+	// AI Orchestration module
+	_ = ai.RegisterRoutes(v1, authMW, &cfg.AI, redisClient)
 
 	publicOffers := v1.Group("/public/offers")
 	publicOffers.Get("", optionalAuthMW, prefLang, publicOfferHandler.ListActiveOffers)

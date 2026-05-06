@@ -24,6 +24,22 @@ type Config struct {
 	App        AppConfig
 	SMS        SMSConfig
 	Bunny      BunnyConfig
+	AI         AIConfig
+}
+
+// AIConfig holds the configuration for the AI orchestration module.
+type AIConfig struct {
+	Provider       string        // LLM provider identifier, e.g. "openai"
+	APIKey         string        // LLM provider API key
+	Model          string        // Model name, e.g. "gpt-4o"
+	MaxTokens      int           // Maximum response tokens
+	Temperature    float64       // Sampling temperature (0.0–2.0)
+	SystemPrompt   string        // Base system prompt injected on every request
+	SessionTTL     time.Duration // Redis session TTL (default 30m)
+	MaxMessages    int           // Sliding-window max messages per session (default 20)
+	ToolTimeout    time.Duration // Default per-tool execution timeout (default 10s)
+	RateLimit      int           // Requests per minute per user (default 10)
+	IdempotencyTTL time.Duration // Idempotency key TTL (default 5m)
 }
 
 type ServerConfig struct {
@@ -159,6 +175,16 @@ func LoadConfig() (*Config, error) {
 	viper.SetDefault("PROMOTIONS_DEFAULT_MAX_INVALID_ATTEMPTS", 10)
 	viper.SetDefault("SMS_TIMEOUT", 10)
 	viper.SetDefault("BUNNY_TIMEOUT", 60)
+	// AI orchestration defaults
+	viper.SetDefault("AI_PROVIDER", "openai")
+	viper.SetDefault("AI_MODEL", "gpt-4o")
+	viper.SetDefault("AI_MAX_TOKENS", 1024)
+	viper.SetDefault("AI_TEMPERATURE", 0.3)
+	viper.SetDefault("AI_SESSION_TTL", "30m")
+	viper.SetDefault("AI_MAX_MESSAGES", 20)
+	viper.SetDefault("AI_TOOL_TIMEOUT", "10s")
+	viper.SetDefault("AI_RATE_LIMIT", 10)
+	viper.SetDefault("AI_IDEMPOTENCY_TTL", "5m")
 
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
@@ -262,6 +288,19 @@ func LoadConfig() (*Config, error) {
 			StorageZone: viper.GetString("BUNNY_STORAGE_ZONE"),
 			APIKey:      viper.GetString("BUNNY_API_KEY"),
 			Timeout:     viper.GetDuration("BUNNY_TIMEOUT") * time.Second,
+		},
+		AI: AIConfig{
+			Provider:       viper.GetString("AI_PROVIDER"),
+			APIKey:         viper.GetString("AI_API_KEY"),
+			Model:          viper.GetString("AI_MODEL"),
+			MaxTokens:      viper.GetInt("AI_MAX_TOKENS"),
+			Temperature:    viper.GetFloat64("AI_TEMPERATURE"),
+			SystemPrompt:   viper.GetString("AI_SYSTEM_PROMPT"),
+			SessionTTL:     viper.GetDuration("AI_SESSION_TTL"),
+			MaxMessages:    viper.GetInt("AI_MAX_MESSAGES"),
+			ToolTimeout:    viper.GetDuration("AI_TOOL_TIMEOUT"),
+			RateLimit:      viper.GetInt("AI_RATE_LIMIT"),
+			IdempotencyTTL: viper.GetDuration("AI_IDEMPOTENCY_TTL"),
 		},
 	}
 
