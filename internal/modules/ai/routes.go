@@ -12,12 +12,15 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/ai/tools"
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
 	cartService "github.com/robaa12/goorder-backend/internal/modules/cart/service"
+	categoryService "github.com/robaa12/goorder-backend/internal/modules/categories/service"
 	cityService "github.com/robaa12/goorder-backend/internal/modules/cities/service"
 	menuService "github.com/robaa12/goorder-backend/internal/modules/menu/service"
+	mallService "github.com/robaa12/goorder-backend/internal/modules/malls/service"
 	orderService "github.com/robaa12/goorder-backend/internal/modules/order/service"
 	storeService "github.com/robaa12/goorder-backend/internal/modules/store/services"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
 	offerService "github.com/robaa12/goorder-backend/internal/modules/offers/service"
+	zoneservice "github.com/robaa12/goorder-backend/internal/modules/zones/service"
 )
 
 // RegisterRoutes initializes all AI dependencies, sets up the /api/v1/ai/chat route,
@@ -34,6 +37,9 @@ func RegisterRoutes(
 	cartSvc cartService.CartService,
 	orderSvc orderService.OrderService,
 	offerSvc offerService.OfferService,
+	categorySvc categoryService.CategoryService,
+	mallSvc *mallService.MallService,
+	zoneSvc zoneservice.ZoneService,
 ) *tools.Registry {
 	// Initialize AI module dependencies
 	sessionStore := service.NewRedisSessionStore(redisClient, cfg.MaxMessages)
@@ -44,6 +50,9 @@ func RegisterRoutes(
 	_ = registry.Register(tools.NewGetItemDetailsTool(menuSvc))
 	_ = registry.Register(tools.NewSearchStoresTool(storeSvc))
 	_ = registry.Register(tools.NewGetStoreDetailsTool(storeSvc))
+	_ = registry.Register(tools.NewSearchMallsTool(mallSvc))
+	_ = registry.Register(tools.NewGetMallDetailsTool(mallSvc))
+	_ = registry.Register(tools.NewSearchCategoriesTool(categorySvc))
 	_ = registry.Register(tools.NewGetAvailableCitiesTool(citySvc))
 	_ = registry.Register(tools.NewGetStoreOffersTool(offerSvc))
 	_ = registry.Register(tools.NewSuggestOffersTool(offerSvc))
@@ -53,6 +62,8 @@ func RegisterRoutes(
 	_ = registry.Register(tools.NewGetUserAddressesTool(userSvc))
 	_ = registry.Register(tools.NewSearchCityTool(citySvc))
 	_ = registry.Register(tools.NewCheckLocationAvailabilityTool(citySvc))
+	_ = registry.Register(tools.NewSearchZonesTool(zoneSvc))
+	_ = registry.Register(tools.NewGetZoneDetailsTool(zoneSvc))
 
 	// Register Cart and Order Tools
 	_ = registry.Register(tools.NewGetCartTool(cartSvc))

@@ -887,7 +887,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	updateModule.SetupUpdateRoutes(v1, updateHandler, authMW)
 
 	// AI Orchestration module
-	_ = ai.RegisterRoutes(v1, authMW, &cfg.AI, redisClient, publicMenuSvc, publicStoreSvc, citySvc, userSvc, cartSvc, orderSvc, offerService)
+	_ = ai.RegisterRoutes(v1, authMW, &cfg.AI, redisClient, publicMenuSvc, publicStoreSvc, citySvc, userSvc, cartSvc, orderSvc, offerService, categorySvc, mallsSvc, zoneSvc)
 
 	publicOffers := v1.Group("/public/offers")
 	publicOffers.Get("", optionalAuthMW, prefLang, publicOfferHandler.ListActiveOffers)

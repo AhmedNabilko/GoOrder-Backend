@@ -48,4 +48,5 @@ type OwnerStoreService interface {
 type PublicStoreService interface {
 	GetStoreByID(ctx context.Context, id uuid.UUID, lang string, userLat, userLng *float64, userID uuid.UUID) (*dto.StoreResponse, error)
 	ListStores(ctx context.Context, req *dto.StoreSearchRequest) (*dto.StoreListResponse, error)
+	GetCategories(ctx context.Context, lang string) ([]dto.StoreCategoryResponse, error)
 }

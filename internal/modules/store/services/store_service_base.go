@@ -98,6 +98,31 @@ func NewPublicStoreService(
 	}
 }
 
+func (s *storeServiceBase) GetCategories(ctx context.Context, lang string) ([]dto.StoreCategoryResponse, error) {
+	params := catService.ListParams{
+		Page:         1,
+		Limit:        100,
+		PublishedAll: false,
+	}
+	categories, _, err := s.categorySvc.List(ctx, params, lang)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]dto.StoreCategoryResponse, 0, len(categories))
+	for _, cat := range categories {
+		result = append(result, dto.StoreCategoryResponse{
+			ID:        uuid.MustParse(cat.ID),
+			Slug:      cat.Slug,
+			Name:      cat.Name,
+			IconURL:   cat.ImageURL,
+			SortOrder: cat.SortOrder,
+			IsActive:  cat.IsPublished,
+		})
+	}
+	return result, nil
+}
+
 func (s *storeServiceBase) validateTranslationCoverage(inputs []dto.TranslationInput) error {
 	covered := map[string]bool{}
 	for _, t := range inputs {
