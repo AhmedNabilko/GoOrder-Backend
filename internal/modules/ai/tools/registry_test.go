@@ -67,12 +67,4 @@ func TestRegistryValidation(t *testing.T) {
 		t.Errorf("expected error about duplicate tool, got %v", err)
 	}
 
-	// 7. Verify GetOpenAITools includes the valid tool
-	openaiTools := r.GetOpenAITools()
-	if len(openaiTools) != 1 {
-		t.Errorf("expected 1 tool in GetOpenAITools, got %d", len(openaiTools))
-	}
-	if openaiTools[0].Function.Name != "tool1" {
-		t.Errorf("expected tool name tool1, got %s", openaiTools[0].Function.Name)
-	}
 }

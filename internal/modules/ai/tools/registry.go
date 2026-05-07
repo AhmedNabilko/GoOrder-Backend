@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"sync"
 	"time"
-
-	"github.com/openai/openai-go"
 )
 
 const (
@@ -83,28 +81,4 @@ func (r *Registry) List() []*Tool {
 		result = append(result, t)
 	}
 	return result
-}
-
-// GetOpenAITools converts the registered tools into the openai-go SDK's
-// ChatCompletionToolParam slice, ready to be sent to the LLM.
-func (r *Registry) GetOpenAITools() []openai.ChatCompletionToolParam {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	tools := make([]openai.ChatCompletionToolParam, 0, len(r.tools))
-	for _, t := range r.tools {
-		// The parameters JSON schema is embedded as-is inside the function definition.
-		var schemaMap map[string]interface{}
-		_ = json.Unmarshal(t.Parameters, &schemaMap)
-
-		tools = append(tools, openai.ChatCompletionToolParam{
-			Type: "function",
-			Function: openai.FunctionDefinitionParam{
-				Name:        t.Name,
-				Description: openai.String(t.Description),
-				Parameters:  openai.FunctionParameters(schemaMap),
-			},
-		})
-	}
-	return tools
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/robaa12/goorder-backend/internal/pkg/cache"
+	"github.com/rs/zerolog/log"
 )
 
 // SessionMessage represents a single turn in a conversation thread.
@@ -81,6 +82,7 @@ func sessionKey(userID, conversationID string) string {
 func (s *RedisSessionStore) Load(ctx context.Context, userID, conversationID string) (*ConversationSession, error) {
 	raw, err := s.redis.Get(ctx, sessionKey(userID, conversationID))
 	if err != nil {
+		log.Ctx(ctx).Error().Err(err).Str("conversation_id", conversationID).Msg("ai: failed to load session from redis")
 		return nil, fmt.Errorf("session store Load: %w", err)
 	}
 	if raw == "" {
@@ -98,7 +100,12 @@ func (s *RedisSessionStore) Load(ctx context.Context, userID, conversationID str
 func (s *RedisSessionStore) Save(ctx context.Context, session *ConversationSession, ttl time.Duration) error {
 	// Apply sliding window: keep only the most recent N messages.
 	if len(session.Messages) > s.maxMessages {
-		session.Messages = session.Messages[len(session.Messages)-s.maxMessages:]
+		trimIndex := len(session.Messages) - s.maxMessages
+		// Ensure we don't start the sequence with an orphaned "tool" response.
+		for trimIndex < len(session.Messages) && session.Messages[trimIndex].Role == "tool" {
+			trimIndex++
+		}
+		session.Messages = session.Messages[trimIndex:]
 	}
 	session.UpdatedAt = time.Now().UTC()
 

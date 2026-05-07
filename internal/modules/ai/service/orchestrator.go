@@ -115,20 +115,17 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 
 	const maxIterations = 5 // safety cap on tool-call loops
 	for i := 0; i < maxIterations; i++ {
+		log.Ctx(ctx).Debug().Str("conversation_id", conversationID).Int("iteration", i+1).Msg("ai: tool-call loop iteration")
+
 		llmResp, err := o.llm.ChatCompletion(ctx, llmMessages, toolSlice)
 		if err != nil {
 			log.Ctx(ctx).Error().Err(err).Str("conversation_id", conversationID).Msg("ai: LLM call failed")
-			return o.llmUnavailableResponse(conversationID), nil
+			return o.fallbackResponse(conversationID, fmt.Errorf("llm completion: %w", err)), nil
 		}
 
 		// No tool calls → plain text response, exit loop.
 		if len(llmResp.ToolCalls) == 0 {
 			finalContent = llmResp.Content
-			// Detect slot-filling: LLM asks for missing info without calling a tool.
-			if session.PendingIntent != nil && len(session.PendingIntent.MissingFields) > 0 {
-				needsInput = true
-				missingFields = session.PendingIntent.MissingFields
-			}
 			// Append assistant turn to history.
 			llmMessages = append(llmMessages, LLMMessage{
 				Role:    "assistant",
@@ -140,7 +137,7 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 		// Append assistant tool-call message to the thread.
 		assistantMsg := LLMMessage{
 			Role:      "assistant",
-			ToolCalls: mapLLMToolCalls(llmResp.ToolCalls),
+			ToolCalls: llmResp.ToolCalls,
 		}
 		llmMessages = append(llmMessages, assistantMsg)
 
@@ -178,6 +175,14 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 				ToolCallID: tc.ID,
 				Name:       tc.Function.Name,
 			})
+		}
+	}
+
+	if finalContent == "" {
+		if len(toolCallResults) > 0 {
+			finalContent = "I've processed your request. Is there anything else you need?"
+		} else {
+			finalContent = "I encountered an issue processing your request."
 		}
 	}
 
@@ -274,22 +279,9 @@ func (o *Orchestrator) executeTool(ctx context.Context, userID, conversationID s
 	}
 }
 
-// fallbackResponse returns a structured error response when session infrastructure fails.
+// fallbackResponse returns a structured error response when session infrastructure or LLM fails.
 func (o *Orchestrator) fallbackResponse(conversationID string, err error) *dto.ChatResponse {
 	log.Error().Err(err).Msg("ai: orchestrator infrastructure error, returning fallback")
-	return &dto.ChatResponse{
-		ConversationID: conversationID,
-		Message:        "I'm having trouble processing your request right now. You can try browsing stores and items directly from the app. Please try again in a few moments.",
-		NeedsInput:     false,
-		SuggestedActions: []dto.SuggestedAction{
-			{Label: "Browse stores", Action: "browse_stores"},
-			{Label: "Try again", Action: "retry"},
-		},
-	}
-}
-
-// llmUnavailableResponse is returned when the circuit breaker is open or the LLM fails.
-func (o *Orchestrator) llmUnavailableResponse(conversationID string) *dto.ChatResponse {
 	return &dto.ChatResponse{
 		ConversationID: conversationID,
 		Message:        "I'm having trouble processing your request right now. You can try browsing stores and items directly from the app. Please try again in a few moments.",
@@ -382,8 +374,4 @@ func llmMessagesToSession(msgs []LLMMessage) []SessionMessage {
 		out = append(out, sm)
 	}
 	return out
-}
-
-func mapLLMToolCalls(tcs []LLMToolCall) []LLMToolCall {
-	return tcs
 }

@@ -29,9 +29,10 @@ type Config struct {
 
 // AIConfig holds the configuration for the AI orchestration module.
 type AIConfig struct {
-	Provider       string        // LLM provider identifier, e.g. "openai"
+	Provider       string        // LLM provider identifier: "openai" or "gemini"
 	APIKey         string        // LLM provider API key
-	Model          string        // Model name, e.g. "gpt-4o"
+	BaseURL        string        // Base URL override (empty = use provider default)
+	Model          string        // Model name, e.g. "gpt-4o" or "gemini-2.0-flash"
 	MaxTokens      int           // Maximum response tokens
 	Temperature    float64       // Sampling temperature (0.0–2.0)
 	SystemPrompt   string        // Base system prompt injected on every request
@@ -40,6 +41,7 @@ type AIConfig struct {
 	ToolTimeout    time.Duration // Default per-tool execution timeout (default 10s)
 	RateLimit      int           // Requests per minute per user (default 10)
 	IdempotencyTTL time.Duration // Idempotency key TTL (default 5m)
+	Environment    string        // Server environment ("development" or "production")
 }
 
 type ServerConfig struct {
@@ -292,6 +294,7 @@ func LoadConfig() (*Config, error) {
 		AI: AIConfig{
 			Provider:       viper.GetString("AI_PROVIDER"),
 			APIKey:         viper.GetString("AI_API_KEY"),
+			BaseURL:        viper.GetString("AI_BASE_URL"),
 			Model:          viper.GetString("AI_MODEL"),
 			MaxTokens:      viper.GetInt("AI_MAX_TOKENS"),
 			Temperature:    viper.GetFloat64("AI_TEMPERATURE"),
@@ -301,6 +304,7 @@ func LoadConfig() (*Config, error) {
 			ToolTimeout:    viper.GetDuration("AI_TOOL_TIMEOUT"),
 			RateLimit:      viper.GetInt("AI_RATE_LIMIT"),
 			IdempotencyTTL: viper.GetDuration("AI_IDEMPOTENCY_TTL"),
+			Environment:    viper.GetString("ENV"),
 		},
 	}
 

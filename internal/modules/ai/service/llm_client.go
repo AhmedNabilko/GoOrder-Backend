@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"strings"
 	"time"
 
 	"github.com/openai/openai-go"
 	"github.com/openai/openai-go/option"
+	"github.com/rs/zerolog/log"
 	"github.com/sony/gobreaker"
 
 	"github.com/robaa12/goorder-backend/internal/config"
@@ -62,6 +65,12 @@ Rules:
 8. For cart operations, always confirm what was added/removed.
 9. For order operations, always show the order summary before placing.`
 
+// Provider base URL defaults.
+const (
+	defaultOpenAIBaseURL = "https://api.openai.com/v1/"
+	defaultGeminiBaseURL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+)
+
 // OpenAIClient implements LLMClient using the official openai-go SDK,
 // wrapped in a sony/gobreaker circuit breaker for resilience.
 type OpenAIClient struct {
@@ -69,20 +78,35 @@ type OpenAIClient struct {
 	cfg          *config.AIConfig
 	circBreaker  *gobreaker.CircuitBreaker
 	systemPrompt string
+	isDev        bool // true when running in development environment
 }
 
-// NewOpenAIClient creates an OpenAIClient with a circuit breaker.
+// NewOpenAIClient creates an OpenAIClient configured for the provider set in AIConfig.
+// It resolves the base URL in this priority:
+//  1. cfg.BaseURL (explicit AI_BASE_URL env override)
+//  2. Provider default ("openai" → api.openai.com, "gemini" → generativelanguage.googleapis.com)
+//
 // The breaker opens after 5 consecutive failures and enters half-open after 30s.
 func NewOpenAIClient(cfg *config.AIConfig) *OpenAIClient {
-	client := openai.NewClient(option.WithAPIKey(cfg.APIKey))
+	baseURL := resolveBaseURL(cfg)
+
+	opts := []option.RequestOption{
+		option.WithAPIKey(cfg.APIKey),
+		option.WithBaseURL(baseURL),
+		option.WithMaxRetries(0), // Disable automatic retries to fail fast and not burn quota
+	}
+
+	client := openai.NewClient(opts...)
 
 	systemPrompt := cfg.SystemPrompt
 	if systemPrompt == "" {
 		systemPrompt = defaultSystemPrompt
 	}
 
+	isDev := strings.EqualFold(cfg.Environment, "development")
+
 	cbSettings := gobreaker.Settings{
-		Name:        "openai-llm",
+		Name:        fmt.Sprintf("%s-llm", cfg.Provider),
 		MaxRequests: 1,
 		Interval:    60 * time.Second,
 		Timeout:     30 * time.Second,
@@ -91,15 +115,38 @@ func NewOpenAIClient(cfg *config.AIConfig) *OpenAIClient {
 		},
 	}
 
+	log.Info().
+		Str("provider", cfg.Provider).
+		Str("model", cfg.Model).
+		Str("base_url", baseURL).
+		Bool("dev_mode", isDev).
+		Msg("ai: LLM client initialized")
+
 	return &OpenAIClient{
 		client:       client,
 		cfg:          cfg,
 		circBreaker:  gobreaker.NewCircuitBreaker(cbSettings),
 		systemPrompt: systemPrompt,
+		isDev:        isDev,
 	}
 }
 
-// ChatCompletion sends a conversation to the OpenAI API and returns the model's response.
+// resolveBaseURL determines the final base URL for the LLM provider.
+func resolveBaseURL(cfg *config.AIConfig) string {
+	// Explicit override takes priority.
+	if cfg.BaseURL != "" {
+		return cfg.BaseURL
+	}
+	// Provider-specific defaults.
+	switch strings.ToLower(cfg.Provider) {
+	case "gemini":
+		return defaultGeminiBaseURL
+	default: // "openai" or any unrecognized provider
+		return defaultOpenAIBaseURL
+	}
+}
+
+// ChatCompletion sends a conversation to the LLM API and returns the model's response.
 // It injects the system prompt, converts our types to the SDK types, and unwraps the response.
 func (c *OpenAIClient) ChatCompletion(ctx context.Context, messages []LLMMessage, availableTools []tools.Tool) (LLMResponse, error) {
 	raw, err := c.circBreaker.Execute(func() (interface{}, error) {
@@ -160,13 +207,40 @@ func (c *OpenAIClient) chatCompletion(ctx context.Context, messages []LLMMessage
 		params.Tools = sdkTools
 	}
 
+	log.Debug().
+		Str("provider", c.cfg.Provider).
+		Str("model", c.cfg.Model).
+		Int("message_count", len(sdkMessages)).
+		Int("tool_count", len(availableTools)).
+		Msg("ai: sending LLM request")
+
 	resp, err := c.client.Chat.Completions.New(ctx, params)
 	if err != nil {
-		return LLMResponse{}, fmt.Errorf("openai chat completion: %w", err)
+		logger := log.Error().
+			Err(err).
+			Str("provider", c.cfg.Provider).
+			Str("model", c.cfg.Model)
+
+		// In development, try to extract and log the raw response body for debugging.
+		if c.isDev {
+			rawBody := extractErrorBody(err)
+			if rawBody != "" {
+				logger = logger.Str("raw_response", rawBody)
+			}
+		}
+
+		logger.Msg("ai: LLM request failed")
+		return LLMResponse{}, fmt.Errorf("%s chat completion: %w", c.cfg.Provider, err)
 	}
 
+	log.Debug().
+		Str("provider", c.cfg.Provider).
+		Str("model", c.cfg.Model).
+		Str("finish_reason", string(resp.Choices[0].FinishReason)).
+		Msg("ai: LLM response received")
+
 	if len(resp.Choices) == 0 {
-		return LLMResponse{}, fmt.Errorf("openai returned no choices")
+		return LLMResponse{}, fmt.Errorf("%s returned no choices", c.cfg.Provider)
 	}
 
 	choice := resp.Choices[0]
@@ -191,6 +265,46 @@ func (c *OpenAIClient) chatCompletion(ctx context.Context, messages []LLMMessage
 	}
 
 	return result, nil
+}
+
+// extractErrorBody attempts to read the raw response body from an openai-go SDK error.
+// The SDK wraps HTTP errors in an *openai.Error which implements the error interface.
+// We attempt multiple strategies to extract the underlying body for debugging.
+func extractErrorBody(err error) string {
+	if err == nil {
+		return ""
+	}
+
+	// Strategy 1: Check if the error wraps an apierror with Body() method.
+	type bodyer interface {
+		Body() io.Reader
+	}
+	if be, ok := err.(bodyer); ok {
+		if body, readErr := io.ReadAll(be.Body()); readErr == nil && len(body) > 0 {
+			return string(body)
+		}
+	}
+
+	// Strategy 2: Check if the error itself has a DumpResponse or similar.
+	type dumper interface {
+		DumpResponse() string
+	}
+	if de, ok := err.(dumper); ok {
+		return de.DumpResponse()
+	}
+
+	// Strategy 3: The error message from the SDK often contains the body inline.
+	errStr := err.Error()
+	if strings.Contains(errStr, "{") {
+		// Try to extract JSON from the error string.
+		start := strings.Index(errStr, "{")
+		end := strings.LastIndex(errStr, "}")
+		if start >= 0 && end > start {
+			return errStr[start : end+1]
+		}
+	}
+
+	return ""
 }
 
 // buildAssistantToolCallMessage converts an assistant message that contains tool_calls
