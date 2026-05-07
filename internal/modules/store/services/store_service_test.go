@@ -78,6 +78,22 @@ func (m *MockStoreRepository) UpdateRating(ctx context.Context, id uuid.UUID, ra
 	args := m.Called(ctx, id, rating, totalReviews)
 	return args.Error(0)
 }
+func (m *MockStoreRepository) UpdateTotalOrders(ctx context.Context, id uuid.UUID, totalOrders int) error {
+	args := m.Called(ctx, id, totalOrders)
+	return args.Error(0)
+}
+func (m *MockStoreRepository) UpdateTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, totalOrders int) error {
+	args := m.Called(ctx, tx, id, totalOrders)
+	return args.Error(0)
+}
+func (m *MockStoreRepository) IncrementTotalOrders(ctx context.Context, id uuid.UUID, delta int) error {
+	args := m.Called(ctx, id, delta)
+	return args.Error(0)
+}
+func (m *MockStoreRepository) IncrementTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, delta int) error {
+	args := m.Called(ctx, tx, id, delta)
+	return args.Error(0)
+}
 
 func (m *MockStoreRepository) UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error {
 	args := m.Called(ctx, translations)

@@ -95,6 +95,18 @@ func (m *mockStoreRepository) UpdateRating(ctx context.Context, id uuid.UUID, ra
 	}
 	return nil
 }
+func (m *mockStoreRepository) UpdateTotalOrders(ctx context.Context, id uuid.UUID, totalOrders int) error {
+	return nil
+}
+func (m *mockStoreRepository) UpdateTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, totalOrders int) error {
+	return nil
+}
+func (m *mockStoreRepository) IncrementTotalOrders(ctx context.Context, id uuid.UUID, delta int) error {
+	return nil
+}
+func (m *mockStoreRepository) IncrementTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, delta int) error {
+	return nil
+}
 func (m *mockStoreRepository) UpsertTranslations(ctx context.Context, translations []storemodels.StoreTranslation) error {
 	return nil
 }

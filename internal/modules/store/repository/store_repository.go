@@ -29,6 +29,10 @@ type StoreRepository interface {
 	ToggleOpen(ctx context.Context, id uuid.UUID, isOpen bool) error
 	UpdateImage(ctx context.Context, id uuid.UUID, imageType string, imageURL string) error
 	UpdateRating(ctx context.Context, id uuid.UUID, rating float64, totalReviews int) error
+	UpdateTotalOrders(ctx context.Context, id uuid.UUID, totalOrders int) error
+	UpdateTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, totalOrders int) error
+	IncrementTotalOrders(ctx context.Context, id uuid.UUID, delta int) error
+	IncrementTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, delta int) error
 	UpsertTranslations(ctx context.Context, translations []models.StoreTranslation) error
 	ReplaceCategories(ctx context.Context, storeID uuid.UUID, categoryIDs []uuid.UUID) error
 
@@ -340,6 +344,32 @@ func (r *GORMStoreRepository) UpdateRating(ctx context.Context, id uuid.UUID, ra
 			"rating":        rating,
 			"total_reviews": totalReviews,
 		}).Error
+}
+
+// UpdateTotalOrders updates the store's total order count
+func (r *GORMStoreRepository) UpdateTotalOrders(ctx context.Context, id uuid.UUID, totalOrders int) error {
+	return r.UpdateTotalOrdersWithTx(ctx, r.db, id, totalOrders)
+}
+
+// UpdateTotalOrdersWithTx updates the store's total order count using a transaction
+func (r *GORMStoreRepository) UpdateTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, totalOrders int) error {
+	return tx.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("id = ?", id).
+		Update("total_orders", totalOrders).Error
+}
+
+// IncrementTotalOrders increments or decrements the store's total order count
+func (r *GORMStoreRepository) IncrementTotalOrders(ctx context.Context, id uuid.UUID, delta int) error {
+	return r.IncrementTotalOrdersWithTx(ctx, r.db, id, delta)
+}
+
+// IncrementTotalOrdersWithTx increments or decrements the store's total order count using a transaction
+func (r *GORMStoreRepository) IncrementTotalOrdersWithTx(ctx context.Context, tx *gorm.DB, id uuid.UUID, delta int) error {
+	return tx.WithContext(ctx).
+		Model(&models.Store{}).
+		Where("id = ?", id).
+		UpdateColumn("total_orders", gorm.Expr("total_orders + ?", delta)).Error
 }
 
 // UpsertTranslations inserts or updates store translations

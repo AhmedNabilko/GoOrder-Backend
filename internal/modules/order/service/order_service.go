@@ -326,6 +326,10 @@ func (s *orderService) PlaceOrderFromCart(ctx context.Context, input *orderdto.P
 			}
 		}
 
+		if err := s.storeRepo.IncrementTotalOrdersWithTx(ctx, tx, input.StoreID, 1); err != nil {
+			return err
+		}
+
 		return nil
 	})
 
@@ -584,6 +588,11 @@ func (s *orderService) UpdateOrderStatus(ctx context.Context, orderID uuid.UUID,
 			return nil, apperrors.InternalServerError("Failed to cancel order", err)
 		}
 
+		// Decrement total orders for the store
+		if err := s.storeRepo.IncrementTotalOrders(ctx, order.StoreID, -1); err != nil {
+			logger.Error(err, "Failed to decrement store total orders on cancellation")
+		}
+
 		updatedOrder, err := s.repo.GetByIDWithItems(ctx, orderID)
 		if err != nil {
 			return nil, err
@@ -624,6 +633,11 @@ func (s *orderService) CancelOrder(ctx context.Context, orderID uuid.UUID, reaso
 
 	if err := s.repo.Update(ctx, order); err != nil {
 		return nil, apperrors.InternalServerError("Failed to cancel order", err)
+	}
+
+	// Decrement total orders for the store
+	if err := s.storeRepo.IncrementTotalOrders(ctx, order.StoreID, -1); err != nil {
+		logger.Error(err, "Failed to decrement store total orders on cancellation")
 	}
 
 	updatedOrder, err := s.repo.GetByIDWithItems(ctx, orderID)
