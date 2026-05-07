@@ -58,7 +58,7 @@ func (h *CartHandler) GetCart(c *fiber.Ctx) error {
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param request body github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddCartItemRequest true "Add cart item request"
+// @Param request body dto.AddCartItemRequest true "Add cart item request"
 // @Success 200 {object} responses.Response "Item added to cart successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request - validation failed or menu item not found"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
@@ -95,7 +95,7 @@ func (h *CartHandler) AddItem(c *fiber.Ctx) error {
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param item_id path string true "Cart item UUID"
-// @Param request body github_com_robaa12_goorder-backend_internal_modules_cart_dto.UpdateCartItemRequest true "Update cart item request"
+// @Param request body dto.UpdateCartItemRequest true "Update cart item request"
 // @Success 200 {object} responses.Response "Cart item updated successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request - validation failed or item not found"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
@@ -198,7 +198,7 @@ func (h *CartHandler) ClearCart(c *fiber.Ctx) error {
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param request body github_com_robaa12_goorder-backend_internal_modules_cart_dto.ApplyVoucherRequest true "Apply voucher request"
+// @Param request body dto.ApplyVoucherRequest true "Apply voucher request"
 // @Success 200 {object} responses.Response "Voucher applied successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid voucher code or cart"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
@@ -238,7 +238,7 @@ func (h *CartHandler) ApplyVoucher(c *fiber.Ctx) error {
 // @Produce json
 // @Security BearerAuth
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
-// @Param request body github_com_robaa12_goorder-backend_internal_modules_cart_dto.AddBundleToCartRequest true "Add bundle to cart request"
+// @Param request body dto.AddBundleToCartRequest true "Add bundle to cart request"
 // @Success 200 {object} responses.Response "Bundle added to cart successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request - validation failed or bundle not found"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"

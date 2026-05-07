@@ -26,6 +26,8 @@ type ToolCallInput struct {
 	UserID string
 	// Lang is the resolved Accept-Language value (e.g. "en", "ar").
 	Lang string
+	// CityID is the default city context provided by the app, if any.
+	CityID string
 }
 
 // ToolCallOutput is the result of a successful or failed tool execution.

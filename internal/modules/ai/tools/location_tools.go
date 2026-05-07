@@ -105,9 +105,9 @@ func NewSearchCityTool(citySvc service.CityService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("failed to parse arguments: %w", err)
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			params := service.ListParams{
@@ -177,9 +177,9 @@ func NewCheckLocationAvailabilityTool(citySvc service.CityService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("failed to parse arguments: %w", err)
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			availability, err := executeWithBreaker(breaker, func() (*citydto.DeliveryCheckResponse, error) {

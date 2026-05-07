@@ -59,9 +59,9 @@ func NewMakeOrderTool(orderSvc service.OrderService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid address_id: %w", err)
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			var deliveryNotes *string
@@ -141,9 +141,9 @@ func NewCancelOrderTool(orderSvc service.OrderService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid order_id: %w", err)
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			order, err := executeWithBreaker(breaker, func() (*models.Order, error) {
@@ -199,9 +199,9 @@ func NewGetOrderStatusTool(orderSvc service.OrderService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("failed to parse arguments: %w", err)
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			if args.OrderID == "" {

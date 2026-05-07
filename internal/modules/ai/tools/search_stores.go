@@ -78,7 +78,13 @@ func NewSearchStoresTool(storeSvc services.PublicStoreService) *Tool {
 				if parsed, err := uuid.Parse(args.CityID); err == nil {
 					req.CityID = &parsed
 				}
+			} else if input.CityID != "" {
+				// Fallback to app's default city if LLM didn't specify one
+				if parsed, err := uuid.Parse(input.CityID); err == nil {
+					req.CityID = &parsed
+				}
 			}
+
 			if args.CityName != "" {
 				req.CityName = &args.CityName
 			}
@@ -86,9 +92,9 @@ func NewSearchStoresTool(storeSvc services.PublicStoreService) *Tool {
 				req.PageSize = args.Limit
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 			req.Lang = lang
 

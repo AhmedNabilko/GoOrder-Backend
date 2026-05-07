@@ -20,10 +20,9 @@ func NewSuggestOffersTool(offerSvc service.OfferService) *Tool {
 			"properties": {}
 		}`),
 		Handler: func(ctx context.Context, input ToolCallInput) (ToolCallOutput, error) {
-			// Extract language from context if available, otherwise default to "en"
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			// For suggestions, we get a general list of active offers without store filter

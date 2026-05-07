@@ -20,9 +20,9 @@ func NewGetAvailableCitiesTool(citySvc service.CityService) *Tool {
 			"properties": {}
 		}`),
 		Handler: func(ctx context.Context, input ToolCallInput) (ToolCallOutput, error) {
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			params := service.ListParams{

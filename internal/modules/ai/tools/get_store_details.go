@@ -40,9 +40,9 @@ func NewGetStoreDetailsTool(storeSvc services.PublicStoreService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid store_id: %w", err)
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			// We don't have user coordinates or userID natively in AI context yet.

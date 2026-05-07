@@ -39,10 +39,9 @@ func NewGetStoreOffersTool(offerSvc service.OfferService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid store_id: %w", err)
 			}
 
-			// Extract language from context if available, otherwise default to "en"
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			req := dto.PublicOfferListRequest{

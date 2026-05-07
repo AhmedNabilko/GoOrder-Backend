@@ -53,7 +53,7 @@ func NewOrchestrator(
 //  4. Call the LLM; if tool_calls returned → execute each tool → feed results back.
 //  5. Return the final LLM text response as a ChatResponse.
 //  6. Persist updated session and idempotency entry.
-func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *dto.ChatRequest) (*dto.ChatResponse, error) {
+func (o *Orchestrator) ProcessMessage(ctx context.Context, userID, lang, cityID string, req *dto.ChatRequest) (*dto.ChatResponse, error) {
 	// --- Idempotency check ---
 	if req.IdempotencyKey != "" {
 		if cached, err := o.idempotency.Get(ctx, req.IdempotencyKey); err == nil && cached != nil {
@@ -117,7 +117,7 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 	for i := 0; i < maxIterations; i++ {
 		log.Ctx(ctx).Debug().Str("conversation_id", conversationID).Int("iteration", i+1).Msg("ai: tool-call loop iteration")
 
-		llmResp, err := o.llm.ChatCompletion(ctx, llmMessages, toolSlice)
+		llmResp, err := o.llm.ChatCompletion(ctx, llmMessages, toolSlice, lang, req.CityID)
 		if err != nil {
 			log.Ctx(ctx).Error().Err(err).Str("conversation_id", conversationID).Msg("ai: LLM call failed")
 			return o.fallbackResponse(conversationID, fmt.Errorf("llm completion: %w", err)), nil
@@ -143,7 +143,7 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 
 		// Execute each tool and append results.
 		for _, tc := range llmResp.ToolCalls {
-			result := o.executeTool(ctx, userID, conversationID, tc)
+			result := o.executeTool(ctx, userID, lang, cityID, conversationID, tc)
 			toolCallResults = append(toolCallResults, result)
 
 			// Detect if the tool explicitly requested missing input (e.g. requestLocation)
@@ -213,7 +213,7 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID string, req *d
 }
 
 // executeTool runs a single tool call with timeout enforcement and structured error handling.
-func (o *Orchestrator) executeTool(ctx context.Context, userID, conversationID string, tc LLMToolCall) dto.ToolCallResult {
+func (o *Orchestrator) executeTool(ctx context.Context, userID, lang, cityID, conversationID string, tc LLMToolCall) dto.ToolCallResult {
 	start := time.Now()
 	logger := log.Ctx(ctx).With().
 		Str("conversation_id", conversationID).
@@ -245,6 +245,8 @@ func (o *Orchestrator) executeTool(ctx context.Context, userID, conversationID s
 		ToolCallID: tc.ID,
 		Arguments:  json.RawMessage(tc.Function.Arguments),
 		UserID:     userID,
+		Lang:       lang,
+		CityID:     cityID,
 	}
 
 	output, err := tool.Handler(toolCtx, input)

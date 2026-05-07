@@ -49,9 +49,9 @@ func NewGetItemDetailsTool(menuSvc service.PublicMenuService) *Tool {
 				return ToolCallOutput{}, fmt.Errorf("invalid store_id: %w", err)
 			}
 
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 			item, err := executeWithBreaker(breaker, func() (*dto.MenuItemResponse, error) {

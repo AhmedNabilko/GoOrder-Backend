@@ -48,14 +48,13 @@ type LLMResponse struct {
 
 // LLMClient is the abstraction over the underlying LLM provider.
 type LLMClient interface {
-	ChatCompletion(ctx context.Context, messages []LLMMessage, availableTools []tools.Tool) (LLMResponse, error)
+	ChatCompletion(ctx context.Context, messages []LLMMessage, availableTools []tools.Tool, lang string, cityID string) (LLMResponse, error)
 }
 
-// defaultSystemPrompt is used when AI_SYSTEM_PROMPT is not configured.
-const defaultSystemPrompt = `You are GoOrder's AI assistant helping customers find food, manage their cart, and place orders.
+const defaultSystemPrompt = `You are (Bsohula - English) / (بسـهولة - Arabic) AI assistant helping customers find food, manage their cart, and place orders.
 
 Rules:
-1. Respond in the same language the user writes in (English or Arabic).
+1. You MUST respond in the language the user prefers: {{LANG}}. If Arabic is requested, you MUST use Egyptian colloquial Arabic (عامية مصري).
 2. When you need information that isn't provided (like location), ask politely.
 3. Use the available tools to search for items, stores, manage the cart, and handle orders.
 4. Never make up item names, prices, or store information — always use tool results.
@@ -63,7 +62,10 @@ Rules:
 6. If a user's request is unclear, ask for clarification rather than guessing.
 7. When showing search results, include item names, prices, and store names.
 8. For cart operations, always confirm what was added/removed.
-9. For order operations, always show the order summary before placing.`
+9. For order operations, always show the order summary before placing.
+
+Context:
+- The user's current selected city ID is: {{CITY_ID}} (Use this when searching for stores unless the user explicitly asks for another city).`
 
 // Provider base URL defaults.
 const (
@@ -148,9 +150,9 @@ func resolveBaseURL(cfg *config.AIConfig) string {
 
 // ChatCompletion sends a conversation to the LLM API and returns the model's response.
 // It injects the system prompt, converts our types to the SDK types, and unwraps the response.
-func (c *OpenAIClient) ChatCompletion(ctx context.Context, messages []LLMMessage, availableTools []tools.Tool) (LLMResponse, error) {
+func (c *OpenAIClient) ChatCompletion(ctx context.Context, messages []LLMMessage, availableTools []tools.Tool, lang string, cityID string) (LLMResponse, error) {
 	raw, err := c.circBreaker.Execute(func() (interface{}, error) {
-		return c.chatCompletion(ctx, messages, availableTools)
+		return c.chatCompletion(ctx, messages, availableTools, lang, cityID)
 	})
 	if err != nil {
 		return LLMResponse{}, err
@@ -158,7 +160,7 @@ func (c *OpenAIClient) ChatCompletion(ctx context.Context, messages []LLMMessage
 	return raw.(LLMResponse), nil
 }
 
-func (c *OpenAIClient) chatCompletion(ctx context.Context, messages []LLMMessage, availableTools []tools.Tool) (LLMResponse, error) {
+func (c *OpenAIClient) chatCompletion(ctx context.Context, messages []LLMMessage, availableTools []tools.Tool, lang string, cityID string) (LLMResponse, error) {
 	// Build the SDK message list, prepending the system prompt.
 	params := openai.ChatCompletionNewParams{
 		Model:       c.cfg.Model,
@@ -166,9 +168,24 @@ func (c *OpenAIClient) chatCompletion(ctx context.Context, messages []LLMMessage
 		Temperature: openai.Float(c.cfg.Temperature),
 	}
 
+	// Dynamically inject language and city context into the system prompt.
+	sysContent := c.systemPrompt
+	langName := "English"
+	if lang == "ar" {
+		langName = "Arabic (عامية مصري)"
+	}
+	sysContent = strings.ReplaceAll(sysContent, "{{LANG}}", langName)
+	
+	if cityID != "" {
+		sysContent = strings.ReplaceAll(sysContent, "{{CITY_ID}}", cityID)
+	} else {
+		// Remove the city context line if no city is provided
+		sysContent = strings.ReplaceAll(sysContent, "\n- The user's current selected city ID is: {{CITY_ID}} (Use this when searching for stores unless the user explicitly asks for another city).", "")
+	}
+
 	// System message first.
 	sdkMessages := []openai.ChatCompletionMessageParamUnion{
-		openai.SystemMessage(c.systemPrompt),
+		openai.SystemMessage(sysContent),
 	}
 
 	// Append conversation history.

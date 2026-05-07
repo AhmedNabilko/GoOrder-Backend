@@ -76,10 +76,9 @@ func NewSearchItemsTool(menuSvc service.PublicMenuService) *Tool {
 				filter.Limit = 10
 			}
 
-			// Extract language from context if available, otherwise default to "en"
-			lang := "en"
-			if l, ok := ctx.Value("lang").(string); ok && l != "" {
-				lang = l
+			lang := input.Lang
+			if lang == "" {
+				lang = "en"
 			}
 
 

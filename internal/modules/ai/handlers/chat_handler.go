@@ -30,6 +30,7 @@ func NewChatHandler(orchestrator *service.Orchestrator) *ChatHandler {
 // @Produce      json
 // @Security     BearerAuth
 // @Param        X-Idempotency-Key  header    string          false  "Client idempotency key (max 128 chars)"
+// @Param        Accept-Language    header    string          false  "Preferred language (en or ar). Default: en" default(en)
 // @Param        body               body      dto.ChatRequest true   "Chat request"
 // @Success      200                {object}  responses.Response{data=dto.ChatResponse}
 // @Failure      400                {object}  responses.Response
@@ -57,8 +58,14 @@ func (h *ChatHandler) HandleChat(c *fiber.Ctx) error {
 		return responses.Error(c, commonErrors.Unauthorized("Unauthorized", err))
 	}
 
+	// Extract language from Fiber context (set by I18nMiddleware).
+	lang := "en"
+	if l, ok := c.Locals("lang").(string); ok && l != "" {
+		lang = l
+	}
+
 	// Delegate to the orchestrator.
-	resp, err := h.orchestrator.ProcessMessage(c.UserContext(), userID, &req)
+	resp, err := h.orchestrator.ProcessMessage(c.UserContext(), userID, lang, req.CityID, &req)
 	if err != nil {
 		if appErr, ok := err.(*commonErrors.AppError); ok {
 			return responses.Error(c, appErr)
