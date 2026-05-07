@@ -644,6 +644,12 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	storeOwnerHandler := storeHandlers.NewStoreOwnerHandler(ownerStoreSvc, imageStoreSvc)
 	adminStoreHandler := storeHandlers.NewAdminHandler(adminStoreSvc, imageStoreSvc)
 
+	// Wallet module wiring — MUST be initialized before store routes so
+	// /my-wallet can be registered in the stores group before /:id
+	walletRepo := walletRepository.NewWalletRepository(db)
+	walletSvc := walletService.NewWalletService(db, walletRepo, storeRepo, cityRepo, userRepository)
+	walletHandler := walletHandlers.NewWalletHandler(walletSvc)
+
 	// Review module wiring - MUST be registered BEFORE mall routes
 	// because RegisterMallRoutes creates a Group("/malls", auth, ...) which applies
 	// auth middleware to ALL /malls/* routes via Use() internally in Fiber v2.
@@ -727,6 +733,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	stores.Get("", optionalAuthMW, prefLang, publicStoreHandler.ListStores)
 	stores.Get("/my-store", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetMyStore)
 	stores.Get("/my-store/status-reason", authMW, prefLang, middleware.RequireStoreOwner(), storeOwnerHandler.GetStatusReason)
+	stores.Get("/my-wallet", authMW, prefLang, walletHandler.GetMyWallet)
 	stores.Get("/:id", optionalAuthMW, prefLang, publicStoreHandler.GetStoreByID)
 	stores.Get("/:store_id/menu-items", optionalAuthMW, prefLang, menuHandler.List)
 	stores.Get("/:store_id/menu-items/:id/edit", authMW, prefLang, middleware.RequireStoreOwner(), menuHandler.GetByIDForEdit)
@@ -870,12 +877,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	orderRepo := orderRepository.NewOrderRepository(db)
 	paymobSvc := paymobService.NewPaymobService(&cfg.PayMob)
 	// Wallet module wiring
-	walletRepo := walletRepository.NewWalletRepository(db)
-	walletSvc := walletService.NewWalletService(db, walletRepo, storeRepo, cityRepo, userRepository)
-	walletHandler := walletHandlers.NewWalletHandler(walletSvc)
-	// Wallet routes - register on stores group (static routes beat parametric regardless of order)
-	walletStores := v1.Group("/stores", authMW, prefLang)
-	walletStores.Get("/my-wallet", walletHandler.GetMyWallet)
 	// Admin wallet routes
 	adminWallets := v1.Group("/admin/wallets", authMW, prefLang, middleware.RequireAdmin())
 	adminWallets.Get("", walletHandler.AdminListWallets)
