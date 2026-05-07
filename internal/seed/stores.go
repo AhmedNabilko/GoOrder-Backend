@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"gorm.io/datatypes"
@@ -15,6 +16,72 @@ import (
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	zonesmodels "github.com/robaa12/goorder-backend/internal/modules/zones/models"
 )
+
+type storeJSONData struct {
+	Category      string `json:"category"`
+	NameEn        string `json:"name_en"`
+	NameAr        string `json:"name_ar"`
+	DescriptionEn string `json:"description_en"`
+	DescriptionAr string `json:"description_ar"`
+	Address       string `json:"address"`
+	MapURL        string `json:"map_url"`
+	Phone         any    `json:"phone"`
+	Website       string `json:"website"`
+	Instagram     string `json:"instagram"`
+	Facebook      string `json:"facebook"`
+	Mall          string `json:"mall"`
+}
+
+func loadStoresFromJSON() ([]storeSeed, error) {
+	items, err := loadJSONSlice[storeJSONData]("stores.json")
+	if err != nil {
+		return nil, err
+	}
+
+	seeds := make([]storeSeed, 0, len(items))
+	for index, item := range items {
+		phone := strings.TrimSpace(fmt.Sprint(item.Phone))
+		if phone == "<nil>" {
+			phone = ""
+		}
+		if len(phone) > 20 {
+			phone = phone[:20]
+		}
+
+		seeds = append(seeds, storeSeed{
+			Phone:                 phone,
+			OwnerEmail:            storeOwnerEmailForIndex(index),
+			CategorySlugs:         []string{normalizeSlug(item.Category)},
+			MallNameEn:            item.Mall,
+			CityNameEn:            SeedCityEnglishName,
+			ZoneNameEn:            "",
+			Status:                storemodels.StatusApproved,
+			IsOpen:                true,
+			Email:                 "",
+			Address:               item.Address,
+			Country:               CountryNameEgypt,
+			Latitude:              0,
+			Longitude:             0,
+			DeliveryFee:           0,
+			MinimumOrder:          0,
+			EstimatedDeliveryTime: 0,
+			StoreUIType:           storemodels.StoreUITypeNormal,
+			LogoURL:               "",
+			CoverURL:              "",
+			Rating:                0,
+			TotalReviews:          0,
+			TotalOrders:           0,
+			IsFeatured:            false,
+			OperatingHours:        datatypes.JSON([]byte("{}")),
+			NameEn:                item.NameEn,
+			NameAr:                item.NameAr,
+			DescriptionEn:         item.DescriptionEn,
+			DescriptionAr:         item.DescriptionAr,
+		})
+	}
+
+	return seeds, nil
+}
 
 type storeSeed struct {
 	Phone                 string
@@ -52,16 +119,16 @@ var demoStores = []storeSeed{
 		Phone:                 "+20223334444",
 		OwnerEmail:            DemoOwnerEmail,
 		CategorySlugs:         []string{"pizza", "food-beverages"},
-		MallNameEn:            "Nile City Mall",
-		CityNameEn:            "Cairo",
-		ZoneNameEn:            "Downtown Cairo",
+		MallNameEn:            "City Mall",
+		CityNameEn:            SeedCityEnglishName,
+		ZoneNameEn:            "Zone 11",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@pizzaparadise.local",
-		Address:               "15 Tahrir Square, Downtown Cairo",
-		Country:               "Egypt",
-		Latitude:              30.0444,
-		Longitude:             31.2357,
+		Address:               "15 Sadat City Main Street",
+		Country:               CountryNameEgypt,
+		Latitude:              30.3763,
+		Longitude:             30.5075,
 		DeliveryFee:           15,
 		MinimumOrder:          50,
 		EstimatedDeliveryTime: 30,
@@ -82,16 +149,16 @@ var demoStores = []storeSeed{
 		Phone:                 "+20335556666",
 		OwnerEmail:            DemoOwner2Email,
 		CategorySlugs:         []string{"burgers", "food-beverages"},
-		MallNameEn:            "Nile City Mall",
-		CityNameEn:            "Cairo",
-		ZoneNameEn:            "Heliopolis",
+		MallNameEn:            "Plaza Mall",
+		CityNameEn:            SeedCityEnglishName,
+		ZoneNameEn:            "Zone 1",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@quickbites.local",
-		Address:               "22 Heliopolis Street, Cairo",
-		Country:               "Egypt",
-		Latitude:              31.2001,
-		Longitude:             29.9187,
+		Address:               "22 Sadat City Plaza Road",
+		Country:               CountryNameEgypt,
+		Latitude:              30.3773,
+		Longitude:             30.5085,
 		DeliveryFee:           20,
 		MinimumOrder:          30,
 		EstimatedDeliveryTime: 25,
@@ -112,16 +179,16 @@ var demoStores = []storeSeed{
 		Phone:                 "+20226667777",
 		OwnerEmail:            DemoOwner3Email,
 		CategorySlugs:         []string{"fresh-produce", "groceries-essentials", "dairy"},
-		MallNameEn:            "Mall of Arabia",
-		CityNameEn:            "Giza",
-		ZoneNameEn:            "6th of October",
+		MallNameEn:            "Seven Stars Mall",
+		CityNameEn:            SeedCityEnglishName,
+		ZoneNameEn:            "Zone 5",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@freshmarket.local",
-		Address:               "10 Pyramids Road, Giza",
-		Country:               "Egypt",
-		Latitude:              30.0131,
-		Longitude:             31.2089,
+		Address:               "10 Sadat City Market Street",
+		Country:               CountryNameEgypt,
+		Latitude:              30.3803,
+		Longitude:             30.5115,
 		DeliveryFee:           10,
 		MinimumOrder:          100,
 		EstimatedDeliveryTime: 40,
@@ -140,18 +207,18 @@ var demoStores = []storeSeed{
 	},
 	{
 		Phone:                 "+20227778888",
-		OwnerEmail:            DemoAdminEmail,
+		OwnerEmail:            DemoOwner4Email,
 		CategorySlugs:         []string{"medicines", "health-wellness"},
-		MallNameEn:            "Nile City Mall",
-		CityNameEn:            "Cairo",
-		ZoneNameEn:            "Heliopolis",
+		MallNameEn:            "El Salam Mall",
+		CityNameEn:            SeedCityEnglishName,
+		ZoneNameEn:            "Zone 1",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@healthplus.local",
-		Address:               "5 Heliopolis Avenue, Cairo",
-		Country:               "Egypt",
-		Latitude:              30.0876,
-		Longitude:             31.3250,
+		Address:               "5 Sadat City Health Avenue",
+		Country:               CountryNameEgypt,
+		Latitude:              30.3783,
+		Longitude:             30.5095,
 		DeliveryFee:           5,
 		MinimumOrder:          20,
 		EstimatedDeliveryTime: 20,
@@ -170,18 +237,18 @@ var demoStores = []storeSeed{
 	},
 	{
 		Phone:                 "+20228889999",
-		OwnerEmail:            DemoDriverEmail,
+		OwnerEmail:            DemoOwner5Email,
 		CategorySlugs:         []string{"desserts", "food-beverages"},
-		MallNameEn:            "Mall of Arabia",
-		CityNameEn:            "Giza",
-		ZoneNameEn:            "Dokki",
+		MallNameEn:            "Dar Misr Mall",
+		CityNameEn:            SeedCityEnglishName,
+		ZoneNameEn:            "Zone 15",
 		Status:                storemodels.StatusApproved,
 		IsOpen:                true,
 		Email:                 "contact@sweetdelights.local",
-		Address:               "30 Dokki Street, Giza",
-		Country:               "Egypt",
-		Latitude:              30.0389,
-		Longitude:             31.2121,
+		Address:               "30 Sadat City Sweets Street",
+		Country:               CountryNameEgypt,
+		Latitude:              30.3883,
+		Longitude:             30.5195,
 		DeliveryFee:           8,
 		MinimumOrder:          40,
 		EstimatedDeliveryTime: 35,
@@ -201,19 +268,26 @@ var demoStores = []storeSeed{
 }
 
 func SeedStores(db *gorm.DB) (int, error) {
+	storeSeeds, err := loadStoresFromJSON()
+	if err != nil {
+		return 0, fmt.Errorf("failed to load stores.json: %w", err)
+	}
+
+	storeSeeds = append(storeSeeds, demoStores...)
+
 	created := 0
 
-	for _, storeData := range demoStores {
-		var store storemodels.Store
-		err := db.Where("phone = ?", storeData.Phone).First(&store).Error
-		storeExists := err == nil
-		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			return created, fmt.Errorf("failed checking store %s: %w", storeData.Phone, err)
-		}
-
+	for _, storeData := range storeSeeds {
 		ownerID, err := findUserIDByEmail(db, storeData.OwnerEmail)
 		if err != nil {
 			return created, err
+		}
+
+		var store storemodels.Store
+		err = db.Where("owner_id = ?", ownerID).First(&store).Error
+		storeExists := err == nil
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return created, fmt.Errorf("failed checking store %s: %w", storeData.Phone, err)
 		}
 
 		cityID, err := findCityIDByEnglishName(db, storeData.CityNameEn)
@@ -223,7 +297,7 @@ func SeedStores(db *gorm.DB) (int, error) {
 
 		categoryIDs, err := findCategoryIDsBySlugs(db, storeData.CategorySlugs)
 		if err != nil {
-			return created, err
+			categoryIDs = []uuid.UUID{}
 		}
 
 		var zoneID *uuid.UUID
@@ -322,11 +396,23 @@ func SeedStores(db *gorm.DB) (int, error) {
 }
 
 func SeedStoreTranslations(db *gorm.DB) (int, error) {
+	storeSeeds, err := loadStoresFromJSON()
+	if err != nil {
+		return 0, fmt.Errorf("failed to load stores.json: %w", err)
+	}
+
+	storeSeeds = append(storeSeeds, demoStores...)
+
 	created := 0
 
-	for _, storeData := range demoStores {
+	for _, storeData := range storeSeeds {
+		ownerID, err := findUserIDByEmail(db, storeData.OwnerEmail)
+		if err != nil {
+			return created, err
+		}
+
 		var store storemodels.Store
-		if err := db.Where("phone = ?", storeData.Phone).First(&store).Error; err != nil {
+		if err := db.Where("owner_id = ?", ownerID).First(&store).Error; err != nil {
 			return created, fmt.Errorf("failed loading store %s for translations: %w", storeData.Phone, err)
 		}
 
@@ -440,6 +526,14 @@ func findZoneIDByEnglishName(db *gorm.DB, cityName, zoneName string) (uuid.UUID,
 	}
 
 	return zone.ID, nil
+}
+
+func findStoreIDByOwner(db *gorm.DB, ownerID uuid.UUID) (uuid.UUID, error) {
+	var store storemodels.Store
+	if err := db.Where("owner_id = ?", ownerID).First(&store).Error; err != nil {
+		return uuid.Nil, fmt.Errorf("failed finding store for owner %s: %w", ownerID, err)
+	}
+	return store.ID, nil
 }
 
 func mustJSON(v interface{}) datatypes.JSON {

@@ -1,0 +1,15 @@
+[
+    {
+        "key": "sadat-city",
+        "latitude": 30.3763071,
+        "longitude": 30.5075133,
+        "baseDeliveryFee": 10,
+        "serviceFeeFixed": 5,
+        "supportPhone": "+20482600000",
+        "imageURL": "https://via.placeholder.com/600x400?text=Sadat+City",
+        "name_en": "Sadat City",
+        "name_ar": "مدينة السادات",
+        "isDeliveryEnabled": true,
+        "status": true
+    }
+]

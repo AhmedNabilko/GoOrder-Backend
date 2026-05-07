@@ -1,0 +1,58 @@
+[
+    {
+        "zoneId": "Zone 13",
+        "name": {
+            "en": "Pyramids Mall",
+            "ar": "مول الأهرامات"
+        },
+        "mapUrl": "https://maps.app.goo.gl/9oqNezKo6LgELxbf8"
+    },
+    {
+        "zoneId": "Zone 1",
+        "name": {
+            "en": "Plaza Mall",
+            "ar": "بلازا مول"
+        },
+        "mapUrl": "https://maps.app.goo.gl/vfJnjCbNSXVmzMtd9"
+    },
+    {
+        "zoneId": "Zone 5",
+        "name": {
+            "en": "Seven Stars Mall",
+            "ar": "مول سفن ستارز"
+        },
+        "mapUrl": "https://maps.app.goo.gl/gWSdezmx3w25SZBu5"
+    },
+    {
+        "zoneId": "Zone 5",
+        "name": {
+            "en": "El Zohor Mall",
+            "ar": "مول الزهور"
+        },
+        "mapUrl": "https://maps.app.goo.gl/p9SeTZ2gKtmsUx8a8"
+    },
+    {
+        "zoneId": "Zone 11",
+        "name": {
+            "en": "City Mall",
+            "ar": "سيتي مول"
+        },
+        "mapUrl": "https://maps.app.goo.gl/PTGfRbwv2WCtUrM99"
+    },
+    {
+        "zoneId": "Zone 1",
+        "name": {
+            "en": "El Salam Mall",
+            "ar": "مول السلام"
+        },
+        "mapUrl": "https://maps.app.goo.gl/US5Mq8bW2P6w4FvRA"
+    },
+    {
+        "zoneId": "Zone 15",
+        "name": {
+            "en": "Dar Misr Mall",
+            "ar": "مول دار مصر"
+        },
+        "mapUrl": "https://maps.app.goo.gl/L4sTyeFfqLZ8qg3w6"
+    }
+]

@@ -1,8 +1,13 @@
 package seed
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -10,89 +15,56 @@ import (
 )
 
 type bannerSeed struct {
-	CityNameEn    string
-	Action        string
-	ImageURL      string
-	OverlayColor  string
-	DisplayOrder  int
-	IsActive      bool
-	HeadingEn     string
-	HeadingAr     string
-	DescriptionEn string
-	DescriptionAr string
-	CtaActionEn   string
-	CtaActionAr   string
+	Title       string `json:"title"`
+	Subtitle    string `json:"subtitle"`
+	Type        string `json:"type"`
+	RedirectURL string `json:"redirectUrl"`
+	IsFeatured  bool   `json:"isFeatured"`
 }
 
-var demoBanners = []bannerSeed{
-	{
-		CityNameEn:    "Cairo",
-		Action:        "app://offers/cairo-weekend",
-		ImageURL:      "https://via.placeholder.com/1200x400?text=Cairo+Weekend+Offers",
-		OverlayColor:  "#1A1A1A99",
-		DisplayOrder:  1,
-		IsActive:      true,
-		HeadingEn:     "Weekend Offers",
-		HeadingAr:     "عروض نهاية الأسبوع",
-		DescriptionEn: "Up to 30 percent off in Cairo.",
-		DescriptionAr: "خصومات حتى 30 بالمائة في القاهرة.",
-		CtaActionEn:   "Shop now",
-		CtaActionAr:   "تسوق الآن",
-	},
-	{
-		CityNameEn:    "Alexandria",
-		Action:        "app://offers/alex-family",
-		ImageURL:      "https://via.placeholder.com/1200x400?text=Alexandria+Family+Deals",
-		OverlayColor:  "#0B254599",
-		DisplayOrder:  1,
-		IsActive:      true,
-		HeadingEn:     "Family Combo Deals",
-		HeadingAr:     "عروض وجبات العائلة",
-		DescriptionEn: "Save more on family meals this week.",
-		DescriptionAr: "وفر أكثر على وجبات العائلة هذا الأسبوع.",
-		CtaActionEn:   "Order now",
-		CtaActionAr:   "اطلب الآن",
-	},
-	{
-		CityNameEn:    "Giza",
-		Action:        "app://offers/giza-fresh",
-		ImageURL:      "https://via.placeholder.com/1200x400?text=Giza+Fresh+Market+Deals",
-		OverlayColor:  "#12473499",
-		DisplayOrder:  1,
-		IsActive:      true,
-		HeadingEn:     "Fresh Market Specials",
-		HeadingAr:     "عروض السوق الطازج",
-		DescriptionEn: "Daily fresh picks at better prices.",
-		DescriptionAr: "اختيارات يومية طازجة بأسعار أفضل.",
-		CtaActionEn:   "View deals",
-		CtaActionAr:   "عرض العروض",
-	},
+func loadBannersFromJSON() ([]bannerSeed, error) {
+	data, err := os.ReadFile(filepath.Join("internal", "seed", "json", "banners.json"))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read banners.json: %w", err)
+	}
+
+	var banners []bannerSeed
+	if err := json.Unmarshal(data, &banners); err != nil {
+		return nil, fmt.Errorf("failed to parse banners.json: %w", err)
+	}
+
+	return banners, nil
 }
 
 func SeedBanners(db *gorm.DB) (int, error) {
+	banners, err := loadBannersFromJSON()
+	if err != nil {
+		return 0, err
+	}
+
 	created := 0
 
-	for _, seedData := range demoBanners {
-		cityID, err := findCityIDByEnglishName(db, seedData.CityNameEn)
+	for index, seedData := range banners {
+		cityID, err := findCityIDByEnglishName(db, SeedCityEnglishName)
 		if err != nil {
 			return created, err
 		}
 
 		var existing bannermodels.Banner
-		err = db.Where("city_id = ? AND action = ?", cityID, seedData.Action).First(&existing).Error
+		action := seedData.RedirectURL
+		err = db.Where("city_id = ? AND action = ?", cityID, action).First(&existing).Error
 		if err == nil {
 			continue
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return created, fmt.Errorf("failed checking banner seed for city %s: %w", seedData.CityNameEn, err)
+			return created, fmt.Errorf("failed checking banner seed for city %s: %w", SeedCityEnglishName, err)
 		}
 
-		action := seedData.Action
-		imageURL := seedData.ImageURL
-		overlayColor := seedData.OverlayColor
-		displayOrder := seedData.DisplayOrder
-		heading := seedData.HeadingEn
-		description := seedData.DescriptionEn
+		imageURL := bannerImageURL(seedData.Title)
+		overlayColor := bannerOverlayColor(seedData.IsFeatured)
+		displayOrder := index + 1
+		heading := seedData.Title
+		description := seedData.Subtitle
 
 		banner := bannermodels.Banner{
 			CityID:       cityID,
@@ -102,11 +74,11 @@ func SeedBanners(db *gorm.DB) (int, error) {
 			Description:  &description,
 			OverlayColor: &overlayColor,
 			DisplayOrder: &displayOrder,
-			IsActive:     seedData.IsActive,
+			IsActive:     true,
 		}
 
 		if err := db.Create(&banner).Error; err != nil {
-			return created, fmt.Errorf("failed creating banner seed for city %s: %w", seedData.CityNameEn, err)
+			return created, fmt.Errorf("failed creating banner seed for city %s: %w", SeedCityEnglishName, err)
 		}
 
 		created++
@@ -116,17 +88,22 @@ func SeedBanners(db *gorm.DB) (int, error) {
 }
 
 func SeedBannerTranslations(db *gorm.DB) (int, error) {
+	banners, err := loadBannersFromJSON()
+	if err != nil {
+		return 0, err
+	}
+
 	created := 0
 
-	for _, seedData := range demoBanners {
-		cityID, err := findCityIDByEnglishName(db, seedData.CityNameEn)
+	for _, seedData := range banners {
+		cityID, err := findCityIDByEnglishName(db, SeedCityEnglishName)
 		if err != nil {
 			return created, err
 		}
 
 		var banner bannermodels.Banner
-		if err := db.Where("city_id = ? AND action = ?", cityID, seedData.Action).First(&banner).Error; err != nil {
-			return created, fmt.Errorf("failed loading banner seed for city %s: %w", seedData.CityNameEn, err)
+		if err := db.Where("city_id = ? AND action = ?", cityID, seedData.RedirectURL).First(&banner).Error; err != nil {
+			return created, fmt.Errorf("failed loading banner seed for city %s: %w", SeedCityEnglishName, err)
 		}
 
 		translationSpecs := []struct {
@@ -134,12 +111,12 @@ func SeedBannerTranslations(db *gorm.DB) (int, error) {
 			Lang  string
 			Value string
 		}{
-			{Field: "heading", Lang: "en", Value: seedData.HeadingEn},
-			{Field: "heading", Lang: "ar", Value: seedData.HeadingAr},
-			{Field: "description", Lang: "en", Value: seedData.DescriptionEn},
-			{Field: "description", Lang: "ar", Value: seedData.DescriptionAr},
-			{Field: "cta_action_text", Lang: "en", Value: seedData.CtaActionEn},
-			{Field: "cta_action_text", Lang: "ar", Value: seedData.CtaActionAr},
+			{Field: "heading", Lang: "en", Value: seedData.Title},
+			{Field: "heading", Lang: "ar", Value: seedData.Title},
+			{Field: "description", Lang: "en", Value: seedData.Subtitle},
+			{Field: "description", Lang: "ar", Value: seedData.Subtitle},
+			{Field: "cta_action_text", Lang: "en", Value: seedData.RedirectURL},
+			{Field: "cta_action_text", Lang: "ar", Value: seedData.RedirectURL},
 		}
 
 		for _, spec := range translationSpecs {
@@ -168,4 +145,16 @@ func SeedBannerTranslations(db *gorm.DB) (int, error) {
 	}
 
 	return created, nil
+}
+
+func bannerImageURL(title string) string {
+	safeTitle := strings.ReplaceAll(title, " ", "+")
+	return "https://via.placeholder.com/1200x400?text=" + url.QueryEscape(safeTitle)
+}
+
+func bannerOverlayColor(featured bool) string {
+	if featured {
+		return "#1A1A1A99"
+	}
+	return "#0B254599"
 }

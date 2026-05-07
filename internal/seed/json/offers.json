@@ -1,0 +1,39 @@
+[
+    {
+        "title": "Holiday Special Discount",
+        "description": "Get 25% off on all items during the holiday season",
+        "color": "#FF5733",
+        "type": "discount",
+        "discountPercentage": 25,
+        "storeIndex": 0,
+        "startOffsetDays": -7,
+        "endOffsetDays": 30,
+        "isActive": true,
+        "isFeatured": true
+    },
+    {
+        "title": "Buy One Get One Free",
+        "description": "Special deal - Buy one, get one free on selected items",
+        "color": "#33A1FF",
+        "type": "buy_x_take_y_free",
+        "buyQuantity": 1,
+        "freeQuantity": 1,
+        "storeIndex": 1,
+        "startOffsetDays": -7,
+        "endOffsetDays": 30,
+        "isActive": true,
+        "isFeatured": true
+    },
+    {
+        "title": "Weekend Discount",
+        "description": "Exclusive weekend offers for our valued customers",
+        "color": "#28A745",
+        "type": "discount",
+        "discountPercentage": 15,
+        "storeIndex": 0,
+        "startOffsetDays": -7,
+        "endOffsetDays": 30,
+        "isActive": true,
+        "isFeatured": false
+    }
+]

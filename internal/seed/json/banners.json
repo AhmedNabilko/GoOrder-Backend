@@ -1,0 +1,30 @@
+[
+    {
+        "title": "Summer Sale",
+        "subtitle": "Get up to 50% off on selected items",
+        "type": "home",
+        "redirectUrl": "/promotions/summer-sale",
+        "isFeatured": true
+    },
+    {
+        "title": "New Restaurant Opening",
+        "subtitle": "Visit our newest culinary destination",
+        "type": "home",
+        "redirectUrl": "/facilities/new-restaurant",
+        "isFeatured": true
+    },
+    {
+        "title": "Family Weekend",
+        "subtitle": "Special events for the whole family",
+        "type": "home",
+        "redirectUrl": "/events/family-weekend",
+        "isFeatured": false
+    },
+    {
+        "title": "Shop Local",
+        "subtitle": "Support local businesses",
+        "type": "home",
+        "redirectUrl": "/categories/shopping",
+        "isFeatured": false
+    }
+]

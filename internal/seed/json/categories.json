@@ -1,0 +1,1073 @@
+[
+    {
+        "name_en": "Restaurants",
+        "name_ar": "مطاعم",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Hospitals",
+        "name_ar": "مستشفيات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Doctors",
+        "name_ar": "أطباء",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Schools",
+        "name_ar": "مدارس",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Service centers",
+        "name_ar": "مراكز خدمة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Helpers",
+        "name_ar": "مساعدون",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Sports",
+        "name_ar": "رياضة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Parties",
+        "name_ar": "حفلات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Government services",
+        "name_ar": "خدمات حكومية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Entertainment places",
+        "name_ar": "أماكن ترفيهية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Homemade food",
+        "name_ar": "طعام منزلي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Banks",
+        "name_ar": "بنوك",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Car services",
+        "name_ar": "خدمات سيارات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Pharmacies",
+        "name_ar": "صيدليات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Fashion & Beauty",
+        "name_ar": "أزياء وجمال",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "workshopandfactorysupplies",
+        "name_ar": "لوازم ورش ومصانع",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Electronics",
+        "name_ar": "إلكترونيات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "cafes",
+        "name_ar": "مقاهي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Groceries",
+        "name_ar": "بقالة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Legal & Real Estate Services",
+        "name_ar": "خدمات قانونية وعقارية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Finishing & Decor",
+        "name_ar": "تشطيب وديكور",
+        "description": "",
+        "isDeleted": 0,
+        "parent": ""
+    },
+    {
+        "name_en": "Koshary",
+        "name_ar": "كشري",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Pizza",
+        "name_ar": "بيتزا",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Sea Food",
+        "name_ar": "مأكولات بحرية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Grills",
+        "name_ar": "شواء",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Sandwiches",
+        "name_ar": "سندويشات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Burger",
+        "name_ar": "برجر",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Falafel",
+        "name_ar": "فلافل",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Shawarma",
+        "name_ar": "شاورما",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Desserts",
+        "name_ar": "حلويات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Drinks",
+        "name_ar": "مشروبات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Pies",
+        "name_ar": "فطائر",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Mandi",
+        "name_ar": "مندي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Sushi",
+        "name_ar": "سوشي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "vegetarian",
+        "name_ar": "نباتي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "Fast food",
+        "name_ar": "طعام سريع",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Restaurants"
+    },
+    {
+        "name_en": "private",
+        "name_ar": "خاص",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Government",
+        "name_ar": "حكومي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Clinics",
+        "name_ar": "عيادات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Medical tests",
+        "name_ar": "فحوصات طبية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Emergency",
+        "name_ar": "طوارئ",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Kids",
+        "name_ar": "أطفال",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Medical radiology centers",
+        "name_ar": "مراكز أشعة طبية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Home services",
+        "name_ar": "خدمات منزلية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Internal Medicine",
+        "name_ar": "طب باطني",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Dentistry",
+        "name_ar": "طب أسنان",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Psychiatry",
+        "name_ar": "طب نفسي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Dermatology",
+        "name_ar": "طب جلدية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Obstetrics and Gynecology",
+        "name_ar": "طب النساء والتوليد",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Diabetes",
+        "name_ar": "السكري",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "General Surgery",
+        "name_ar": "جراحة عامة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Physical Therapy",
+        "name_ar": "علاج طبيعي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Cardiology",
+        "name_ar": "أمراض قلب",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Pediatrics",
+        "name_ar": "طب أطفال",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Otorhinolaryngology",
+        "name_ar": "أنف وأذن وحنجرة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Nutrition",
+        "name_ar": "تغذية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Orthopedic Surgery",
+        "name_ar": "جراحة عظام",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Doctors"
+    },
+    {
+        "name_en": "Criminal Law",
+        "name_ar": "قانون جنائي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Civil Law",
+        "name_ar": "قانون مدني",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Human Rights Law",
+        "name_ar": "قانون حقوق الإنسان",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Labor Law",
+        "name_ar": "قانون العمل",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Mergers and Acquisitions Law",
+        "name_ar": "قانون الاندماج والاستحواذ",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Intellectual Property Law",
+        "name_ar": "قانون الملكية الفكرية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Hypermarket",
+        "name_ar": "هايبر ماركت",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Groceries"
+    },
+    {
+        "name_en": "Mini market",
+        "name_ar": "ميني ماركت",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Groceries"
+    },
+    {
+        "name_en": "kushk",
+        "name_ar": "كشك",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Groceries"
+    },
+    {
+        "name_en": "International",
+        "name_ar": "دولي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "experimental",
+        "name_ar": "تجريبي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "Private",
+        "name_ar": "خاص",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "government",
+        "name_ar": "حكومي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "Educational center",
+        "name_ar": "مركز تعليمي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "Nurseries",
+        "name_ar": "حضانات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "Universities",
+        "name_ar": "جامعات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "Courses",
+        "name_ar": "دورات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Schools"
+    },
+    {
+        "name_en": "Real estate marketing",
+        "name_ar": "تسويق عقاري",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Real estate investment",
+        "name_ar": "استثمار عقاري",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Driving education",
+        "name_ar": "تعليم قيادة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "Car maintenance center",
+        "name_ar": "مركز صيانة سيارات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "maintenance center",
+        "name_ar": "مركز صيانة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "spare parts",
+        "name_ar": "قطع غيار",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "transportation",
+        "name_ar": "نقل",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "Beauty centers",
+        "name_ar": "مراكز تجميل",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "Hair salon",
+        "name_ar": "صالون شعر",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "Cleaning",
+        "name_ar": "تنظيف",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Finishes",
+        "name_ar": "تشطيبات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Finishing & Decor"
+    },
+    {
+        "name_en": "Furniture transportation",
+        "name_ar": "نقل أثاث",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Print",
+        "name_ar": "طباعة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Carpenter",
+        "name_ar": "نجار",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Sewing",
+        "name_ar": "خياطة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Plumbing",
+        "name_ar": "سباكة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Blacksmith",
+        "name_ar": "حداد",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "electricity",
+        "name_ar": "كهرباء",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Gym",
+        "name_ar": "جيم",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Sports"
+    },
+    {
+        "name_en": "Club",
+        "name_ar": "نادي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Sports"
+    },
+    {
+        "name_en": "Football Academy",
+        "name_ar": "أكاديمية كرة قدم",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Sports"
+    },
+    {
+        "name_en": "Wedding halls",
+        "name_ar": "قاعات أفراح",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Parties"
+    },
+    {
+        "name_en": "Marriage Registrar",
+        "name_ar": "مكتب زواج",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Parties"
+    },
+    {
+        "name_en": "decor",
+        "name_ar": "ديكور",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Finishing & Decor"
+    },
+    {
+        "name_en": "Personal services",
+        "name_ar": "خدمات شخصية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Government services"
+    },
+    {
+        "name_en": "Traffic services",
+        "name_ar": "خدمات مرورية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Government services"
+    },
+    {
+        "name_en": "Labor services",
+        "name_ar": "خدمات عمالة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Government services"
+    },
+    {
+        "name_en": "Residency and visas",
+        "name_ar": "إقامة وتأشيرات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Government services"
+    },
+    {
+        "name_en": "Security services",
+        "name_ar": "خدمات أمنية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Government services"
+    },
+    {
+        "name_en": "Funfair",
+        "name_ar": "مدينة ملاهي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Entertainment places"
+    },
+    {
+        "name_en": "Roasters",
+        "name_ar": "محمصات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Homemade food"
+    },
+    {
+        "name_en": "Butcher",
+        "name_ar": "جزار",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Homemade food"
+    },
+    {
+        "name_en": "bakeries",
+        "name_ar": "مخابز",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Homemade food"
+    },
+    {
+        "name_en": "Food products",
+        "name_ar": "منتجات غذائية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Homemade food"
+    },
+    {
+        "name_en": "Gomla",
+        "name_ar": "جملة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Groceries"
+    },
+    {
+        "name_en": "Car Washing",
+        "name_ar": "غسيل سيارات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "Tailor",
+        "name_ar": "خياط",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "library",
+        "name_ar": "مكتبة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Driver",
+        "name_ar": "سائق",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Plasterer",
+        "name_ar": "مبيض",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Wedding Planner",
+        "name_ar": "منظم حفلات زفاف",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Parties"
+    },
+    {
+        "name_en": "Real estate services",
+        "name_ar": "خدمات عقارية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Government services"
+    },
+    {
+        "name_en": "Education services",
+        "name_ar": "خدمات تعليمية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Government services"
+    },
+    {
+        "name_en": "Men or women",
+        "name_ar": "رجال أو نساء",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "Men's and Women's Accessories",
+        "name_ar": "إكسسوارات رجال ونساء",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "jewelry",
+        "name_ar": "مجوهرات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "Car Tires",
+        "name_ar": "إطارات سيارات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "Car Sales",
+        "name_ar": "مبيعات سيارات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "pharmacy",
+        "name_ar": "صيدلية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Pharmacies"
+    },
+    {
+        "name_en": "Car Accessories",
+        "name_ar": "إكسسوارات سيارات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "Motorcycles",
+        "name_ar": "دراجات نارية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "perfumes",
+        "name_ar": "عطور",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "babysupplies",
+        "name_ar": "مستلزمات أطفال",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "ceramic",
+        "name_ar": "سيراميك",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Finishing & Decor"
+    },
+    {
+        "name_en": "paintssupplies",
+        "name_ar": "لوازم دهانات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Finishing & Decor"
+    },
+    {
+        "name_en": "workshopandfactorysupplies",
+        "name_ar": "لوازم ورش ومصانع",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "workshopandfactorysupplies"
+    },
+    {
+        "name_en": "Furniture showroom",
+        "name_ar": "معرض أثاث",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Finishing & Decor"
+    },
+    {
+        "name_en": "Computers and laptops",
+        "name_ar": "حواسيب ومكتبات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Electronics"
+    },
+    {
+        "name_en": "mobilemaintenance",
+        "name_ar": "صيانة موبايل",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Electronics"
+    },
+    {
+        "name_en": "cafes",
+        "name_ar": "مقاهي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "cafes"
+    },
+    {
+        "name_en": "meat",
+        "name_ar": "لحم",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Groceries"
+    },
+    {
+        "name_en": "Homemade food",
+        "name_ar": "طعام منزلي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Homemade food"
+    },
+    {
+        "name_en": "Atm",
+        "name_ar": "صراف آلي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Banks"
+    },
+    {
+        "name_en": "Companies",
+        "name_ar": "شركات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Legal & Real Estate Services"
+    },
+    {
+        "name_en": "Gas station",
+        "name_ar": "محطة وقود",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Car services"
+    },
+    {
+        "name_en": "shoes",
+        "name_ar": "أحذية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "Electrical tools",
+        "name_ar": "أدوات كهربائية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Cinema",
+        "name_ar": "سينما",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Entertainment places"
+    },
+    {
+        "name_en": "Wanash",
+        "name_ar": "ونش",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Simsar",
+        "name_ar": "سمسرة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Installation Technician",
+        "name_ar": "فني تركيب",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Gas Tube Market",
+        "name_ar": "سوق أنابيب غاز",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "Barber",
+        "name_ar": "حلاق",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    },
+    {
+        "name_en": "vetclinics",
+        "name_ar": "عيادات بيطرية",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Hospitals"
+    },
+    {
+        "name_en": "Gold and jewelry",
+        "name_ar": "ذهب ومجوهرات",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "Flower  and gifts",
+        "name_ar": "",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "bags",
+        "name_ar": "حقائب",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "kidstoys",
+        "name_ar": "ألعاب أطفال",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "library",
+        "name_ar": "مكتبة",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Helpers"
+    }
+]

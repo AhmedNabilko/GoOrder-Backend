@@ -23,52 +23,54 @@ type citySeed struct {
 	Status            bool
 }
 
-var demoCities = []citySeed{
-	{
-		Key:               "cairo",
-		Latitude:          30.0444,
-		Longitude:         31.2357,
-		BaseDeliveryFee:   10,
-		ServiceFeeFixed:   5.00,
-		SupportPhone:      "+20223456789",
-		ImageURL:          "https://via.placeholder.com/600x400?text=Cairo",
-		EnglishName:       "Cairo",
-		ArabicName:        "القاهرة",
-		IsDeliveryEnabled: true,
-		Status:            true,
-	},
-	{
-		Key:               "alexandria",
-		Latitude:          31.2001,
-		Longitude:         29.9187,
-		BaseDeliveryFee:   15,
-		ServiceFeeFixed:   5.00,
-		SupportPhone:      "+20334567890",
-		ImageURL:          "https://via.placeholder.com/600x400?text=Alexandria",
-		EnglishName:       "Alexandria",
-		ArabicName:        "الإسكندرية",
-		IsDeliveryEnabled: true,
-		Status:            true,
-	},
-	{
-		Key:               "giza",
-		Latitude:          30.0131,
-		Longitude:         31.2089,
-		BaseDeliveryFee:   12,
-		ServiceFeeFixed:   5.00,
-		SupportPhone:      "+20223456780",
-		ImageURL:          "https://via.placeholder.com/600x400?text=Giza",
-		EnglishName:       "Giza",
-		ArabicName:        "الجيزة",
-		IsDeliveryEnabled: true,
-		Status:            true,
-	},
+type cityJSONData struct {
+	Key               string  `json:"key"`
+	Latitude          float64 `json:"latitude"`
+	Longitude         float64 `json:"longitude"`
+	BaseDeliveryFee   float64 `json:"baseDeliveryFee"`
+	ServiceFeeFixed   float64 `json:"serviceFeeFixed"`
+	SupportPhone      string  `json:"supportPhone"`
+	ImageURL          string  `json:"imageURL"`
+	EnglishName       string  `json:"name_en"`
+	ArabicName        string  `json:"name_ar"`
+	IsDeliveryEnabled bool    `json:"isDeliveryEnabled"`
+	Status            bool    `json:"status"`
+}
+
+func loadCitiesFromJSON() ([]citySeed, error) {
+	items, err := loadJSONSlice[cityJSONData]("cities.json")
+	if err != nil {
+		return nil, err
+	}
+
+	seeds := make([]citySeed, 0, len(items))
+	for _, item := range items {
+		seeds = append(seeds, citySeed{
+			Key:               item.Key,
+			Latitude:          item.Latitude,
+			Longitude:         item.Longitude,
+			BaseDeliveryFee:   item.BaseDeliveryFee,
+			ServiceFeeFixed:   item.ServiceFeeFixed,
+			SupportPhone:      item.SupportPhone,
+			ImageURL:          item.ImageURL,
+			EnglishName:       item.EnglishName,
+			ArabicName:        item.ArabicName,
+			IsDeliveryEnabled: item.IsDeliveryEnabled,
+			Status:            item.Status,
+		})
+	}
+
+	return seeds, nil
 }
 
 func SeedCities(db *gorm.DB) (int, error) {
-	created := 0
+	cities, err := loadCitiesFromJSON()
+	if err != nil {
+		return 0, fmt.Errorf("failed to load cities.json: %w", err)
+	}
 
-	for _, cityData := range demoCities {
+	created := 0
+	for _, cityData := range cities {
 		var city citymodels.City
 		err := db.Where("country_code = ? AND latitude = ? AND longitude = ?", CountryCodeEgypt, cityData.Latitude, cityData.Longitude).
 			First(&city).Error
@@ -106,9 +108,13 @@ func SeedCities(db *gorm.DB) (int, error) {
 }
 
 func SeedCityTranslations(db *gorm.DB) (int, error) {
-	created := 0
+	cities, err := loadCitiesFromJSON()
+	if err != nil {
+		return 0, fmt.Errorf("failed to load cities.json: %w", err)
+	}
 
-	for _, cityData := range demoCities {
+	created := 0
+	for _, cityData := range cities {
 		var city citymodels.City
 		if err := db.Where("country_code = ? AND latitude = ? AND longitude = ?", CountryCodeEgypt, cityData.Latitude, cityData.Longitude).
 			First(&city).Error; err != nil {

@@ -1,8 +1,11 @@
 package seed
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -23,194 +26,167 @@ type categorySeed struct {
 	ArabicDesc  string
 }
 
-var demoCategories = []categorySeed{
-	{
-		Key:         "food-beverages",
-		ParentKey:   "",
-		Slug:        "food-beverages",
-		SortOrder:   1,
-		ImageURL:    "https://via.placeholder.com/200x200?text=Food",
-		Color:       "#FF6B35",
-		EnglishName: "Food & Beverages",
-		ArabicName:  "الطعام والمشروبات",
-		EnglishDesc: "Delicious meals and drinks",
-		ArabicDesc:  "وجبات ومشروبات لذيذة",
-	},
-	{
-		Key:         "groceries-essentials",
-		ParentKey:   "",
-		Slug:        "groceries-essentials",
-		SortOrder:   2,
-		ImageURL:    "https://via.placeholder.com/200x200?text=Groceries",
-		Color:       "#4CAF50",
-		EnglishName: "Groceries & Essentials",
-		ArabicName:  "البقالة والأساسيات",
-		EnglishDesc: "Daily essentials and groceries",
-		ArabicDesc:  "الأساسيات اليومية والبقالة",
-	},
-	{
-		Key:         "health-wellness",
-		ParentKey:   "",
-		Slug:        "health-wellness",
-		SortOrder:   3,
-		ImageURL:    "https://via.placeholder.com/200x200?text=Health",
-		Color:       "#2196F3",
-		EnglishName: "Health & Wellness",
-		ArabicName:  "الصحة والعافية",
-		EnglishDesc: "Healthcare products and medicines",
-		ArabicDesc:  "المنتجات الصحية والأدوية",
-	},
-	{
-		Key:         "pizza",
-		ParentKey:   "food-beverages",
-		Slug:        "pizza",
-		SortOrder:   1,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Pizza",
-		ArabicName:  "بيتزا",
-		EnglishDesc: "Fresh pizzas with various toppings",
-		ArabicDesc:  "بيتزا طازجة بإضافات متنوعة",
-	},
-	{
-		Key:         "burgers",
-		ParentKey:   "food-beverages",
-		Slug:        "burgers",
-		SortOrder:   2,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Burgers",
-		ArabicName:  "برجر",
-		EnglishDesc: "Juicy burgers and sandwiches",
-		ArabicDesc:  "برجر شهي وسندويشات",
-	},
-	{
-		Key:         "desserts",
-		ParentKey:   "food-beverages",
-		Slug:        "desserts",
-		SortOrder:   3,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Desserts",
-		ArabicName:  "حلويات",
-		EnglishDesc: "Sweet treats and desserts",
-		ArabicDesc:  "حلويات وأطعمة حلوة",
-	},
-	{
-		Key:         "fresh-produce",
-		ParentKey:   "groceries-essentials",
-		Slug:        "fresh-produce",
-		SortOrder:   1,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Fresh Produce",
-		ArabicName:  "المنتجات الطازجة",
-		EnglishDesc: "Fresh fruits and vegetables",
-		ArabicDesc:  "فواكه وخضروات طازجة",
-	},
-	{
-		Key:         "dairy",
-		ParentKey:   "groceries-essentials",
-		Slug:        "dairy",
-		SortOrder:   2,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Dairy",
-		ArabicName:  "منتجات الألبان",
-		EnglishDesc: "Milk, cheese, and dairy products",
-		ArabicDesc:  "حليب، جبن، ومنتجات الألبان",
-	},
-	{
-		Key:         "medicines",
-		ParentKey:   "health-wellness",
-		Slug:        "medicines",
-		SortOrder:   1,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Medicines",
-		ArabicName:  "الأدوية",
-		EnglishDesc: "Prescription and over-the-counter medicines",
-		ArabicDesc:  "الأدوية الموصوفة وغير الموصوفة",
-	},
-	{
-		Key:         "activities",
-		ParentKey:   "",
-		Slug:        "activities",
-		SortOrder:   99,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Activities",
-		ArabicName:  "الأنشطة",
-		EnglishDesc: "Activities categories",
-		ArabicDesc:  "تصنيفات الأنشطة",
-	},
-	{
-		Key:         "activities-sports",
-		ParentKey:   "activities",
-		Slug:        "sports",
-		SortOrder:   1,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Sports",
-		ArabicName:  "رياضة",
-		EnglishDesc: "Sports activities",
-		ArabicDesc:  "أنشطة رياضية",
-	},
-	{
-		Key:         "activities-music",
-		ParentKey:   "activities",
-		Slug:        "music",
-		SortOrder:   2,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Music",
-		ArabicName:  "موسيقى",
-		EnglishDesc: "Music activities",
-		ArabicDesc:  "أنشطة موسيقية",
-	},
-	{
-		Key:         "activities-art",
-		ParentKey:   "activities",
-		Slug:        "art",
-		SortOrder:   3,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Art",
-		ArabicName:  "فن",
-		EnglishDesc: "Art activities",
-		ArabicDesc:  "أنشطة فنية",
-	},
-	{
-		Key:         "activities-education",
-		ParentKey:   "activities",
-		Slug:        "education",
-		SortOrder:   4,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Education",
-		ArabicName:  "تعليم",
-		EnglishDesc: "Education activities",
-		ArabicDesc:  "أنشطة تعليمية",
-	},
-	{
-		Key:         "activities-entertainment",
-		ParentKey:   "activities",
-		Slug:        "entertainment",
-		SortOrder:   5,
-		ImageURL:    "",
-		Color:       "",
-		EnglishName: "Entertainment",
-		ArabicName:  "ترفيه",
-		EnglishDesc: "Entertainment activities",
-		ArabicDesc:  "أنشطة ترفيهية",
-	},
+type categoryJSONData struct {
+	NameEn      string `json:"name_en"`
+	NameAr      string `json:"name_ar"`
+	Description string `json:"description"`
+	IsDeleted   int    `json:"isDeleted"`
+	Parent      string `json:"parent"`
 }
 
+// tagJSONData represents the tags.json structure
+type tagJSONData struct {
+	Name        string            `json:"name"`
+	DisplayName map[string]string `json:"displayName"`
+	Description map[string]string `json:"description"`
+	ColorHex    string            `json:"colorHex"`
+	Icon        string            `json:"icon"`
+}
+
+// loadCategoriesFromJSON loads categories from JSON file.
+func loadCategoriesFromJSON() ([]categorySeed, error) {
+	// Try to find and load the JSON file
+	jsonPath := filepath.Join("internal", "seed", "json", "categories.json")
+	if _, err := os.Stat(jsonPath); err == nil {
+		data, err := os.ReadFile(jsonPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read categories.json: %w", err)
+		}
+
+		var categories []categoryJSONData
+		if err := json.Unmarshal(data, &categories); err != nil {
+			return nil, fmt.Errorf("failed to parse categories.json: %w", err)
+		}
+
+		// Convert JSON structure to categorySeed (idempotent uses slug from name_en)
+		seeds := make([]categorySeed, 0, len(categories))
+		for i, cat := range categories {
+			if cat.IsDeleted != 0 {
+				continue
+			}
+			seed := categorySeed{
+				Key:         cat.NameEn, // Use English name as key
+				ParentKey:   cat.Parent,
+				Slug:        normalizeSlug(cat.NameEn), // Generate slug from English name
+				SortOrder:   i,
+				EnglishName: cat.NameEn,
+				ArabicName:  cat.NameAr,
+				EnglishDesc: cat.Description,
+				ArabicDesc:  cat.Description, // JSON has same description for both languages
+			}
+			seeds = append(seeds, seed)
+		}
+		return seeds, nil
+	}
+
+	return []categorySeed{}, nil
+}
+
+// loadTagsAsCategories loads tags from JSON and converts them to category seeds
+func loadTagsAsCategories() ([]categorySeed, error) {
+	jsonPath := filepath.Join("internal", "seed", "json", "tags.json")
+	data, err := os.ReadFile(jsonPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read tags.json: %w", err)
+	}
+
+	var tags []tagJSONData
+	if err := json.Unmarshal(data, &tags); err != nil {
+		return nil, fmt.Errorf("failed to parse tags.json: %w", err)
+	}
+
+	// Convert tags to category seeds
+	seeds := make([]categorySeed, 0, len(tags))
+	for i, tag := range tags {
+		seed := categorySeed{
+			Key:         tag.Name,
+			ParentKey:   "",
+			Slug:        tag.Name, // Use tag name directly as slug
+			SortOrder:   i,
+			EnglishName: tag.DisplayName["en"],
+			ArabicName:  tag.DisplayName["ar"],
+			EnglishDesc: tag.Description["en"],
+			ArabicDesc:  tag.Description["ar"],
+			Color:       tag.ColorHex,
+			ImageURL:    "", // tags don't have images
+		}
+		seeds = append(seeds, seed)
+	}
+	return seeds, nil
+}
+
+// normalizeSlug converts text to a URL-friendly slug
+func normalizeSlug(text string) string {
+	// Simple implementation - in production you'd use a proper slug library
+	slug := ""
+	for _, r := range text {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+			slug += string(r)
+		} else if r == ' ' || r == '-' || r == '_' {
+			slug += "-"
+		}
+	}
+	// Remove duplicate dashes
+	for {
+		newSlug := ""
+		lastWasDash := false
+		for _, r := range slug {
+			if r == '-' && lastWasDash {
+				continue
+			}
+			newSlug += string(r)
+			lastWasDash = r == '-'
+		}
+		if newSlug == slug {
+			break
+		}
+		slug = newSlug
+	}
+	// Convert to lowercase and trim dashes
+	return toLowerASCII(slug)
+}
+
+// toLowerASCII converts ASCII uppercase to lowercase
+func toLowerASCII(s string) string {
+	result := ""
+	for _, r := range s {
+		if r >= 'A' && r <= 'Z' {
+			result += string(r + 32)
+		} else {
+			result += string(r)
+		}
+	}
+	// Trim leading/trailing dashes
+	for len(result) > 0 && result[0] == '-' {
+		result = result[1:]
+	}
+	for len(result) > 0 && result[len(result)-1] == '-' {
+		result = result[:len(result)-1]
+	}
+	return result
+}
+
+// SeedCategories seeds categories from JSON (with idempotent check on slug)
+// Loads both categories.json and tags.json
 func SeedCategories(db *gorm.DB) (int, error) {
+	categories, err := loadCategoriesFromJSON()
+	if err != nil {
+		return 0, fmt.Errorf("failed to load categories: %w", err)
+	}
+
+	// Also load tags as categories
+	tags, err := loadTagsAsCategories()
+	if err != nil {
+		// Tags are optional, so just warn if they fail to load
+		fmt.Printf("Warning: failed to load tags as categories: %v\n", err)
+	} else {
+		categories = append(categories, tags...)
+	}
+
 	created := 0
 	categoryIDs := map[string]uuid.UUID{}
 
-	for _, item := range demoCategories {
+	for _, item := range categories {
 		var existing categorymodels.Category
 		err := db.Where("slug = ?", item.Slug).First(&existing).Error
 		if err == nil {
@@ -257,10 +233,26 @@ func SeedCategories(db *gorm.DB) (int, error) {
 	return created, nil
 }
 
+// SeedCategoryTranslations seeds category translations (idempotent)
+// Includes translations for both categories and tags
 func SeedCategoryTranslations(db *gorm.DB) (int, error) {
+	categories, err := loadCategoriesFromJSON()
+	if err != nil {
+		return 0, fmt.Errorf("failed to load categories: %w", err)
+	}
+
+	// Also load tags as categories
+	tags, err := loadTagsAsCategories()
+	if err != nil {
+		// Tags are optional
+		fmt.Printf("Warning: failed to load tags as categories: %v\n", err)
+	} else {
+		categories = append(categories, tags...)
+	}
+
 	created := 0
 
-	for _, item := range demoCategories {
+	for _, item := range categories {
 		var category categorymodels.Category
 		if err := db.Where("slug = ?", item.Slug).First(&category).Error; err != nil {
 			return created, fmt.Errorf("failed loading category %s for translations: %w", item.Key, err)
@@ -278,6 +270,10 @@ func SeedCategoryTranslations(db *gorm.DB) (int, error) {
 		}
 
 		for _, spec := range translationSpecs {
+			if spec.Value == "" {
+				continue // Skip empty translations
+			}
+
 			var translation categorymodels.CategoryTranslation
 			err := db.Where("category_id = ? AND field = ? AND lang = ?", category.ID, spec.Field, spec.Lang).First(&translation).Error
 			if err == nil {

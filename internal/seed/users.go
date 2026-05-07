@@ -24,46 +24,67 @@ func SeedUsers(db *gorm.DB) (int, error) {
 		return 0, fmt.Errorf("failed to hash demo password: %w", err)
 	}
 
+	storeSeeds, err := loadStoresFromJSON()
+	if err != nil {
+		return 0, fmt.Errorf("failed to load stores.json for store owners: %w", err)
+	}
+
 	demoUsers := []demoUserSeed{
 		{
 			Email:     DemoCustomerEmail,
-			FirstName: "Ahmed",
-			LastName:  "Hassan",
+			FirstName: "Ismael",
+			LastName:  "Kanabawy",
 			Role:      usermodels.RoleCustomer,
 			Language:  "en",
 			Phone:     DemoCustomerPhone,
 		},
 		{
 			Email:     DemoCustomerArEmail,
-			FirstName: "Fatima",
-			LastName:  "Ali",
+			FirstName: "Mohamed",
+			LastName:  "Sonbol",
 			Role:      usermodels.RoleCustomer,
 			Language:  "ar",
 			Phone:     DemoCustomerArPhone,
 		},
 		{
 			Email:     DemoOwnerEmail,
-			FirstName: "Mohamed",
-			LastName:  "Ibrahim",
+			FirstName: "Othman",
+			LastName:  "Shesha",
 			Role:      usermodels.RoleStoreOwner,
 			Language:  "en",
 			Phone:     DemoOwnerPhone,
 		},
 		{
 			Email:     DemoOwner2Email,
-			FirstName: "Sarah",
-			LastName:  "Mahmoud",
+			FirstName: "Khedr",
+			LastName:  "Karaweta",
 			Role:      usermodels.RoleStoreOwner,
 			Language:  "ar",
 			Phone:     DemoOwner2Phone,
 		},
 		{
 			Email:     DemoOwner3Email,
-			FirstName: "Omar",
-			LastName:  "Khalil",
+			FirstName: "Khaled",
+			LastName:  "Kashmery",
 			Role:      usermodels.RoleStoreOwner,
 			Language:  "en",
 			Phone:     DemoOwner3Phone,
+		},
+		{
+			Email:     DemoOwner4Email,
+			FirstName: "Nour",
+			LastName:  "Hassan",
+			Role:      usermodels.RoleStoreOwner,
+			Language:  "en",
+			Phone:     DemoOwner4Phone,
+		},
+		{
+			Email:     DemoOwner5Email,
+			FirstName: "Adel",
+			LastName:  "Shakal",
+			Role:      usermodels.RoleStoreOwner,
+			Language:  "en",
+			Phone:     DemoOwner5Phone,
 		},
 		{
 			Email:     DemoDriverEmail,
@@ -97,6 +118,17 @@ func SeedUsers(db *gorm.DB) (int, error) {
 			Language:  "en",
 			Phone:     DemoAdminPhone,
 		},
+	}
+
+	for index, storeData := range storeSeeds {
+		demoUsers = append(demoUsers, demoUserSeed{
+			Email:     storeData.OwnerEmail,
+			FirstName: fmt.Sprintf("Store %03d", index+1),
+			LastName:  "Owner",
+			Role:      usermodels.RoleStoreOwner,
+			Language:  "en",
+			Phone:     storeOwnerPhoneForIndex(index),
+		})
 	}
 
 	created := 0

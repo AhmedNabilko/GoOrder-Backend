@@ -1,0 +1,67 @@
+[
+    {
+        "name": "wi-fi",
+        "displayName": {
+            "en": "Wi-Fi",
+            "ar": "واي فاي"
+        },
+        "description": {
+            "en": "Free wireless internet",
+            "ar": "إنترنت لاسلكي مجاني"
+        },
+        "colorHex": "#3498db",
+        "icon": "wifi"
+    },
+    {
+        "name": "parking",
+        "displayName": {
+            "en": "Parking",
+            "ar": "موقف سيارات"
+        },
+        "description": {
+            "en": "Parking available",
+            "ar": "موقف سيارات متوفر"
+        },
+        "colorHex": "#2ecc71",
+        "icon": "parking"
+    },
+    {
+        "name": "family-friendly",
+        "displayName": {
+            "en": "Family Friendly",
+            "ar": "مناسب للعائلات"
+        },
+        "description": {
+            "en": "Suitable for families",
+            "ar": "مناسب للعائلات"
+        },
+        "colorHex": "#f39c12",
+        "icon": "family"
+    },
+    {
+        "name": "music",
+        "displayName": {
+            "en": "Music",
+            "ar": "موسيقى"
+        },
+        "description": {
+            "en": "Music events and performances",
+            "ar": "فعاليات وعروض موسيقية"
+        },
+        "colorHex": "#9b59b6",
+        "icon": "music"
+    },
+    {
+        "name": "art",
+        "displayName": {
+            "en": "Art",
+            "ar": "فن"
+        },
+        "description": {
+            "en": "Art workshops and exhibitions",
+            "ar": "ورش ومعارض فنية"
+        },
+        "colorHex": "#e74c3c",
+        "icon": "art"
+    }
+]

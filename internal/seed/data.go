@@ -36,6 +36,7 @@ const (
 
 // City data
 const (
+	SeedCityEnglishName = "Sadat City"
 	CountryCodeEgypt = "EG"
 	CountryNameEgypt = "Egypt"
 	CurrencyEGP      = "EGP"

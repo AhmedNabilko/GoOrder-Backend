@@ -1,8 +1,11 @@
 package seed
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/google/uuid"
 	"gorm.io/datatypes"
@@ -10,6 +13,44 @@ import (
 
 	mallmodels "github.com/robaa12/goorder-backend/internal/modules/malls/models"
 )
+
+type mallJSONData struct {
+	ZoneID string            `json:"zoneId"`
+	Name   map[string]string `json:"name"`
+	MapURL string            `json:"mapUrl"`
+}
+
+func loadMallsFromJSON() ([]mallSeed, error) {
+	data, err := os.ReadFile(filepath.Join("internal", "seed", "json", "malls.json"))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read malls.json: %w", err)
+	}
+
+	var items []mallJSONData
+	if err := json.Unmarshal(data, &items); err != nil {
+		return nil, fmt.Errorf("failed to parse malls.json: %w", err)
+	}
+
+	seeds := make([]mallSeed, 0, len(items))
+	for _, item := range items {
+		seeds = append(seeds, mallSeed{
+			NameEn:        item.Name["en"],
+			NameAr:        item.Name["ar"],
+			CityNameEn:    SeedCityEnglishName,
+			ZoneNameEn:    item.ZoneID,
+			DescriptionEn: "",
+			DescriptionAr: "",
+			MapURL:        item.MapURL,
+			Address:       item.ZoneID,
+			OpeningHours:  datatypes.JSON([]byte("{}")),
+			CategorySlugs: []string{},
+			ImageURLs:     []string{},
+			SocialLinks:   []mallSocialLinkSeed{},
+		})
+	}
+
+	return seeds, nil
+}
 
 type mallSeed struct {
 	NameEn        string
@@ -32,55 +73,15 @@ type mallSocialLinkSeed struct {
 	CustomName *string
 }
 
-var demoMalls = []mallSeed{
-	{
-		NameEn:        "Nile City Mall",
-		NameAr:        "نايل سيتي مول",
-		CityNameEn:    "Cairo",
-		ZoneNameEn:    "Downtown Cairo",
-		DescriptionEn: "Premium urban mall with dining and lifestyle stores",
-		DescriptionAr: "مول حضري مميز يضم مطاعم ومتاجر نمط حياة",
-		MapURL:        "https://maps.google.com/?q=30.0766,31.2338",
-		Address:       "Nile Corniche, Cairo, Egypt",
-		OpeningHours:  mustJSON(weekdayHours("10:00", "23:00", "13:00", "00:00", "10:00", "23:00")),
-		CategorySlugs: []string{"food-beverages", "health-wellness", "groceries-essentials"},
-		ImageURLs: []string{
-			"https://via.placeholder.com/1200x600?text=Nile+City+Mall+Facade",
-			"https://via.placeholder.com/1200x600?text=Nile+City+Mall+Interior",
-		},
-		SocialLinks: []mallSocialLinkSeed{
-			{Type: mallmodels.SocialLinkTypeFacebook, Value: "https://facebook.com/nilecitymall"},
-			{Type: mallmodels.SocialLinkTypeInstagram, Value: "https://instagram.com/nilecitymall"},
-			{Type: mallmodels.SocialLinkTypePhone, Value: "+20211112222"},
-		},
-	},
-	{
-		NameEn:        "Mall of Arabia",
-		NameAr:        "مول العرب",
-		CityNameEn:    "Giza",
-		ZoneNameEn:    "6th of October",
-		DescriptionEn: "Large family-focused destination with shopping and entertainment",
-		DescriptionAr: "وجهة عائلية كبيرة للتسوق والترفيه",
-		MapURL:        "https://maps.google.com/?q=30.0129,31.0056",
-		Address:       "26th of July Corridor, 6th of October, Giza, Egypt",
-		OpeningHours:  mustJSON(weekdayHours("10:00", "00:00", "14:00", "01:00", "10:00", "00:00")),
-		CategorySlugs: []string{"food-beverages", "groceries-essentials"},
-		ImageURLs: []string{
-			"https://via.placeholder.com/1200x600?text=Mall+of+Arabia+Facade",
-			"https://via.placeholder.com/1200x600?text=Mall+of+Arabia+Atrium",
-		},
-		SocialLinks: []mallSocialLinkSeed{
-			{Type: mallmodels.SocialLinkTypeFacebook, Value: "https://facebook.com/mallarabia"},
-			{Type: mallmodels.SocialLinkTypeInstagram, Value: "https://instagram.com/mallarabia"},
-			{Type: mallmodels.SocialLinkTypePhone, Value: "+20222223333"},
-		},
-	},
-}
-
 func SeedMalls(db *gorm.DB) (int, error) {
+	malls, err := loadMallsFromJSON()
+	if err != nil {
+		return 0, err
+	}
+
 	created := 0
 
-	for _, mallData := range demoMalls {
+	for _, mallData := range malls {
 		cityID, err := findCityIDByEnglishName(db, mallData.CityNameEn)
 		if err != nil {
 			return created, fmt.Errorf("failed resolving city for mall %s: %w", mallData.NameEn, err)
@@ -90,9 +91,11 @@ func SeedMalls(db *gorm.DB) (int, error) {
 			return created, fmt.Errorf("failed resolving zone for mall %s: %w", mallData.NameEn, err)
 		}
 
-		mall, mallExists, err := findMallForSeed(db, mallData)
-		if err != nil {
-			return created, err
+		var mall mallmodels.Mall
+		err = db.Where("map_url = ?", mallData.MapURL).First(&mall).Error
+		mallExists := err == nil
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return created, fmt.Errorf("failed checking mall %s: %w", mallData.NameEn, err)
 		}
 
 		desc := mallData.DescriptionEn
@@ -124,77 +127,22 @@ func SeedMalls(db *gorm.DB) (int, error) {
 			mall.ZoneID = &zoneID
 		}
 
-		categoryIDs, err := findCategoryIDsBySlugs(db, mallData.CategorySlugs)
-		if err != nil {
-			return created, fmt.Errorf("failed resolving categories for mall %s: %w", mallData.NameEn, err)
-		}
-
-		for _, categoryID := range categoryIDs {
-			var link mallmodels.MallCategory
-			err := db.Where("mall_id = ? AND category_id = ?", mall.ID, categoryID).First(&link).Error
-			if err == nil {
-				continue
-			}
-			if !errors.Is(err, gorm.ErrRecordNotFound) {
-				return created, fmt.Errorf("failed checking mall category link for %s: %w", mallData.NameEn, err)
-			}
-
-			link = mallmodels.MallCategory{MallID: mall.ID, CategoryID: categoryID}
-			if err := db.Create(&link).Error; err != nil {
-				return created, fmt.Errorf("failed creating mall category link for %s: %w", mallData.NameEn, err)
-			}
-		}
-
-		for idx, imageURL := range mallData.ImageURLs {
-			var image mallmodels.MallImage
-			err := db.Where("mall_id = ? AND image_url = ?", mall.ID, imageURL).First(&image).Error
-			if err == nil {
-				continue
-			}
-			if !errors.Is(err, gorm.ErrRecordNotFound) {
-				return created, fmt.Errorf("failed checking mall image for %s: %w", mallData.NameEn, err)
-			}
-
-			image = mallmodels.MallImage{
-				MallID:    mall.ID,
-				ImageURL:  imageURL,
-				IsDefault: idx == 0,
-				SortOrder: idx,
-			}
-			if err := db.Create(&image).Error; err != nil {
-				return created, fmt.Errorf("failed creating mall image for %s: %w", mallData.NameEn, err)
-			}
-		}
-
-		for _, social := range mallData.SocialLinks {
-			var link mallmodels.MallSocialLink
-			err := db.Where("mall_id = ? AND type = ? AND value = ?", mall.ID, social.Type, social.Value).First(&link).Error
-			if err == nil {
-				continue
-			}
-			if !errors.Is(err, gorm.ErrRecordNotFound) {
-				return created, fmt.Errorf("failed checking mall social link for %s: %w", mallData.NameEn, err)
-			}
-
-			link = mallmodels.MallSocialLink{
-				MallID:     mall.ID,
-				Type:       social.Type,
-				Value:      social.Value,
-				CustomName: social.CustomName,
-			}
-			if err := db.Create(&link).Error; err != nil {
-				return created, fmt.Errorf("failed creating mall social link for %s: %w", mallData.NameEn, err)
-			}
-		}
+		_ = cityID
+		_ = zoneID
 	}
 
 	return created, nil
 }
 
 func SeedMallTranslations(db *gorm.DB) (int, error) {
+	malls, err := loadMallsFromJSON()
+	if err != nil {
+		return 0, err
+	}
+
 	created := 0
 
-	for _, mallData := range demoMalls {
+	for _, mallData := range malls {
 		cityID, err := findCityIDByEnglishName(db, mallData.CityNameEn)
 		if err != nil {
 			return created, fmt.Errorf("failed resolving city for mall %s translations: %w", mallData.NameEn, err)
@@ -204,11 +152,8 @@ func SeedMallTranslations(db *gorm.DB) (int, error) {
 			return created, fmt.Errorf("failed resolving zone for mall %s translations: %w", mallData.NameEn, err)
 		}
 
-		mall, mallExists, err := findMallForSeed(db, mallData)
-		if err != nil {
-			return created, err
-		}
-		if !mallExists {
+		var mall mallmodels.Mall
+		if err := db.Where("map_url = ?", mallData.MapURL).First(&mall).Error; err != nil {
 			desc := mallData.DescriptionEn
 			mapURL := mallData.MapURL
 			mall = mallmodels.Mall{
@@ -222,17 +167,6 @@ func SeedMallTranslations(db *gorm.DB) (int, error) {
 			if err := db.Create(&mall).Error; err != nil {
 				return created, fmt.Errorf("failed creating fallback mall %s for translations: %w", mallData.NameEn, err)
 			}
-		} else if mall.CityID == uuid.Nil {
-			if err := db.Model(&mall).Update("city_id", cityID).Error; err != nil {
-				return created, fmt.Errorf("failed backfilling city_id for mall %s translations: %w", mallData.NameEn, err)
-			}
-			mall.CityID = cityID
-		}
-		if mall.ZoneID == nil || *mall.ZoneID != zoneID {
-			if err := db.Model(&mall).Update("zone_id", zoneID).Error; err != nil {
-				return created, fmt.Errorf("failed backfilling zone_id for mall %s translations: %w", mallData.NameEn, err)
-			}
-			mall.ZoneID = &zoneID
 		}
 
 		translationSpecs := []struct {

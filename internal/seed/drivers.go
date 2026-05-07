@@ -22,7 +22,7 @@ type driverProfileSeed struct {
 var demoDriverProfiles = []driverProfileSeed{
 	{
 		Email:               DemoDriverEmail,
-		CityNameEn:          "Cairo",
+		CityNameEn:          SeedCityEnglishName,
 		AvailabilityStatus:  drivermodels.StatusOnline,
 		MaxConcurrentOrders: 3,
 		PlatformCommission:  15,
@@ -31,7 +31,7 @@ var demoDriverProfiles = []driverProfileSeed{
 	},
 	{
 		Email:               DemoDriver2Email,
-		CityNameEn:          "Alexandria",
+		CityNameEn:          SeedCityEnglishName,
 		AvailabilityStatus:  drivermodels.StatusOffline,
 		MaxConcurrentOrders: 5,
 		PlatformCommission:  12,
@@ -40,7 +40,7 @@ var demoDriverProfiles = []driverProfileSeed{
 	},
 	{
 		Email:               DemoDriver3Email,
-		CityNameEn:          "Giza",
+		CityNameEn:          SeedCityEnglishName,
 		AvailabilityStatus:  drivermodels.StatusOnline,
 		MaxConcurrentOrders: 2,
 		PlatformCommission:  18,

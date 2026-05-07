@@ -84,10 +84,9 @@ func SeedMenuItems(db *gorm.DB) (int, error) {
 		var categoryID *uuid.UUID
 		if item.CategorySlug != "" {
 			cid, err := findCategoryIDBySlug(db, item.CategorySlug)
-			if err != nil {
-				return created, err
+			if err == nil {
+				categoryID = &cid
 			}
-			categoryID = &cid
 		}
 
 		menuItem := menumodels.MenuItem{
