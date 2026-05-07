@@ -113,5 +113,8 @@ func (h *PublicDriverHandler) Register(c *fiber.Ctx) error {
 		return responses.I18nError(c, apperrors.InternalServerError("Failed to create driver profile", err), lang)
 	}
 
-	return responses.Created(c, i18n.T(lang, "driver.register_success"), &driverDto.RegisterResponse{Message: "Driver registered successfully"})
+	return responses.Created(c, i18n.T(lang, "driver.register_success"), &driverDto.RegisterResponse{
+		Message: "Driver registered successfully",
+		User:    user.ToPublic(),
+	})
 }

@@ -1,5 +1,9 @@
 package dto
 
+import (
+	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
+)
+
 type RegisterRequest struct {
 	Email     string `json:"email,omitempty" validate:"required_without=Phone,omitempty,email" example:"driver@example.com"`
 	Phone     string `json:"phone,omitempty" validate:"required_without=Email,omitempty,e164" example:"+201001234567"`
@@ -10,5 +14,6 @@ type RegisterRequest struct {
 }
 
 type RegisterResponse struct {
-	Message string `json:"message" example:"Driver registered successfully"`
+	Message string                           `json:"message" example:"Driver registered successfully"`
+	User    *usermodels.PublicUser           `json:"user,omitempty"`
 }
