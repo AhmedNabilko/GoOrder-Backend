@@ -181,9 +181,46 @@ func (h *OfferHandler) ListOffers(c *fiber.Ctx) error {
 	return responses.SuccessWithMeta(c, fiber.StatusOK, "Offers fetched successfully", offers, meta)
 }
 
+// GetOfferByID godoc
+// @Summary Get offer by ID
+// @Description Fetch a single offer by UUID (admin and store owner only).
+// @ID get-offer-by-id
+// @Tags offers
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param offer_id path string true "Offer UUID" example("550e8400-e29b-41d4-a716-446655440000")
+// @Success 200 {object} responses.Response{data=dto.OfferResponse} "Offer fetched successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden"
+// @Failure 404 {object} responses.ErrorResponse "Offer not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/offers/{offer_id} [get]
+func (h *OfferHandler) GetOfferByID(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	offerID, err := uuid.Parse(c.Params("offer_id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid offer ID", err), lang)
+	}
+
+	userID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return respondHandlerError(c, err, lang)
+	}
+	userRole := contextutil.GetUserRole(c)
+
+	offer, err := h.svc.GetOfferByID(c.Context(), offerID, userID.String(), string(userRole), lang)
+	if err != nil {
+		return respondHandlerError(c, err, lang)
+	}
+
+	return responses.OK(c, "Offer fetched successfully", offer)
+}
+
 // UpdateOfferStatus godoc
 // @Summary Update offer status
-// @Description Change offer status from active to inactive. Admins can update any offer; store owners can update only offers for their own store.
+// @Description Change offer status between active and inactive. Admins can update any offer; store owners can update only offers for their own store.
 // @ID update-offer-status
 // @Tags offers
 // @Accept json
@@ -223,6 +260,69 @@ func (h *OfferHandler) UpdateOfferStatus(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, "Offer status updated successfully", nil)
+}
+
+// UpdateOffer godoc
+// @Summary Update offer
+// @Description Update offer translations, dates, or image. Allowed roles: admin and store_owner.
+// @ID update-offer
+// @Tags offers
+// @Accept multipart/form-data
+// @Produce json
+// @Security BearerAuth
+// @Param Accept-Language header string false "Response language (en or ar)" default(en)
+// @Param offer_id path string true "Offer UUID" example("550e8400-e29b-41d4-a716-446655440000")
+// @Param start_at formData string false "Start time (RFC3339)" example(2026-05-01T00:00:00Z)
+// @Param end_at formData string false "End time (RFC3339)" example(2026-05-31T23:59:59Z)
+// @Param name_en formData string false "Name (English)" example(Spring Discount)
+// @Param name_ar formData string false "Name (Arabic)" example(خصم الربيع)
+// @Param description_en formData string false "Description (English)" example(Discount on selected items)
+// @Param description_ar formData string false "Description (Arabic)" example(خصم على عناصر محددة)
+// @Param image formData file false "Offer image (JPEG/PNG/WebP, max 5 MB)"
+// @Success 200 {object} responses.Response{data=dto.OfferResponse} "Offer updated successfully"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request"
+// @Failure 401 {object} responses.ErrorResponse "Unauthorized"
+// @Failure 403 {object} responses.ErrorResponse "Forbidden"
+// @Failure 404 {object} responses.ErrorResponse "Offer not found"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/offers/{offer_id} [patch]
+func (h *OfferHandler) UpdateOffer(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+	offerID, err := uuid.Parse(c.Params("offer_id"))
+	if err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid offer ID", err), lang)
+	}
+
+	req, parseErr := parseUpdateOfferForm(c)
+	if parseErr != nil {
+		return responses.I18nError(c, parseErr, lang)
+	}
+
+	var uploadedImageKey string
+	if fileHeader, err := c.FormFile("image"); err == nil {
+		imageURL, imageKey, uploadErr := h.uploadOfferImage(c.Context(), fileHeader)
+		if uploadErr != nil {
+			return responses.I18nError(c, uploadErr, lang)
+		}
+		req.ImageURL = &imageURL
+		uploadedImageKey = imageKey
+	}
+
+	userID, err := contextutil.GetUserID(c)
+	if err != nil {
+		return respondHandlerError(c, err, lang)
+	}
+
+	userRole := contextutil.GetUserRole(c)
+	updated, err := h.svc.UpdateOffer(c.Context(), offerID, req, userID.String(), string(userRole))
+	if err != nil {
+		if uploadedImageKey != "" {
+			_ = h.storage.DeleteFile(c.Context(), uploadedImageKey)
+		}
+		return respondHandlerError(c, err, lang)
+	}
+
+	return responses.OK(c, "Offer updated successfully", service.ToOfferResponse(updated, lang))
 }
 
 // DeleteOffer godoc
@@ -550,6 +650,57 @@ func parseDiscountOfferForm(c *fiber.Ctx) (*dto.CreateOfferRequest, *apperrors.A
 			return nil, apperrors.BadRequest("Invalid max_of_users", err)
 		}
 		req.MaxOfUsers = &value
+	}
+
+	return req, nil
+}
+
+func parseUpdateOfferForm(c *fiber.Ctx) (*dto.UpdateOfferRequest, *apperrors.AppError) {
+	form, err := c.MultipartForm()
+	if err != nil {
+		return nil, apperrors.BadRequest("Invalid form data", err)
+	}
+
+	getValue := func(key string) (string, bool) {
+		values, ok := form.Value[key]
+		if !ok || len(values) == 0 {
+			return "", false
+		}
+		return strings.TrimSpace(values[0]), true
+	}
+
+	req := &dto.UpdateOfferRequest{}
+
+	if startAt, ok := getValue("start_at"); ok {
+		if startAt == "" {
+			return nil, apperrors.BadRequest("start_at cannot be empty", nil)
+		}
+		req.StartAt = &startAt
+	}
+
+	if endAt, ok := getValue("end_at"); ok {
+		req.EndAtProvided = true
+		if endAt != "" {
+			req.EndAt = &endAt
+		}
+	}
+
+	nameEn, hasNameEn := getValue("name_en")
+	nameAr, hasNameAr := getValue("name_ar")
+	if hasNameEn || hasNameAr {
+		if nameEn == "" || nameAr == "" {
+			return nil, apperrors.BadRequest("name_en and name_ar are required together", nil)
+		}
+		req.Name = &dto.LocalizedText{En: nameEn, Ar: nameAr}
+	}
+
+	descEn, hasDescEn := getValue("description_en")
+	descAr, hasDescAr := getValue("description_ar")
+	if hasDescEn || hasDescAr {
+		if descEn == "" || descAr == "" {
+			return nil, apperrors.BadRequest("description_en and description_ar are required together", nil)
+		}
+		req.Description = &dto.LocalizedText{En: descEn, Ar: descAr}
 	}
 
 	return req, nil

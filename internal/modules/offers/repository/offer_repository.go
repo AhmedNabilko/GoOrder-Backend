@@ -15,6 +15,7 @@ type OfferRepository interface {
 	Create(ctx context.Context, offer *models.Offer) error
 	CreateWithTx(ctx context.Context, tx *gorm.DB, offer *models.Offer) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Offer, error)
+	GetByIDWithDetails(ctx context.Context, id uuid.UUID) (*models.Offer, error)
 	GetActiveByID(ctx context.Context, id uuid.UUID) (*models.Offer, error)
 	UpdateStatus(ctx context.Context, id uuid.UUID, status string) error
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -79,6 +80,25 @@ func (r *GORMOfferRepository) GetByID(ctx context.Context, id uuid.UUID) (*model
 	var offer models.Offer
 	err := r.db.WithContext(ctx).
 		Preload("Store").Preload("BundleItems").First(&offer, "id = ?", id).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, gorm.ErrRecordNotFound
+		}
+		return nil, err
+	}
+	return &offer, nil
+}
+
+func (r *GORMOfferRepository) GetByIDWithDetails(ctx context.Context, id uuid.UUID) (*models.Offer, error) {
+	var offer models.Offer
+	err := r.db.WithContext(ctx).
+		Preload("Store").
+		Preload("Translations").
+		Preload("Store.Translations").
+		Preload("BundleItems").
+		Preload("DiscountProducts").
+		Preload("CupondeCode").
+		First(&offer, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, gorm.ErrRecordNotFound

@@ -2198,6 +2198,7 @@ definitions:
     properties:
       status:
         enum:
+        - active
         - inactive
         example: inactive
         type: string
@@ -9036,11 +9037,152 @@ paths:
       summary: Delete offer
       tags:
       - offers
+    get:
+      description: Fetch a single offer by UUID (admin and store owner only).
+      operationId: get-offer-by-id
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Offer UUID
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offer fetched successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Offer not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get offer by ID
+      tags:
+      - offers
+    patch:
+      consumes:
+      - multipart/form-data
+      description: 'Update offer translations, dates, or image. Allowed roles: admin
+        and store_owner.'
+      operationId: update-offer
+      parameters:
+      - default: en
+        description: Response language (en or ar)
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Offer UUID
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: path
+        name: offer_id
+        required: true
+        type: string
+      - description: Start time (RFC3339)
+        example: "2026-05-01T00:00:00Z"
+        in: formData
+        name: start_at
+        type: string
+      - description: End time (RFC3339)
+        example: "2026-05-31T23:59:59Z"
+        in: formData
+        name: end_at
+        type: string
+      - description: Name (English)
+        example: Spring Discount
+        in: formData
+        name: name_en
+        type: string
+      - description: Name (Arabic)
+        example: خصم الربيع
+        in: formData
+        name: name_ar
+        type: string
+      - description: Description (English)
+        example: Discount on selected items
+        in: formData
+        name: description_en
+        type: string
+      - description: Description (Arabic)
+        example: خصم على عناصر محددة
+        in: formData
+        name: description_ar
+        type: string
+      - description: Offer image (JPEG/PNG/WebP, max 5 MB)
+        in: formData
+        name: image
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Offer updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "404":
+          description: Offer not found
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update offer
+      tags:
+      - offers
   /api/v1/offers/{offer_id}/status:
     patch:
       consumes:
       - application/json
-      description: Change offer status from active to inactive. Admins can update
+      description: Change offer status between active and inactive. Admins can update
         any offer; store owners can update only offers for their own store.
       operationId: update-offer-status
       parameters:

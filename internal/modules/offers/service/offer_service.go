@@ -27,7 +27,9 @@ type OfferService interface {
 	ListOffers(ctx context.Context, req dto.OfferListQueryRequest, actorID, actorRole, lang string) ([]dto.OfferResponse, int64, error)
 	ListActivePublicOffers(ctx context.Context, req dto.PublicOfferListRequest, lang string) ([]dto.PublicOfferResponse, int64, error)
 	GetActivePublicOfferByID(ctx context.Context, offerID uuid.UUID, lang string) (*dto.PublicOfferResponse, error)
+	GetOfferByID(ctx context.Context, offerID uuid.UUID, actorID, actorRole, lang string) (*dto.OfferResponse, error)
 	ChangeOfferStatus(ctx context.Context, offerID uuid.UUID, actorID, actorRole string, status string) error
+	UpdateOffer(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID, actorRole string) (*models.Offer, error)
 	DeleteOffer(ctx context.Context, offerID uuid.UUID, actorID, actorRole string) error
 	CountOfferUsage(ctx context.Context, offerID uuid.UUID) (int64, error)
 	EvaluateCoupon(ctx context.Context, customerID uuid.UUID, storeID uuid.UUID, couponCode string, lang string) (uuid.UUID, float64, float64, float64, error)
@@ -314,21 +316,145 @@ func (s *offerService) GetActivePublicOfferByID(ctx context.Context, offerID uui
 	return &resp, nil
 }
 
+func (s *offerService) GetOfferByID(ctx context.Context, offerID uuid.UUID, actorID, actorRole, lang string) (*dto.OfferResponse, error) {
+	offer, err := s.getOfferForManagement(ctx, offerID, actorID, actorRole)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := mapOfferToResponse(offer, lang)
+	return &resp, nil
+}
+
 func (s *offerService) ChangeOfferStatus(ctx context.Context, offerID uuid.UUID, actorID, actorRole string, status string) error {
 	offer, err := s.getOfferForManagement(ctx, offerID, actorID, actorRole)
 	if err != nil {
 		return err
 	}
 
-	if status != "inactive" {
-		return apperrors.BadRequest("Only inactive status is allowed for this endpoint", nil)
+	if status != "active" && status != "inactive" {
+		return apperrors.BadRequest("Status must be active or inactive", nil)
 	}
 
-	if offer.Status != "active" {
-		return apperrors.BadRequest("Offer status can only be changed from active to inactive", nil)
+	now := time.Now().UTC()
+	if offer.EndAt != nil && offer.EndAt.Before(now) {
+		if offer.Status != "expired" {
+			if err := s.offerRepo.UpdateStatus(ctx, offerID, "expired"); err != nil {
+				return err
+			}
+		}
+		return apperrors.BadRequest("Offer has expired", nil)
 	}
 
 	return s.offerRepo.UpdateStatus(ctx, offerID, status)
+}
+
+func (s *offerService) UpdateOffer(ctx context.Context, offerID uuid.UUID, req *dto.UpdateOfferRequest, actorID, actorRole string) (*models.Offer, error) {
+	if req == nil {
+		return nil, apperrors.BadRequest("Update payload is required", nil)
+	}
+
+	offer, err := s.getOfferForManagement(ctx, offerID, actorID, actorRole)
+	if err != nil {
+		return nil, err
+	}
+
+	if req.ImageURL != nil && offer.Type != models.OfferTypeBundle && offer.Type != models.OfferTypeDiscount {
+		return nil, apperrors.BadRequest("image is only supported for bundle or discount offers", nil)
+	}
+
+	updates := map[string]interface{}{}
+
+	startAt := offer.StartAt
+	if req.StartAt != nil {
+		parsedStart, err := parseTime(*req.StartAt)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid start_at format; use RFC3339", err)
+		}
+		if parsedStart.Before(time.Now().UTC()) {
+			return nil, apperrors.BadRequest("start_at must be in the future or present", nil)
+		}
+		startAt = parsedStart
+		updates["start_at"] = parsedStart
+	}
+
+	endAt := offer.EndAt
+	if req.EndAtProvided {
+		if req.EndAt == nil {
+			endAt = nil
+		} else {
+			parsedEnd, err := parseTime(*req.EndAt)
+			if err != nil {
+				return nil, apperrors.BadRequest("Invalid end_at format; use RFC3339", err)
+			}
+			endAt = &parsedEnd
+		}
+
+		updates["end_at"] = endAt
+	}
+
+	if endAt != nil && endAt.Before(startAt) {
+		return nil, apperrors.BadRequest("end_at must be after start_at", nil)
+	}
+
+	if req.ImageURL != nil {
+		updates["image_url"] = *req.ImageURL
+	}
+
+	updateTranslations := req.Name != nil || req.Description != nil
+	translations := make([]models.OfferTranslation, 0)
+	if updateTranslations {
+		translations, err = buildUpdatedOfferTranslations(offer, req)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if len(updates) == 0 && !updateTranslations {
+		return nil, apperrors.BadRequest("No fields to update", nil)
+	}
+
+	if endAt != nil && endAt.Before(time.Now().UTC()) {
+		updates["status"] = "expired"
+	}
+
+	err = s.offerRepo.GetDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if len(updates) > 0 {
+			if err := tx.WithContext(ctx).
+				Model(&models.Offer{}).
+				Where("id = ?", offer.ID).
+				Updates(updates).Error; err != nil {
+				return err
+			}
+		}
+
+		if updateTranslations {
+			if err := tx.WithContext(ctx).
+				Where("offer_id = ?", offer.ID).
+				Delete(&models.OfferTranslation{}).Error; err != nil {
+				return err
+			}
+
+			for i := range translations {
+				translations[i].OfferID = offer.ID
+			}
+			if err := tx.WithContext(ctx).Omit("ID").Create(&translations).Error; err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to update offer", err)
+	}
+
+	updated, err := s.offerRepo.GetByIDWithDetails(ctx, offerID)
+	if err != nil {
+		return nil, err
+	}
+
+	return updated, nil
 }
 
 func (s *offerService) DeleteOffer(ctx context.Context, offerID uuid.UUID, actorID, actorRole string) error {
@@ -353,7 +479,7 @@ func (s *offerService) CountOfferUsage(ctx context.Context, offerID uuid.UUID) (
 }
 
 func (s *offerService) getOfferForManagement(ctx context.Context, offerID uuid.UUID, actorID, actorRole string) (*models.Offer, error) {
-	offer, err := s.offerRepo.GetByID(ctx, offerID)
+	offer, err := s.offerRepo.GetByIDWithDetails(ctx, offerID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, apperrors.NotFound("Offer not found", nil)
@@ -379,6 +505,63 @@ func (s *offerService) getOfferForManagement(ctx context.Context, offerID uuid.U
 	}
 
 	return offer, nil
+}
+
+func buildUpdatedOfferTranslations(offer *models.Offer, req *dto.UpdateOfferRequest) ([]models.OfferTranslation, error) {
+	translations := make(map[string]map[string]string)
+	for _, tr := range offer.Translations {
+		if _, ok := translations[tr.Field]; !ok {
+			translations[tr.Field] = make(map[string]string)
+		}
+		translations[tr.Field][tr.Lang] = tr.Value
+	}
+
+	if req.Name != nil {
+		nameEn := strings.TrimSpace(req.Name.En)
+		nameAr := strings.TrimSpace(req.Name.Ar)
+		if nameEn == "" || nameAr == "" {
+			return nil, apperrors.BadRequest("Offer name must be provided in both supported languages", nil)
+		}
+		if _, ok := translations["name"]; !ok {
+			translations["name"] = make(map[string]string)
+		}
+		translations["name"]["en"] = nameEn
+		translations["name"]["ar"] = nameAr
+	}
+
+	if req.Description != nil {
+		descEn := strings.TrimSpace(req.Description.En)
+		descAr := strings.TrimSpace(req.Description.Ar)
+		if descEn == "" || descAr == "" {
+			return nil, apperrors.BadRequest("Offer description must be provided in both supported languages", nil)
+		}
+		if _, ok := translations["description"]; !ok {
+			translations["description"] = make(map[string]string)
+		}
+		translations["description"]["en"] = descEn
+		translations["description"]["ar"] = descAr
+	}
+
+	result := make([]models.OfferTranslation, 0, 4)
+	for _, field := range []string{"name", "description"} {
+		langs, ok := translations[field]
+		if !ok {
+			return nil, apperrors.InternalServerError("Offer translations are missing", nil)
+		}
+		for _, lang := range []string{"en", "ar"} {
+			value := strings.TrimSpace(langs[lang])
+			if value == "" {
+				return nil, apperrors.InternalServerError("Offer translations are incomplete", nil)
+			}
+			result = append(result, models.OfferTranslation{
+				Field: field,
+				Lang:  lang,
+				Value: value,
+			})
+		}
+	}
+
+	return result, nil
 }
 
 func mapOfferToResponse(offer *models.Offer, lang string) dto.OfferResponse {
