@@ -174,6 +174,7 @@ import (
 	userhandlers "github.com/robaa12/goorder-backend/internal/modules/user/handlers"
 	userRepo "github.com/robaa12/goorder-backend/internal/modules/user/repository"
 	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
+	walletHandlers "github.com/robaa12/goorder-backend/internal/modules/wallet/handlers"
 	walletRepository "github.com/robaa12/goorder-backend/internal/modules/wallet/repository"
 	walletService "github.com/robaa12/goorder-backend/internal/modules/wallet/service"
 	zoneHandlers "github.com/robaa12/goorder-backend/internal/modules/zones/handlers"
@@ -871,6 +872,15 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Wallet module wiring
 	walletRepo := walletRepository.NewWalletRepository(db)
 	walletSvc := walletService.NewWalletService(db, walletRepo, storeRepo, cityRepo, userRepository)
+	walletHandler := walletHandlers.NewWalletHandler(walletSvc)
+	// Wallet routes - register on stores group (static routes beat parametric regardless of order)
+	walletStores := v1.Group("/stores", authMW, prefLang)
+	walletStores.Get("/my-wallet", walletHandler.GetMyWallet)
+	// Admin wallet routes
+	adminWallets := v1.Group("/admin/wallets", authMW, prefLang, middleware.RequireAdmin())
+	adminWallets.Get("", walletHandler.AdminListWallets)
+	adminWallets.Get("/:id", walletHandler.AdminGetWalletByID)
+	adminWallets.Post("/:id/credit", walletHandler.AdminCreditWallet)
 	orderSvc := orderService.NewOrderService(db, orderRepo, cartRepo, userRepository, storeRepo, driverRepo, paymobSvc, notifSvc, walletSvc, offerService, offerRepo, offerUsageRepo)
 	orderHandler := orderHandlers.NewOrderHandler(orderSvc)
 	orderHandlers.RegisterOrderRoutes(v1, authMW, prefLang, orderHandler)
