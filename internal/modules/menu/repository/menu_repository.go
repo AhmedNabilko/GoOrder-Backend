@@ -233,7 +233,14 @@ func (r *gormMenuRepository) List(ctx context.Context, filter ListFilter) ([]mod
 		Where("store_id = ? AND deleted_at IS NULL", filter.StoreID)
 
 	if filter.CategoryID != nil {
-		query = query.Where("category_id = ?", *filter.CategoryID)
+		query = query.Where(`category_id IN (
+			WITH RECURSIVE cat_tree AS (
+				SELECT id FROM categories WHERE id = ?
+				UNION ALL
+				SELECT c.id FROM categories c
+				INNER JOIN cat_tree ct ON c.parent_id = ct.id
+			) SELECT id FROM cat_tree
+		)`, *filter.CategoryID)
 	}
 	if filter.IsAvailable != nil {
 		query = query.Where("is_available = ?", *filter.IsAvailable)
@@ -288,7 +295,14 @@ func (r *gormMenuRepository) ListWithDetails(ctx context.Context, filter ListFil
 		Where("store_id = ? AND deleted_at IS NULL", filter.StoreID)
 
 	if filter.CategoryID != nil {
-		query = query.Where("category_id = ?", *filter.CategoryID)
+		query = query.Where(`category_id IN (
+			WITH RECURSIVE cat_tree AS (
+				SELECT id FROM categories WHERE id = ?
+				UNION ALL
+				SELECT c.id FROM categories c
+				INNER JOIN cat_tree ct ON c.parent_id = ct.id
+			) SELECT id FROM cat_tree
+		)`, *filter.CategoryID)
 	}
 	if filter.IsAvailable != nil {
 		query = query.Where("is_available = ?", *filter.IsAvailable)
@@ -496,7 +510,14 @@ func (r *gormMenuRepository) ListAdmin(ctx context.Context, storeID uuid.UUID, f
 	}
 
 	if filter.CategoryID != nil {
-		query = query.Where("category_id = ?", *filter.CategoryID)
+		query = query.Where(`category_id IN (
+			WITH RECURSIVE cat_tree AS (
+				SELECT id FROM categories WHERE id = ?
+				UNION ALL
+				SELECT c.id FROM categories c
+				INNER JOIN cat_tree ct ON c.parent_id = ct.id
+			) SELECT id FROM cat_tree
+		)`, *filter.CategoryID)
 	}
 	if filter.IsAvailable != nil {
 		query = query.Where("is_available = ?", *filter.IsAvailable)

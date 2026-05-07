@@ -497,7 +497,14 @@ func (r *GORMStoreRepository) OwnerHasStore(ctx context.Context, ownerID uuid.UU
 func (r *GORMStoreRepository) applyFilters(q *gorm.DB, filter StoreFilter) *gorm.DB {
 	if filter.CategoryID != nil {
 		q = q.Joins("JOIN store_optional_categories soc_filter ON soc_filter.store_id = stores.id").
-			Where("soc_filter.category_id = ?", *filter.CategoryID).
+			Where(`soc_filter.category_id IN (
+				WITH RECURSIVE cat_tree AS (
+					SELECT id FROM categories WHERE id = ?
+					UNION ALL
+					SELECT c.id FROM categories c
+					INNER JOIN cat_tree ct ON c.parent_id = ct.id
+				) SELECT id FROM cat_tree
+			)`, *filter.CategoryID).
 			Distinct()
 	}
 	if filter.CityID != nil {
