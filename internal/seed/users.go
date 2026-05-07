@@ -72,8 +72,8 @@ func SeedUsers(db *gorm.DB) (int, error) {
 		},
 		{
 			Email:     DemoOwner4Email,
-			FirstName: "Nour",
-			LastName:  "Hassan",
+			FirstName: "Ismael",
+			LastName:  "Kanabawy",
 			Role:      usermodels.RoleStoreOwner,
 			Language:  "en",
 			Phone:     DemoOwner4Phone,
