@@ -8496,6 +8496,89 @@ const docTemplate = `{
             }
         },
         "/api/v1/offers/{offer_id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Fetch a single offer by UUID (admin and store owner only).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Get offer by ID",
+                "operationId": "get-offer-by-id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
+                        "description": "Offer UUID",
+                        "name": "offer_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Offer fetched successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Offer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -8566,6 +8649,140 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update offer translations, dates, or image. Allowed roles: admin and store_owner.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "offers"
+                ],
+                "summary": "Update offer",
+                "operationId": "update-offer",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "en",
+                        "description": "Response language (en or ar)",
+                        "name": "Accept-Language",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
+                        "description": "Offer UUID",
+                        "name": "offer_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-05-01T00:00:00Z",
+                        "description": "Start time (RFC3339)",
+                        "name": "start_at",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2026-05-31T23:59:59Z",
+                        "description": "End time (RFC3339)",
+                        "name": "end_at",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "Spring Discount",
+                        "description": "Name (English)",
+                        "name": "name_en",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "خصم الربيع",
+                        "description": "Name (Arabic)",
+                        "name": "name_ar",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "Discount on selected items",
+                        "description": "Description (English)",
+                        "name": "description_en",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "example": "خصم على عناصر محددة",
+                        "description": "Description (Arabic)",
+                        "name": "description_ar",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Offer image (JPEG/PNG/WebP, max 5 MB)",
+                        "name": "image",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Offer updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_modules_offers_dto.OfferResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Offer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/api/v1/offers/{offer_id}/status": {
@@ -8575,7 +8792,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Change offer status from active to inactive. Admins can update any offer; store owners can update only offers for their own store.",
+                "description": "Change offer status between active and inactive. Admins can update any offer; store owners can update only offers for their own store.",
                 "consumes": [
                     "application/json"
                 ],
@@ -18373,6 +18590,7 @@ const docTemplate = `{
                 "status": {
                     "type": "string",
                     "enum": [
+                        "active",
                         "inactive"
                     ],
                     "example": "inactive"
