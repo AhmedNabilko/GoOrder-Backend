@@ -434,7 +434,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
 	translationSvc := i18nService.NewTranslationService(translationRepository)
-	userSvc := userservice.NewUserService(userRepository, sessionRepository, bunnySvc, jwtManager)
+	// Wallet repository — initialized here (before userSvc) so ListUsers can attach wallet IDs
+	walletRepo := walletRepository.NewWalletRepository(db)
+	userSvc := userservice.NewUserService(userRepository, sessionRepository, bunnySvc, jwtManager, walletRepo)
 
 	// Initialize handlers
 	authHandler := authHandlers.NewAuthHandler(authSvc)
@@ -646,7 +648,6 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 
 	// Wallet module wiring — MUST be initialized before store routes so
 	// /my-wallet can be registered in the stores group before /:id
-	walletRepo := walletRepository.NewWalletRepository(db)
 	walletSvc := walletService.NewWalletService(db, walletRepo, storeRepo, cityRepo, userRepository)
 	walletHandler := walletHandlers.NewWalletHandler(walletSvc)
 

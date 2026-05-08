@@ -26,18 +26,19 @@ type UpdateProfileRequest struct {
 }
 
 type UserResponse struct {
-	ID               uuid.UUID `json:"id"`
-	Email            string    `json:"email"`
-	FirstName        string    `json:"first_name"`
-	LastName         string    `json:"last_name"`
-	Phone            string    `json:"phone,omitempty"`
-	Role             string    `json:"role"`
-	Status           string    `json:"status"`
-	EmailVerified    bool      `json:"email_verified"`
-	Avatar           *string   `json:"avatar,omitempty"`
-	Language         string    `json:"language"`
-	ProfileCompleted *bool     `json:"profile_completed,omitempty"` // Only for drivers
-	CreatedAt        time.Time `json:"created_at"`
+	ID               uuid.UUID  `json:"id"`
+	Email            string     `json:"email"`
+	FirstName        string     `json:"first_name"`
+	LastName         string     `json:"last_name"`
+	Phone            string     `json:"phone,omitempty"`
+	Role             string     `json:"role"`
+	Status           string     `json:"status"`
+	EmailVerified    bool       `json:"email_verified"`
+	Avatar           *string    `json:"avatar,omitempty"`
+	Language         string     `json:"language"`
+	ProfileCompleted *bool      `json:"profile_completed,omitempty"` // Only for drivers
+	WalletID         *uuid.UUID `json:"wallet_id,omitempty"`         // Populated in admin list
+	CreatedAt        time.Time  `json:"created_at"`
 }
 
 type UpgradeRoleRequest struct {

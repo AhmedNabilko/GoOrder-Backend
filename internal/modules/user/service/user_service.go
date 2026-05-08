@@ -15,6 +15,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/modules/user/dto"
 	usermodels "github.com/robaa12/goorder-backend/internal/modules/user/models"
 	"github.com/robaa12/goorder-backend/internal/modules/user/repository"
+	walletrepository "github.com/robaa12/goorder-backend/internal/modules/wallet/repository"
 	"github.com/robaa12/goorder-backend/internal/pkg/hash"
 	"github.com/robaa12/goorder-backend/internal/pkg/jwt"
 	"github.com/robaa12/goorder-backend/internal/pkg/logger"
@@ -37,14 +38,16 @@ type UserService struct {
 	sessionRepo *repository.SessionRepository
 	storage     storage.StorageBackend
 	jwtManager  *jwt.JWTManager
+	walletRepo  *walletrepository.WalletRepository
 }
 
-func NewUserService(userRepo *repository.UserRepository, sessionRepo *repository.SessionRepository, storageBackend storage.StorageBackend, jwtManager *jwt.JWTManager) *UserService {
+func NewUserService(userRepo *repository.UserRepository, sessionRepo *repository.SessionRepository, storageBackend storage.StorageBackend, jwtManager *jwt.JWTManager, walletRepository *walletrepository.WalletRepository) *UserService {
 	return &UserService{
 		userRepo:    userRepo,
 		sessionRepo: sessionRepo,
 		storage:     storageBackend,
 		jwtManager:  jwtManager,
+		walletRepo:  walletRepository,
 	}
 }
 
@@ -745,6 +748,11 @@ func (s *UserService) ListUsers(ctx context.Context, req dto.UserListQueryReques
 			Avatar:        u.Avatar,
 			Language:      u.Language,
 			CreatedAt:     u.CreatedAt,
+		}
+
+		// Attach wallet ID (best-effort — nil if wallet not yet created for user)
+		if w, wErr := s.walletRepo.GetByUserID(ctx, u.ID); wErr == nil && w != nil {
+			resp.WalletID = &w.ID
 		}
 
 		// Compute profile_completed for drivers
