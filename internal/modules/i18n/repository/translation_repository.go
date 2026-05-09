@@ -21,7 +21,7 @@ func NewTranslationRepository(db *gorm.DB) *TranslationRepository {
 
 // List returns all non-deleted translations, optionally filtered by category.
 // Pagination is applied via offset/limit.
-func (r *TranslationRepository) List(category string, page, limit int) ([]i18nmodels.Translation, int64, error) {
+func (r *TranslationRepository) List(category string, page, limit int, sortBy, sortDir string) ([]i18nmodels.Translation, int64, error) {
 	query := r.db.Model(&i18nmodels.Translation{})
 	if category != "" {
 		query = query.Where("category = ?", category)
@@ -32,9 +32,21 @@ func (r *TranslationRepository) List(category string, page, limit int) ([]i18nmo
 		return nil, 0, apperrors.InternalServerError("Failed to count translations", err)
 	}
 
+	// Apply sorting
+	sortField := "key"
+	orderDir := "ASC"
+	if sortBy != "" {
+		allowed := map[string]bool{"key": true, "category": true, "created_at": true}
+		if allowed[sortBy] {
+			sortField = sortBy
+			if sortDir == "desc" || sortDir == "DESC" {
+				orderDir = "DESC"
+			}
+		}
+	}
 	offset := (page - 1) * limit
 	var items []i18nmodels.Translation
-	if err := query.Order("key ASC").Offset(offset).Limit(limit).Find(&items).Error; err != nil {
+	if err := query.Order(sortField + " " + orderDir).Offset(offset).Limit(limit).Find(&items).Error; err != nil {
 		return nil, 0, apperrors.InternalServerError("Failed to list translations", err)
 	}
 

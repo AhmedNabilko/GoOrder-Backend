@@ -95,6 +95,13 @@ func (h *CampaignManagementHandler) List(c *fiber.Ctx) error {
 		filters["search"] = search
 	}
 
+	if sortBy := c.Query("sort_by"); sortBy != "" {
+		filters["sort_by"] = sortBy
+	}
+	if sortDir := c.Query("sort_dir"); sortDir != "" {
+		filters["sort_dir"] = sortDir
+	}
+
 	campaigns, err := h.svc.List(c.Context(), filters)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {

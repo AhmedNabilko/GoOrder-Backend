@@ -16,9 +16,11 @@ import (
 
 // ListParams carries query parameters for the List endpoint.
 type ListParams struct {
-	Query string
-	Page  int
-	Limit int
+	Query   string
+	Page    int
+	Limit   int
+	SortBy  string // sort field: created_at, name
+	SortDir string // sort direction: asc, desc
 }
 
 // CityService defines the business logic interface for cities.
@@ -57,9 +59,11 @@ func (s *cityService) GetByID(ctx context.Context, id uuid.UUID, lang string) (*
 // List returns a paginated list of active cities with translated fields.
 func (s *cityService) List(ctx context.Context, params ListParams, lang string) ([]dto.CityResponse, int64, error) {
 	filter := repository.ListFilter{
-		Query: params.Query,
-		Page:  params.Page,
-		Limit: params.Limit,
+		Query:   params.Query,
+		Page:    params.Page,
+		Limit:   params.Limit,
+		SortBy:  params.SortBy,
+		SortDir: params.SortDir,
 	}
 
 	cities, total, err := s.repo.List(ctx, filter)

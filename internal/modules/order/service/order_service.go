@@ -40,8 +40,8 @@ type orderNotificationSender interface {
 type OrderService interface {
 	PlaceOrderFromCart(ctx context.Context, input *orderdto.PlaceOrderFromCartInput, lang string) (*ordermodels.Order, error)
 	GetOrderByID(ctx context.Context, orderID uuid.UUID) (*ordermodels.Order, error)
-	GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int, lang string) (*orderdto.PaginatedOrdersResponse, error)
-	GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter, lang string) (*orderdto.PaginatedOrdersResponse, error)
+	GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int, sortBy, sortDir, lang string) (*orderdto.PaginatedOrdersResponse, error)
+	GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter, sortBy, sortDir, lang string) (*orderdto.PaginatedOrdersResponse, error)
 	UpdateOrderStatus(ctx context.Context, orderID uuid.UUID, status string) (*ordermodels.Order, error)
 	CancelOrder(ctx context.Context, orderID uuid.UUID, reason string) (*ordermodels.Order, error)
 	AssignDriver(ctx context.Context, orderID uuid.UUID, driverID uuid.UUID) (*ordermodels.Order, error)
@@ -470,7 +470,7 @@ func (s *orderService) GetOrderByID(ctx context.Context, orderID uuid.UUID) (*or
 	return order, nil
 }
 
-func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int, lang string) (*orderdto.PaginatedOrdersResponse, error) {
+func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UUID, page, pageSize int, sortBy, sortDir, lang string) (*orderdto.PaginatedOrdersResponse, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -478,7 +478,7 @@ func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UU
 		pageSize = 20
 	}
 
-	orders, total, err := s.repo.GetByCustomerID(ctx, customerID, page, pageSize)
+	orders, total, err := s.repo.GetByCustomerID(ctx, customerID, page, pageSize, sortBy, sortDir)
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to get orders", err)
 	}
@@ -502,7 +502,7 @@ func (s *orderService) GetCustomerOrders(ctx context.Context, customerID uuid.UU
 	}, nil
 }
 
-func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter, lang string) (*orderdto.PaginatedOrdersResponse, error) {
+func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderdto.StoreOrdersFilter, sortBy, sortDir, lang string) (*orderdto.PaginatedOrdersResponse, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -517,7 +517,7 @@ func (s *orderService) GetStoreOrders(ctx context.Context, storeID uuid.UUID, pa
 		OrderNumber:   filters.OrderNumber,
 		Status:        filters.Status,
 		PaymentStatus: filters.PaymentStatus,
-	})
+	}, sortBy, sortDir)
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to get orders", err)
 	}

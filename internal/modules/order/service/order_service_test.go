@@ -14,8 +14,8 @@ import (
 
 type mockOrderRepository struct {
 	getByIDWithItemsFn func(ctx context.Context, id uuid.UUID) (*ordermodels.Order, error)
-	getByCustomerIDFn  func(ctx context.Context, customerID uuid.UUID, page, pageSize int) ([]ordermodels.Order, int64, error)
-	getByStoreIDFn     func(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter) ([]ordermodels.Order, int64, error)
+	getByCustomerIDFn  func(ctx context.Context, customerID uuid.UUID, page, pageSize int, sortBy, sortDir string) ([]ordermodels.Order, int64, error)
+	getByStoreIDFn     func(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter, sortBy, sortDir string) ([]ordermodels.Order, int64, error)
 }
 
 func (m *mockOrderRepository) Create(ctx context.Context, order *ordermodels.Order) error {
@@ -36,15 +36,15 @@ func (m *mockOrderRepository) GetByIDWithItems(ctx context.Context, id uuid.UUID
 func (m *mockOrderRepository) GetByIDWithStore(ctx context.Context, id uuid.UUID) (*ordermodels.Order, error) {
 	return nil, errors.New("not implemented")
 }
-func (m *mockOrderRepository) GetByCustomerID(ctx context.Context, customerID uuid.UUID, page, pageSize int) ([]ordermodels.Order, int64, error) {
+func (m *mockOrderRepository) GetByCustomerID(ctx context.Context, customerID uuid.UUID, page, pageSize int, sortBy, sortDir string) ([]ordermodels.Order, int64, error) {
 	if m.getByCustomerIDFn != nil {
-		return m.getByCustomerIDFn(ctx, customerID, page, pageSize)
+		return m.getByCustomerIDFn(ctx, customerID, page, pageSize, sortBy, sortDir)
 	}
 	return nil, 0, errors.New("not implemented")
 }
-func (m *mockOrderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter) ([]ordermodels.Order, int64, error) {
+func (m *mockOrderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter, sortBy, sortDir string) ([]ordermodels.Order, int64, error) {
 	if m.getByStoreIDFn != nil {
-		return m.getByStoreIDFn(ctx, storeID, page, pageSize, filters)
+		return m.getByStoreIDFn(ctx, storeID, page, pageSize, filters, sortBy, sortDir)
 	}
 	return nil, 0, errors.New("not implemented")
 }
@@ -75,7 +75,7 @@ func TestOrderServiceGetCustomerOrders_DefaultPagination(t *testing.T) {
 	capturedPageSize := 0
 	svc := &orderService{
 		repo: &mockOrderRepository{
-			getByCustomerIDFn: func(ctx context.Context, customerID uuid.UUID, page, pageSize int) ([]ordermodels.Order, int64, error) {
+			getByCustomerIDFn: func(ctx context.Context, customerID uuid.UUID, page, pageSize int, sortBy, sortDir string) ([]ordermodels.Order, int64, error) {
 				capturedPage = page
 				capturedPageSize = pageSize
 				return []ordermodels.Order{{OrderNumber: "ORD-1"}}, 21, nil
@@ -83,7 +83,7 @@ func TestOrderServiceGetCustomerOrders_DefaultPagination(t *testing.T) {
 		},
 	}
 
-	resp, err := svc.GetCustomerOrders(context.Background(), uuid.New(), 0, 0, "en")
+	resp, err := svc.GetCustomerOrders(context.Background(), uuid.New(), 0, 0, "", "", "en")
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
@@ -125,7 +125,7 @@ func TestOrderServiceGetStoreOrders_Pagination(t *testing.T) {
 	var capturedFilters *orderrepo.StoreOrdersFilter
 	svc := &orderService{
 		repo: &mockOrderRepository{
-			getByStoreIDFn: func(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter) ([]ordermodels.Order, int64, error) {
+			getByStoreIDFn: func(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *orderrepo.StoreOrdersFilter, sortBy, sortDir string) ([]ordermodels.Order, int64, error) {
 				capturedFilters = filters
 				return []ordermodels.Order{{OrderNumber: "ORD-2"}, {OrderNumber: "ORD-3"}}, 2, nil
 			},
@@ -136,7 +136,7 @@ func TestOrderServiceGetStoreOrders_Pagination(t *testing.T) {
 		OrderNumber:   "ORD-2",
 		Status:        string(ordermodels.StatusConfirmed),
 		PaymentStatus: string(ordermodels.PaymentPaid),
-	}, "en")
+	}, "", "", "en")
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}

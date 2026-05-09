@@ -18,7 +18,7 @@ func NewTranslationService(repo *repository.TranslationRepository) *TranslationS
 }
 
 // List returns a paginated list of translations, optionally filtered by category.
-func (s *TranslationService) List(category string, page, limit int) ([]dto.TranslationResponse, int64, error) {
+func (s *TranslationService) List(category string, page, limit int, sortBy, sortDir string) ([]dto.TranslationResponse, int64, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -26,7 +26,7 @@ func (s *TranslationService) List(category string, page, limit int) ([]dto.Trans
 		limit = 20
 	}
 
-	items, total, err := s.repo.List(category, page, limit)
+	items, total, err := s.repo.List(category, page, limit, sortBy, sortDir)
 	if err != nil {
 		return nil, 0, err
 	}

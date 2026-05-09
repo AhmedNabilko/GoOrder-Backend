@@ -24,6 +24,8 @@ type ListParams struct {
 	PublishedAll bool // admin flag: include unpublished
 	Page         int
 	Limit        int
+	SortBy       string // sort field: sort_order, created_at, name
+	SortDir      string // sort direction: asc, desc
 }
 
 // CategoryService defines the business logic interface for categories.
@@ -217,6 +219,8 @@ func (s *categoryService) List(ctx context.Context, params ListParams, lang stri
 		PublishedOnly: !params.PublishedAll,
 		Page:          params.Page,
 		Limit:         params.Limit,
+		SortBy:        params.SortBy,
+		SortDir:       params.SortDir,
 	}
 
 	cats, total, err := s.repo.List(ctx, filter)

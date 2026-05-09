@@ -86,7 +86,10 @@ func (h *ReviewHandler) ListReviews(c *fiber.Ctx) error {
 	}
 	page := c.QueryInt("page", 1)
 	pageSize := c.QueryInt("page_size", 20)
-	reviews, total, err := h.svc.ListReviews(c.Context(), storeID, page, pageSize)
+	sortBy := c.Query("sort_by")
+	sortDir := c.Query("sort_dir")
+
+	reviews, total, err := h.svc.ListReviews(c.Context(), storeID, page, pageSize, sortBy, sortDir)
 	if err != nil {
 		return responses.Error(c, errors.InternalServerError("Failed to load reviews", err))
 	}
@@ -255,7 +258,9 @@ func (h *ReviewHandler) ListMallReviews(c *fiber.Ctx) error {
 	}
 	page := c.QueryInt("page", 1)
 	pageSize := c.QueryInt("page_size", 20)
-	reviews, total, err := h.svc.ListMallReviews(c.Context(), mallID, page, pageSize)
+	sortBy := c.Query("sort_by")
+	sortDir := c.Query("sort_dir")
+	reviews, total, err := h.svc.ListMallReviews(c.Context(), mallID, page, pageSize, sortBy, sortDir)
 	if err != nil {
 		return responses.Error(c, errors.InternalServerError("Failed to load reviews", err))
 	}

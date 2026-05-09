@@ -14,7 +14,7 @@ import (
 
 type mockReviewRepository struct {
 	createFn                    func(ctx context.Context, r *reviewmodels.Review) error
-	getByReviewableIDFn         func(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewmodels.Review, int64, error)
+	getByReviewableIDFn         func(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int, sortBy, sortDir string) ([]reviewmodels.Review, int64, error)
 	existsByUserAndReviewableFn func(ctx context.Context, userID uuid.UUID, reviewableID uuid.UUID, reviewableType string) (bool, error)
 }
 
@@ -25,9 +25,9 @@ func (m *mockReviewRepository) Create(ctx context.Context, r *reviewmodels.Revie
 	return nil
 }
 
-func (m *mockReviewRepository) GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewmodels.Review, int64, error) {
+func (m *mockReviewRepository) GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int, sortBy, sortDir string) ([]reviewmodels.Review, int64, error) {
 	if m.getByReviewableIDFn != nil {
-		return m.getByReviewableIDFn(ctx, reviewableID, reviewableType, page, pageSize)
+		return m.getByReviewableIDFn(ctx, reviewableID, reviewableType, page, pageSize, sortBy, sortDir)
 	}
 	return nil, 0, errors.New("not implemented")
 }
@@ -182,7 +182,7 @@ func TestReviewServiceListMallReviews_ReturnsPointers(t *testing.T) {
 	mallID := uuid.New()
 	svc := &ReviewService{
 		repo: &mockReviewRepository{
-			getByReviewableIDFn: func(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewmodels.Review, int64, error) {
+			getByReviewableIDFn: func(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int, sortBy, sortDir string) ([]reviewmodels.Review, int64, error) {
 				if reviewableType != "mall" {
 					t.Fatalf("expected type mall, got %q", reviewableType)
 				}
@@ -192,7 +192,7 @@ func TestReviewServiceListMallReviews_ReturnsPointers(t *testing.T) {
 		storeRepo: &mockStoreRepository{},
 	}
 
-	items, total, err := svc.ListMallReviews(context.Background(), mallID, 1, 10)
+	items, total, err := svc.ListMallReviews(context.Background(), mallID, 1, 10, "", "")
 	if err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}

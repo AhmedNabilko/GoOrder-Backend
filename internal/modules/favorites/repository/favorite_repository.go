@@ -26,6 +26,8 @@ type ListFilter struct {
 	EntityType *string
 	Page       int
 	Limit      int
+	SortBy     string
+	SortDir    string
 }
 
 type Store struct {
@@ -108,7 +110,20 @@ func (r *GORMFavoriteRepository) GetByUser(ctx context.Context, userID uuid.UUID
 	}
 
 	var favorites []models.Favorite
-	if err := q.Order("created_at DESC").Find(&favorites).Error; err != nil {
+
+	// Apply sorting
+	sortField := "created_at"
+	sortDir := "DESC"
+	if filter.SortBy != "" {
+		allowed := map[string]bool{"created_at": true, "entity_name": true}
+		if allowed[filter.SortBy] {
+			sortField = filter.SortBy
+			if filter.SortDir == "asc" || filter.SortDir == "ASC" {
+				sortDir = "ASC"
+			}
+		}
+	}
+	if err := q.Order(sortField + " " + sortDir).Find(&favorites).Error; err != nil {
 		return nil, 0, err
 	}
 

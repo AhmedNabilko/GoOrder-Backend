@@ -13,9 +13,11 @@ import (
 
 // ListFilter defines query parameters for listing cities.
 type ListFilter struct {
-	Query string // search term applied to city_translations.value ILIKE
-	Page  int
-	Limit int
+	Query   string // search term applied to city_translations.value ILIKE
+	Page    int
+	Limit   int
+	SortBy  string // sort field: created_at, name
+	SortDir string // sort direction: asc, desc
 }
 
 // CityRepository defines the database operations for cities.
@@ -100,7 +102,20 @@ func (r *GORMCityRepository) List(ctx context.Context, filter ListFilter) ([]mod
 	}
 
 	var cities []models.City
-	if err := q.Preload("Translations").Order("created_at desc").Find(&cities).Error; err != nil {
+
+	// Apply sorting
+	sortField := "created_at"
+	sortDir := "DESC"
+	if filter.SortBy != "" {
+		allowed := map[string]bool{"created_at": true, "name": true}
+		if allowed[filter.SortBy] {
+			sortField = filter.SortBy
+			if filter.SortDir == "asc" || filter.SortDir == "ASC" {
+				sortDir = "ASC"
+			}
+		}
+	}
+	if err := q.Preload("Translations").Order(sortField + " " + sortDir).Find(&cities).Error; err != nil {
 		return nil, 0, err
 	}
 	return cities, total, nil

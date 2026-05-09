@@ -20,7 +20,7 @@ type WalletService interface {
 	GetWalletByUserID(ctx context.Context, userID uuid.UUID) (*walletmodels.Wallet, error)
 	GetOrCreateWalletByUserID(ctx context.Context, userID uuid.UUID) (*walletmodels.Wallet, error)
 	GetWalletByID(ctx context.Context, id uuid.UUID) (*walletmodels.Wallet, error)
-	ListWallets(ctx context.Context, search string, page, pageSize int) ([]walletmodels.Wallet, int64, error)
+	ListWallets(ctx context.Context, search string, page, pageSize int, sortBy, sortDir string) ([]walletmodels.Wallet, int64, error)
 	GetTransactions(ctx context.Context, walletID uuid.UUID, page, pageSize int) ([]walletmodels.WalletTransaction, int64, error)
 	CreditWallet(ctx context.Context, walletID uuid.UUID, amount float64, description *string, performedBy uuid.UUID) error
 }
@@ -117,8 +117,8 @@ func (s *walletService) GetWalletByID(ctx context.Context, id uuid.UUID) (*walle
 	return s.repo.GetByID(ctx, id)
 }
 
-func (s *walletService) ListWallets(ctx context.Context, search string, page, pageSize int) ([]walletmodels.Wallet, int64, error) {
-	return s.repo.List(ctx, search, page, pageSize)
+func (s *walletService) ListWallets(ctx context.Context, search string, page, pageSize int, sortBy, sortDir string) ([]walletmodels.Wallet, int64, error) {
+	return s.repo.List(ctx, search, page, pageSize, sortBy, sortDir)
 }
 
 func (s *walletService) GetTransactions(ctx context.Context, walletID uuid.UUID, page, pageSize int) ([]walletmodels.WalletTransaction, int64, error) {

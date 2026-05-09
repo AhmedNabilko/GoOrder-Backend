@@ -60,9 +60,11 @@ func (h *CityHandler) List(c *fiber.Ctx) error {
 	}
 
 	params := service.ListParams{
-		Query: c.Query("q"),
-		Page:  page,
-		Limit: limit,
+		Query:   c.Query("q"),
+		Page:    page,
+		Limit:   limit,
+		SortBy:  c.Query("sort_by"),
+		SortDir: c.Query("sort_dir"),
 	}
 
 	cities, total, err := h.svc.List(c.Context(), params, lang)

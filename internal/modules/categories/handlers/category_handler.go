@@ -87,6 +87,8 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 		PublishedAll: c.Query("published") == "all",
 		Page:         page,
 		Limit:        limit,
+		SortBy:       c.Query("sort_by"),
+		SortDir:      c.Query("sort_dir"),
 	}
 
 	if pidStr := c.Query("parent_id"); pidStr != "" {

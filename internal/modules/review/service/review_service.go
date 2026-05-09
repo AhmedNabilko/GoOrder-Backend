@@ -116,8 +116,8 @@ func (s *ReviewService) updateStoreRating(ctx context.Context, storeID uuid.UUID
 	return nil
 }
 
-func (s *ReviewService) ListReviews(ctx context.Context, storeID uuid.UUID, page, limit int) ([]*reviewedModels.Review, int64, error) {
-	items, total, err := s.repo.GetByReviewableID(ctx, storeID, "store", page, limit)
+func (s *ReviewService) ListReviews(ctx context.Context, storeID uuid.UUID, page, limit int, sortBy, sortDir string) ([]*reviewedModels.Review, int64, error) {
+	items, total, err := s.repo.GetByReviewableID(ctx, storeID, "store", page, limit, sortBy, sortDir)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -151,8 +151,8 @@ func (s *ReviewService) CreateMallReview(ctx context.Context, mallID uuid.UUID, 
 	return rv, nil
 }
 
-func (s *ReviewService) ListMallReviews(ctx context.Context, mallID uuid.UUID, page, limit int) ([]*reviewedModels.Review, int64, error) {
-	items, total, err := s.repo.GetByReviewableID(ctx, mallID, "mall", page, limit)
+func (s *ReviewService) ListMallReviews(ctx context.Context, mallID uuid.UUID, page, limit int, sortBy, sortDir string) ([]*reviewedModels.Review, int64, error) {
+	items, total, err := s.repo.GetByReviewableID(ctx, mallID, "mall", page, limit, sortBy, sortDir)
 	if err != nil {
 		return nil, 0, err
 	}

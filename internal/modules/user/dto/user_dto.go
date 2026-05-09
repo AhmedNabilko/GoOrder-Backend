@@ -63,6 +63,8 @@ type UserListQueryRequest struct {
 	Role             string `query:"role" validate:"omitempty,oneof=customer store_owner driver admin" example:"customer"`
 	Status           string `query:"status" validate:"omitempty,oneof=active inactive suspended pending" example:"active"`
 	ProfileCompleted *bool  `query:"profile_completed" validate:"omitempty" example:"true"`
+	SortBy           string `query:"sort_by" validate:"omitempty,oneof=created_at email first_name role status" example:"created_at"`
+	SortDir          string `query:"sort_dir" validate:"omitempty,oneof=asc desc ASC DESC" example:"desc"`
 }
 
 type PaginatedUserResponse struct {

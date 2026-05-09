@@ -15,8 +15,8 @@ type OrderRepository interface {
 	GetByOrderNumber(ctx context.Context, orderNumber string) (*models.Order, error)
 	GetByIDWithItems(ctx context.Context, id uuid.UUID) (*models.Order, error)
 	GetByIDWithStore(ctx context.Context, id uuid.UUID) (*models.Order, error)
-	GetByCustomerID(ctx context.Context, customerID uuid.UUID, page, pageSize int) ([]models.Order, int64, error)
-	GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *StoreOrdersFilter) ([]models.Order, int64, error)
+	GetByCustomerID(ctx context.Context, customerID uuid.UUID, page, pageSize int, sortBy, sortDir string) ([]models.Order, int64, error)
+	GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *StoreOrdersFilter, sortBy, sortDir string) ([]models.Order, int64, error)
 	GetByIDs(ctx context.Context, ids []uuid.UUID) ([]models.Order, error)
 	GetByIDsWithStoreCity(ctx context.Context, ids []uuid.UUID) ([]models.Order, error)
 	Update(ctx context.Context, order *models.Order) error
@@ -82,7 +82,7 @@ func (r *orderRepository) GetByIDWithItems(ctx context.Context, id uuid.UUID) (*
 	return &order, nil
 }
 
-func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.UUID, page, pageSize int) ([]models.Order, int64, error) {
+func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.UUID, page, pageSize int, sortBy, sortDir string) ([]models.Order, int64, error) {
 	var orders []models.Order
 	var total int64
 
@@ -101,7 +101,7 @@ func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.U
 		Preload("Customer").
 		Preload("Address").
 		Preload("Driver").
-		Order("created_at desc").
+		Order(r.orderSortClause(sortBy, sortDir)).
 		Offset(offset).
 		Limit(pageSize).
 		Find(&orders).Error; err != nil {
@@ -111,7 +111,7 @@ func (r *orderRepository) GetByCustomerID(ctx context.Context, customerID uuid.U
 	return orders, total, nil
 }
 
-func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *StoreOrdersFilter) ([]models.Order, int64, error) {
+func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, page, pageSize int, filters *StoreOrdersFilter, sortBy, sortDir string) ([]models.Order, int64, error) {
 	var orders []models.Order
 	var total int64
 
@@ -142,7 +142,7 @@ func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, p
 		Preload("Customer").
 		Preload("Address").
 		Preload("Driver").
-		Order("created_at desc").
+		Order(r.orderSortClause(sortBy, sortDir)).
 		Offset(offset).
 		Limit(pageSize).
 		Find(&orders).Error; err != nil {
@@ -150,6 +150,21 @@ func (r *orderRepository) GetByStoreID(ctx context.Context, storeID uuid.UUID, p
 	}
 
 	return orders, total, nil
+}
+
+func (r *orderRepository) orderSortClause(sortBy, sortDir string) string {
+	sortField := "created_at"
+	dir := "desc"
+	if sortBy != "" {
+		allowed := map[string]bool{"created_at": true, "order_number": true, "total": true, "status": true}
+		if allowed[sortBy] {
+			sortField = sortBy
+			if sortDir == "asc" || sortDir == "ASC" {
+				dir = "asc"
+			}
+		}
+	}
+	return sortField + " " + dir
 }
 
 func (r *orderRepository) Update(ctx context.Context, order *models.Order) error {

@@ -32,4 +32,6 @@ type FavoriteSearchRequest struct {
 	EntityType *string `json:"entity_type,omitempty" query:"entity_type" validate:"omitempty,oneof=mall store"`
 	Page       int     `json:"page,omitempty" query:"page"`
 	PageSize   int     `json:"page_size,omitempty" query:"page_size"`
+	SortBy     string  `json:"sort_by,omitempty" query:"sort_by" validate:"omitempty,oneof=created_at entity_name"`
+	SortDir    string  `json:"sort_dir,omitempty" query:"sort_dir" validate:"omitempty,oneof=asc desc ASC DESC"`
 }

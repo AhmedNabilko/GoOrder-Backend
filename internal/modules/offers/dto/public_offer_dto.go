@@ -12,6 +12,8 @@ type PublicOfferListRequest struct {
 	DiscountType *string
 	Page         int
 	PageSize     int
+	SortBy       string
+	SortDir      string
 }
 
 type PublicBundleItemResponse struct {

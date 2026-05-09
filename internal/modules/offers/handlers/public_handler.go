@@ -73,6 +73,8 @@ func (h *PublicOfferHandler) ListActiveOffers(c *fiber.Ctx) error {
 		DiscountType: discountType,
 		Page:         page,
 		PageSize:     pageSize,
+		SortBy:       c.Query("sort_by"),
+		SortDir:      c.Query("sort_dir"),
 	}
 
 	offers, total, err := h.svc.ListActivePublicOffers(c.Context(), req, lang)

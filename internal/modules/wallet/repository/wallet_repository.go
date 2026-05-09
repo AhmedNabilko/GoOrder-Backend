@@ -69,7 +69,7 @@ func (r *WalletRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.W
 	return &w, nil
 }
 
-func (r *WalletRepository) List(ctx context.Context, search string, page, pageSize int) ([]models.Wallet, int64, error) {
+func (r *WalletRepository) List(ctx context.Context, search string, page, pageSize int, sortBy, sortDir string) ([]models.Wallet, int64, error) {
 	var wallets []models.Wallet
 	var total int64
 
@@ -90,7 +90,19 @@ func (r *WalletRepository) List(ctx context.Context, search string, page, pageSi
 	}
 	offset := (page - 1) * pageSize
 
-	if err := q.Order("created_at desc").Limit(pageSize).Offset(offset).Find(&wallets).Error; err != nil {
+	// Apply sorting
+	sortField := "created_at"
+	sortOrder := "desc"
+	if sortBy != "" {
+		allowed := map[string]bool{"created_at": true, "balance": true, "user_id": true}
+		if allowed[sortBy] {
+			sortField = sortBy
+			if sortDir == "asc" || sortDir == "ASC" {
+				sortOrder = "asc"
+			}
+		}
+	}
+	if err := q.Order(sortField + " " + sortOrder).Limit(pageSize).Offset(offset).Find(&wallets).Error; err != nil {
 		return nil, 0, err
 	}
 

@@ -238,10 +238,12 @@ func (h *ZoneHandler) List(c *fiber.Ctx) error {
 	}
 
 	params := service.ListParams{
-		Search: c.Query("q", ""),
-		CityID: cityIDPtr,
-		Page:   page,
-		Limit:  limit,
+		Search:  c.Query("q", ""),
+		CityID:  cityIDPtr,
+		Page:    page,
+		Limit:   limit,
+		SortBy:  c.Query("sort_by"),
+		SortDir: c.Query("sort_dir"),
 	}
 
 	zones, total, err := h.svc.List(c.Context(), params, lang)

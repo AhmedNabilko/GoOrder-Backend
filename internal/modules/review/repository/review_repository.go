@@ -13,7 +13,7 @@ type ReviewRepository interface {
 	Create(ctx context.Context, r *reviewModels.Review) error
 	Update(ctx context.Context, r *reviewModels.Review) error
 	Delete(ctx context.Context, id uuid.UUID) error
-	GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewModels.Review, int64, error)
+	GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int, sortBy, sortDir string) ([]reviewModels.Review, int64, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*reviewModels.Review, error)
 	ExistsByUserAndReviewable(ctx context.Context, userID uuid.UUID, reviewableID uuid.UUID, reviewableType string) (bool, error)
 	RecalculateRating(ctx context.Context, reviewableID uuid.UUID, reviewableType string) (float64, int, error)
@@ -31,7 +31,7 @@ func (r *gormReviewRepository) Create(ctx context.Context, rv *reviewModels.Revi
 	return r.db.WithContext(ctx).Create(rv).Error
 }
 
-func (r *gormReviewRepository) GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int) ([]reviewModels.Review, int64, error) {
+func (r *gormReviewRepository) GetByReviewableID(ctx context.Context, reviewableID uuid.UUID, reviewableType string, page, pageSize int, sortBy, sortDir string) ([]reviewModels.Review, int64, error) {
 	var reviews []reviewModels.Review
 	var total int64
 
@@ -42,11 +42,22 @@ func (r *gormReviewRepository) GetByReviewableID(ctx context.Context, reviewable
 		return nil, 0, err
 	}
 
+	// Apply sorting
+	sortField := "created_at"
+	orderDir := "desc"
+	if sortBy != "" {
+		allowed := map[string]bool{"created_at": true, "rating": true}
+		if allowed[sortBy] {
+			sortField = sortBy
+			if sortDir == "asc" || sortDir == "ASC" {
+				orderDir = "asc"
+			}
+		}
+	}
 	offset := (page - 1) * pageSize
-	if err := q.Preload("User").Order("created_at desc").Offset(offset).Limit(pageSize).Find(&reviews).Error; err != nil {
+	if err := q.Preload("User").Order(sortField+" "+orderDir).Offset(offset).Limit(pageSize).Find(&reviews).Error; err != nil {
 		return nil, 0, err
 	}
-
 	return reviews, total, nil
 }
 

@@ -221,6 +221,8 @@ func (s *offerService) ListOffers(ctx context.Context, req dto.OfferListQueryReq
 		Status:       req.Status,
 		Page:         req.Page,
 		Limit:        req.Limit,
+		SortBy:       req.SortBy,
+		SortDir:      req.SortDir,
 	}
 
 	if usermodels.UserRole(actorRole) == usermodels.RoleStoreOwner {
@@ -278,6 +280,8 @@ func (s *offerService) ListActivePublicOffers(ctx context.Context, req dto.Publi
 		DiscountType: req.DiscountType,
 		Page:         req.Page,
 		PageSize:     req.PageSize,
+		SortBy:       req.SortBy,
+		SortDir:      req.SortDir,
 	}
 
 	offers, total, err := s.offerRepo.FindActivePublic(ctx, filter)

@@ -630,7 +630,25 @@ func (r *UserRepository) FindAll(ctx context.Context, req dto.UserListQueryReque
 	}
 
 	offset := (req.Page - 1) * req.Limit
-	if err := query.Offset(offset).Limit(req.Limit).Order("created_at DESC").Find(&users).Error; err != nil {
+	query = query.Offset(offset).Limit(req.Limit)
+
+	// Apply sorting
+	sortField := "created_at"
+	sortDir := "DESC"
+	if req.SortBy != "" {
+		allowed := map[string]bool{"created_at": true, "email": true, "first_name": true, "role": true, "status": true}
+		if allowed[req.SortBy] {
+			sortField = req.SortBy
+			if req.SortDir == "asc" || req.SortDir == "ASC" {
+				sortDir = "ASC"
+			}
+		}
+	} else if req.SortDir == "asc" || req.SortDir == "ASC" {
+		sortDir = "ASC"
+	}
+	query = query.Order(sortField + " " + sortDir)
+
+	if err := query.Find(&users).Error; err != nil {
 		return nil, 0, apperrors.InternalServerError("Failed to list users", err)
 	}
 

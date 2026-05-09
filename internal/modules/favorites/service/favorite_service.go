@@ -122,6 +122,8 @@ func (s *favoriteService) ListFavorites(ctx context.Context, userID uuid.UUID, r
 		EntityType: req.EntityType,
 		Page:       req.Page,
 		Limit:      req.PageSize,
+		SortBy:     req.SortBy,
+		SortDir:    req.SortDir,
 	}
 
 	favorites, total, err := s.repo.GetByUser(ctx, userID, filter)

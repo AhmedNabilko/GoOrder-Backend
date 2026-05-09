@@ -143,8 +143,10 @@ func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
 
 	page := c.QueryInt("page", 1)
 	pageSize := c.QueryInt("page_size", 20)
+	sortBy := c.Query("sort_by")
+	sortDir := c.Query("sort_dir")
 
-	result, err := h.svc.GetCustomerOrders(c.Context(), userID, page, pageSize, lang)
+	result, err := h.svc.GetCustomerOrders(c.Context(), userID, page, pageSize, sortBy, sortDir, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)
@@ -183,6 +185,8 @@ func (h *OrderHandler) GetStoreOrders(c *fiber.Ctx) error {
 
 	page := c.QueryInt("page", 1)
 	pageSize := c.QueryInt("page_size", 20)
+	sortBy := c.Query("sort_by")
+	sortDir := c.Query("sort_dir")
 	orderNumber := strings.TrimSpace(c.Query("order_number"))
 	status := strings.TrimSpace(c.Query("status"))
 	paymentStatus := strings.TrimSpace(c.Query("payment_status"))
@@ -207,7 +211,7 @@ func (h *OrderHandler) GetStoreOrders(c *fiber.Ctx) error {
 		OrderNumber:   orderNumber,
 		Status:        status,
 		PaymentStatus: paymentStatus,
-	}, lang)
+	}, sortBy, sortDir, lang)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.Error(c, appErr)

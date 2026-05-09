@@ -164,6 +164,8 @@ func (h *OfferHandler) ListOffers(c *fiber.Ctx) error {
 		Status:       optionalString(c.Query("status")),
 		Page:         page,
 		Limit:        limit,
+		SortBy:       c.Query("sort_by"),
+		SortDir:      c.Query("sort_dir"),
 	}
 
 	userID, err := contextutil.GetUserID(c)

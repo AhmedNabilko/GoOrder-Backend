@@ -66,7 +66,21 @@ func (r *PromotionsRepository) ListCampaigns(ctx context.Context, filters map[st
 		query = query.Where("name ILIKE ?", "%"+search.(string)+"%")
 	}
 
-	query = query.Order("priority desc, created_at desc")
+	// Apply sorting
+	if sortBy, ok := filters["sort_by"].(string); ok && sortBy != "" {
+		allowed := map[string]bool{"priority": true, "created_at": true, "name": true, "status": true}
+		dir := "desc"
+		if sortDir, ok := filters["sort_dir"].(string); ok && (sortDir == "asc" || sortDir == "ASC") {
+			dir = "asc"
+		}
+		if allowed[sortBy] {
+			query = query.Order(sortBy + " " + dir)
+		} else {
+			query = query.Order("priority desc, created_at desc")
+		}
+	} else {
+		query = query.Order("priority desc, created_at desc")
+	}
 
 	var campaigns []models.PromotionCampaign
 	if err := query.Find(&campaigns).Error; err != nil {

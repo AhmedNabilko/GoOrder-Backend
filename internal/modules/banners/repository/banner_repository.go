@@ -17,6 +17,8 @@ type ListFilter struct {
 	IsActive *bool
 	Page     int
 	Limit    int
+	SortBy   string
+	SortDir  string
 }
 
 type BannerRepository interface {
@@ -78,7 +80,19 @@ func (r *GORMBannerRepository) List(ctx context.Context, filter ListFilter) ([]b
 	}
 
 	var banners []bannermodels.Banner
-	err := query.Preload("Translations").Order("display_order ASC NULLS LAST").Order("created_at DESC").Find(&banners).Error
+	// Apply sorting
+	sortOrder := "display_order ASC NULLS LAST, created_at DESC"
+	if filter.SortBy != "" {
+		allowed := map[string]bool{"display_order": true, "created_at": true}
+		if allowed[filter.SortBy] {
+			dir := "ASC"
+			if filter.SortDir == "desc" || filter.SortDir == "DESC" {
+				dir = "DESC"
+			}
+			sortOrder = filter.SortBy + " " + dir
+		}
+	}
+	err := query.Preload("Translations").Order(sortOrder).Find(&banners).Error
 	if err != nil {
 		return nil, 0, err
 	}

@@ -12,10 +12,12 @@ import (
 
 // ListFilter defines query parameters for listing zones.
 type ListFilter struct {
-	CityID *uuid.UUID // optional filter by city id
-	Search string     // optional prefix search on name
-	Page   int
-	Limit  int
+	CityID  *uuid.UUID // optional filter by city id
+	Search  string     // optional prefix search on name
+	Page    int
+	Limit   int
+	SortBy  string // sort field: created_at, name
+	SortDir string // sort direction: asc, desc
 }
 
 // ZoneRepository defines DB ops for zones.
@@ -248,7 +250,7 @@ func (r *GORMZoneRepository) ListWithLang(ctx context.Context, filter ListFilter
 		Joins("LEFT JOIN zone_translations tr_en ON tr_en.zone_id = zones.id AND tr_en.field = ? AND tr_en.lang = ?", "name", "en").
 		Preload("City").
 		Preload("City.Translations").
-		Order("created_at desc").
+		Order(r.resolveZoneSort(filter.SortBy, filter.SortDir)).
 		Find(&rows).Error
 	if err != nil {
 		return nil, nil, 0, err
@@ -336,4 +338,21 @@ func (r *GORMZoneRepository) UpsertTranslations(ctx context.Context, translation
 		Columns:   []clause.Column{{Name: "zone_id"}, {Name: "field"}, {Name: "lang"}},
 		DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at", "deleted_at"}),
 	}).Create(&translations).Error
+}
+
+func (r *GORMZoneRepository) resolveZoneSort(sortBy, sortDir string) string {
+	sortField := "created_at"
+	dir := "desc"
+	if sortBy != "" {
+		allowed := map[string]bool{"created_at": true, "name": true}
+		if allowed[sortBy] {
+			sortField = sortBy
+			if sortDir == "asc" || sortDir == "ASC" {
+				dir = "asc"
+			} else if sortDir == "desc" || sortDir == "DESC" {
+				dir = "desc"
+			}
+		}
+	}
+	return sortField + " " + dir
 }

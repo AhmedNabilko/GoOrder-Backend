@@ -84,8 +84,10 @@ func (h *WalletHandler) AdminListWallets(c *fiber.Ctx) error {
 	page, _ := strconv.Atoi(c.Query("page", "1"))
 	pageSize, _ := strconv.Atoi(c.Query("page_size", "20"))
 	search := c.Query("search", "")
+	sortBy := c.Query("sort_by")
+	sortDir := c.Query("sort_dir")
 
-	wallets, total, err := h.svc.ListWallets(c.UserContext(), search, page, pageSize)
+	wallets, total, err := h.svc.ListWallets(c.UserContext(), search, page, pageSize, sortBy, sortDir)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.Error(c, appErr)

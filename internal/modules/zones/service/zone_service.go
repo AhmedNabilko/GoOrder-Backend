@@ -40,10 +40,12 @@ func NewZoneService(repo zonerepo.ZoneRepository, cityRepo cityrepo.CityReposito
 
 // ListParams carries query parameters for listing zones.
 type ListParams struct {
-	Search string
-	CityID *uuid.UUID
-	Page   int
-	Limit  int
+	Search  string
+	CityID  *uuid.UUID
+	Page    int
+	Limit   int
+	SortBy  string // sort field: created_at, name
+	SortDir string // sort direction: asc, desc
 }
 
 // Create validates the input, ensures the referenced city exists, creates the zone and
@@ -367,10 +369,12 @@ func resolveCategoryTranslation(rows []categorymodels.CategoryTranslation, lang 
 // List returns paginated zones translated into preferred language.
 func (s *zoneService) List(ctx context.Context, params ListParams, lang string) ([]dto.ZoneListItem, int64, error) {
 	filter := zonerepo.ListFilter{
-		CityID: params.CityID,
-		Search: params.Search,
-		Page:   params.Page,
-		Limit:  params.Limit,
+		CityID:  params.CityID,
+		Search:  params.Search,
+		Page:    params.Page,
+		Limit:   params.Limit,
+		SortBy:  params.SortBy,
+		SortDir: params.SortDir,
 	}
 
 	zones, names, total, err := s.repo.ListWithLang(ctx, filter, lang)

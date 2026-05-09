@@ -7,4 +7,6 @@ type OfferListQueryRequest struct {
 	Status       *string `query:"status" example:"active" enums:"active,inactive,expired"`
 	Page         int     `query:"page" example:"1"`
 	Limit        int     `query:"limit" example:"20"`
+	SortBy       string  `query:"sort_by" example:"created_at" validate:"omitempty,oneof=created_at type status discount_type"`
+	SortDir      string  `query:"sort_dir" example:"desc" validate:"omitempty,oneof=asc desc ASC DESC"`
 }

@@ -40,8 +40,10 @@ func (h *TranslationHandler) ListTranslations(c *fiber.Ctx) error {
 	category := c.Query("category")
 	page := c.QueryInt("page", 1)
 	limit := c.QueryInt("limit", 20)
+	sortBy := c.Query("sort_by")
+	sortDir := c.Query("sort_dir")
 
-	items, total, err := h.svc.List(category, page, limit)
+	items, total, err := h.svc.List(category, page, limit, sortBy, sortDir)
 	if err != nil {
 		if appErr, ok := err.(*errors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)

@@ -61,6 +61,8 @@ type ListBannersQuery struct {
 	IsActive *bool
 	Page     int
 	Limit    int
+	SortBy   string
+	SortDir  string
 }
 
 type BannerResponse struct {
@@ -241,13 +243,12 @@ func ParseListBannersQuery(c *fiber.Ctx) (*ListBannersQuery, *apperrors.AppError
 
 	if limitValue := strings.TrimSpace(c.Query("limit")); limitValue != "" {
 		limit, err := strconv.Atoi(limitValue)
-		if err != nil {
-			return nil, apperrors.BadRequest("Invalid limit", err)
-		}
-		if limit > 0 {
-			query.Limit = limit
-		}
+		if err != nil { return nil, apperrors.BadRequest("Invalid limit", err) }
+		if limit > 0 { query.Limit = limit }
 	}
+
+	query.SortBy = strings.TrimSpace(c.Query("sort_by"))
+	query.SortDir = strings.TrimSpace(c.Query("sort_dir"))
 
 	return query, nil
 }

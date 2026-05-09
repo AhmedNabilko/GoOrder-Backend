@@ -32,6 +32,8 @@ type OfferFilter struct {
 	Status       *string
 	Page         int
 	Limit        int
+	SortBy       string
+	SortDir      string
 }
 
 type PublicOfferFilter struct {
@@ -40,6 +42,8 @@ type PublicOfferFilter struct {
 	DiscountType *string
 	Page         int
 	PageSize     int
+	SortBy       string
+	SortDir      string
 }
 
 type GORMOfferRepository struct {
@@ -177,7 +181,21 @@ func (r *GORMOfferRepository) FindAll(ctx context.Context, filter OfferFilter) (
 
 	q = q.Preload("CupondeCode")
 
-	q = q.Preload("Translations").Preload("Store.Translations").Order("created_at DESC")
+	q = q.Preload("Translations").Preload("Store.Translations")
+
+	// Apply sorting
+	sortField := "created_at"
+	sortDir := "DESC"
+	if filter.SortBy != "" {
+		allowed := map[string]bool{"created_at": true, "type": true, "status": true, "discount_type": true}
+		if allowed[filter.SortBy] {
+			sortField = filter.SortBy
+			if filter.SortDir == "asc" || filter.SortDir == "ASC" {
+				sortDir = "ASC"
+			}
+		}
+	}
+	q = q.Order(sortField + " " + sortDir)
 
 	var offers []models.Offer
 	if err := q.Find(&offers).Error; err != nil {
@@ -222,8 +240,21 @@ func (r *GORMOfferRepository) FindActivePublic(ctx context.Context, filter Publi
 		Preload("Translations").
 		Preload("Store.Translations").
 		Preload("BundleItems").
-		Preload("DiscountProducts").
-		Order("created_at DESC")
+		Preload("DiscountProducts")
+
+	// Apply sorting
+	sortField := "created_at"
+	sortDir := "DESC"
+	if filter.SortBy != "" {
+		allowed := map[string]bool{"created_at": true, "type": true, "discount_type": true}
+		if allowed[filter.SortBy] {
+			sortField = filter.SortBy
+			if filter.SortDir == "asc" || filter.SortDir == "ASC" {
+				sortDir = "ASC"
+			}
+		}
+	}
+	q = q.Order(sortField + " " + sortDir)
 
 	var offers []models.Offer
 	if err := q.Find(&offers).Error; err != nil {

@@ -30,6 +30,8 @@ type ListFilter struct {
 	PublishedOnly bool // true = only is_published=true; false = all
 	Page          int
 	Limit         int
+	SortBy        string // sort field: sort_order, created_at, name
+	SortDir       string // sort direction: asc, desc
 }
 
 // ExportRow represents a single row in the CSV export.
@@ -157,7 +159,20 @@ func (r *GORMCategoryRepository) List(ctx context.Context, filter ListFilter) ([
 	}
 
 	var cats []models.Category
-	if err := q.Preload("Translations").Order("sort_order asc").Find(&cats).Error; err != nil {
+
+	// Apply sorting
+	sortField := "sort_order"
+	sortDir := "ASC"
+	if filter.SortBy != "" {
+		allowed := map[string]bool{"sort_order": true, "created_at": true, "name": true}
+		if allowed[filter.SortBy] {
+			sortField = filter.SortBy
+			if filter.SortDir == "desc" || filter.SortDir == "DESC" {
+				sortDir = "DESC"
+			}
+		}
+	}
+	if err := q.Preload("Translations").Order(sortField + " " + sortDir).Find(&cats).Error; err != nil {
 		return nil, 0, err
 	}
 	return cats, total, nil
