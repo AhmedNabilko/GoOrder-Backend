@@ -132,7 +132,7 @@ func (m *mockCityRepo) GetByID(ctx context.Context, id uuid.UUID) (*citymodels.C
 func (m *mockCityRepo) List(ctx context.Context, filter cityrepo.ListFilter) ([]citymodels.City, int64, error) {
 	return nil, 0, nil
 }
-func (m *mockCityRepo) ListForDeliveryCheck(ctx context.Context) ([]citymodels.City, error) {
+func (m *mockCityRepo) ListForDeliveryCheck(ctx context.Context, lat, lng float64) ([]citymodels.City, error) {
 	return nil, nil
 }
 func (m *mockCityRepo) Update(ctx context.Context, city *citymodels.City) error { return nil }

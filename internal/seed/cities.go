@@ -1,6 +1,7 @@
 package seed
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -19,22 +20,29 @@ type citySeed struct {
 	ImageURL          string
 	EnglishName       string
 	ArabicName        string
+	BoundaryPolygon   []boundaryPointJSON
 	IsDeliveryEnabled bool
 	Status            bool
 }
 
+type boundaryPointJSON struct {
+	Lat float64 `json:"lat"`
+	Lng float64 `json:"lng"`
+}
+
 type cityJSONData struct {
-	Key               string  `json:"key"`
-	Latitude          float64 `json:"latitude"`
-	Longitude         float64 `json:"longitude"`
-	BaseDeliveryFee   float64 `json:"baseDeliveryFee"`
-	ServiceFeeFixed   float64 `json:"serviceFeeFixed"`
-	SupportPhone      string  `json:"supportPhone"`
-	ImageURL          string  `json:"imageURL"`
-	EnglishName       string  `json:"name_en"`
-	ArabicName        string  `json:"name_ar"`
-	IsDeliveryEnabled bool    `json:"isDeliveryEnabled"`
-	Status            bool    `json:"status"`
+	Key               string              `json:"key"`
+	Latitude          float64             `json:"latitude"`
+	Longitude         float64             `json:"longitude"`
+	BaseDeliveryFee   float64             `json:"baseDeliveryFee"`
+	ServiceFeeFixed   float64             `json:"serviceFeeFixed"`
+	SupportPhone      string              `json:"supportPhone"`
+	ImageURL          string              `json:"imageURL"`
+	EnglishName       string              `json:"name_en"`
+	ArabicName        string              `json:"name_ar"`
+	BoundaryPolygon   []boundaryPointJSON `json:"boundary_polygon"`
+	IsDeliveryEnabled bool                `json:"isDeliveryEnabled"`
+	Status            bool                `json:"status"`
 }
 
 func loadCitiesFromJSON() ([]citySeed, error) {
@@ -55,6 +63,7 @@ func loadCitiesFromJSON() ([]citySeed, error) {
 			ImageURL:          item.ImageURL,
 			EnglishName:       item.EnglishName,
 			ArabicName:        item.ArabicName,
+			BoundaryPolygon:   item.BoundaryPolygon,
 			IsDeliveryEnabled: item.IsDeliveryEnabled,
 			Status:            item.Status,
 		})
@@ -83,6 +92,14 @@ func SeedCities(db *gorm.DB) (int, error) {
 
 		imageURL := cityData.ImageURL
 		supportPhone := cityData.SupportPhone
+		var boundaryPolygon json.RawMessage
+		if len(cityData.BoundaryPolygon) > 0 {
+			raw, err := json.Marshal(cityData.BoundaryPolygon)
+			if err != nil {
+				return created, fmt.Errorf("failed encoding boundary polygon for city %s: %w", cityData.Key, err)
+			}
+			boundaryPolygon = raw
+		}
 		city = citymodels.City{
 			ImageURL:          &imageURL,
 			CountryCode:       CountryCodeEgypt,
@@ -90,6 +107,7 @@ func SeedCities(db *gorm.DB) (int, error) {
 			CurrencyCode:      CurrencyEGP,
 			Latitude:          cityData.Latitude,
 			Longitude:         cityData.Longitude,
+			BoundaryPolygon:   boundaryPolygon,
 			Status:            cityData.Status,
 			IsDeliveryEnabled: cityData.IsDeliveryEnabled,
 			BaseDeliveryFee:   cityData.BaseDeliveryFee,

@@ -23,7 +23,7 @@ type CityRepository interface {
 	Create(ctx context.Context, city *models.City, rows []models.CityTranslation) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.City, error)
 	List(ctx context.Context, filter ListFilter) ([]models.City, int64, error)
-	ListForDeliveryCheck(ctx context.Context) ([]models.City, error)
+	ListForDeliveryCheck(ctx context.Context, lat, lng float64) ([]models.City, error)
 	Update(ctx context.Context, city *models.City) error
 	UpsertTranslations(ctx context.Context, rows []models.CityTranslation) error
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -106,12 +106,18 @@ func (r *GORMCityRepository) List(ctx context.Context, filter ListFilter) ([]mod
 	return cities, total, nil
 }
 
-// ListForDeliveryCheck returns all active, delivery-enabled cities with a non-null polygon.
+// ListForDeliveryCheck returns all active, delivery-enabled cities whose boundary contains the point.
 // Used exclusively for point-in-polygon delivery availability checks; no pagination.
-func (r *GORMCityRepository) ListForDeliveryCheck(ctx context.Context) ([]models.City, error) {
+func (r *GORMCityRepository) ListForDeliveryCheck(ctx context.Context, lat, lng float64) ([]models.City, error) {
 	var cities []models.City
 	err := r.db.WithContext(ctx).
-		Where("status = ? AND is_delivery_enabled = ? AND boundary_polygon IS NOT NULL", true, true).
+		Where(
+			"status = ? AND is_delivery_enabled = ? AND boundary_geom IS NOT NULL AND ST_Contains(boundary_geom, ST_SetSRID(ST_MakePoint(?, ?), 4326))",
+			true,
+			true,
+			lng,
+			lat,
+		).
 		Preload("Translations").
 		Find(&cities).Error
 	if err != nil {

@@ -20,7 +20,7 @@ type mockCityRepo struct {
 	createFn               func(ctx context.Context, city *models.City, rows []models.CityTranslation) error
 	getByIDFn              func(ctx context.Context, id uuid.UUID) (*models.City, error)
 	listFn                 func(ctx context.Context, filter repository.ListFilter) ([]models.City, int64, error)
-	listForDeliveryCheckFn func(ctx context.Context) ([]models.City, error)
+	listForDeliveryCheckFn func(ctx context.Context, lat, lng float64) ([]models.City, error)
 	updateFn               func(ctx context.Context, city *models.City) error
 	upsertTranslationsFn   func(ctx context.Context, rows []models.CityTranslation) error
 	deleteFn               func(ctx context.Context, id uuid.UUID) error
@@ -37,8 +37,8 @@ func (m *mockCityRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.City,
 func (m *mockCityRepo) List(ctx context.Context, filter repository.ListFilter) ([]models.City, int64, error) {
 	return m.listFn(ctx, filter)
 }
-func (m *mockCityRepo) ListForDeliveryCheck(ctx context.Context) ([]models.City, error) {
-	return m.listForDeliveryCheckFn(ctx)
+func (m *mockCityRepo) ListForDeliveryCheck(ctx context.Context, lat, lng float64) ([]models.City, error) {
+	return m.listForDeliveryCheckFn(ctx, lat, lng)
 }
 func (m *mockCityRepo) Update(ctx context.Context, city *models.City) error {
 	return m.updateFn(ctx, city)
@@ -280,7 +280,7 @@ func TestCheckDelivery(t *testing.T) {
 		wantCallRepo  bool
 	}{
 		{
-			name:          "inside polygon returns available with city info",
+			name:          "repo match returns available with city info",
 			lat:           30.05,
 			lng:           31.25,
 			repoCities:    []models.City{*cityWithPolygon},
@@ -288,21 +288,19 @@ func TestCheckDelivery(t *testing.T) {
 			wantCallRepo:  true,
 		},
 		{
-			name:          "outside all polygons returns not available",
+			name:          "repo miss returns not available",
 			lat:           25.0,
 			lng:           55.0,
-			repoCities:    []models.City{*cityWithPolygon},
+			repoCities:    []models.City{},
 			wantAvailable: false,
 			wantCallRepo:  true,
 		},
 		{
-			name: "nil polygon city is skipped",
-			lat:  30.05,
-			lng:  31.25,
-			repoCities: []models.City{
-				{BaseModel: commonModels.BaseModel{ID: cityID}, BoundaryPolygon: nil},
-			},
-			wantAvailable: false,
+			name:          "repo result with city still returns available",
+			lat:           30.05,
+			lng:           31.25,
+			repoCities:    []models.City{*cityWithPolygon},
+			wantAvailable: true,
 			wantCallRepo:  true,
 		},
 		{
@@ -333,7 +331,7 @@ func TestCheckDelivery(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			repoCalled := false
 			repo := &mockCityRepo{
-				listForDeliveryCheckFn: func(_ context.Context) ([]models.City, error) {
+				listForDeliveryCheckFn: func(_ context.Context, _, _ float64) ([]models.City, error) {
 					repoCalled = true
 					return tc.repoCities, nil
 				},

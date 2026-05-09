@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/uuid"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
-	"github.com/robaa12/goorder-backend/internal/common/geo"
 	"github.com/robaa12/goorder-backend/internal/modules/cities/dto"
 	"github.com/robaa12/goorder-backend/internal/modules/cities/models"
 	"github.com/robaa12/goorder-backend/internal/modules/cities/repository"
@@ -237,28 +236,16 @@ func (s *cityService) CheckDelivery(ctx context.Context, lat, lng float64, lang 
 		return &dto.DeliveryCheckResponse{IsAvailable: false}, nil
 	}
 
-	cities, err := s.repo.ListForDeliveryCheck(ctx)
+	cities, err := s.repo.ListForDeliveryCheck(ctx, lat, lng)
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to check delivery availability", err)
 	}
 
-	for i := range cities {
-		city := &cities[i]
-		if len(city.BoundaryPolygon) == 0 {
-			continue
-		}
-
-		var polygon []geo.GeoPoint
-		if err := json.Unmarshal(city.BoundaryPolygon, &polygon); err != nil {
-			continue
-		}
-
-		if geo.IsPointInPolygon(lat, lng, polygon) {
-			return buildDeliveryResponse(city, lang), nil
-		}
+	if len(cities) == 0 {
+		return &dto.DeliveryCheckResponse{IsAvailable: false}, nil
 	}
 
-	return &dto.DeliveryCheckResponse{IsAvailable: false}, nil
+	return buildDeliveryResponse(&cities[0], lang), nil
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
