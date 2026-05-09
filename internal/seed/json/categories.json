@@ -903,13 +903,6 @@
         "parent": "Finishing & Decor"
     },
     {
-        "name_en": "workshopandfactorysupplies",
-        "name_ar": "لوازم ورش ومصانع",
-        "description": "",
-        "isDeleted": 0,
-        "parent": "workshopandfactorysupplies"
-    },
-    {
         "name_en": "Furniture showroom",
         "name_ar": "معرض أثاث",
         "description": "",
@@ -931,25 +924,11 @@
         "parent": "Electronics"
     },
     {
-        "name_en": "cafes",
-        "name_ar": "مقاهي",
-        "description": "",
-        "isDeleted": 0,
-        "parent": "cafes"
-    },
-    {
         "name_en": "meat",
         "name_ar": "لحم",
         "description": "",
         "isDeleted": 0,
         "parent": "Groceries"
-    },
-    {
-        "name_en": "Homemade food",
-        "name_ar": "طعام منزلي",
-        "description": "",
-        "isDeleted": 0,
-        "parent": "Homemade food"
     },
     {
         "name_en": "Atm",
@@ -1044,7 +1023,7 @@
     },
     {
         "name_en": "Flower  and gifts",
-        "name_ar": "",
+        "name_ar": "زهور وهدايا",
         "description": "",
         "isDeleted": 0,
         "parent": "Fashion & Beauty"
@@ -1062,6 +1041,27 @@
         "description": "",
         "isDeleted": 0,
         "parent": "Fashion & Beauty"
+    },
+    {
+        "name_en": "cafes",
+        "name_ar": "مقاهي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "cafes"
+    },
+    {
+        "name_en": "Homemade food",
+        "name_ar": "طعام منزلي",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "Homemade food"
+    },
+    {
+        "name_en": "workshopandfactorysupplies",
+        "name_ar": "لوازم ورش ومصانع",
+        "description": "",
+        "isDeleted": 0,
+        "parent": "workshopandfactorysupplies"
     },
     {
         "name_en": "library",
