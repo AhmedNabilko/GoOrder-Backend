@@ -170,7 +170,7 @@ func (suite *StoreRepositoryTestSuite) TestUpdate_PersistsHasDeliveryFalse() {
 	storeID := uuid.New()
 
 	store := &models.Store{
-		BaseModel: commonModels.BaseModel{ID: storeID},
+		BaseModel:             commonModels.BaseModel{ID: storeID},
 		HasDelivery:           false,
 		DeliveryFee:           nil,
 		MinimumOrder:          nil,

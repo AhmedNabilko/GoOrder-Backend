@@ -37,9 +37,9 @@ const (
 // City data
 const (
 	SeedCityEnglishName = "Sadat City"
-	CountryCodeEgypt = "EG"
-	CountryNameEgypt = "Egypt"
-	CurrencyEGP      = "EGP"
+	CountryCodeEgypt    = "EG"
+	CountryNameEgypt    = "Egypt"
+	CurrencyEGP         = "EGP"
 )
 
 // Demo email pattern for checking existing data

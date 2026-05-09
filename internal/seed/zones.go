@@ -62,7 +62,6 @@ func SeedZones(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
-	updated := 0
 
 	for _, zoneData := range zones {
 		cityID, err := findCityIDByEnglishName(db, zoneData.CityNameEn)
@@ -96,7 +95,6 @@ func SeedZones(db *gorm.DB) (int, error) {
 			if err := db.Model(&zone).Updates(updates).Error; err != nil {
 				return created, fmt.Errorf("failed updating zone %s: %w", zoneData.NameEn, err)
 			}
-			updated++
 		}
 	}
 

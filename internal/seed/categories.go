@@ -184,7 +184,6 @@ func SeedCategories(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
-	updated := 0
 	categoryIDs := map[string]uuid.UUID{}
 
 	for _, item := range categories {
@@ -209,7 +208,6 @@ func SeedCategories(db *gorm.DB) (int, error) {
 			if err := db.Model(&existing).Updates(updates).Error; err != nil {
 				return created, fmt.Errorf("failed updating category %s: %w", item.Key, err)
 			}
-			updated++
 			continue
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {

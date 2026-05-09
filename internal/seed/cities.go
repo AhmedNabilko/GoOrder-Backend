@@ -79,7 +79,6 @@ func SeedCities(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
-	updated := 0
 	for _, cityData := range cities {
 		var city citymodels.City
 		err := db.Where("country_code = ? AND latitude = ? AND longitude = ?", CountryCodeEgypt, cityData.Latitude, cityData.Longitude).
@@ -137,7 +136,6 @@ func SeedCities(db *gorm.DB) (int, error) {
 			if err := db.Model(&city).Updates(updates).Error; err != nil {
 				return created, fmt.Errorf("failed updating city %s: %w", cityData.Key, err)
 			}
-			updated++
 		}
 	}
 

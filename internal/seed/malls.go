@@ -79,7 +79,6 @@ func SeedMalls(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
-	updated := 0
 
 	for _, mallData := range malls {
 		cityID, err := findCityIDByEnglishName(db, mallData.CityNameEn)
@@ -126,7 +125,6 @@ func SeedMalls(db *gorm.DB) (int, error) {
 			if err := db.Model(&mall).Updates(updates).Error; err != nil {
 				return created, fmt.Errorf("failed updating mall %s: %w", mallData.NameEn, err)
 			}
-			updated++
 		}
 
 		_ = cityID

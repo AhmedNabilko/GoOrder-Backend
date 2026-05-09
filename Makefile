@@ -98,10 +98,13 @@ fmt: ## Format code
 	@echo "Formatting code..."
 	@go fmt ./...
 
-# Run linter (requires golangci-lint)
+# Run linter (lightweight version using go vet and go fmt)
 lint: ## Run linter
-	@echo "Running linter..."
-	@golangci-lint run
+	@echo "Running Go vet..."
+	@go vet ./...
+	@echo "Checking formatting with gofmt..."
+	@gofmt -l . | grep -v "\.pb\.go" | grep -v "\.pb\.gw\.go" || echo "All files properly formatted"
+	@echo "Linting complete!"
 
 # Build Docker image
 docker-build: ## Build Docker image

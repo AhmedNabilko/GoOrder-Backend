@@ -273,7 +273,6 @@ func SeedStores(db *gorm.DB) (int, error) {
 	storeSeeds = append(storeSeeds, demoStores...)
 
 	created := 0
-	updated := 0
 
 	for _, storeData := range storeSeeds {
 		ownerID, err := findUserIDByEmail(db, storeData.OwnerEmail)
@@ -387,7 +386,6 @@ func SeedStores(db *gorm.DB) (int, error) {
 			if err := db.Model(&store).Updates(updates).Error; err != nil {
 				return created, fmt.Errorf("failed updating store %s: %w", storeData.Phone, err)
 			}
-			updated++
 		}
 
 		for _, categoryID := range categoryIDs {

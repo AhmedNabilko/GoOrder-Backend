@@ -79,10 +79,10 @@ type UpdateStoreRequest struct {
 	Email  *string    `json:"email,omitempty" validate:"omitempty,email" example:"newcontact@store.com"`
 
 	// Physical Address
-	Address    *string  `json:"address,omitempty" validate:"omitempty,min=5,max=500" example:"123 Tahrir Square, Downtown"`
-	State      *string  `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
-	Country    *string  `json:"country,omitempty" validate:"omitempty,min=2,max=100" example:"Egypt"`
-	PostalCode *string  `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
+	Address    *string `json:"address,omitempty" validate:"omitempty,min=5,max=500" example:"123 Tahrir Square, Downtown"`
+	State      *string `json:"state,omitempty" validate:"omitempty,min=2,max=100" example:"Cairo Governorate"`
+	Country    *string `json:"country,omitempty" validate:"omitempty,min=2,max=100" example:"Egypt"`
+	PostalCode *string `json:"postal_code,omitempty" validate:"omitempty,min=2,max=20" example:"11511"`
 
 	// Geolocation
 	Latitude  *float64 `json:"latitude,omitempty" validate:"omitempty,min=-90,max=90" example:"30.0444"`

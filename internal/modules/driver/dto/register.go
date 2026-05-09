@@ -14,6 +14,6 @@ type RegisterRequest struct {
 }
 
 type RegisterResponse struct {
-	Message string                           `json:"message" example:"Driver registered successfully"`
-	User    *usermodels.PublicUser           `json:"user,omitempty"`
+	Message string                 `json:"message" example:"Driver registered successfully"`
+	User    *usermodels.PublicUser `json:"user,omitempty"`
 }

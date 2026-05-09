@@ -1,0 +1,14 @@
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - typecheck
+  disable-all: true
+
+run:
+  timeout: 3m
+  skip-dirs:
+    - vendor
+    - node_modules
+  modules-download-mode: readonly
