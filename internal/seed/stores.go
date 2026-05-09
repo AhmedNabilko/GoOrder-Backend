@@ -25,7 +25,7 @@ type storeJSONData struct {
 	DescriptionAr string `json:"description_ar"`
 	Address       string `json:"address"`
 	MapURL        string `json:"map_url"`
-	Phone         any    `json:"phone"`
+	Phone         string `json:"phone"`
 	Website       string `json:"website"`
 	Instagram     string `json:"instagram"`
 	Facebook      string `json:"facebook"`
@@ -40,10 +40,7 @@ func loadStoresFromJSON() ([]storeSeed, error) {
 
 	seeds := make([]storeSeed, 0, len(items))
 	for index, item := range items {
-		phone := strings.TrimSpace(fmt.Sprint(item.Phone))
-		if phone == "<nil>" {
-			phone = ""
-		}
+		phone := strings.TrimSpace(item.Phone)
 		if len(phone) > 20 {
 			phone = phone[:20]
 		}
