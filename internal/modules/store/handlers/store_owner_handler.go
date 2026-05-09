@@ -1071,7 +1071,10 @@ func (h *StoreOwnerHandler) parseUpdateStoreRequest(c *fiber.Ctx, form *multipar
 		req.Longitude = &f
 	}
 	if v := c.FormValue("has_delivery"); v != "" {
-		b := v == "true" || v == "1"
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return nil, apperrors.BadRequest("Invalid has_delivery format", err)
+		}
 		req.HasDelivery = &b
 	}
 	if v := c.FormValue("delivery_fee"); v != "" {

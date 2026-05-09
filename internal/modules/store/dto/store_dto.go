@@ -417,6 +417,7 @@ type PublicStoreResponse struct {
 	Status         string                  `json:"status"`
 	StoreUIType    string                  `json:"store_ui_type"`
 	IsOpen         bool                    `json:"is_open"`
+	HasDelivery    bool                    `json:"has_delivery"`
 	Name           string                  `json:"name"`
 	Description    string                  `json:"description"`
 	Phone          string                  `json:"phone"`

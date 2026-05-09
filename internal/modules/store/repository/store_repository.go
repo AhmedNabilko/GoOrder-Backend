@@ -294,6 +294,7 @@ func (r *GORMStoreRepository) Update(ctx context.Context, store *models.Store) e
 	return r.db.WithContext(ctx).
 		Model(&models.Store{}).
 		Where("id = ?", store.ID).
+		Select("*").
 		Updates(store).Error
 }
 
