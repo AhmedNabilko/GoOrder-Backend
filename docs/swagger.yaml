@@ -886,6 +886,8 @@ definitions:
       message:
         example: Driver registered successfully
         type: string
+      user:
+        $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser'
     type: object
   github_com_robaa12_goorder-backend_internal_modules_driver_dto.StatusResponse:
     properties:
@@ -3397,6 +3399,9 @@ definitions:
         type: string
       status:
         type: string
+      wallet_id:
+        description: Populated in admin list
+        type: string
     type: object
   github_com_robaa12_goorder-backend_internal_modules_user_models.AuthProvider:
     enum:
@@ -3510,6 +3515,17 @@ definitions:
     - StatusInactive
     - StatusSuspended
     - StatusPending
+  github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest:
+    properties:
+      amount:
+        example: 100.5
+        type: number
+      description:
+        example: Manual payout
+        type: string
+    required:
+    - amount
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_zones_dto.AdminZoneResponse:
     properties:
       categories:
@@ -3674,17 +3690,6 @@ definitions:
     required:
     - lang
     - name
-    type: object
-  walletdto.CreditRequest:
-    properties:
-      amount:
-        example: 100.5
-        type: number
-      description:
-        example: Manual payout
-        type: string
-    required:
-    - amount
     type: object
 host: localhost:8080
 info:
@@ -5969,7 +5974,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/walletdto.CreditRequest'
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_wallet_dto.CreditRequest'
       produces:
       - application/json
       responses:
