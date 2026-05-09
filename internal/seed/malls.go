@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/google/uuid"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 
@@ -80,6 +79,7 @@ func SeedMalls(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
+	updated := 0
 
 	for _, mallData := range malls {
 		cityID, err := findCityIDByEnglishName(db, mallData.CityNameEn)
@@ -114,17 +114,19 @@ func SeedMalls(db *gorm.DB) (int, error) {
 				return created, fmt.Errorf("failed creating mall %s: %w", mallData.NameEn, err)
 			}
 			created++
-		} else if mall.CityID == uuid.Nil {
-			if err := db.Model(&mall).Update("city_id", cityID).Error; err != nil {
-				return created, fmt.Errorf("failed backfilling city_id for mall %s: %w", mallData.NameEn, err)
+		} else {
+			// Update existing mall with new data
+			updates := map[string]interface{}{
+				"description":   &desc,
+				"city_id":       cityID,
+				"zone_id":       &zoneID,
+				"address":       mallData.Address,
+				"opening_hours": mallData.OpeningHours,
 			}
-			mall.CityID = cityID
-		}
-		if mall.ZoneID == nil || *mall.ZoneID != zoneID {
-			if err := db.Model(&mall).Update("zone_id", zoneID).Error; err != nil {
-				return created, fmt.Errorf("failed backfilling zone_id for mall %s: %w", mallData.NameEn, err)
+			if err := db.Model(&mall).Updates(updates).Error; err != nil {
+				return created, fmt.Errorf("failed updating mall %s: %w", mallData.NameEn, err)
 			}
-			mall.ZoneID = &zoneID
+			updated++
 		}
 
 		_ = cityID

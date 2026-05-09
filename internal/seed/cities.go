@@ -79,14 +79,14 @@ func SeedCities(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
+	updated := 0
 	for _, cityData := range cities {
 		var city citymodels.City
 		err := db.Where("country_code = ? AND latitude = ? AND longitude = ?", CountryCodeEgypt, cityData.Latitude, cityData.Longitude).
 			First(&city).Error
-		if err == nil {
-			continue
-		}
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
+
+		cityExists := err == nil
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return created, fmt.Errorf("failed checking city %s: %w", cityData.Key, err)
 		}
 
@@ -100,26 +100,45 @@ func SeedCities(db *gorm.DB) (int, error) {
 			}
 			boundaryPolygon = raw
 		}
-		city = citymodels.City{
-			ImageURL:          &imageURL,
-			CountryCode:       CountryCodeEgypt,
-			CountryName:       CountryNameEgypt,
-			CurrencyCode:      CurrencyEGP,
-			Latitude:          cityData.Latitude,
-			Longitude:         cityData.Longitude,
-			BoundaryPolygon:   boundaryPolygon,
-			Status:            cityData.Status,
-			IsDeliveryEnabled: cityData.IsDeliveryEnabled,
-			BaseDeliveryFee:   cityData.BaseDeliveryFee,
-			ServiceFeeFixed:   cityData.ServiceFeeFixed,
-			SupportPhone:      &supportPhone,
-		}
 
-		if err := db.Create(&city).Error; err != nil {
-			return created, fmt.Errorf("failed creating city %s: %w", cityData.Key, err)
-		}
+		if !cityExists {
+			city = citymodels.City{
+				ImageURL:          &imageURL,
+				CountryCode:       CountryCodeEgypt,
+				CountryName:       CountryNameEgypt,
+				CurrencyCode:      CurrencyEGP,
+				Latitude:          cityData.Latitude,
+				Longitude:         cityData.Longitude,
+				BoundaryPolygon:   boundaryPolygon,
+				Status:            cityData.Status,
+				IsDeliveryEnabled: cityData.IsDeliveryEnabled,
+				BaseDeliveryFee:   cityData.BaseDeliveryFee,
+				ServiceFeeFixed:   cityData.ServiceFeeFixed,
+				SupportPhone:      &supportPhone,
+			}
 
-		created++
+			if err := db.Create(&city).Error; err != nil {
+				return created, fmt.Errorf("failed creating city %s: %w", cityData.Key, err)
+			}
+
+			created++
+		} else {
+			// Update existing city with new data
+			updates := map[string]interface{}{
+				"image_url":           &imageURL,
+				"boundary_polygon":    boundaryPolygon,
+				"status":              cityData.Status,
+				"is_delivery_enabled": cityData.IsDeliveryEnabled,
+				"base_delivery_fee":   cityData.BaseDeliveryFee,
+				"service_fee_fixed":   cityData.ServiceFeeFixed,
+				"support_phone":       &supportPhone,
+			}
+
+			if err := db.Model(&city).Updates(updates).Error; err != nil {
+				return created, fmt.Errorf("failed updating city %s: %w", cityData.Key, err)
+			}
+			updated++
+		}
 	}
 
 	return created, nil

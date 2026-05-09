@@ -62,6 +62,7 @@ func SeedZones(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
+	updated := 0
 
 	for _, zoneData := range zones {
 		cityID, err := findCityIDByEnglishName(db, zoneData.CityNameEn)
@@ -71,21 +72,32 @@ func SeedZones(db *gorm.DB) (int, error) {
 
 		var zone zonemodels.Zone
 		err = db.Where("city_id = ? AND latitude = ? AND longitude = ?", cityID, zoneData.Latitude, zoneData.Longitude).First(&zone).Error
-		if err == nil {
-			continue
-		}
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
+
+		zoneExists := err == nil
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return created, fmt.Errorf("failed checking zone %s: %w", zoneData.NameEn, err)
 		}
 
 		latitude := zoneData.Latitude
 		longitude := zoneData.Longitude
-		zone = zonemodels.Zone{CityID: cityID, Latitude: &latitude, Longitude: &longitude}
-		if err := db.Create(&zone).Error; err != nil {
-			return created, fmt.Errorf("failed creating zone %s: %w", zoneData.NameEn, err)
-		}
 
-		created++
+		if !zoneExists {
+			zone = zonemodels.Zone{CityID: cityID, Latitude: &latitude, Longitude: &longitude}
+			if err := db.Create(&zone).Error; err != nil {
+				return created, fmt.Errorf("failed creating zone %s: %w", zoneData.NameEn, err)
+			}
+			created++
+		} else {
+			// Update existing zone with new data
+			updates := map[string]interface{}{
+				"latitude":  &latitude,
+				"longitude": &longitude,
+			}
+			if err := db.Model(&zone).Updates(updates).Error; err != nil {
+				return created, fmt.Errorf("failed updating zone %s: %w", zoneData.NameEn, err)
+			}
+			updated++
+		}
 	}
 
 	return created, nil

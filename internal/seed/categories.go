@@ -184,13 +184,32 @@ func SeedCategories(db *gorm.DB) (int, error) {
 	}
 
 	created := 0
+	updated := 0
 	categoryIDs := map[string]uuid.UUID{}
 
 	for _, item := range categories {
 		var existing categorymodels.Category
 		err := db.Where("slug = ?", item.Slug).First(&existing).Error
 		if err == nil {
+			// Category exists, update it if data differs
 			categoryIDs[item.Key] = existing.ID
+
+			updates := map[string]interface{}{
+				"is_published": true,
+				"sort_order":   item.SortOrder,
+			}
+
+			if item.ImageURL != "" {
+				updates["image_url"] = item.ImageURL
+			}
+			if item.Color != "" {
+				updates["color"] = item.Color
+			}
+
+			if err := db.Model(&existing).Updates(updates).Error; err != nil {
+				return created, fmt.Errorf("failed updating category %s: %w", item.Key, err)
+			}
+			updated++
 			continue
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {

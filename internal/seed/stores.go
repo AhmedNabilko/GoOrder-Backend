@@ -273,6 +273,7 @@ func SeedStores(db *gorm.DB) (int, error) {
 	storeSeeds = append(storeSeeds, demoStores...)
 
 	created := 0
+	updated := 0
 
 	for _, storeData := range storeSeeds {
 		ownerID, err := findUserIDByEmail(db, storeData.OwnerEmail)
@@ -358,18 +359,35 @@ func SeedStores(db *gorm.DB) (int, error) {
 			}
 
 			created++
-		} else if mallID != nil && store.MallID == nil {
-			if err := db.Model(&store).Update("mall_id", *mallID).Error; err != nil {
-				return created, fmt.Errorf("failed assigning mall for store %s: %w", storeData.Phone, err)
+		} else {
+			// Update existing store with new data
+			updates := map[string]interface{}{
+				"city_id":                         cityID,
+				"mall_id":                         mallID,
+				"zone_id":                         zoneID,
+				"status":                          storeData.Status,
+				"is_open":                         storeData.IsOpen,
+				"phone":                           storeData.Phone,
+				"email":                           &email,
+				"address":                         storeData.Address,
+				"country":                         storeData.Country,
+				"latitude":                        &latitude,
+				"longitude":                       &longitude,
+				"has_delivery":                    true,
+				"delivery_fee":                    &df,
+				"minimum_order":                   &mo,
+				"estimated_delivery_time_minutes": &et,
+				"store_ui_type":                   storeData.StoreUIType,
+				"operating_hours":                 storeData.OperatingHours,
+				"logo_url":                        &logoURL,
+				"cover_url":                       &coverURL,
+				"is_featured":                     storeData.IsFeatured,
 			}
-			store.MallID = mallID
-		}
 
-		if zoneID != nil && (store.ZoneID == nil || *store.ZoneID != *zoneID) {
-			if err := db.Model(&store).Update("zone_id", *zoneID).Error; err != nil {
-				return created, fmt.Errorf("failed assigning zone for store %s: %w", storeData.Phone, err)
+			if err := db.Model(&store).Updates(updates).Error; err != nil {
+				return created, fmt.Errorf("failed updating store %s: %w", storeData.Phone, err)
 			}
-			store.ZoneID = zoneID
+			updated++
 		}
 
 		for _, categoryID := range categoryIDs {
