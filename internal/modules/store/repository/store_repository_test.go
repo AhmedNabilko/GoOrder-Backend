@@ -8,6 +8,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
+	commonModels "github.com/robaa12/goorder-backend/internal/common/models"
 	"github.com/robaa12/goorder-backend/internal/modules/store/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
@@ -161,6 +162,27 @@ func (suite *StoreRepositoryTestSuite) TestToggleOpen() {
 	suite.mock.ExpectCommit()
 
 	err := suite.repo.ToggleOpen(ctx, storeID, isOpen)
+	assert.NoError(suite.T(), err)
+}
+
+func (suite *StoreRepositoryTestSuite) TestUpdate_PersistsHasDeliveryFalse() {
+	ctx := context.Background()
+	storeID := uuid.New()
+
+	store := &models.Store{
+		BaseModel: commonModels.BaseModel{ID: storeID},
+		HasDelivery:           false,
+		DeliveryFee:           nil,
+		MinimumOrder:          nil,
+		EstimatedDeliveryTime: nil,
+	}
+
+	suite.mock.ExpectBegin()
+	suite.mock.ExpectExec(`UPDATE "stores" SET .*"has_delivery"=\$[0-9]+.* WHERE id = \$[0-9]+ AND "stores"."deleted_at" IS NULL`).
+		WillReturnResult(sqlmock.NewResult(1, 1))
+	suite.mock.ExpectCommit()
+
+	err := suite.repo.Update(ctx, store)
 	assert.NoError(suite.T(), err)
 }
 

@@ -291,7 +291,10 @@ func (h *AdminHandler) AdminUpdateStore(c *fiber.Ctx) error {
 		}
 	}
 	if v := c.FormValue("has_delivery"); v != "" {
-		b := v == "true" || v == "1"
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return responses.I18nError(c, apperrors.BadRequest("Invalid has_delivery format", err), lang)
+		}
 		req.HasDelivery = &b
 	}
 	if v := c.FormValue("delivery_fee"); v != "" {
