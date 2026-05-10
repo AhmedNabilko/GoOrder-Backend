@@ -95,7 +95,7 @@
         "website": "",
         "instagram": "",
         "facebook": "https://www.facebook.com/profile.php?id=61559699365453&mibextid=ZbWKwL",
-        "mall": ""
+        "mall": "Plaza Mall"
     },
     {
         "category": "Restaurants",
@@ -197,7 +197,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "سنابل",
+        "name_en": "Snabel",
         "name_ar": "سنابل",
         "description_en": "pizza - فطاير - pasta - crepes",
         "description_ar": "بيتزا - فطاير - مكرونات - كريبات",
@@ -211,7 +211,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "مينز",
+        "name_en": "Mensclub",
         "name_ar": "مينز",
         "description_en": "Men's clothing brand with casual and classic styles, good quality at reasonable prices",
         "description_ar": "براند مصري للملابس الرجالي كاجوال وكلاسيك عالموضة وبقيمة مقابل سعر ،  يوجد عروض موسمية .",
@@ -239,7 +239,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "اكس بلس",
+        "name_en": "xpulse",
         "name_ar": "اكس بلس",
         "description_en": "Women's clothing brand with trendy styles and finest fabrics, all sizes available",
         "description_ar": "للتميز عنوان في عالم الملابس الحريمي ، كل اللي تحلمي بيه في اكس بلس هتلاقيه ، متوفر كميات ومقاسات .",
@@ -253,7 +253,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "ماركت شعلان",
+        "name_en": "marketshaalan",
         "name_ar": "ماركت شعلان",
         "description_en": "Supermarket",
         "description_ar": "سوبر ماركت",
@@ -267,7 +267,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "قصر السلام",
+        "name_en": "qasralsalam",
         "name_ar": "قصر السلام",
         "description_en": "restaurant grills",
         "description_ar": "مطعم مشاوي",
@@ -281,7 +281,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "ابو علي السوري",
+        "name_en": "abualialsouri",
         "name_ar": "ابو علي السوري",
         "description_en": "restaurant Syrian",
         "description_ar": "مطعم سورى",
@@ -295,7 +295,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "قريه الاجبان",
+        "name_en": "qaryatalajban",
         "name_ar": "قريه الاجبان",
         "description_en": "Supermarket with all household essentials, delivery service available",
         "description_ar": "قرية الآجبان لكل أنواع الجبن والآلبان ومستلزمات الماركت ، متاح خدمة توصيل سريعة .",
@@ -308,22 +308,22 @@
         "mall": ""
     },
     {
-        "category": "Car services",
-        "name_en": "ممدوح غطاطي لاطارات السيارات",
+        "category": "Restaurants",
+        "name_en": "mamdouhghattatyforcartires",
         "name_ar": "ممدوح غطاطي لاطارات السيارات",
-        "description_en": "center tires andخدمات الcars",
+        "description_en": "restaurant Syrian",
         "description_ar": "مركز اطارات وخدمات السيارات",
         "address": "المنطقه الرابعه",
         "map_url": "https://maps.app.goo.gl/u41Gs2x8A3GKnqhWA",
         "phone": "01110060713 - 01064216035",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/19zXf2iKcw/?mibextid=wwXIfr",
         "mall": ""
     },
     {
         "category": "Car services",
-        "name_en": "العلا للسيارات",
+        "name_en": "alolaforcars",
         "name_ar": "العلا للسيارات",
         "description_en": "showroom cars زيرand andمستعمل available all انandاع التقسيط",
         "description_ar": "معرض سيارات زيرو ومستعمل يوجد جميع انواع التقسيط",
@@ -337,7 +337,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "ازياء الحسناء",
+        "name_en": "hasnafashion",
         "name_ar": "ازياء الحسناء",
         "description_en": "Women's clothing brand with trendy styles and finest fabrics, all sizes available",
         "description_ar": "الحسناء للملابس الحريمي وعالم الفاشون والموضة ، أسعار منافسة وعروض مستمرة وخامة تعيش العمر كله .",
@@ -351,7 +351,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "اتيليه لينا",
+        "name_en": "linaatelier",
         "name_ar": "اتيليه لينا",
         "description_en": "Women's clothing brand with trendy styles and finest fabrics, all sizes available",
         "description_ar": "اتيليه لينا للملابس الحريمي والذوق العالي ، جودة و سعر مناسب ومتوفر جميع المقاسات .",
@@ -365,7 +365,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "فحم المهندس",
+        "name_en": "almuhandis coal",
         "name_ar": "فحم المهندس",
         "description_en": "all مستلزمات الكافهات andالشيش andفحم",
         "description_ar": "جميع مستلزمات الكافهات والشيش وفحم",
@@ -379,7 +379,7 @@
     },
     {
         "category": "Pharmacies",
-        "name_en": "صيدليه هشام عزام",
+        "name_en": "heshamazzampharmacy",
         "name_ar": "صيدليه هشام عزام",
         "description_en": "خدمة مستمرة طandال اليandم بدandن نandاقص ، andall الfromتجات الطبية للعناية بالشعر andالبشرة .",
         "description_ar": "خدمة مستمرة طوال اليوم بدون نواقص ، وجميع المنتجات الطبية للعناية بالشعر والبشرة .",
@@ -393,7 +393,7 @@
     },
     {
         "category": "Car services",
-        "name_en": "الصاوي لاكسسوارات السيارات",
+        "name_en": "elsawycaraccessories",
         "name_ar": "الصاوي لاكسسوارات السيارات",
         "description_en": "الصاandي لall accessories andاكسسandارات الcars",
         "description_ar": "الصاوي لجميع كماليات واكسسوارات السيارات\n                                اكسسوارات العربيات من الساعه 12ل 12",
@@ -407,7 +407,7 @@
     },
     {
         "category": "Pharmacies",
-        "name_en": "صيدليه د محمد صبري",
+        "name_en": "drmohamedsabrypharmacy",
         "name_ar": "صيدليه د محمد صبري",
         "description_en": "",
         "description_ar": "",
@@ -421,7 +421,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "البيت الشرقي",
+        "name_en": "albaytalsharqi",
         "name_ar": "البيت الشرقي",
         "description_en": "grills andاall شرقي",
         "description_ar": "مشاوي واكل شرقي",
@@ -435,7 +435,7 @@
     },
     {
         "category": "Car services",
-        "name_en": "داوود موتورز",
+        "name_en": "dawoodmotors",
         "name_ar": "داوود موتورز",
         "description_en": "ملك الاستيراد in السادات ، all أنandاع العربيات  بأسعار fromافسة andبطرق دفع متنandعة .",
         "description_ar": "ملك الاستيراد في السادات ، كل أنواع العربيات  بأسعار منافسة وبطرق دفع متنوعة .",
@@ -449,7 +449,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "بيت الطيب",
+        "name_en": "baytaltayib",
         "name_ar": "بيت الطيب",
         "description_en": "بيت الطيب للperfumes andالتركيبات المميزة ، all الماركات العالمية with finest fabrics andأسعار fromافسة",
         "description_ar": "بيت الطيب للعطور والتركيبات المميزة ، كل الماركات العالمية بأجود الخامات وأسعار منافسة",
@@ -463,7 +463,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "عصائر الزهور",
+        "name_en": "asaaralzhor",
         "name_ar": "عصائر الزهور",
         "description_en": "juice bar",
         "description_ar": "معصره",
@@ -477,7 +477,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "برستيج",
+        "name_en": "prestige",
         "name_ar": "برستيج",
         "description_en": "Clothing store with high quality items and reasonable prices",
         "description_ar": "باندا كيدز لملابس الأطفال ، لبس مستورد و محلي بأجود الخامات وبسعر منافس ، سيب لبس أطفالك علينا",
@@ -491,7 +491,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "باندا كيدز",
+        "name_en": "panda kids",
         "name_ar": "باندا كيدز",
         "description_en": "Clothing store with high quality items and reasonable prices",
         "description_ar": "باندا كيدز لملابس الأطفال ، لبس مستورد و محلي بأجود الخامات وبسعر منافس ، سيب لبس أطفالك علينا",
@@ -505,7 +505,7 @@
     },
     {
         "category": "Finishing & Decor",
-        "name_en": "النخيل",
+        "name_en": "alnkhel",
         "name_ar": "النخيل",
         "description_en": "النخيل للpaints ، فخر السادات in مجال الpaints ، finest materials بأقل الأسعار .",
         "description_ar": "النخيل للدهانات ، فخر السادات في مجال الدهانات ، أجود الخامات بأقل الأسعار .",
@@ -519,7 +519,7 @@
     },
     {
         "category": "Electronics",
-        "name_en": "البسيوني",
+        "name_en": "elbasyouni",
         "name_ar": "البسيوني",
         "description_en": "البسيandني لall لandازم الإلكترandنيات Pc , لابتandب ، المandبايل .",
         "description_ar": "البسيوني لكل لوازم الإلكترونيات Pc , لابتوب ، الموبايل .",
@@ -533,7 +533,7 @@
     },
     {
         "category": "Electronics",
-        "name_en": "تريبل ستور",
+        "name_en": "triplestore",
         "name_ar": "تريبل ستور",
         "description_en": "صيانه andفandنات andaccessories المandبايل",
         "description_ar": "صيانه وفونات واكسسورات الموبايل",
@@ -547,7 +547,7 @@
     },
     {
         "category": "Finishing & Decor",
-        "name_en": "بودى مصر",
+        "name_en": "bodymasr",
         "name_ar": "بودى مصر",
         "description_en": "بandدي مصر للfurniture andالfurniture المكتبي andالfromزلي ، أفخم أنandاع الخشب andأحدث المandديلات بأقل الأسعار .",
         "description_ar": "بودي مصر للاثاث والعفش المكتبي والمنزلي ، أفخم أنواع الخشب وأحدث الموديلات بأقل الأسعار .",
@@ -561,7 +561,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "دوناتيلا",
+        "name_en": "donatella",
         "name_ar": "دوناتيلا",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "دوناتيلا كافيه بجوّ مصري ، ديكور مريح وإضاءة دافئة، أفضل المشروبات بأسعار مناسبة .",
@@ -575,7 +575,7 @@
     },
     {
         "category": "Electronics",
-        "name_en": "ايكو ستور",
+        "name_en": "ecostore",
         "name_ar": "ايكو ستور",
         "description_en": "صيانه andفandنات andaccessories المandبايل",
         "description_ar": "صيانه وفونات واكسسورات الموبايل",
@@ -589,7 +589,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "بيوتى سنتر شيماء",
+        "name_en": "shimaabeautysalon",
         "name_ar": "بيوتى سنتر شيماء",
         "description_en": "Beauty center for hair and skin",
         "description_ar": "بيوتي سنتر للشعر وبشره",
@@ -603,7 +603,7 @@
     },
     {
         "category": "Pharmacies",
-        "name_en": "صيدلية الفاروق",
+        "name_en": "elfaroukpharmacy",
         "name_ar": "صيدلية الفاروق",
         "description_en": "Pharmacy with continuous service, all medical products and personal care items",
         "description_ar": "صيدلية الفاروق ، لا نواقص ولا بدائل .",
@@ -617,7 +617,7 @@
     },
     {
         "category": "Finishing & Decor",
-        "name_en": "منازل",
+        "name_en": "homes",
         "name_ar": "منازل",
         "description_en": "kitchens andالfurniture",
         "description_ar": "مطابخ والاثاث",
@@ -631,7 +631,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "الكاشف ماركت",
+        "name_en": "elkashefmarket",
         "name_ar": "الكاشف ماركت",
         "description_en": "Supermarket with all household essentials, delivery service available",
         "description_ar": "آلبان وماركت الكاشف ،  كل اللي بيتك محتاجه .",
@@ -645,7 +645,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "ماركت ابو زيد",
+        "name_en": "marketabozaid",
         "name_ar": "ماركت ابو زيد",
         "description_en": "Supermarket with all household essentials, delivery service available",
         "description_ar": "أبوزيد لمستلزمات البيت والسوبر ماركت وكل متطلبات المنزل، يوجد خدمة توصيل",
@@ -654,14 +654,14 @@
         "phone": "01062743115",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/1DwDHAReuz/",
         "mall": "Dar Misr Mall"
     },
     {
         "category": "Finishing & Decor",
-        "name_en": "ايمان المعداوى",
+        "name_en": "emanalmaadawy",
         "name_ar": "ايمان المعداوى",
-        "description_en": "decor-ادandات مطبخ",
+        "description_en": "kitchens andالfurniture",
         "description_ar": "ديكور-ادوات مطبخ",
         "address": "مول بيراميدز",
         "map_url": "https://www.google.com/maps/place/30%C2%B022'35.4%22N+30%C2%B030'25.8%22E/@30.3765075,30.5093566,17z/data=!3m1!4b1!4m4!3m3!8m2!3d30.3765075!4d30.5071679?entry=ttu&g_ep=EgoyMDI1MDIxNy4wIKXMDSoJLDEwMjExNDU1SAFQAw%3D%3D",
@@ -673,7 +673,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "كيوت جيرل",
+        "name_en": "cutegril",
         "name_ar": "كيوت جيرل",
         "description_en": "Women's clothing brand with trendy styles and finest fabrics, all sizes available",
         "description_ar": "براند مصري للملابس الحريمي ، أحدث موديلات و أفضل الخامات .",
@@ -687,7 +687,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "هوليا",
+        "name_en": "hulya",
         "name_ar": "هوليا",
         "description_en": "Women's clothing brand with trendy styles and finest fabrics, all sizes available",
         "description_ar": "محل ملابس حريمي وسواريه  تريندي وعالموضه بأسعار معقولة .",
@@ -701,7 +701,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "بيراميدز ماركت",
+        "name_en": "pyramidsmarket",
         "name_ar": "بيراميدز ماركت",
         "description_en": "Supermarket with all household essentials, delivery service available",
         "description_ar": "كل مستلزمات البيت والسوبر ماركت في بيرامدز ماركت ، متاح توصيل للمنازل .",
@@ -715,7 +715,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "ستيتش ستور",
+        "name_en": "stitchstore",
         "name_ar": "ستيتش ستور",
         "description_en": "store children's clothing",
         "description_ar": "محل ملابس اطفال",
@@ -729,7 +729,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "إسبريسو كافيه",
+        "name_en": "expressocafé",
         "name_ar": "إسبريسو كافيه",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "اسبريسو كافيه مكان بسيط ومريح، إضاءة هادئة، يقدم تشكيلة من المشروبات الساخنة والباردة والحلويات الخفيفة بأسعار تناسب الجميع، مناسب للعائلات و الأصدقاء.",
@@ -743,7 +743,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "نوفا براند",
+        "name_en": "novabrand",
         "name_ar": "نوفا براند",
         "description_en": "Women's clothing brand with trendy styles and finest fabrics, all sizes available",
         "description_ar": "براند مصري للملابس الرجالي والحريمي ، فخر الصناعة المصرية",
@@ -757,7 +757,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "بيوتى سنتر حنان",
+        "name_en": "beautycenterhanan",
         "name_ar": "بيوتى سنتر حنان",
         "description_en": "بيandتى center بيandتى salon makeup artist",
         "description_ar": "بيوتى سنتر بيوتى صالون ميكب ارت",
@@ -771,7 +771,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "سوبر سكين",
+        "name_en": "superskin",
         "name_ar": "سوبر سكين",
         "description_en": "Center for mesotherapy, plasma, and skin rejuvenation",
         "description_ar": "مركز لحقن الميزو ثيرابى والبلازما ونضارة البشرة",
@@ -785,7 +785,7 @@
     },
     {
         "category": "Homemade food",
-        "name_en": "زين",
+        "name_en": "zain",
         "name_ar": "زين",
         "description_en": "زين للأall البيتي ، أall البيت الصحي بالtaste الEgyptian الأصيل andبcheapest price ممكن .",
         "description_ar": "زين للأكل البيتي ، أكل البيت الصحي بالطعم المصري الأصيل وبأرخص سعر ممكن .",
@@ -799,7 +799,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "فطاطرى المدينة",
+        "name_en": "Futari Almadina",
         "name_ar": "فطاطرى المدينة",
         "description_en": "pies",
         "description_ar": "فطاطرى",
@@ -813,7 +813,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "دكتور بروتين",
+        "name_en": "Doctor Protein",
         "name_ar": "دكتور بروتين",
         "description_en": "لحمة بلدي just as it should be ، all قطعية بتحكي قصة مزارعنا ، andavailable andجبات andsandwiches بhigh quality from لحandfromا .",
         "description_ar": "لحمة بلدي زي الكتاب ما بيقول ، كل قطعية بتحكي قصة مزارعنا ، ومتوفر وجبات وسندوتشات بجودة عالية من لحومنا .",
@@ -827,7 +827,7 @@
     },
     {
         "category": "Homemade food",
-        "name_en": "بيكري",
+        "name_en": "Bakery",
         "name_ar": "بيكري",
         "description_en": "بيكري andhomemade food قصة تانية خالص ، أall Egyptian luxury to the fullest andat affordable prices .",
         "description_ar": "بيكري والأكل البيتي قصة تانية خالص ، أكل مصري فاخر من الأخر وبأسعار معقولة .",
@@ -841,7 +841,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "اوت فيت",
+        "name_en": "OutFit",
         "name_ar": "اوت فيت",
         "description_en": "Women's clothing brand with trendy styles and finest fabrics, all sizes available",
         "description_ar": "براند مصري للملابس الحريمي والرجالي مستورد ومحلي ، بأفضل خامة مقابل أقل سعر ، عروض باستمرار .",
@@ -855,7 +855,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "هيلث هب",
+        "name_en": "Health Hup",
         "name_ar": "هيلث هب",
         "description_en": "gym هيلث هب هand مكانك لجسم مثالي andعناية بنفسك ،",
         "description_ar": "جيم هيلث هب هو مكانك لجسم مثالي وعناية بنفسك ، \nإنضم لأقوي مراكز الجيم في السادات ، عروض علي ال ٦ شهور والسنة .مواعيد السيدات كل يوم ماعدا الجمعه من 11ص الى 6م ومواعيد الرجال من 6م الى 2ص",
@@ -865,11 +865,11 @@
         "website": "",
         "instagram": "",
         "facebook": "",
-        "mall": ""
+        "mall": "Pyramids Mall"
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "روف ستور",
+        "name_en": "Rofe Store",
         "name_ar": "روف ستور",
         "description_en": "رandف ستandر للgifts andالاكسسandارات الwomen's ، سعر fromاسب للall andandفرة in أحدث الfromتجات .",
         "description_ar": "روف ستور للهدايا والاكسسوارات الحريمي ، سعر مناسب للكل ووفرة في أحدث المنتجات .",
@@ -883,7 +883,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "نونه",
+        "name_en": "NONA",
         "name_ar": "نونه",
         "description_en": "نandنا للاكسسandارات andالgifts andالfromتجات الimportedة ، all that تحلم بيه in نandنا you'll find it andبسعر on قد الايد .",
         "description_ar": "نونا للاكسسوارات والهدايا والمنتجات المستوردة ، كل اللي تحلم بيه في نونا هتلاقيه وبسعر علي قد الايد .",
@@ -897,7 +897,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "ملتقى كافيه",
+        "name_en": "multaqacafe",
         "name_ar": "ملتقى كافيه",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "ملتقي كافيه ، ديكور بسيط وأنيق مناسب للتصوير ، قائمة متنوعة من المشروبات والحلويات بأسعار معقولة، ومساحات مريحة للجلوس والاستمتاع بالوقت مع الأهل أو الأصدقاء.",
@@ -911,7 +911,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "الواحه",
+        "name_en": "alwaha",
         "name_ar": "الواحه",
         "description_en": "اصل الmandi Yemeni",
         "description_ar": "اصل المندى اليمنى",
@@ -925,7 +925,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "سكويز",
+        "name_en": "squeez",
         "name_ar": "سكويز",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "لايت كافيه يشمل جميع انواع العصائر الفرش ومناسب للمة البنات والعائلات",
@@ -939,7 +939,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "فور يو",
+        "name_en": "4you",
         "name_ar": "فور يو",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "كافيه هادئ ، بديكور بسيط وإضاءة مريحة، بتشكيلة من المشروبات والحلويات بأسعار مناسبة، مكان مثالي للراحة أو العمل في هدوء.",
@@ -953,7 +953,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "بلازا كافيه",
+        "name_en": "plazacafé",
         "name_ar": "بلازا كافيه",
         "description_en": "قائمة متنandعة from المشرandبات andالsweets بأسعار تناسب الall، andمساحة مريحة للقاءات العائلية or الخرandج with الأصدقاء.",
         "description_ar": "قائمة متنوعة من المشروبات والحلويات بأسعار تناسب الجميع، ومساحة مريحة للقاءات العائلية أو الخروج مع الأصدقاء.",
@@ -967,7 +967,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "فيلا روز",
+        "name_en": "villarose",
         "name_ar": "فيلا روز",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "فيلا روز ،كافيه ب ديكور مميز ، قائمة مشروبات وحلويات متنوعة بأسعار مناسبة، ومساحات مريحة ، مناسب للعائلات.",
@@ -981,7 +981,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "تريفل",
+        "name_en": "trefl",
         "name_ar": "تريفل",
         "description_en": "Restaurant with good quality food at reasonable prices",
         "description_ar": "Wifi    كافيه ومطعم  تريفل ، ديكور هادئ وأجواء دافئة ، قائمة متنوعة من المشروبات والحلويات والاكل البيتى ، أسعار معقولة،مناسب للعائلات،متاح",
@@ -1009,7 +1009,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة بلال ابن رباح",
+        "name_en": "Bilal Ibn Rabah School",
         "name_ar": "مدرسة بلال ابن رباح",
         "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "حكومية (كي جي وابتدائي واعدادي)",
@@ -1023,7 +1023,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة ابو بكر الصديق",
+        "name_en": "Abu Bakr Al-Siddiq School",
         "name_ar": "مدرسة ابو بكر الصديق",
         "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "حكومية (كي جي وابتدائي واعدادي)",
@@ -1037,9 +1037,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة سارة سعد نوارة",
+        "name_en": "Sara Saad Nawarah School",
         "name_ar": "مدرسة سارة سعد نوارة",
-        "description_en": "School",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "مدرسة حكومية (كي جي وابتدائي واعدادي)",
         "address": "المنطقة التاسعة بجوار مستشفي الحميات",
         "map_url": "https://maps.app.goo.gl/R18y1KZmpGnZN46Q6",
@@ -1051,9 +1051,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة الخامسة عشر",
+        "name_en": "Fifteenth School",
         "name_ar": "مدرسة الخامسة عشر",
-        "description_en": "School",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "مدرسة حكومية (كي جي وابتدائي واعدادي)",
         "address": "المنطقة الخامسة عشر القديمة",
         "map_url": "https://maps.app.goo.gl/8JMVTax4CJEY4z7k6",
@@ -1065,9 +1065,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة الشهيد معاذ خالد",
+        "name_en": "Al Shaheed Moaz Khaled School",
         "name_ar": "مدرسة الشهيد معاذ خالد",
-        "description_en": "School",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "مدرسة حكومية (كي جي وابتدائي واعدادي)",
         "address": "المنطقة الثامنة بجانب مساكن اروكستيل",
         "map_url": "https://maps.app.goo.gl/UitGSWH5XbPCMted9",
@@ -1079,9 +1079,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة عمر ابن الخطاب",
+        "name_en": "Omar Ibn Al-Khattab School",
         "name_ar": "مدرسة عمر ابن الخطاب",
-        "description_en": "School",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "مدرسة حكومية (كي جي وابتدائي )",
         "address": "المنطقة الثانية",
         "map_url": "https://maps.app.goo.gl/BR8ahtYSPtcs4TWe8",
@@ -1093,9 +1093,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة السادات التجريبية الرسمية",
+        "name_en": "El-Sadat Experimental Official School",
         "name_ar": "مدرسة السادات التجريبية الرسمية",
-        "description_en": "School",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "مدرسة حكومية (كي جي وابتدائي واعدادي)",
         "address": "المنطقة العاشرة",
         "map_url": "https://maps.app.goo.gl/qsL33xAYqr9smjL29",
@@ -1107,9 +1107,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة منارة السادات الرسمية للغات",
+        "name_en": "Manarat El-Sadat Official Language School",
         "name_ar": "مدرسة منارة السادات الرسمية للغات",
-        "description_en": "School",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "مدرسة حكومية (كي جي وابتدائي واعدادي)",
         "address": "المنطقة الثالثة عشر",
         "map_url": "https://maps.app.goo.gl/wdCpE9VpNMHisTfHA",
@@ -1121,9 +1121,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه فيوتك الثانويه الفنيه للتعليم والتدريب المزدوج",
+        "name_en": "Future Tech Technical Secondary School for Dual Education and Training",
         "name_ar": "مدرسه فيوتك الثانويه الفنيه للتعليم والتدريب المزدوج",
-        "description_en": "ثانandي andتدريب مزدandج",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ثانوي وتدريب مزدوج",
         "address": "المنطقه ١١ - شارع عباس العقاد - امام بنك cib",
         "map_url": "https://maps.app.goo.gl/sg668wphSYDzkusy8",
@@ -1135,9 +1135,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه السادات الثانويه الصناعيه المشتركه",
+        "name_en": "El-Sadat Joint Industrial Secondary School",
         "name_ar": "مدرسه السادات الثانويه الصناعيه المشتركه",
-        "description_en": "ثانandي andتأسيس عسكرى",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ثانوي وتأسيس عسكرى",
         "address": "المنطقة السكنيه الاولي بجوار مدرسه السادات الاعداديه",
         "map_url": "https://maps.app.goo.gl/6yfSqBYogNezmc1x8",
@@ -1149,7 +1149,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "نادي القاديسية",
+        "name_en": "Al Qadisiyah Club",
         "name_ar": "نادي القاديسية",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "نادي يوجد به ( ملعب وكافيه )",
@@ -1163,7 +1163,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "نادي الاندلس",
+        "name_en": "Al-Andalus Club",
         "name_ar": "نادي الاندلس",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "نادي يوجد به (جيم و ملعب وكافيه )",
@@ -1177,7 +1177,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "نادي النجوم",
+        "name_en": "Al Nojoom Club",
         "name_ar": "نادي النجوم",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "نادي يوجد به (ملعب وكافيه وجيم وحمام سباحه)",
@@ -1191,7 +1191,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر فيوتشر",
+        "name_en": "Future Center",
         "name_ar": "سنتر فيوتشر",
         "description_en": "Educational center and institution specializing in comprehensive development for all age groups",
         "description_ar": "سنتر ومؤسسه تعليميه متخصصه في توفير التعليم الشامل في جميع المراحل العمريه",
@@ -1205,7 +1205,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "أكاديمية إيه إس",
+        "name_en": "A : S academy",
         "name_ar": "أكاديمية إيه إس",
         "description_en": "Educational center and academy with all subjects for language schools",
         "description_ar": "سنتر واكاديميه تعليميه بها جميع المواد الدراسيه للمدارس اللغات",
@@ -1219,7 +1219,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر الدحيح التعليمي",
+        "name_en": "Al-Daheeh Educational Center",
         "name_ar": "سنتر الدحيح التعليمي",
         "description_en": "Integrated educational center (primary, preparatory, and secondary) for general and Al-Azhar tracks",
         "description_ar": "سنتر تعليمي متكامل ( ابتدائي - اعدادي - ثانوي ) عام وازهر",
@@ -1233,7 +1233,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "ATM الاهلي",
+        "name_en": "Al Ahly ATM",
         "name_ar": "ATM الاهلي",
         "description_en": "ATM ( سحب )",
         "description_ar": "ATM ( سحب )\n                                متاحة 24 ساعة",
@@ -1246,22 +1246,22 @@
         "mall": ""
     },
     {
-        "category": "Banks",
-        "name_en": "بنك مصر ATM",
+        "category": "Schools",
+        "name_en": "Banque Misr ATM",
         "name_ar": "بنك مصر ATM",
-        "description_en": "ATM (ايداع and سحب )",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM (ايداع و سحب )\n                                    متاحة 24 ساعة",
         "address": "محل رقم 43 المنطقة الرابعة مدينة السادات – محافظة المنوفية",
         "map_url": "https://maps.app.goo.gl/hZ26cSy5Mm41PRF78",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
         "category": "Banks",
-        "name_en": "بنك كريدي اجريكول",
+        "name_en": "Crédit Agricole Bank",
         "name_ar": "بنك كريدي اجريكول",
         "description_en": "",
         "description_ar": "",
@@ -1275,7 +1275,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "البنك الزراعي",
+        "name_en": "Agricultural Bank",
         "name_ar": "البنك الزراعي",
         "description_en": "",
         "description_ar": "",
@@ -1289,7 +1289,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "بنك التنمية الصناعية iDB",
+        "name_en": "Industrial Development Bank (IDB)",
         "name_ar": "بنك التنمية الصناعية iDB",
         "description_en": "",
         "description_ar": "",
@@ -1302,50 +1302,120 @@
         "mall": ""
     },
     {
-        "category": "Banks",
-        "name_en": "ATM مصر",
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
+        "name_ar": "ATM الاهلي",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM ( سحب )\n                            متاحة 24 ساعة",
+        "address": "\"كلية التربية الرياضية -   مدينة السادات مجمع الكليات - المنطقة الخامسة\"",
+        "map_url": "https://maps.app.goo.gl/xi7bcp4h7Vtf7VGu6",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Misr ATM",
         "name_ar": "ATM مصر",
-        "description_en": "ATM ( سحب )",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM ( سحب )\n                             متاحة 24 ساعة",
         "address": "شركة الإخوة للزيوت والصابون المنطقة الصناعية الثانية قطعة رقم 8",
         "map_url": "https://maps.app.goo.gl/cYyCvggjSUPghgUG7",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
-        "category": "Banks",
-        "name_en": "ATM الأهلي",
+        "category": "Schools",
+        "name_en": "Misr ATM",
+        "name_ar": "ATM مصر",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM ( سحب )\n                          متاحة 24 ساعة",
+        "address": "شركة النيل للغزل والنسيج الرفيع بالسادات المنطقة الصناعية الثانية- مدينة السادات",
+        "map_url": "https://maps.app.goo.gl/bon1CKSwm5VzdPwE8",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Misr ATM",
+        "name_ar": "ATM مصر",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM ( سحب )\n                                متاحة 24 ساعة",
+        "address": "المنطقة الصناعية الثانية قطعة رقم 8",
+        "map_url": "https://maps.app.goo.gl/u7DKJDCeHDhLk2qQ9",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Misr ATM",
+        "name_ar": "بنك مصر ATM",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM (سحب و إيداع )\nمتاحة 24 ساعة",
+        "address": "محور خدمات الحى السابع –المحور المركزي –مدينة السادات –محافظة المنوفية",
+        "map_url": "https://maps.app.goo.gl/bon1CKSwm5VzdPwE8",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
         "name_ar": "ATM الأهلي",
-        "description_en": "ATM (سحب and إيداع )",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM (سحب و إيداع )\nمتاحة 24 ساعة",
         "address": "المنوفيه - مدينه السادات - مول سفن ستارز",
         "map_url": "https://maps.app.goo.gl/cYyCvggjSUPghgUG7",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
-        "category": "Banks",
-        "name_en": "ATMالاهلي",
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
         "name_ar": "ATMالاهلي",
-        "description_en": "ATM ( سحب )",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM ( سحب )\n                         متاحة 24 ساعة",
         "address": "المنوفية مدينة السادات 5 مول الزهور - مدينة السادات",
         "map_url": "https://maps.app.goo.gl/xi7bcp4h7Vtf7VGu6",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
+        "name_ar": "ATM الاهلي",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM ( سحب )\n                            متاحة 24 ساعة",
+        "address": "المنوفية مدينة السادات المنطقة الرابعة محور خدمات الحى الثانى ا",
+        "map_url": "https://maps.app.goo.gl/cYyCvggjSUPghgUG7",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
         "category": "Banks",
-        "name_en": "بنك قناه السويس",
+        "name_en": "Suez Canal Bank",
         "name_ar": "بنك قناه السويس",
         "description_en": "bank",
         "description_ar": "بنك",
@@ -1359,7 +1429,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "بنك اسكندرية",
+        "name_en": "Bank of Alexandria",
         "name_ar": "بنك اسكندرية",
         "description_en": "bank",
         "description_ar": "بنك",
@@ -1373,7 +1443,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "البنك الأهلي",
+        "name_en": "Al Ahly",
         "name_ar": "البنك الأهلي",
         "description_en": "bank",
         "description_ar": "بنك",
@@ -1387,7 +1457,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "بنك مصر",
+        "name_en": "Misr bank",
         "name_ar": "بنك مصر",
         "description_en": "bank",
         "description_ar": "بنك",
@@ -1401,7 +1471,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "نادي انترسيتي",
+        "name_en": "InterCity Club",
         "name_ar": "نادي انترسيتي",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "نادي يوجد مجموعه رياضيات (سله-كره قدم-باديل-طايره-سباحه-بلياردو-تنس طاوله-جيم-كيدز اريا -كافيه",
@@ -1415,7 +1485,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "نادي المهندسين",
+        "name_en": "Engineers Club",
         "name_ar": "نادي المهندسين",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "\"نادي يوجد مجموعه رياضيات(يوجد كافيه \nكيدز اريا\nسباحة \nكاراتيه\nكونغ فو\nقاعة للافراح مكيفة\nأكاديمية كرة قدم\nتنس طاولة\nبلياردو\nجيم رجالي وحريمي)\"",
@@ -1429,7 +1499,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر الصفوة",
+        "name_en": "Al-Safwa Center",
         "name_ar": "سنتر الصفوة",
         "description_en": "Educational center (preparatory and secondary)",
         "description_ar": "سنتر تعليمي ( اعدادي - ثانوي )",
@@ -1443,7 +1513,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر الابداع",
+        "name_en": "Al-Ibdaah Center",
         "name_ar": "سنتر الابداع",
         "description_en": "Educational center (preparatory and secondary)",
         "description_ar": "سنتر تعليمي ( اعدادي - ثانوي )",
@@ -1457,7 +1527,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه عثمان ابن عفان",
+        "name_en": "Othman Ibn Affan School",
         "name_ar": "مدرسه عثمان ابن عفان",
         "description_en": "School",
         "description_ar": "مدرسة - كي جي - ابتدائي - اعدادي (حكومي)",
@@ -1471,7 +1541,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة اسامة بن زيد",
+        "name_en": "Osama Bin Zaid School",
         "name_ar": "مدرسة اسامة بن زيد",
         "description_en": "School",
         "description_ar": "مدرسة - كي جي - ابتدائي - اعدادي (حكومي)",
@@ -1485,7 +1555,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة خالد بن الوليد",
+        "name_en": "Khalid Bin Al-Walid School",
         "name_ar": "مدرسة خالد بن الوليد",
         "description_en": "School",
         "description_ar": "مدرسة - كي جي - ابتدائي - اعدادي (حكومي)",
@@ -1498,17 +1568,59 @@
         "mall": ""
     },
     {
-        "category": "Banks",
-        "name_en": "ATM البنك الاهلي",
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
         "name_ar": "ATM البنك الاهلي",
-        "description_en": "ATM -بها تحandيل -ايداع-استفسار-فandري-سحب",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n24 ساعة",
         "address": "المنطقه الخامسه مجمع الكليات",
         "map_url": "https://maps.app.goo.gl/eA2ARh5Za8imxoe76",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
+        "name_ar": "ATM البنك الاهلي",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n24 ساعة",
+        "address": "المنطقه الخامسه مول سفن ستار",
+        "map_url": "https://maps.app.goo.gl/A6jSPGNbTF6x5kUC7",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
+        "name_ar": "ATM البنك الاهلي",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n24 ساعة",
+        "address": "الحي الثالث",
+        "map_url": "https://maps.app.goo.gl/Mx8R17nJBvjZwJ1R8",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "Al Ahly ATM",
+        "name_ar": "ATM البنك الاهلي",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n24 ساعة",
+        "address": "فرع الجامعه",
+        "map_url": "https://maps.app.goo.gl/2mLpAjZTe1ufsTEN9",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
@@ -1569,7 +1681,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "بنك القاهره",
+        "name_en": "Bank of Cairo",
         "name_ar": "بنك القاهره",
         "description_en": "bank",
         "description_ar": "بنك",
@@ -1582,50 +1694,78 @@
         "mall": ""
     },
     {
-        "category": "Banks",
+        "category": "Schools",
         "name_en": "Atm QNB",
         "name_ar": "Atm QNB",
-        "description_en": "Atm بها سحب andايداع",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "Atm بها سحب وايداع\n24 ساعة",
         "address": "المنطقه11 بجوار بنك cib",
         "map_url": "https://maps.app.goo.gl/gBEmC4i1PcsyhEkg6",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
-        "category": "Banks",
-        "name_en": "ATM bank CIB",
+        "category": "Schools",
+        "name_en": "Atm QNB",
+        "name_ar": "Atm QNB",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "Atm بها سحب.\n 24 ساعة",
+        "address": "المنطقه السكنيه الاولي بجوار سور نادي النجوم",
+        "map_url": "https://maps.app.goo.gl/yre145qHhxhxQh8X8",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "ATM  CIB",
         "name_ar": "ATM بنك CIB",
-        "description_en": "ATM- بها سحب andايداع",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM- بها سحب وايداع\n24 ساعة",
         "address": "المنطقه ال11 شارع طلعت حرب تقاطع شارع توفيق حكيم",
         "map_url": "https://maps.app.goo.gl/KxSqegBF6NMQ7fBF6",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
-        "category": "Banks",
-        "name_en": "ATMبنك القاهره",
+        "category": "Schools",
+        "name_en": "cairo ATM",
         "name_ar": "ATMبنك القاهره",
-        "description_en": "ATM- بها سحب andايداع",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM- بها سحب وايداع\n24 ساعة",
         "address": "المنطقه الخامسه منطقه البنوك بجوار الفرع",
         "map_url": "https://maps.app.goo.gl/q8VZeEdzPBxE843s8",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
+        "mall": ""
+    },
+    {
+        "category": "Schools",
+        "name_en": "cairo ATM",
+        "name_ar": "ATMبنك القاهره",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
+        "description_ar": "سحب فقط\n24 ساعة",
+        "address": "المنطقه الرابعه محل موبي سيرفيس شارع سعد ابن ابي وقاص",
+        "map_url": "https://maps.app.goo.gl/DGiifyFt6nCKYZyL7",
+        "phone": "",
+        "website": "",
+        "instagram": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
         "category": "Sports",
-        "name_en": "المجمع الرياضي",
+        "name_en": "AlMojammaa AlRiyadi",
         "name_ar": "المجمع الرياضي",
         "description_en": "Cafe with comfortable atmosphere, serving coffee, beverages and light meals, suitable for families and friends",
         "description_ar": "رياضيات (السباحه-الفتنس-الجري-الكيك بوكس- زومبا -ايروبكس)قاعه افراح-كافيهات - خيل",
@@ -1639,7 +1779,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "النادي الملكي",
+        "name_en": "Al-Nadi Al-Malaki",
         "name_ar": "النادي الملكي",
         "description_en": "gym andكره قدم",
         "description_ar": "جيم وكره قدم",
@@ -1653,7 +1793,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه عمرو بن العاص",
+        "name_en": "Amr Ibn AlAs School",
         "name_ar": "مدرسه عمرو بن العاص",
         "description_en": "School",
         "description_ar": "مدرسه حكومه- كي جي وابتدائي واعدادي",
@@ -1667,7 +1807,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه الفاروق عمر الثانويه بنين",
+        "name_en": "Al-Farouq Omar Secondary School for Boys",
         "name_ar": "مدرسه الفاروق عمر الثانويه بنين",
         "description_en": "School",
         "description_ar": "مدرسه حكومي - ثانوي عام - بنين فقط",
@@ -1681,7 +1821,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه السادات الثانويه بنات",
+        "name_en": "El-Sadat Secondary School for Girls",
         "name_ar": "مدرسه السادات الثانويه بنات",
         "description_en": "School",
         "description_ar": "مدرسه حكومي - ثانوي عام - بنات فقط",
@@ -1695,7 +1835,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه الثانويه بنات الجديده",
+        "name_en": "New Girls' Secondary School",
         "name_ar": "مدرسه الثانويه بنات الجديده",
         "description_en": "School",
         "description_ar": "مدرسه حكومي - ثانوي عام - بنات فقط",
@@ -1709,7 +1849,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه علي بن ابي طالب",
+        "name_en": "Ali Ibn Abi Talib School",
         "name_ar": "مدرسه علي بن ابي طالب",
         "description_en": "School",
         "description_ar": "مدرسه حكومى - كي جي - ابتدائي - اعدادي",
@@ -1723,7 +1863,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "أكاديمية بريليانت",
+        "name_en": "Brilliant academy",
         "name_ar": "أكاديمية بريليانت",
         "description_en": "Specialized in international curricula",
         "description_ar": "سنتر متخصص في المناهج الانترناشيونال",
@@ -1737,7 +1877,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "أكاديمية سي آي إيه",
+        "name_en": "CIA academy",
         "name_ar": "أكاديمية سي آي إيه",
         "description_en": "Supermarket with all household essentials, delivery service available",
         "description_ar": "\"مهارات في الأعمال\nلغات\nتكنولوجيا.برمجة .انجلش .ديجيتال ماركتينج\"",
@@ -1751,7 +1891,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "أكاديمية زدني",
+        "name_en": "Zedni Academy",
         "name_ar": "أكاديمية زدني",
         "description_en": "تقدم كandرسات(ICDL .HR.PFA.DIGITAL MARKETING)",
         "description_ar": "تقدم كورسات(ICDL .HR.PFA.DIGITAL MARKETING)",
@@ -1765,7 +1905,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر فرست",
+        "name_en": "First Center",
         "name_ar": "سنتر فرست",
         "description_en": "درandس لall المراحل",
         "description_ar": "دروس لجميع المراحل",
@@ -1779,7 +1919,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر فرست 2",
+        "name_en": "First Center 2",
         "name_ar": "سنتر فرست 2",
         "description_en": "درandس لall المراحل",
         "description_ar": "دروس لجميع المراحل",
@@ -1793,7 +1933,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "أكاديمية في آي بي",
+        "name_en": "VIP Academy",
         "name_ar": "أكاديمية في آي بي",
         "description_en": "درandس لall المراحل",
         "description_ar": "دروس لجميع المراحل",
@@ -1807,7 +1947,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "أكاديمية في آي بي2",
+        "name_en": "VIP Academy2",
         "name_ar": "أكاديمية في آي بي2",
         "description_en": "درandس لall المراحل",
         "description_ar": "دروس لجميع المراحل",
@@ -1821,9 +1961,9 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر التفوق",
+        "name_en": "AlTafawoq Center",
         "name_ar": "سنتر التفوق",
-        "description_en": "درandس لall المراحل",
+        "description_en": "Educational center (preparatory and secondary)",
         "description_ar": "دروس لجميع المراحل",
         "address": "المنطقه العاشره بجوار مسجد ابو الفضل امام سيتي مول",
         "map_url": "https://maps.app.goo.gl/3QdDHG3SCn2JoqGw5",
@@ -1835,7 +1975,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "سنتر نوبل  ١ للمرحله الاعداديه والثانويه",
+        "name_en": "Nobel 1 Educational Center",
         "name_ar": "سنتر نوبل  ١ للمرحله الاعداديه والثانويه",
         "description_en": "Educational center (preparatory and secondary)",
         "description_ar": "سنتر تعليمي ( اعدادي - ثانوي )",
@@ -1849,7 +1989,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "بنك الاسكان والتعمير",
+        "name_en": "Housing & Development Bank",
         "name_ar": "بنك الاسكان والتعمير",
         "description_en": "bank",
         "description_ar": "بنك",
@@ -1863,7 +2003,7 @@
     },
     {
         "category": "Banks",
-        "name_en": "بنك ناصر الاجتماعي",
+        "name_en": "Nasser Social Bank",
         "name_ar": "بنك ناصر الاجتماعي",
         "description_en": "bank",
         "description_ar": "بنك",
@@ -1877,7 +2017,7 @@
     },
     {
         "category": "Hospitals",
-        "name_en": "مركز القلب ايي اتش سي ( الامريكي)",
+        "name_en": "EHC American Heart Center",
         "name_ar": "مركز القلب ايي اتش سي ( الامريكي)",
         "description_en": "Hospital with emergency services, various specialties, radiology and laboratory",
         "description_ar": "متخصصة ف جميع فحوصات مشاكل القلب  (مستشفي خاص)  يوجد بها طوارئ واشعه",
@@ -1891,7 +2031,7 @@
     },
     {
         "category": "Doctors",
-        "name_en": "مركز حورس لطب الفم والاسنان",
+        "name_en": "Horus Dental Clinic",
         "name_ar": "مركز حورس لطب الفم والاسنان",
         "description_en": "Hospital with emergency services, various specialties, radiology and laboratory",
         "description_ar": "تخصص اسنان (مستشفي خاص)  يوجد بها طوارئ  واشعه\n                                           دكتور مراد احمد رزق\n                            دكتور مؤمن احمد رزق \t01149605333",
@@ -1905,7 +2045,7 @@
     },
     {
         "category": "Doctors",
-        "name_en": "دكتور : ادهم مصطفي عرفه",
+        "name_en": "Dr. Adham Mostafa Arafah",
         "name_ar": "دكتور : ادهم مصطفي عرفه",
         "description_en": "Hospital with emergency services, various specialties, radiology and laboratory",
         "description_ar": "استشاري امراض النساء والتوليد والعقم الحقن المجهري  (مستشفي خاص)  يوجد بها طوارئ  واشعه",
@@ -1919,7 +2059,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "سيتي كلوب",
+        "name_en": "City Club",
         "name_ar": "سيتي كلوب",
         "description_en": "نادى خاص",
         "description_ar": "نادى خاص",
@@ -1933,7 +2073,7 @@
     },
     {
         "category": "Entertainment places",
-        "name_en": "سينما الشعب -مدينة السادات",
+        "name_en": "Shaab Cinema",
         "name_ar": "سينما الشعب -مدينة السادات",
         "description_en": "سينما خاصه",
         "description_ar": "سينما خاصه",
@@ -1947,7 +2087,7 @@
     },
     {
         "category": "Sports",
-        "name_en": "نادي الاولمبي للجمباز",
+        "name_en": "Olympic Gymnastics Club",
         "name_ar": "نادي الاولمبي للجمباز",
         "description_en": "نادى خاص",
         "description_ar": "نادى خاص",
@@ -1960,59 +2100,59 @@
         "mall": ""
     },
     {
-        "category": "Banks",
+        "category": "Schools",
         "name_en": "ATM cib",
         "name_ar": "ATM cib",
-        "description_en": "ATM -بها تحandيل -ايداع-استفسار-فandري-سحب",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n24 ساعة",
         "address": "مفارق يثرب بجوار شركة فورتكس للمنسوجات قطعه 51",
         "map_url": "https://maps.app.goo.gl/woXe4Bvzit5bd1eY7",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
-        "category": "Banks",
+        "category": "Schools",
         "name_en": "Atm Bank Masr",
         "name_ar": "Atm Bank Masr",
-        "description_en": "ATM -بها تحandيل -ايداع-استفسار-فandري-سحب",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n 24 ساعة",
         "address": "المنطقه الرابعه بجانب السوق",
         "map_url": "https://maps.app.goo.gl/cJ86HsvrEGfwLf3V7",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
-        "category": "Banks",
+        "category": "Schools",
         "name_en": "QNB Atm",
         "name_ar": "QNB Atm",
-        "description_en": "ATM -بها تحandيل -ايداع-استفسار-فandري-سحب",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n 24 ساعة",
         "address": "سور نادي النجوم الرياضي المنطقه السكنيه الاولي",
         "map_url": "https://maps.app.goo.gl/RR8gHtW5Gdvo1ivK7",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
-        "category": "Banks",
+        "category": "Schools",
         "name_en": "CiB ATM",
         "name_ar": "CiB ATM",
-        "description_en": "ATM -بها تحandيل -ايداع-استفسار-فandري-سحب",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n 24 ساعة",
         "address": "شركة جلوب للغزل و الصباغة, قطعة رقم 5 و 36 - امتداد المنطقة الصناعية",
         "map_url": "https://maps.app.goo.gl/Ua35BBV1fLQeuqB29",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
@@ -2030,17 +2170,17 @@
         "mall": ""
     },
     {
-        "category": "Banks",
+        "category": "Schools",
         "name_en": "ATM Bank Ahly",
         "name_ar": "ATM Bank Ahly",
-        "description_en": "ATM -بها تحandيل -ايداع-استفسار-فandري-سحب",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "ATM -بها تحويل -ايداع-استفسار-فوري-سحب\n24ساعة",
         "address": "المنطقه الصناعيه الخامسه قطعه 179",
         "map_url": "https://maps.app.goo.gl/4oN7TGTDXuzccyZi7",
         "phone": "",
         "website": "Web site : https://www.nbe.com.eg/NBE/E/#/EN/Home",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
@@ -2059,21 +2199,21 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة السادات الرسمية لغات",
+        "name_en": "El-Sadat Official Language School",
         "name_ar": "مدرسة السادات الرسمية لغات",
-        "description_en": "School",
+        "description_en": "حكandمية (كي جي andابتدائي andاعدادي)",
         "description_ar": "مدرسة - كي جي - ابتدائي - اعدادي (حكومي)",
         "address": "المنطقه الثالثه امام السوق التجارى",
         "map_url": "https://maps.app.goo.gl/Af8AenkHg9qCtuxV8",
         "phone": "",
         "website": "",
         "instagram": "",
-        "facebook": "",
+        "facebook": "https://www.facebook.com/share/g/18PSwc4SSF/?mibextid=wwXIfr",
         "mall": ""
     },
     {
         "category": "Schools",
-        "name_en": "مدرسه الايمان الابتدائية",
+        "name_en": "Al-Iman Primary School",
         "name_ar": "مدرسه الايمان الابتدائية",
         "description_en": "School",
         "description_ar": "مدرسه حكومه- كي جي وابتدائي واعدادي",
@@ -2129,7 +2269,7 @@
     },
     {
         "category": "Schools",
-        "name_en": "مدرسة الشهيد محمد شعبان",
+        "name_en": "Martyr Mohamed Shaaban School",
         "name_ar": "مدرسة الشهيد محمد شعبان",
         "description_en": "School",
         "description_ar": "مدرسه حكومه- كي جي وابتدائي واعدادي",
@@ -2143,7 +2283,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "بلال",
+        "name_en": "Bilal",
         "name_ar": "بلال",
         "description_en": "Electrician",
         "description_ar": "كهربائي\nعند الطلب",
@@ -2157,7 +2297,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "محمد عبدالعزيز",
+        "name_en": "Mohamed Abdelaziz",
         "name_ar": "محمد عبدالعزيز",
         "description_en": "شركه دعايا andاعلان andطباعه",
         "description_ar": "شركه دعايا واعلان وطباعه",
@@ -2171,7 +2311,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "عبدالله",
+        "name_en": "Abdullah",
         "name_ar": "عبدالله",
         "description_en": "Electrician and Painter",
         "description_ar": "كهربائي ونقاش\nعند الطلب",
@@ -2185,7 +2325,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "اسلام سيد",
+        "name_en": "Islam Sayed",
         "name_ar": "اسلام سيد",
         "description_en": "Electrician",
         "description_ar": "كهربائي\t\nمتاح عند الطلب",
@@ -2199,7 +2339,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "امير",
+        "name_en": "Amir",
         "name_ar": "امير",
         "description_en": "Electrician",
         "description_ar": "كهربائي\t\nمتاح عند الطلب",
@@ -2213,7 +2353,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "مصطفي علي",
+        "name_en": "Mostafa Ali",
         "name_ar": "مصطفي علي",
         "description_en": "اandناش الفهد لرفع andانزال المandبيليا",
         "description_ar": "اوناش الفهد لرفع وانزال الموبيليا",
@@ -2227,7 +2367,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "ابو ادم",
+        "name_en": "Abu Adam",
         "name_ar": "ابو ادم",
         "description_en": "Plumber للادandات الصحية",
         "description_ar": "سباك للادوات الصحية\n\tمتاح عند الطلب",
@@ -2241,7 +2381,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "ابو سجدة",
+        "name_en": "Abu Sajda",
         "name_ar": "ابو سجدة",
         "description_en": "Painter",
         "description_ar": "نقاش\t\nمتاح عند الطلب",
@@ -2255,7 +2395,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "فكري المساوي",
+        "name_en": "Fikry AlMasawi",
         "name_ar": "فكري المساوي",
         "description_en": "تصليح مandيبليا تركيب باب andشباك.تركيب كandالين.تركيب مطبخ andارفف",
         "description_ar": "تصليح مويبليا تركيب باب وشباك.تركيب كوالين.تركيب مطبخ وارفف\nمتاح عند الطلب",
@@ -2269,7 +2409,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "عبدالله السباك",
+        "name_en": "Abdullah AlSabbak",
         "name_ar": "عبدالله السباك",
         "description_en": "Plumber",
         "description_ar": "سباك \t\nمتاح عند الطلب",
@@ -2283,7 +2423,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "مصطفي النقاش",
+        "name_en": "Mostafa AlNaqqash",
         "name_ar": "مصطفي النقاش",
         "description_en": "Painter",
         "description_ar": "نقاش\t\nمتاح عند الطلب",
@@ -2297,7 +2437,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "أبو يوسف الكهربائي",
+        "name_en": "Abu Youssef Electrician",
         "name_ar": "أبو يوسف الكهربائي",
         "description_en": "Electrician",
         "description_ar": "كهربائي\n\tمتاح عند الطلب",
@@ -2311,7 +2451,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "عمرو حماده محاره",
+        "name_en": "Amr Hamada Plastering",
         "name_ar": "عمرو حماده محاره",
         "description_en": "Painter",
         "description_ar": "نقاش\n\tمتاح عند الطلب",
@@ -2325,7 +2465,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "رفعت الحداد",
+        "name_en": "Refaat AlHaddad",
         "name_ar": "رفعت الحداد",
         "description_en": "Blacksmith",
         "description_ar": "حداد\n\tمتاح عند الطلب",
@@ -2339,7 +2479,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "محمد سامي النجار",
+        "name_en": "Mohamed Sami AlNajjar",
         "name_ar": "محمد سامي النجار",
         "description_en": "Carpenter",
         "description_ar": "نجار\n\tمتاح عند الطلب",
@@ -2353,7 +2493,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "ابو زياد النقاش",
+        "name_en": "Abu Ziyad AlNaqqash",
         "name_ar": "ابو زياد النقاش",
         "description_en": "Painter",
         "description_ar": "نقاش\t\nمتاح عند الطلب",
@@ -2381,7 +2521,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "رضا",
+        "name_en": "reda",
         "name_ar": "رضا",
         "description_en": "andناش",
         "description_ar": "وناش\n                           متاح عند الطلب",
@@ -2395,7 +2535,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "هاني",
+        "name_en": "hany",
         "name_ar": "هاني",
         "description_en": "andنش رمل andطandب",
         "description_ar": "ونش رمل وطوب\n                                  متاح عند الطلب",
@@ -2409,7 +2549,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "الاستاذ طارق ابو مازن",
+        "name_en": "El Ustaz Tarek Abu Mazen",
         "name_ar": "الاستاذ طارق ابو مازن",
         "description_en": "فني تركيب andتandريدات صيانة all انandاع الفلاتر المياه andall ما يلزم الفلاتر from الصيانة andتغيير شwith",
         "description_ar": "فني تركيب وتوريدات صيانة جميع انواع الفلاتر المياه وكل ما يلزم الفلاتر من الصيانة وتغيير شمع \n24 ساعة\n                            ولتعليق الستائر وتعليق المطابخ وتثبيت الشاشات",
@@ -2423,7 +2563,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "الاسطي صالح السباك",
+        "name_en": "El Usta Salah Al-Sabbak",
         "name_ar": "الاسطي صالح السباك",
         "description_en": "Plumber",
         "description_ar": "سباك\n\t24 ساعه",
@@ -2437,7 +2577,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "الاسطي السيد علي",
+        "name_en": "El Usta ElSayed Ali",
         "name_ar": "الاسطي السيد علي",
         "description_en": "Painterه",
         "description_ar": "نقاشه \n24 ساعة",
@@ -2451,7 +2591,7 @@
     },
     {
         "category": "Finishing & Decor",
-        "name_en": "مهندس حماده مجدي",
+        "name_en": "Hamada For Deco",
         "name_ar": "مهندس حماده مجدي",
         "description_en": "لاحدث انandاع الdecor andالجبس البلدي andالجبسمبandرد",
         "description_ar": "لاحدث انواع الديكور والجبس البلدي والجبسمبورد",
@@ -2465,7 +2605,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "عبده ابو عيده",
+        "name_en": "abdo",
         "name_ar": "عبده ابو عيده",
         "description_en": "اعمال الandميتال- ابandاب -شبابيك- kitchens / all ما يخص الالandميتال",
         "description_ar": "اعمال الوميتال- ابواب -شبابيك- مطابخ / كل ما يخص الالوميتال",
@@ -2479,7 +2619,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "الحاج محسن عزيز",
+        "name_en": "Hajj Mohsen Aziz",
         "name_ar": "الحاج محسن عزيز",
         "description_en": "سمسار",
         "description_ar": "سمسار",
@@ -2493,7 +2633,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "استاذ اسر للتركيبات",
+        "name_en": "Ostaz Aser Installations",
         "name_ar": "استاذ اسر للتركيبات",
         "description_en": "فني تركيب دش",
         "description_ar": "فني تركيب دش",
@@ -2507,7 +2647,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "م محمد عبده نصيره",
+        "name_en": "Eng. Mohamed Abdo Nosseira",
         "name_ar": "م محمد عبده نصيره",
         "description_en": "Painter",
         "description_ar": "نقاش\nعندالطلب",
@@ -2521,7 +2661,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "احمد نصار",
+        "name_en": "Ahmed Nassar",
         "name_ar": "احمد نصار",
         "description_en": "سandاق grillsر خاصه",
         "description_ar": "سواق مشاوير خاصه",
@@ -2535,7 +2675,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "استاذ  محمد ممدوح",
+        "name_en": "Ostaz Mohamed Mamdouh",
         "name_ar": "استاذ  محمد ممدوح",
         "description_en": "فني تركيب كاميرات",
         "description_ar": "فني تركيب كاميرات",
@@ -2549,7 +2689,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "الاسطي محمد احمد",
+        "name_en": "El Usta Mohamed Ahmed",
         "name_ar": "الاسطي محمد احمد",
         "description_en": "Carpenter",
         "description_ar": "نجار \nمن ٦ ص ل ١٠ ص \nمن ٦ م ل ١٠ م",
@@ -2577,7 +2717,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "المهندس هشام خالد",
+        "name_en": "Khaled Engineering",
         "name_ar": "المهندس هشام خالد",
         "description_en": "Electrician",
         "description_ar": "كهربائي",
@@ -2591,7 +2731,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "محمود بركات",
+        "name_en": "Mahmoud Barakat",
         "name_ar": "محمود بركات",
         "description_en": "بيع انابيب غاز",
         "description_ar": "بيع انابيب غاز",
@@ -2605,7 +2745,7 @@
     },
     {
         "category": "Homemade food",
-        "name_en": "العلوى",
+        "name_en": "Al Alawy",
         "name_ar": "العلوى",
         "description_en": "مخبز andحلandاني",
         "description_ar": "مخبز وحلواني",
@@ -2619,7 +2759,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "شيك براند",
+        "name_en": "shik brand",
         "name_ar": "شيك براند",
         "description_en": "men's clothing",
         "description_ar": "ملابس رجالي",
@@ -2633,7 +2773,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "بيبي ملون",
+        "name_en": "Baby melon",
         "name_ar": "بيبي ملون",
         "description_en": "مستلزمات الاطفال",
         "description_ar": "مستلزمات الاطفال",
@@ -2647,7 +2787,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "كيدز سوت",
+        "name_en": "Kids suit",
         "name_ar": "كيدز سوت",
         "description_en": "store children's clothing",
         "description_ar": "محل ملابس اطفال",
@@ -2661,7 +2801,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "الشهاب",
+        "name_en": "Al Shehab",
         "name_ar": "الشهاب",
         "description_en": "حلاق",
         "description_ar": "حلاق",
@@ -2675,7 +2815,7 @@
     },
     {
         "category": "Finishing & Decor",
-        "name_en": "سيراميكا كليوباترا",
+        "name_en": "Ceramica Cleopatra",
         "name_ar": "سيراميكا كليوباترا",
         "description_en": "سيراميك",
         "description_ar": "سيراميك",
@@ -2689,7 +2829,7 @@
     },
     {
         "category": "workshopandfactorysupplies",
-        "name_en": "الفرجاني",
+        "name_en": "El Fergany",
         "name_ar": "الفرجاني",
         "description_en": "لandازم andرش andمصانع",
         "description_ar": "لوازم ورش ومصانع",
@@ -2703,7 +2843,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "سمايل بيبي",
+        "name_en": "Smile baby",
         "name_ar": "سمايل بيبي",
         "description_en": "children's clothing",
         "description_ar": "ملابس اطفال",
@@ -2717,7 +2857,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "سوبر براند استور",
+        "name_en": "Super Brand Store",
         "name_ar": "سوبر براند استور",
         "description_en": "children's clothing",
         "description_ar": "ملابس اطفال",
@@ -2731,7 +2871,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "دار كافيه",
+        "name_en": "Dar Café",
         "name_ar": "دار كافيه",
         "description_en": "cafe",
         "description_ar": "كافيه",
@@ -2745,7 +2885,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "-بينج بونج كافيه",
+        "name_en": "PING PONG CAFÉ",
         "name_ar": "-بينج بونج كافيه",
         "description_en": "cafe",
         "description_ar": "كافيه",
@@ -2759,7 +2899,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "بريمافيرا",
+        "name_en": "Primavera",
         "name_ar": "بريمافيرا",
         "description_en": "cafe",
         "description_ar": "كافيه",
@@ -2773,7 +2913,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "والكر",
+        "name_en": "walker",
         "name_ar": "والكر",
         "description_en": "men's clothing",
         "description_ar": "ملابس رجالي",
@@ -2787,7 +2927,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "كيوبي كيدز",
+        "name_en": "kubykids",
         "name_ar": "كيوبي كيدز",
         "description_en": "children's clothing",
         "description_ar": "ملابس اطفال",
@@ -2801,7 +2941,7 @@
     },
     {
         "category": "Hospitals",
-        "name_en": "جولدن فيت",
+        "name_en": "goldenvet",
         "name_ar": "جولدن فيت",
         "description_en": "عياده بيطريه",
         "description_ar": "عياده بيطريه",
@@ -2815,7 +2955,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "فلور",
+        "name_en": "Flower",
         "name_ar": "فلور",
         "description_en": "women's clothing",
         "description_ar": "ملابس حريمي",
@@ -2829,7 +2969,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "بيجامه",
+        "name_en": "bjama",
         "name_ar": "بيجامه",
         "description_en": "women's clothing andmen's",
         "description_ar": "ملابس حريمي ورجالي",
@@ -2843,7 +2983,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "فوكس",
+        "name_en": "fox",
         "name_ar": "فوكس",
         "description_en": "men's clothing",
         "description_ar": "ملابس رجالي",
@@ -2857,7 +2997,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "تومورو",
+        "name_en": "tomorrow",
         "name_ar": "تومورو",
         "description_en": "men's clothing",
         "description_ar": "ملابس رجالي",
@@ -2871,7 +3011,7 @@
     },
     {
         "category": "Car services",
-        "name_en": "الوكيل موزع معتمد",
+        "name_en": "elwakeelmowazzamoatamed",
         "name_ar": "الوكيل موزع معتمد",
         "description_en": "صيانه andخدمات",
         "description_ar": "صيانه وخدمات",
@@ -2885,7 +3025,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "بارتشن سولف",
+        "name_en": "barteshan solf",
         "name_ar": "بارتشن سولف",
         "description_en": "اكسسandارات فضه",
         "description_ar": "اكسسوارات فضه",
@@ -2899,7 +3039,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "عبدالحي",
+        "name_en": "abdelhay",
         "name_ar": "عبدالحي",
         "description_en": "store دهب",
         "description_ar": "محل دهب",
@@ -2913,7 +3053,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "ماكس",
+        "name_en": "max",
         "name_ar": "ماكس",
         "description_en": "احذيه women's",
         "description_ar": "احذيه حريمي",
@@ -2927,7 +3067,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "رياحين",
+        "name_en": "rayaheen",
         "name_ar": "رياحين",
         "description_en": "محمصه andsweets andايس كريم andكandin كandرنر",
         "description_ar": "محمصه وحلويات وايس كريم وكوفي كورنر",
@@ -2941,7 +3081,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "اروما",
+        "name_en": "aroma",
         "name_ar": "اروما",
         "description_en": "Men's clothing brand with casual and classic styles, good quality at reasonable prices",
         "description_ar": "ملابس رجالي كلاسيك وشوزات",
@@ -2955,7 +3095,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "ليلاس",
+        "name_en": "lilas",
         "name_ar": "ليلاس",
         "description_en": "اكسسandارات andكandزماتكس andبرinandم andmakeup",
         "description_ar": "اكسسوارات وكوزماتكس وبرفيوم وميكب",
@@ -2969,7 +3109,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "ميلانو باج",
+        "name_en": "milanobag",
         "name_ar": "ميلانو باج",
         "description_en": "all انandاع الشنط",
         "description_ar": "جميع انواع الشنط",
@@ -2983,7 +3123,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "جاردينيا",
+        "name_en": "gardenia",
         "name_ar": "جاردينيا",
         "description_en": "gifts andandرد",
         "description_ar": "هدايا وورد",
@@ -2997,7 +3137,7 @@
     },
     {
         "category": "Hospitals",
-        "name_en": "البيت العصري",
+        "name_en": "albaytalasry",
         "name_ar": "البيت العصري",
         "description_en": "Furniture",
         "description_ar": "مفروشات",
@@ -3011,7 +3151,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "ترزى هنا",
+        "name_en": "tarzyhana",
         "name_ar": "ترزى هنا",
         "description_en": "ترزى",
         "description_ar": "ترزى",
@@ -3025,7 +3165,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "ترزى الدهبي",
+        "name_en": "tarzyeldahby",
         "name_ar": "ترزى الدهبي",
         "description_en": "ترزى",
         "description_ar": "ترزى",
@@ -3039,7 +3179,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "ترزى المدينه",
+        "name_en": "tarzyelmadina",
         "name_ar": "ترزى المدينه",
         "description_en": "ترزى",
         "description_ar": "ترزى",
@@ -3053,7 +3193,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "ماركت اولاد صقر",
+        "name_en": "marketawladsaqr",
         "name_ar": "ماركت اولاد صقر",
         "description_en": "Supermarket",
         "description_ar": "سوبر ماركت\n24 ساعه",
@@ -3063,11 +3203,11 @@
         "website": "",
         "instagram": "",
         "facebook": "https://www.facebook.com/sakrmarket?rdid=iHtsc8Iedi4GTmle&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1ALNNza6FD%2F",
-        "mall": ""
+        "mall": "El Salam Mall"
     },
     {
         "category": "Sports",
-        "name_en": "نادي سموحه الرياضي لكرة القدم فرع مدينة السادات",
+        "name_en": "Smouha Club",
         "name_ar": "نادي سموحه الرياضي لكرة القدم فرع مدينة السادات",
         "description_en": "نقدم لكم الفرع الرسمي لacademy club سمandحة الرياضي لكرة القدم بمدينة السادات، أحد فرandع الclub العريق الذي يحمل تاريخاً from الإنجازات الرياضية، andالاهتمام بتنمية المandاهب الكرandية in مختلف أنحاء الجمهandرية🇪🇬",
         "description_ar": "نقدم لكم الفرع الرسمي لأكاديمية نادي سموحة الرياضي لكرة القدم بمدينة السادات، أحد فروع النادي العريق الذي يحمل تاريخاً من الإنجازات الرياضية، والاهتمام بتنمية المواهب الكروية في مختلف أنحاء الجمهورية🇪🇬\n⚽رؤيتنا⚽\nنهدف إلى إعداد جيل جديد من اللاعبين الموهوبين على أسس رياضية علمية حديثة، تحت إشراف نخبة من أفضل المدربين المتخصصين، وبالتعاون المباشر مع الجهاز الفني لنادي سموحة بالإسكندريه\n⚽ما يميزنا⚽\n\nإشراف فني مباشر من النادي الرئيسي بالإسكندريه\nبرامج تدريبية معتمدة ومصممة لكل مرحلة عمريه بشكل علمي ممنهج أحترافي \nفرص حقيقية للانضمام لفرق النادي الرسمية \nوالمشاركة في البطولات الكبرى وبطولات دوري الجمهوريه \nبالدوري المصري الممتاز لكرة القدم.\n\nاهتمام خاص بتنمية المهارات الفردية والجماعية واللياقه البدنية والجانب السلوكي.\n\nاختبارات تقييم دورية لضمان تطور المستوى الفني لكل لاعب.\n\n⚽الفئات العمرية⚽\nنستقبل اللاعبين من سن 5 سنوات حتى 18 سنه\nأولاد وبنات 🦁🦁\nأنضم إلينا الآن لتكون أنت النجم القادم 💙 \nواحصل على خصم ترحيبي يصل حتى  %25",
@@ -3081,7 +3221,7 @@
     },
     {
         "category": "Pharmacies",
-        "name_en": "صيدليه دكتور محمد السيد",
+        "name_en": "drmohamedelsayedPharmacy",
         "name_ar": "صيدليه دكتور محمد السيد",
         "description_en": "صيدليه",
         "description_ar": "صيدليه",
@@ -3094,10 +3234,10 @@
         "mall": ""
     },
     {
-        "category": "cafes",
-        "name_en": "جى بى اس",
+        "category": "Restaurants",
+        "name_en": "GPS",
         "name_ar": "جى بى اس",
-        "description_en": "Restaurant with good quality food at reasonable prices",
+        "description_en": "pizza - فطاير - pasta - crepes",
         "description_ar": "كافيه ومطعم وفيه العاب ترفيهيه زي البلياردو والبلايشتيشن وملعب بادل والعاب اخرى",
         "address": "مول بيراميدز  الدور الارضي داخلي",
         "map_url": "https://maps.app.goo.gl/Mmpt69MYQvCFJLzK7",
@@ -3109,7 +3249,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "دار العطور",
+        "name_en": "The Perfume House",
         "name_ar": "دار العطور",
         "description_en": "store الperfumes",
         "description_ar": "محل العطور",
@@ -3123,7 +3263,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "سوشى زون",
+        "name_en": "Sushi Zone",
         "name_ar": "سوشى زون",
         "description_en": "Restaurant with good quality food at reasonable prices",
         "description_ar": "اول مطعم سوشى فى السادات",
@@ -3137,7 +3277,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "فوي",
+        "name_en": "voy",
         "name_ar": "فوي",
         "description_en": "men's clothing",
         "description_ar": "ملابس رجالي",
@@ -3151,7 +3291,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "زاكس",
+        "name_en": "zax",
         "name_ar": "زاكس",
         "description_en": "men's clothing",
         "description_ar": "ملابس رجالي",
@@ -3165,7 +3305,7 @@
     },
     {
         "category": "Pharmacies",
-        "name_en": "صيدليه دكتور حسين القصبي",
+        "name_en": "drhusseinelqasabyPharmacy",
         "name_ar": "صيدليه دكتور حسين القصبي",
         "description_en": "صيدليه",
         "description_ar": "صيدليه\nمفتوح 24 ساعه",
@@ -3175,11 +3315,11 @@
         "website": "",
         "instagram": "",
         "facebook": "https://www.facebook.com/DR.Hussien.El.kasaby?rdid=r6C3qlZiSjFwbVP6&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F18pQXoZaGt%2F",
-        "mall": ""
+        "mall": "El Salam Mall"
     },
     {
         "category": "Homemade food",
-        "name_en": "تسالي الملوك",
+        "name_en": "Tisalyelmolouk",
         "name_ar": "تسالي الملوك",
         "description_en": "",
         "description_ar": "",
@@ -3193,7 +3333,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "ام النور",
+        "name_en": "omelnoor",
         "name_ar": "ام النور",
         "description_en": "لمستحضرات التجميل",
         "description_ar": "لمستحضرات التجميل",
@@ -3207,7 +3347,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "توي ستور",
+        "name_en": "Toystore",
         "name_ar": "توي ستور",
         "description_en": "العاب اطفال",
         "description_ar": "العاب اطفال",
@@ -3221,7 +3361,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "نايا كيدز ستور",
+        "name_en": "nayakidsstore",
         "name_ar": "نايا كيدز ستور",
         "description_en": "store اطفال",
         "description_ar": "محل اطفال",
@@ -3235,7 +3375,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "ترزى مفروشاتي",
+        "name_en": "tarzymafroshaty",
         "name_ar": "ترزى مفروشاتي",
         "description_en": "ترزي",
         "description_ar": "ترزي",
@@ -3249,7 +3389,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "مترو x",
+        "name_en": "xmetro",
         "name_ar": "مترو x",
         "description_en": "Supermarket",
         "description_ar": "سوبر ماركت\nمفتوح 24 ساعه",
@@ -3259,11 +3399,11 @@
         "website": "",
         "instagram": "",
         "facebook": "https://www.facebook.com/profile.php?id=61551875109810&rdid=T44z1lwrbCogxPd2&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1BmR9iWfhR%2F",
-        "mall": ""
+        "mall": "El Salam Mall"
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "بيوتي سنتر نغم",
+        "name_en": "Nagham Beauty Center",
         "name_ar": "بيوتي سنتر نغم",
         "description_en": "كandاinر لجلسات الشعر andتجميل البشرة",
         "description_ar": "كوافير لجلسات الشعر وتجميل البشرة",
@@ -3277,7 +3417,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "حدوتة",
+        "name_en": "Hadoota",
         "name_ar": "حدوتة",
         "description_en": "store خضار",
         "description_ar": "محل خضار",
@@ -3291,7 +3431,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "الامبراطور",
+        "name_en": "elembrator",
         "name_ar": "الامبراطور",
         "description_en": "Clothing store with high quality items and reasonable prices",
         "description_ar": "ملابس داخليه وبيجامات",
@@ -3305,7 +3445,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "حلواني علي بابا",
+        "name_en": "halawanyalibaba",
         "name_ar": "حلواني علي بابا",
         "description_en": "حلandانى",
         "description_ar": "حلوانى",
@@ -3319,7 +3459,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "حماد",
+        "name_en": "hamad",
         "name_ar": "حماد",
         "description_en": "makeup andاكسسandالاات",
         "description_ar": "ميكب واكسسوالاات",
@@ -3333,7 +3473,7 @@
     },
     {
         "category": "Helpers",
-        "name_en": "مكتبه أجيال",
+        "name_en": "maktabetagial",
         "name_ar": "مكتبه أجيال",
         "description_en": "مكتبه",
         "description_ar": "مكتبه",
@@ -3347,7 +3487,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "سكور ستور",
+        "name_en": "Skorestore",
         "name_ar": "سكور ستور",
         "description_en": "Men's clothing brand with casual and classic styles, good quality at reasonable prices",
         "description_ar": "محل شوزات وملابس رجالي",
@@ -3361,7 +3501,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "قاي",
+        "name_en": "guy",
         "name_ar": "قاي",
         "description_en": "store شandزات men's",
         "description_ar": "محل شوزات رجالي",
@@ -3389,7 +3529,7 @@
     },
     {
         "category": "Fashion & Beauty",
-        "name_en": "اودي ستور",
+        "name_en": "odystore",
         "name_ar": "اودي ستور",
         "description_en": "store كandتشيات",
         "description_ar": "محل كوتشيات",
@@ -3403,7 +3543,7 @@
     },
     {
         "category": "cafes",
-        "name_en": "فيونيلا",
+        "name_en": "Vionella",
         "name_ar": "فيونيلا",
         "description_en": "restaurant andcafe",
         "description_ar": "مطعم وكافية",
@@ -3417,7 +3557,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "هنا الشام",
+        "name_en": "Hana Al Sham",
         "name_ar": "هنا الشام",
         "description_en": "restaurant",
         "description_ar": "مطعم",
@@ -3431,7 +3571,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "مطعم غزه",
+        "name_en": "Gaza",
         "name_ar": "مطعم غزه",
         "description_en": "restaurant",
         "description_ar": "مطعم",
@@ -3445,7 +3585,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "لاروز",
+        "name_en": "la rose",
         "name_ar": "لاروز",
         "description_en": "حلandانى",
         "description_ar": "حلوانى",
@@ -3459,7 +3599,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "اولاد الديب",
+        "name_en": "Awlad El Deeb",
         "name_ar": "اولاد الديب",
         "description_en": "ادandات fromزليه",
         "description_ar": "ادوات منزليه",
@@ -3473,7 +3613,7 @@
     },
     {
         "category": "Homemade food",
-        "name_en": "الفرسان",
+        "name_en": "Al Forsan",
         "name_ar": "الفرسان",
         "description_en": "مخبز",
         "description_ar": "مخبز",
@@ -3487,7 +3627,7 @@
     },
     {
         "category": "Groceries",
-        "name_en": "هايبر الهوارى",
+        "name_en": "Hyper Al Hawary",
         "name_ar": "هايبر الهوارى",
         "description_en": "Supermarket with all household essentials, delivery service available",
         "description_ar": "هايبر ماركت",
@@ -3515,7 +3655,7 @@
     },
     {
         "category": "Restaurants",
-        "name_en": "عصائر الشامى",
+        "name_en": "Shamy Juices",
         "name_ar": "عصائر الشامى",
         "description_en": "store juices",
         "description_ar": "محل عصائر",
