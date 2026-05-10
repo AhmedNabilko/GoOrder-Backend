@@ -55,6 +55,8 @@ func NewCategoryHandler(svc service.CategoryService, storageBackend storage.Stor
 // @Param parent_id query string false "Filter by parent category UUID (flat list mode only)"
 // @Param page query int false "Page number (default: 1)" default(1)
 // @Param limit query int false "Items per page, 1–100 (default: 20)" default(20)
+// @Param sort_by query string false "Sort field: sort_order, created_at, name" default(sort_order)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(asc)
 // @Success 200 {object} responses.Response{data=[]dto.CategoryResponse} "Categories fetched successfully"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/categories [get]
@@ -118,6 +120,8 @@ func (h *CategoryHandler) List(c *fiber.Ctx) error {
 // @Produce json
 // @Param Accept-Language header string false "Preferred language (en or ar). Default: en" default(en)
 // @Param source query string true "One of mall, activity, or store" Enums(mall,activity,store)
+// @Param sort_by query string false "Sort field: sort_order, created_at, name" default(sort_order)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(asc)
 // @Success 200 {object} responses.Response{data=[]dto.CategoryResponse} "Categories fetched successfully"
 // @Failure 400 {object} responses.Response "Invalid source"
 // @Failure 500 {object} responses.Response "Internal server error"
@@ -126,7 +130,10 @@ func (h *CategoryHandler) ListUsed(c *fiber.Ctx) error {
 	lang := contextutil.GetLang(c)
 	source := c.Query("source")
 
-	cats, err := h.svc.ListUsed(c.Context(), source, lang)
+	sortBy := c.Query("sort_by")
+	sortDir := c.Query("sort_dir")
+
+	cats, err := h.svc.ListUsed(c.Context(), source, lang, sortBy, sortDir)
 	if err != nil {
 		if appErr, ok := err.(*apperrors.AppError); ok {
 			return responses.I18nError(c, appErr, lang)

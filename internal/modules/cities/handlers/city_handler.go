@@ -36,7 +36,7 @@ func NewCityHandler(svc service.CityService, storageBackend storage.StorageBacke
 
 // List godoc
 // @Summary List cities
-// @Description Returns a paginated list of active cities. Pass `q` to search across all language translations. Results are translated into the requested language.
+// @Description Returns a paginated list of active cities with optional sorting. Pass `q` to search across all language translations. Results are translated into the requested language.
 // @ID           list-cities
 // @Tags cities
 // @Produce json
@@ -44,6 +44,8 @@ func NewCityHandler(svc service.CityService, storageBackend storage.StorageBacke
 // @Param q      query string false "Search term matched against name/description in all languages" default(Cairo)
 // @Param page   query int    false "Page number (default: 1)" default(1)
 // @Param limit  query int    false "Items per page, 1–100 (default: 20)" default(20)
+// @Param sort_by query string false "Sort field: created_at, name" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} responses.Response{data=[]dto.CityResponse} "Cities fetched successfully"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/cities [get]

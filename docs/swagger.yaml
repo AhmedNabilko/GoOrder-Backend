@@ -4235,8 +4235,8 @@ paths:
       - activities
   /api/v1/admin/banners:
     get:
-      description: List banners with optional filters by city and active status. Returns
-        city_name for each banner.
+      description: List banners with optional filters by city, active status, and
+        sorting. Returns city_name for each banner.
       operationId: admin-list-banners
       parameters:
       - default: en
@@ -4268,6 +4268,16 @@ paths:
         in: query
         name: limit
         type: integer
+      - default: created_at
+        description: 'Sort field: created_at, name'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -7130,6 +7140,17 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Sort field: sort_order, created_at, name
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort direction: asc, desc
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -7517,6 +7538,17 @@ paths:
         name: source
         required: true
         type: string
+      - description: Sort field: sort_order, created_at, name
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort direction: asc, desc
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -7544,8 +7576,9 @@ paths:
       - categories
   /api/v1/cities:
     get:
-      description: Returns a paginated list of active cities. Pass `q` to search across
-        all language translations. Results are translated into the requested language.
+      description: Returns a paginated list of active cities with optional sorting.
+        Pass `q` to search across all language translations. Results are translated
+        into the requested language.
       operationId: list-cities
       parameters:
       - default: en
@@ -7568,6 +7601,16 @@ paths:
         in: query
         name: limit
         type: integer
+      - default: created_at
+        description: 'Sort field: created_at, name'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -8682,21 +8725,33 @@ paths:
       - malls
   /api/v1/malls/{mall_id}/reviews:
     get:
-      description: List reviews for a given mall
+      description: List reviews for a given mall with optional sorting
       parameters:
       - description: Mall UUID
         in: path
         name: mall_id
         required: true
         type: string
-      - description: Page number
+      - default: 1
+        description: Page number
         in: query
         name: page
         type: integer
-      - description: Page size
+      - default: 20
+        description: Page size
         in: query
         name: page_size
         type: integer
+      - default: created_at
+        description: 'Sort field: created_at, rating'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -9591,9 +9646,9 @@ paths:
       - offers
   /api/v1/orders:
     get:
-      description: Returns a paginated list of orders placed by the current user,
-        sorted by creation date (newest first). Each order includes the store name,
-        store logo, customer name, customer phone, address, and item count when available.
+      description: Returns a paginated list of orders placed by the current user with
+        optional sorting. Each order includes the store name, store logo, customer
+        name, customer phone, address, and item count when available.
       operationId: list-customer-orders
       parameters:
       - default: en
@@ -9611,6 +9666,16 @@ paths:
         in: query
         name: page_size
         type: integer
+      - default: created_at
+        description: 'Sort field: created_at, order_number, total, status'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -10323,8 +10388,8 @@ paths:
       - promotions
   /api/v1/public/offers:
     get:
-      description: Returns a paginated list of active offers. Supports filtering by
-        store_id, type, and discount_type.
+      description: Returns a paginated list of active offers with optional sorting.
+        Supports filtering by store_id, type, and discount_type.
       operationId: list-active-offers
       parameters:
       - default: en
@@ -10363,6 +10428,16 @@ paths:
         in: query
         name: page_size
         type: integer
+      - default: created_at
+        description: 'Sort field: created_at, expires_at'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -11608,9 +11683,9 @@ paths:
   /api/v1/stores/{store_id}/orders:
     get:
       description: Returns a paginated list of orders for a specific store (store
-        owner or admin only). Sorted by creation date (newest first). Each order includes
-        the store name, store logo, customer name, customer phone, address, and item
-        count when available.
+        owner or admin only) with optional sorting. Each order includes the store
+        name, store logo, customer name, customer phone, address, and item count when
+        available.
       operationId: list-store-orders
       parameters:
       - default: en
@@ -11646,6 +11721,16 @@ paths:
         in: query
         name: payment_status
         type: string
+      - default: created_at
+        description: 'Sort field: created_at, order_number, total, status'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -11677,21 +11762,33 @@ paths:
       - orders
   /api/v1/stores/{store_id}/reviews:
     get:
-      description: List reviews for a given store
+      description: List reviews for a given store with optional sorting
       parameters:
       - description: Store UUID
         in: path
         name: store_id
         required: true
         type: string
-      - description: Page number
+      - default: 1
+        description: Page number
         in: query
         name: page
         type: integer
-      - description: Page size
+      - default: 20
+        description: Page size
         in: query
         name: page_size
         type: integer
+      - default: created_at
+        description: 'Sort field: created_at, rating'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -12543,7 +12640,7 @@ paths:
   /api/v1/users:
     get:
       description: |-
-        Returns a paginated list of all users in the system. Admin role required.
+        Returns a paginated list of all users in the system with optional sorting. Admin role required.
         For driver users, includes a `profile_completed` boolean field indicating whether their driver profile is complete.
         A driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.
         Images are optional and do NOT affect completion status.
@@ -12591,6 +12688,16 @@ paths:
         in: query
         name: profile_completed
         type: boolean
+      - default: created_at
+        description: 'Sort field: created_at, email, first_name, role, status'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:
@@ -13589,6 +13696,16 @@ paths:
         in: query
         name: limit
         type: integer
+      - default: created_at
+        description: 'Sort field: created_at, name'
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
       produces:
       - application/json
       responses:

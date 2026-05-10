@@ -448,7 +448,7 @@ func (h *UserHandler) UpgradeUserRole(c *fiber.Ctx) error {
 
 // ListUsers godoc
 // @Summary      List users (admin only)
-// @Description  Returns a paginated list of all users in the system. Admin role required.
+// @Description  Returns a paginated list of all users in the system with optional sorting. Admin role required.
 // @Description  For driver users, includes a `profile_completed` boolean field indicating whether their driver profile is complete.
 // @Description  A driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.
 // @Description  Images are optional and do NOT affect completion status.
@@ -466,6 +466,8 @@ func (h *UserHandler) UpgradeUserRole(c *fiber.Ctx) error {
 // @Param        role              query  string false "Filter by role (customer, store_owner, driver, admin)"
 // @Param        status            query  string false "Filter by status (active, inactive, suspended, pending)"
 // @Param        profile_completed query  bool   false "Filter drivers by profile completion (true/false). Automatically filters for role=driver when provided."
+// @Param        sort_by           query  string false "Sort field: created_at, email, first_name, role, status" default(created_at)
+// @Param        sort_dir          query  string false "Sort direction: asc, desc" default(desc)
 // @Success      200 {object} responses.Response{data=dto.PaginatedUserResponse}
 // @Failure      401 {object} responses.ErrorResponse
 // @Failure      403 {object} responses.ErrorResponse

@@ -215,6 +215,8 @@ func (h *ZoneHandler) AdminGetByID(c *fiber.Ctx) error {
 // @Param city_id query string false "Filter by city UUID"
 // @Param page query int false "Page number (default: 1)" default(1)
 // @Param limit query int false "Items per page (default: 20)" default(20)
+// @Param sort_by query string false "Sort field: created_at, name" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} responses.Response{data=[]zonesdto.ZoneListItem} "Zones fetched successfully"
 // @Failure 500 {object} responses.Response "Internal server error"
 // @Router /api/v1/zones [get]

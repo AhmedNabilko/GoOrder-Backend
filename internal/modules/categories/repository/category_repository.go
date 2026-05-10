@@ -21,6 +21,8 @@ const (
 type UsageFilter struct {
 	Source string
 	ZoneID *uuid.UUID
+	SortBy string // optional sort field
+	SortDir string // optional sort direction
 }
 
 // ListFilter defines query parameters for listing categories.
@@ -190,10 +192,29 @@ func (r *GORMCategoryRepository) ListUsed(ctx context.Context, filter UsageFilte
 	}
 
 	var cats []models.Category
+
+	// Determine order clause based on filter.SortBy/SortDir
+	orderClause := "sort_order asc"
+	if filter.SortBy != "" {
+		allowed := map[string]bool{"sort_order": true, "created_at": true, "name": true}
+		if allowed[filter.SortBy] {
+			dir := "ASC"
+			if filter.SortDir == "desc" || filter.SortDir == "DESC" {
+				dir = "DESC"
+			}
+			if filter.SortBy == "name" {
+				// Order by English translation value (fallback empty string)
+				orderClause = `(SELECT COALESCE(value, '') FROM category_translations ct WHERE ct.category_id = categories.id AND ct.field = 'name' AND ct.lang = 'en' LIMIT 1) ` + dir
+			} else {
+				orderClause = filter.SortBy + " " + dir
+			}
+		}
+	}
+
 	if err := r.db.WithContext(ctx).
 		Preload("Translations").
 		Where("categories.id IN ?", ids).
-		Order("sort_order asc").
+		Order(orderClause).
 		Find(&cats).Error; err != nil {
 		return nil, err
 	}

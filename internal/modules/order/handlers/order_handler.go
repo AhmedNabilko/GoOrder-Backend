@@ -122,7 +122,7 @@ func (h *OrderHandler) GetOrder(c *fiber.Ctx) error {
 
 // GetCustomerOrders godoc
 // @Summary List customer orders
-// @Description Returns a paginated list of orders placed by the current user, sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.
+// @Description Returns a paginated list of orders placed by the current user with optional sorting. Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.
 // @ID list-customer-orders
 // @Tags orders
 // @Produce json
@@ -130,6 +130,8 @@ func (h *OrderHandler) GetOrder(c *fiber.Ctx) error {
 // @Param Accept-Language header string false "Response language (en or ar)" default(en)
 // @Param page query int false "Page number" default(1)
 // @Param page_size query int false "Items per page (max 100)" default(20)
+// @Param sort_by query string false "Sort field: created_at, order_number, total, status" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} responses.Response{data=orderdto.PaginatedOrdersResponse} "Orders retrieved successfully"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"
@@ -159,7 +161,7 @@ func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
 
 // GetStoreOrders godoc
 // @Summary List store orders
-// @Description Returns a paginated list of orders for a specific store (store owner or admin only). Sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.
+// @Description Returns a paginated list of orders for a specific store (store owner or admin only) with optional sorting. Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.
 // @ID list-store-orders
 // @Tags orders
 // @Produce json
@@ -171,6 +173,8 @@ func (h *OrderHandler) GetCustomerOrders(c *fiber.Ctx) error {
 // @Param order_number query string false "Filter by exact order number"
 // @Param status query string false "Filter by order status: pending, confirmed, preparing, ready, out_for_delivery, delivered, cancelled"
 // @Param payment_status query string false "Filter by payment status: pending, paid, failed, refunded"
+// @Param sort_by query string false "Sort field: created_at, order_number, total, status" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} responses.Response{data=orderdto.PaginatedOrdersResponse} "Orders retrieved successfully"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized - missing or invalid authentication token"
 // @Failure 403 {object} responses.ErrorResponse "Forbidden - not authorized to view this store's orders"

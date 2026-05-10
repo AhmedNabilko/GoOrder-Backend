@@ -1,0 +1,118 @@
+basePath: /
+definitions:
+  responses.ErrorInfo:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+    type: object
+  responses.Meta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  responses.Response:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/responses.ErrorInfo'
+      message:
+        type: string
+      meta:
+        $ref: '#/definitions/responses.Meta'
+      success:
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@goorder.com
+    name: GoOrder Support
+  description: Multi-role delivery application backend API
+  license:
+    name: MIT
+  termsOfService: http://swagger.io/terms/
+  title: GoOrder Backend API
+  version: "1.0"
+paths:
+  /api/v1/health:
+    get:
+      description: Check the health status of the API and database connection
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Service is healthy
+          schema:
+            $ref: '#/definitions/responses.Response'
+        "503":
+          description: Service unavailable - database connection failed
+          schema:
+            $ref: '#/definitions/responses.Response'
+      summary: Health check
+      tags:
+      - system
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and the JWT token
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
+tags:
+- description: Health checks and API metadata
+  name: system
+- description: Registration, login, logout, token refresh, password management
+  name: auth
+- description: Google and Facebook OAuth2 flows and provider linking
+  name: oauth
+- description: User profile, addresses, and preferences
+  name: users
+- description: 'Admin-only operations: user management, driver management, platform
+    oversight'
+  name: admin
+- description: Public store browsing and discovery
+  name: stores
+- description: 'Store owner operations: manage your own store, menu, and settings'
+  name: stores-owner
+- description: 'Admin store operations: approve, reject, suspend, and update any store'
+  name: stores-admin
+- description: Store categories management
+  name: categories
+- description: City management and delivery zone checks
+  name: cities
+- description: Admin-managed city banners and public city banner retrieval
+  name: banners
+- description: Menu item management with options, images, and translations
+  name: menu-items
+- description: Mall management, branding images, opening hours, and social links
+  name: malls
+- description: Activities management with images and localized names
+  name: activities
+- description: Driver registration and profile management
+  name: driver
+- description: Admin-managed i18n translation keys
+  name: translations
+- description: Offers, bundles, vouchers lifecycle and checkout evaluation
+  name: promotions
+- description: 'Offers lifecycle management: create, list, update, delete, and evaluate
+    coupons and bundles'
+  name: offers
+- description: Order placement, status management, and history
+  name: orders
+- description: FCM token registration and push notifications
+  name: notifications
+- description: Public mobile app update status checks
+  name: updates
+- description: Admin update configuration management
+  name: updates-admin
+- description: Admin and store owner analytics for platform and store performance
+  name: analytics

@@ -85,7 +85,7 @@ func (h *BannerHandler) Create(c *fiber.Ctx) error {
 
 // ListAdmin godoc
 // @Summary List city banners (Admin)
-// @Description List banners with optional filters by city and active status. Returns city_name for each banner.
+// @Description List banners with optional filters by city, active status, and sorting. Returns city_name for each banner.
 // @ID admin-list-banners
 // @Tags banners
 // @Produce json
@@ -96,6 +96,8 @@ func (h *BannerHandler) Create(c *fiber.Ctx) error {
 // @Param is_active query bool false "Filter by active status"
 // @Param page query int false "Page number" default(1)
 // @Param limit query int false "Items per page" default(20)
+// @Param sort_by query string false "Sort field: created_at, name" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} responses.Response{data=[]dto.BannerResponse} "Banners retrieved successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid query params"
 // @Failure 401 {object} responses.ErrorResponse "Unauthorized"

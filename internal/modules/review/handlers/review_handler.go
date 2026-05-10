@@ -71,12 +71,14 @@ func (h *ReviewHandler) CreateReview(c *fiber.Ctx) error {
 
 // ListReviews godoc
 // @Summary List store reviews
-// @Description List reviews for a given store
+// @Description List reviews for a given store with optional sorting
 // @Tags reviews
 // @Produce json
 // @Param store_id path string true "Store UUID"
-// @Param page query int false "Page number"
-// @Param page_size query int false "Page size"
+// @Param page query int false "Page number" default(1)
+// @Param page_size query int false "Page size" default(20)
+// @Param sort_by query string false "Sort field: created_at, rating" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} reviewDto.PaginatedReviewsResponse
 // @Router /api/v1/stores/{store_id}/reviews [get]
 func (h *ReviewHandler) ListReviews(c *fiber.Ctx) error {
@@ -243,12 +245,14 @@ func (h *ReviewHandler) CreateMallReview(c *fiber.Ctx) error {
 
 // ListMallReviews godoc
 // @Summary List mall reviews
-// @Description List reviews for a given mall
+// @Description List reviews for a given mall with optional sorting
 // @Tags reviews
 // @Produce json
 // @Param mall_id path string true "Mall UUID"
-// @Param page query int false "Page number"
-// @Param page_size query int false "Page size"
+// @Param page query int false "Page number" default(1)
+// @Param page_size query int false "Page size" default(20)
+// @Param sort_by query string false "Sort field: created_at, rating" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} reviewDto.PaginatedReviewsResponse
 // @Router /api/v1/malls/{mall_id}/reviews [get]
 func (h *ReviewHandler) ListMallReviews(c *fiber.Ctx) error {

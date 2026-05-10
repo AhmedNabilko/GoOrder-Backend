@@ -1,0 +1,1190 @@
+[
+    {
+        "id": 5,
+        "category_id": 5,
+        "name": "Koshary",
+        "image": "images/ab875c14-046b-4eae-a7cf-d04606c078c2.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:21:36",
+        "updated_at": "2025-02-18 10:40:33"
+    },
+    {
+        "id": 6,
+        "category_id": 5,
+        "name": "Pizza",
+        "image": "images/f43540d7-e8c2-4825-adaa-a9c0b5cfe950.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:22:55",
+        "updated_at": "2025-02-18 10:53:00"
+    },
+    {
+        "id": 7,
+        "category_id": 5,
+        "name": "Sea Food",
+        "image": "images/9ee99039-4c5e-4dbf-99a7-0279abab5b45.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:24:01",
+        "updated_at": "2025-02-18 12:03:13"
+    },
+    {
+        "id": 8,
+        "category_id": 5,
+        "name": "Grills",
+        "image": "images/e4fe9276-4089-4d36-b120-b08b08e78a8b.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:25:09",
+        "updated_at": "2025-02-18 12:29:32"
+    },
+    {
+        "id": 9,
+        "category_id": 5,
+        "name": "Sandwiches",
+        "image": "images/344260f2-8a90-4d94-8aac-e1823895e5f4.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:25:53",
+        "updated_at": "2025-02-18 10:37:08"
+    },
+    {
+        "id": 10,
+        "category_id": 5,
+        "name": "Burger",
+        "image": "images/bb50cbd3-3736-4a12-b01a-8d0bc491ee56.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:26:36",
+        "updated_at": "2025-02-18 10:52:06"
+    },
+    {
+        "id": 11,
+        "category_id": 5,
+        "name": "Falafel",
+        "image": "images/dc993c90-5741-4b8c-8c2f-2cb1a8eae634.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:27:31",
+        "updated_at": "2025-02-18 11:57:24"
+    },
+    {
+        "id": 12,
+        "category_id": 5,
+        "name": "Shawarma",
+        "image": "images/3e4d8eb7-258f-4acb-9945-4cffade79811.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:28:12",
+        "updated_at": "2025-02-18 11:40:44"
+    },
+    {
+        "id": 13,
+        "category_id": 5,
+        "name": "Desserts",
+        "image": "images/dd128ccf-e6a2-402c-a727-355bce2a26f2.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:29:01",
+        "updated_at": "2025-02-18 10:33:28"
+    },
+    {
+        "id": 14,
+        "category_id": 5,
+        "name": "Drinks",
+        "image": "images/ebf2591d-3356-4625-b95d-335631bc0510.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:29:26",
+        "updated_at": "2025-02-18 10:41:10"
+    },
+    {
+        "id": 15,
+        "category_id": 5,
+        "name": "Pies",
+        "image": "images/44a483f4-139d-4f9b-8b40-3a6f59713508.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:30:09",
+        "updated_at": "2025-02-18 11:56:44"
+    },
+    {
+        "id": 16,
+        "category_id": 5,
+        "name": "Mandi",
+        "image": "images/ae604639-4032-4f13-80ac-6295fbe3c0ff.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:31:00",
+        "updated_at": "2025-02-18 10:43:03"
+    },
+    {
+        "id": 17,
+        "category_id": 5,
+        "name": "Sushi",
+        "image": "images/516f0745-cc8d-48bc-a73d-e08c4fcf082f.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:31:35",
+        "updated_at": "2025-02-18 11:38:43"
+    },
+    {
+        "id": 18,
+        "category_id": 5,
+        "name": "vegetarian",
+        "image": "images/9bb75f5b-0075-4f86-8c98-e5d739b5327d.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:32:56",
+        "updated_at": "2025-02-18 12:36:22"
+    },
+    {
+        "id": 19,
+        "category_id": 5,
+        "name": "Fast food",
+        "image": "images/4e575898-6c02-4077-a510-c20a7e4b5309.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:33:42",
+        "updated_at": "2025-02-18 12:42:16"
+    },
+    {
+        "id": 20,
+        "category_id": 6,
+        "name": "private",
+        "image": "images/7a494270-0e27-4ef0-9666-37db7b5df455.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:35:47",
+        "updated_at": "2025-03-12 18:05:59"
+    },
+    {
+        "id": 21,
+        "category_id": 6,
+        "name": "Government",
+        "image": "images/1e662cc5-7a7a-4b84-b3ed-fc192076dd51.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:36:58",
+        "updated_at": "2025-02-18 12:28:40"
+    },
+    {
+        "id": 22,
+        "category_id": 6,
+        "name": "Clinics",
+        "image": "images/67632909-f3d9-476e-8a67-def62cf348a4.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:38:02",
+        "updated_at": "2025-02-18 11:53:37"
+    },
+    {
+        "id": 23,
+        "category_id": 6,
+        "name": "Medical tests",
+        "image": "images/44887052-f976-4654-bb91-7e76749074f2.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:38:41",
+        "updated_at": "2025-02-18 10:55:35"
+    },
+    {
+        "id": 24,
+        "category_id": 6,
+        "name": "Emergency",
+        "image": "images/71133e04-1708-43b1-bff0-576c363b6225.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:39:27",
+        "updated_at": "2025-02-18 11:47:58"
+    },
+    {
+        "id": 25,
+        "category_id": 6,
+        "name": "Kids",
+        "image": "images/1a912416-7688-43da-a229-18e5a373aa07.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:40:10",
+        "updated_at": "2025-02-18 10:28:26"
+    },
+    {
+        "id": 26,
+        "category_id": 6,
+        "name": "Medical radiology centers",
+        "image": "images/9a1e68db-dd74-4162-bdd2-4f1c73351ca6.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:41:06",
+        "updated_at": "2025-02-18 12:05:33"
+    },
+    {
+        "id": 27,
+        "category_id": 6,
+        "name": "Home services",
+        "image": "images/31bc1387-0cfe-4870-8045-21305990f3e8.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:41:35",
+        "updated_at": "2025-02-18 10:35:15"
+    },
+    {
+        "id": 28,
+        "category_id": 7,
+        "name": "Internal Medicine",
+        "image": "images/ebe646dc-4059-4768-a549-5eb69b4bafdd.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:45:43",
+        "updated_at": "2025-02-18 10:33:04"
+    },
+    {
+        "id": 29,
+        "category_id": 7,
+        "name": "Dentistry",
+        "image": "images/3632bc38-583d-42cd-b7de-b1bfb893f347.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:46:39",
+        "updated_at": "2025-02-18 10:30:34"
+    },
+    {
+        "id": 30,
+        "category_id": 7,
+        "name": "Psychiatry",
+        "image": "images/03358606-3f5f-4bd8-bed1-b644cc854d83.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:47:13",
+        "updated_at": "2025-02-18 10:46:00"
+    },
+    {
+        "id": 31,
+        "category_id": 7,
+        "name": "Dermatology",
+        "image": "images/2e7556f1-a82a-4511-b863-85bdf37a07f5.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:48:19",
+        "updated_at": "2025-02-18 11:08:20"
+    },
+    {
+        "id": 32,
+        "category_id": 7,
+        "name": "Obstetrics and Gynecology",
+        "image": "images/f9241c83-6d2a-4ecc-ac6e-181d3a79780c.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:49:05",
+        "updated_at": "2025-02-18 10:45:14"
+    },
+    {
+        "id": 33,
+        "category_id": 7,
+        "name": "Diabetes",
+        "image": "images/30cc7a20-ee75-41cf-a4f8-0d2291675386.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:49:43",
+        "updated_at": "2025-02-18 10:36:39"
+    },
+    {
+        "id": 34,
+        "category_id": 7,
+        "name": "General Surgery",
+        "image": "images/0d0d22c3-0e30-482d-b2ff-87f4383acc7b.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:50:23",
+        "updated_at": "2025-02-18 11:06:26"
+    },
+    {
+        "id": 35,
+        "category_id": 7,
+        "name": "Physical Therapy",
+        "image": "images/71a2630e-4af3-48f5-b8d1-458a1bbd8dae.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:51:07",
+        "updated_at": "2025-02-18 11:50:01"
+    },
+    {
+        "id": 36,
+        "category_id": 7,
+        "name": "Cardiology",
+        "image": "images/35e0a36d-686a-405f-a250-bf567773e990.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:51:38",
+        "updated_at": "2025-02-18 11:59:31"
+    },
+    {
+        "id": 37,
+        "category_id": 7,
+        "name": "Pediatrics",
+        "image": "images/16bed167-0022-4427-b24b-5b215fab4196.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:52:36",
+        "updated_at": "2025-02-18 10:29:37"
+    },
+    {
+        "id": 38,
+        "category_id": 7,
+        "name": "Otorhinolaryngology",
+        "image": "images/1aed4410-7f09-4263-bcb3-53631c4f8a54.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:53:15",
+        "updated_at": "2025-02-18 10:49:28"
+    },
+    {
+        "id": 39,
+        "category_id": 7,
+        "name": "Nutrition",
+        "image": "images/dfbf6a24-2142-4376-9891-3ec8f347004b.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:54:32",
+        "updated_at": "2025-02-18 11:03:13"
+    },
+    {
+        "id": 40,
+        "category_id": 7,
+        "name": "Orthopedic Surgery",
+        "image": "images/4d0c09bf-5e32-4fb1-9038-74501a6320b6.jpg",
+        "order": 1,
+        "created_at": "2024-12-25 23:55:08",
+        "updated_at": "2025-02-18 11:49:15"
+    },
+    {
+        "id": 41,
+        "category_id": 48,
+        "name": "Criminal Law",
+        "image": "images/e854ecb6-a35a-4fc2-95a5-7147c6e6cc5f.png",
+        "order": 1,
+        "created_at": "2024-12-25 23:56:59",
+        "updated_at": "2025-03-13 20:05:06"
+    },
+    {
+        "id": 42,
+        "category_id": 48,
+        "name": "Civil Law",
+        "image": "images/0396fc33-1e12-413b-83da-4dabe5e85ef9.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:08:47",
+        "updated_at": "2025-03-13 20:06:08"
+    },
+    {
+        "id": 43,
+        "category_id": 48,
+        "name": "Human Rights Law",
+        "image": "images/66e36eb0-2273-469d-9711-cda0e7518188.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:10:40",
+        "updated_at": "2025-03-13 20:10:56"
+    },
+    {
+        "id": 44,
+        "category_id": 48,
+        "name": "Labor Law",
+        "image": "images/734b4cbc-9285-4e63-acb4-f1f351947753.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:11:24",
+        "updated_at": "2025-03-13 20:05:30"
+    },
+    {
+        "id": 45,
+        "category_id": 48,
+        "name": "Mergers and Acquisitions Law",
+        "image": "images/d5bf3526-3686-4936-a0ca-8d30ac1dd936.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:13:04",
+        "updated_at": "2025-03-13 20:10:31"
+    },
+    {
+        "id": 46,
+        "category_id": 48,
+        "name": "Intellectual Property Law",
+        "image": "images/269f404a-76a1-4cbe-8cd2-db83e8a55774.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:13:49",
+        "updated_at": "2025-03-13 20:08:25"
+    },
+    {
+        "id": 47,
+        "category_id": 47,
+        "name": "Hypermarket",
+        "image": "images/55342c0d-9697-41a2-ab65-966a6a13d921.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:14:28",
+        "updated_at": "2025-03-13 19:03:26"
+    },
+    {
+        "id": 48,
+        "category_id": 47,
+        "name": "Mini market",
+        "image": "images/bc5c6df7-5b9e-4a05-a6ba-495fa6ac9e89.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:14:59",
+        "updated_at": "2025-03-13 19:03:49"
+    },
+    {
+        "id": 49,
+        "category_id": 47,
+        "name": "kushk",
+        "image": "images/44ea47df-75ec-4a3a-8da1-fbb90b2daca1.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:15:59",
+        "updated_at": "2025-03-13 19:04:26"
+    },
+    {
+        "id": 50,
+        "category_id": 10,
+        "name": "International",
+        "image": "images/84289e9c-3aa2-4697-a87d-75b0400bebbe.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:18:58",
+        "updated_at": "2025-02-18 11:25:07"
+    },
+    {
+        "id": 51,
+        "category_id": 10,
+        "name": "experimental",
+        "image": "images/ee74092d-9d0a-4dca-b932-4de80bada734.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:19:36",
+        "updated_at": "2025-02-18 10:55:05"
+    },
+    {
+        "id": 52,
+        "category_id": 10,
+        "name": "Private",
+        "image": "images/7df88539-b2cf-4db2-bfb1-808dd0cf4f74.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:20:11",
+        "updated_at": "2025-02-18 11:19:57"
+    },
+    {
+        "id": 53,
+        "category_id": 10,
+        "name": "government",
+        "image": "images/ad31986c-ab79-4bfd-adee-5a0ee45b6918.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:20:45",
+        "updated_at": "2025-02-18 11:17:20"
+    },
+    {
+        "id": 54,
+        "category_id": 10,
+        "name": "Educational center",
+        "image": "images/60254e32-e372-4a50-92a2-adacd84bd786.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:21:38",
+        "updated_at": "2025-02-18 11:34:33"
+    },
+    {
+        "id": 55,
+        "category_id": 10,
+        "name": "Nurseries",
+        "image": "images/3d8e8df0-9df6-4620-975a-8b9207f2270e.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:22:13",
+        "updated_at": "2025-02-18 11:16:45"
+    },
+    {
+        "id": 56,
+        "category_id": 10,
+        "name": "Universities",
+        "image": "images/8381c759-285b-46c1-9273-968e76a1df11.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:22:46",
+        "updated_at": "2025-02-18 11:04:46"
+    },
+    {
+        "id": 57,
+        "category_id": 10,
+        "name": "Courses",
+        "image": "images/f1801b0f-05f5-40e2-adaa-cfc0e1250776.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:23:16",
+        "updated_at": "2025-02-18 12:01:37"
+    },
+    {
+        "id": 58,
+        "category_id": 48,
+        "name": "Real estate marketing",
+        "image": "images/46e2ec5d-98df-4e52-970b-919b7976b5e4.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:23:52",
+        "updated_at": "2025-03-13 20:25:14"
+    },
+    {
+        "id": 59,
+        "category_id": 48,
+        "name": "Real estate investment",
+        "image": "images/318fa08f-e3a7-4a1b-a714-779cce0efe34.jpg",
+        "order": 2,
+        "created_at": "2024-12-26 00:24:30",
+        "updated_at": "2025-03-13 20:25:36"
+    },
+    {
+        "id": 60,
+        "category_id": 28,
+        "name": "Driving education",
+        "image": "images/90db50df-ca79-40af-85d7-5c4e4a1b288d.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:25:09",
+        "updated_at": "2025-03-13 20:34:00"
+    },
+    {
+        "id": 61,
+        "category_id": 28,
+        "name": "Car maintenance center",
+        "image": "images/cc3d3026-887b-460d-860b-02b53e7feb4c.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:26:24",
+        "updated_at": "2025-03-13 20:29:26"
+    },
+    {
+        "id": 62,
+        "category_id": 28,
+        "name": "maintenance center",
+        "image": "images/23b0203c-222b-4875-ad28-e18e6be8769e.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:26:53",
+        "updated_at": "2025-03-13 20:38:32"
+    },
+    {
+        "id": 63,
+        "category_id": 28,
+        "name": "spare parts",
+        "image": "images/e19d4fa7-84d3-46ab-9bc7-033bc32fb2aa.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:27:25",
+        "updated_at": "2025-03-13 20:33:40"
+    },
+    {
+        "id": 64,
+        "category_id": 28,
+        "name": "transportation",
+        "image": "images/050c6803-17b5-47ec-955f-76ba1745c756.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:28:10",
+        "updated_at": "2025-03-13 20:33:22"
+    },
+    {
+        "id": 65,
+        "category_id": 30,
+        "name": "Beauty centers",
+        "image": "images/3116d176-f863-4ab1-ad26-32568879cd14.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:28:52",
+        "updated_at": "2025-03-13 21:11:44"
+    },
+    {
+        "id": 66,
+        "category_id": 30,
+        "name": "Hair salon",
+        "image": "images/0048ec3e-8891-45c1-a82a-79bf55e10c2a.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:29:22",
+        "updated_at": "2025-03-13 21:11:26"
+    },
+    {
+        "id": 67,
+        "category_id": 14,
+        "name": "Cleaning",
+        "image": "images/a9131705-a099-4b48-b000-87e11f282681.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:30:09",
+        "updated_at": "2025-02-18 11:04:07"
+    },
+    {
+        "id": 68,
+        "category_id": 49,
+        "name": "Finishes",
+        "image": "images/fbac2b7f-c1a8-4d9e-bcff-25fe7b7da0f9.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:30:33",
+        "updated_at": "2025-03-13 20:48:30"
+    },
+    {
+        "id": 69,
+        "category_id": 14,
+        "name": "Furniture transportation",
+        "image": "images/062d8848-f603-4c37-aeb4-78c96e85c3d4.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:31:24",
+        "updated_at": "2025-02-18 12:37:38"
+    },
+    {
+        "id": 70,
+        "category_id": 14,
+        "name": "Print",
+        "image": "images/70ab4322-cf1e-42a4-b7af-71523e811acd.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:31:58",
+        "updated_at": "2025-02-18 11:47:14"
+    },
+    {
+        "id": 71,
+        "category_id": 14,
+        "name": "Carpenter",
+        "image": "images/423a1c98-ea16-4564-8ba0-0be4cb926b21.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:34:21",
+        "updated_at": "2025-02-18 12:37:02"
+    },
+    {
+        "id": 72,
+        "category_id": 14,
+        "name": "Sewing",
+        "image": "images/0e9a3f9c-f97c-4aca-9d95-97219f19149a.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:34:55",
+        "updated_at": "2025-02-18 11:24:19"
+    },
+    {
+        "id": 73,
+        "category_id": 14,
+        "name": "Plumbing",
+        "image": "images/3ccd01b6-3dc0-4de5-b712-3c6a073aa215.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:35:24",
+        "updated_at": "2025-02-18 11:32:30"
+    },
+    {
+        "id": 74,
+        "category_id": 14,
+        "name": "Blacksmith",
+        "image": "images/e1585948-4cbb-459d-82ff-fdfa44734f32.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:36:30",
+        "updated_at": "2025-02-18 11:12:43"
+    },
+    {
+        "id": 75,
+        "category_id": 14,
+        "name": "electricity",
+        "image": "images/8cdd9d9b-18a8-46b7-93fb-62665fcad27f.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:37:24",
+        "updated_at": "2025-02-18 12:01:04"
+    },
+    {
+        "id": 76,
+        "category_id": 15,
+        "name": "Gym",
+        "image": "images/dbed2ec2-c660-42ad-b08e-928bc6a6fe57.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:42:15",
+        "updated_at": "2025-02-18 11:10:03"
+    },
+    {
+        "id": 77,
+        "category_id": 15,
+        "name": "Club",
+        "image": "images/d09966de-b4be-47f5-87b1-05ad04b04884.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:42:46",
+        "updated_at": "2025-02-18 12:36:01"
+    },
+    {
+        "id": 78,
+        "category_id": 15,
+        "name": "Football Academy",
+        "image": "images/120cf2d6-0120-4af1-af48-e6a9182264ee.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:43:50",
+        "updated_at": "2025-02-18 10:29:08"
+    },
+    {
+        "id": 79,
+        "category_id": 16,
+        "name": "Wedding halls",
+        "image": "images/3f6f2ea1-b98b-41ff-8d50-8515e5d76f11.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:44:14",
+        "updated_at": "2025-02-18 11:57:57"
+    },
+    {
+        "id": 80,
+        "category_id": 16,
+        "name": "Marriage Registrar",
+        "image": "images/3dc977d5-ef4c-4bda-b201-750a4275678b.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:45:11",
+        "updated_at": "2025-02-18 12:02:39"
+    },
+    {
+        "id": 81,
+        "category_id": 49,
+        "name": "decor",
+        "image": "images/e5cf7866-92b9-4388-81f9-381c4b931014.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:45:39",
+        "updated_at": "2025-03-13 20:48:12"
+    },
+    {
+        "id": 82,
+        "category_id": 17,
+        "name": "Personal services",
+        "image": "images/6ba5191b-757c-49bd-86d2-5d343e267eb6.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:46:12",
+        "updated_at": "2025-02-18 10:34:47"
+    },
+    {
+        "id": 83,
+        "category_id": 17,
+        "name": "Traffic services",
+        "image": "images/2c9b1b10-a8d0-4792-8895-fb97bfcbb3b4.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:46:41",
+        "updated_at": "2025-02-18 11:23:53"
+    },
+    {
+        "id": 85,
+        "category_id": 17,
+        "name": "Labor services",
+        "image": "images/87dda9f9-9f02-4bc7-9799-46f6c6b9a547.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:47:46",
+        "updated_at": "2025-02-18 11:23:39"
+    },
+    {
+        "id": 86,
+        "category_id": 17,
+        "name": "Residency and visas",
+        "image": "images/52f48109-cb4e-4718-93e1-b51e297fe16b.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:48:21",
+        "updated_at": "2025-02-18 10:30:05"
+    },
+    {
+        "id": 87,
+        "category_id": 17,
+        "name": "Security services",
+        "image": "images/33ab31ea-5066-4131-b094-015f8f2230bd.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 00:48:47",
+        "updated_at": "2025-02-18 10:34:32"
+    },
+    {
+        "id": 88,
+        "category_id": 18,
+        "name": "Funfair",
+        "image": "images/f28cfb03-48dc-46ae-bfc3-0ad6d668ffc0.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:49:47",
+        "updated_at": "2025-02-18 14:29:02"
+    },
+    {
+        "id": 89,
+        "category_id": 19,
+        "name": "Roasters",
+        "image": "images/62ae5d50-a732-4b6d-9c23-6a0dd90dda62.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:50:36",
+        "updated_at": "2025-02-18 14:26:11"
+    },
+    {
+        "id": 90,
+        "category_id": 19,
+        "name": "Butcher",
+        "image": "images/7647b395-eda4-4d77-8ca3-5a460aa80a78.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:51:03",
+        "updated_at": "2025-02-18 14:15:50"
+    },
+    {
+        "id": 91,
+        "category_id": 19,
+        "name": "bakeries",
+        "image": "images/92ab61ab-4180-421e-8fc7-dffccd603f74.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:51:34",
+        "updated_at": "2025-02-18 14:27:46"
+    },
+    {
+        "id": 92,
+        "category_id": 19,
+        "name": "Food products",
+        "image": "images/0942dba7-0796-4838-9e32-8236909319eb.png",
+        "order": 1,
+        "created_at": "2024-12-26 00:52:08",
+        "updated_at": "2025-02-18 14:30:29"
+    },
+    {
+        "id": 93,
+        "category_id": 47,
+        "name": "Gomla",
+        "image": "images/d38f429c-69a5-43b0-b004-2fd1c562aa74.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 11:18:31",
+        "updated_at": "2025-03-13 19:04:44"
+    },
+    {
+        "id": 94,
+        "category_id": 28,
+        "name": "Car Washing",
+        "image": "images/8ca6e4bf-9100-43ef-bfe5-c1c914db9ba9.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 14:26:20",
+        "updated_at": "2025-03-13 20:31:39"
+    },
+    {
+        "id": 95,
+        "category_id": 14,
+        "name": "Tailor",
+        "image": "images/38dd9097-3f81-4ce3-82e4-13676b04d795.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 14:38:43",
+        "updated_at": "2025-02-18 10:56:11"
+    },
+    {
+        "id": 96,
+        "category_id": 14,
+        "name": "library",
+        "image": "images/b509710f-95c6-4921-bf63-006f2b6e4fa1.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 14:40:10",
+        "updated_at": "2025-02-18 12:30:03"
+    },
+    {
+        "id": 97,
+        "category_id": 14,
+        "name": "Driver",
+        "image": "images/d044c4d9-5275-458a-a1cc-e98a436d2142.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 14:42:27",
+        "updated_at": "2025-02-18 11:36:35"
+    },
+    {
+        "id": 98,
+        "category_id": 14,
+        "name": "Plasterer",
+        "image": "images/92c20460-b2e0-42d2-9c0f-d775bafcd1f0.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 14:48:55",
+        "updated_at": "2025-02-18 11:15:14"
+    },
+    {
+        "id": 99,
+        "category_id": 16,
+        "name": "Wedding Planner",
+        "image": "images/71bab120-9502-44b5-bb8d-1dd162abf5f7.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 14:53:20",
+        "updated_at": "2025-02-18 12:31:35"
+    },
+    {
+        "id": 100,
+        "category_id": 17,
+        "name": "Real estate services",
+        "image": "images/012f18db-d158-4b86-b022-ce2ceacb9580.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 17:26:18",
+        "updated_at": "2025-02-18 11:23:16"
+    },
+    {
+        "id": 101,
+        "category_id": 17,
+        "name": "Education services",
+        "image": "images/f4ba18e3-33b0-44f4-8cf8-e3e94b3ab395.jpg",
+        "order": 1,
+        "created_at": "2024-12-26 17:27:49",
+        "updated_at": "2025-02-18 11:22:59"
+    },
+    {
+        "id": 103,
+        "category_id": 30,
+        "name": "Men or women",
+        "image": "images/796a222f-04b5-4ec9-b08f-efcd9452d20c.png",
+        "order": 1,
+        "created_at": "2025-02-20 12:13:29",
+        "updated_at": "2025-02-20 13:52:13"
+    },
+    {
+        "id": 104,
+        "category_id": 30,
+        "name": "Men's and Women's Accessories",
+        "image": "images/895d876c-064c-4c3a-9280-0c50f591644b.png",
+        "order": 1,
+        "created_at": "2025-02-20 13:53:35",
+        "updated_at": "2025-03-13 21:14:40"
+    },
+    {
+        "id": 105,
+        "category_id": 30,
+        "name": "jewelry",
+        "image": "images/d893c2d1-8b4b-44e2-8c3c-af483a4e5e90.png",
+        "order": 1,
+        "created_at": "2025-02-28 20:11:49",
+        "updated_at": "2025-03-13 21:15:19"
+    },
+    {
+        "id": 106,
+        "category_id": 28,
+        "name": "Car Tires",
+        "image": "images/24486007-cbd6-4224-87d4-48fb157e8095.jpg",
+        "order": 1,
+        "created_at": "2025-03-02 14:24:38",
+        "updated_at": "2025-03-02 14:24:38"
+    },
+    {
+        "id": 107,
+        "category_id": 28,
+        "name": "Car Sales",
+        "image": "images/d3b89960-35e2-45af-a3e4-3e492c6569e9.jpg",
+        "order": 1,
+        "created_at": "2025-03-02 14:48:15",
+        "updated_at": "2025-03-02 14:48:15"
+    },
+    {
+        "id": 108,
+        "category_id": 29,
+        "name": "pharmacy",
+        "image": "images/8620da42-8e74-4351-8daa-8cfe3ae6d223.jpg",
+        "order": 1,
+        "created_at": "2025-03-03 14:13:04",
+        "updated_at": "2025-03-03 14:13:04"
+    },
+    {
+        "id": 109,
+        "category_id": 28,
+        "name": "Car Accessories",
+        "image": "images/c89cf62c-2f19-494c-892b-707c300af8a8.jpg",
+        "order": 1,
+        "created_at": "2025-03-03 14:21:01",
+        "updated_at": "2025-03-03 14:21:01"
+    },
+    {
+        "id": 110,
+        "category_id": 28,
+        "name": "Motorcycles",
+        "image": "images/eaf34c12-03a7-4104-8ddf-c0bc144e6bf8.png",
+        "order": 1,
+        "created_at": "2025-03-03 14:47:38",
+        "updated_at": "2025-03-13 21:25:46"
+    },
+    {
+        "id": 111,
+        "category_id": 30,
+        "name": "perfumes",
+        "image": "images/c1e5652c-07c9-41e5-a00f-a846bb1d7097.png",
+        "order": 2,
+        "created_at": "2025-03-03 18:19:23",
+        "updated_at": "2025-03-13 21:14:04"
+    },
+    {
+        "id": 112,
+        "category_id": 30,
+        "name": "babysupplies",
+        "image": "images/dfae72a3-a092-45e1-911d-900c634e0e6d.jpg",
+        "order": 1,
+        "created_at": "2025-03-03 22:22:50",
+        "updated_at": "2025-03-13 21:13:06"
+    },
+    {
+        "id": 114,
+        "category_id": 49,
+        "name": "ceramic",
+        "image": "images/15b2f04a-eaca-49cb-b9bf-cb0c4a4c06de.jpg",
+        "order": 2,
+        "created_at": "2025-03-03 22:27:45",
+        "updated_at": "2025-03-13 20:49:41"
+    },
+    {
+        "id": 115,
+        "category_id": 49,
+        "name": "paintssupplies",
+        "image": "images/610b458a-2541-47c7-b54a-03c38f104edf.jpg",
+        "order": 3,
+        "created_at": "2025-03-03 22:30:47",
+        "updated_at": "2025-03-13 20:49:10"
+    },
+    {
+        "id": 116,
+        "category_id": 42,
+        "name": "workshopandfactorysupplies",
+        "image": "images/8cab663a-631b-4a58-a042-2bea6d97c249.jpg",
+        "order": 3,
+        "created_at": "2025-03-03 22:33:27",
+        "updated_at": "2025-03-03 22:33:27"
+    },
+    {
+        "id": 117,
+        "category_id": 49,
+        "name": "Furniture showroom",
+        "image": "images/d7320633-fd61-4b28-838c-dc565dc90e74.png",
+        "order": 1,
+        "created_at": "2025-03-03 22:41:05",
+        "updated_at": "2025-03-13 20:51:24"
+    },
+    {
+        "id": 118,
+        "category_id": 43,
+        "name": "Computers and laptops",
+        "image": "images/5be77e2b-0a5f-43fc-80ce-37735bc6d4d9.jpg",
+        "order": 1,
+        "created_at": "2025-03-03 22:46:14",
+        "updated_at": "2025-03-13 20:40:03"
+    },
+    {
+        "id": 119,
+        "category_id": 43,
+        "name": "mobilemaintenance",
+        "image": "images/4c1dfed9-c777-48b9-9e7a-66e4009e66a7.jpg",
+        "order": 1,
+        "created_at": "2025-03-03 23:11:49",
+        "updated_at": "2025-03-13 20:42:25"
+    },
+    {
+        "id": 120,
+        "category_id": 44,
+        "name": "cafes",
+        "image": "images/bbe4c00a-6037-45f9-8920-ddbaa840b6a0.jpg",
+        "order": 1,
+        "created_at": "2025-03-03 23:25:00",
+        "updated_at": "2025-03-03 23:25:00"
+    },
+    {
+        "id": 122,
+        "category_id": 47,
+        "name": "meat",
+        "image": "images/c4ffac3f-66c8-4b4e-98f4-da78fdb84cde.jpg",
+        "order": 1,
+        "created_at": "2025-03-04 22:57:06",
+        "updated_at": "2025-03-13 19:04:07"
+    },
+    {
+        "id": 123,
+        "category_id": 19,
+        "name": "Homemade food",
+        "image": "images/12b1bf81-423f-4770-961f-37dae1a571ef.jpg",
+        "order": 3,
+        "created_at": "2025-03-10 13:59:00",
+        "updated_at": "2025-03-10 13:59:00"
+    },
+    {
+        "id": 124,
+        "category_id": 27,
+        "name": "Atm",
+        "image": "images/2679b8bd-c56a-4d7f-af58-34d56ef008bb.jpg",
+        "order": 1,
+        "created_at": "2025-03-13 17:22:51",
+        "updated_at": "2025-03-13 17:25:12"
+    },
+    {
+        "id": 126,
+        "category_id": 48,
+        "name": "Companies",
+        "image": "images/44291a6c-169b-4185-9ef9-96b314cd1576.jpg",
+        "order": 1,
+        "created_at": "2025-03-13 20:20:12",
+        "updated_at": "2025-03-13 20:20:12"
+    },
+    {
+        "id": 127,
+        "category_id": 28,
+        "name": "Gas station",
+        "image": "images/efce0bf3-701b-4bf2-9090-9abe28654920.jpg",
+        "order": 9,
+        "created_at": "2025-03-13 20:35:00",
+        "updated_at": "2025-03-13 20:35:00"
+    },
+    {
+        "id": 128,
+        "category_id": 30,
+        "name": "shoes",
+        "image": "images/3dde6bcd-9baa-4cd0-b5fe-e9e24364e242.jpg",
+        "order": null,
+        "created_at": "2025-03-13 21:16:45",
+        "updated_at": "2025-03-13 21:16:45"
+    },
+    {
+        "id": 129,
+        "category_id": 14,
+        "name": "Electrical tools",
+        "image": "images/85d70d03-3970-4a0f-a1b7-af51cd077cf6.jpg",
+        "order": null,
+        "created_at": "2025-03-13 21:30:30",
+        "updated_at": "2025-03-13 21:30:30"
+    },
+    {
+        "id": 132,
+        "category_id": 18,
+        "name": "Cinema",
+        "image": "images/3fd91031-a0e5-4d18-85a3-8b5df47481b0.jpg",
+        "order": 3,
+        "created_at": "2025-03-20 14:28:33",
+        "updated_at": "2025-03-20 15:45:26"
+    },
+    {
+        "id": 133,
+        "category_id": 14,
+        "name": "Wanash",
+        "image": "images/79d2d9f8-9406-4722-a499-a7146cc9afd6.jpg",
+        "order": 6,
+        "created_at": "2025-03-24 18:29:56",
+        "updated_at": "2025-03-24 18:29:56"
+    },
+    {
+        "id": 134,
+        "category_id": 14,
+        "name": "Simsar",
+        "image": "images/9785188a-93b6-45fb-bd45-fbdd793f247f.jpg",
+        "order": 14,
+        "created_at": "2025-03-26 13:03:19",
+        "updated_at": "2025-03-26 13:03:19"
+    },
+    {
+        "id": 135,
+        "category_id": 14,
+        "name": "Installation Technician",
+        "image": "images/8a641644-3009-45a0-8bd6-df072eca4162.jpg",
+        "order": 15,
+        "created_at": "2025-03-26 13:04:46",
+        "updated_at": "2025-03-26 13:04:46"
+    },
+    {
+        "id": 137,
+        "category_id": 14,
+        "name": "Gas Tube Market",
+        "image": "images/2e6d7fc4-1fc5-4c35-adf4-1ef228bdba55.jpg",
+        "order": 16,
+        "created_at": "2025-03-26 15:10:37",
+        "updated_at": "2025-03-26 15:10:37"
+    },
+    {
+        "id": 138,
+        "category_id": 14,
+        "name": "Barber",
+        "image": "images/577b18ce-14cf-4cec-8862-c35daddacf7b.jpg",
+        "order": 16,
+        "created_at": "2025-04-09 09:52:06",
+        "updated_at": "2025-04-09 09:52:06"
+    },
+    {
+        "id": 139,
+        "category_id": 6,
+        "name": "vetclinics",
+        "image": "images/0e385958-8282-4b4a-a2af-43709410765e.jpg",
+        "order": 1,
+        "created_at": "2025-04-13 09:57:12",
+        "updated_at": "2025-04-15 11:33:13"
+    },
+    {
+        "id": 143,
+        "category_id": 30,
+        "name": "Gold and jewelry",
+        "image": "images/df957a81-be02-42b7-b589-afdb48c908f4.jpg",
+        "order": 22,
+        "created_at": "2025-04-15 10:38:25",
+        "updated_at": "2025-04-15 10:38:25"
+    },
+    {
+        "id": 144,
+        "category_id": 30,
+        "name": "Flower  and gifts",
+        "image": "images/fd43218f-25e7-41a5-818c-7e8dd10f17f3.png",
+        "order": 23,
+        "created_at": "2025-04-15 10:42:21",
+        "updated_at": "2025-04-15 10:42:21"
+    },
+    {
+        "id": 145,
+        "category_id": 30,
+        "name": "bags",
+        "image": "images/795a711e-e39b-4635-9f1c-7856eb8e01dd.png",
+        "order": 25,
+        "created_at": "2025-04-15 10:59:39",
+        "updated_at": "2025-04-15 11:07:57"
+    },
+    {
+        "id": 146,
+        "category_id": 30,
+        "name": "kidstoys",
+        "image": "images/6acfa15a-ddc4-4c73-a208-5121d99602e1.jpg",
+        "order": 1,
+        "created_at": "2025-04-16 15:09:53",
+        "updated_at": "2025-04-16 15:09:53"
+    },
+    {
+        "id": 147,
+        "category_id": 14,
+        "name": "library",
+        "image": "images/ca242022-e240-4c72-aa10-b9e7ff60eada.jpg",
+        "order": 2,
+        "created_at": "2025-04-20 12:44:42",
+        "updated_at": "2025-04-20 12:44:42"
+    }
+]

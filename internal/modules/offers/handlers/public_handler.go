@@ -22,7 +22,7 @@ func NewPublicOfferHandler(svc service.OfferService) *PublicOfferHandler {
 
 // ListActiveOffers godoc
 // @Summary List active offers
-// @Description Returns a paginated list of active offers. Supports filtering by store_id, type, and discount_type.
+// @Description Returns a paginated list of active offers with optional sorting. Supports filtering by store_id, type, and discount_type.
 // @ID list-active-offers
 // @Tags offers
 // @Produce json
@@ -32,6 +32,8 @@ func NewPublicOfferHandler(svc service.OfferService) *PublicOfferHandler {
 // @Param discount_type query string false "Filter by discount type" Enums(value,percentage,free_shipping)
 // @Param page query int false "Page number (default: 1)" default(1)
 // @Param page_size query int false "Items per page (default: 20, max: 100)" default(20)
+// @Param sort_by query string false "Sort field: created_at, expires_at" default(created_at)
+// @Param sort_dir query string false "Sort direction: asc, desc" default(desc)
 // @Success 200 {object} responses.Response{data=[]dto.PublicOfferResponse,meta=responses.Meta} "Offers fetched successfully"
 // @Failure 400 {object} responses.ErrorResponse "Invalid request"
 // @Failure 500 {object} responses.ErrorResponse "Internal server error"

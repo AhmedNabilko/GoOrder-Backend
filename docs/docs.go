@@ -801,7 +801,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "List banners with optional filters by city and active status. Returns city_name for each banner.",
+                "description": "List banners with optional filters by city, active status, and sorting. Returns city_name for each banner.",
                 "produces": [
                     "application/json"
                 ],
@@ -850,6 +850,20 @@ const docTemplate = `{
                         "default": 20,
                         "description": "Items per page",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, name",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],
@@ -5787,7 +5801,7 @@ const docTemplate = `{
         },
         "/api/v1/cities": {
             "get": {
-                "description": "Returns a paginated list of active cities. Pass ` + "`" + `q` + "`" + ` to search across all language translations. Results are translated into the requested language.",
+                "description": "Returns a paginated list of active cities with optional sorting. Pass ` + "`" + `q` + "`" + ` to search across all language translations. Results are translated into the requested language.",
                 "produces": [
                     "application/json"
                 ],
@@ -5823,6 +5837,20 @@ const docTemplate = `{
                         "default": 20,
                         "description": "Items per page, 1–100 (default: 20)",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, name",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],
@@ -7495,7 +7523,7 @@ const docTemplate = `{
         },
         "/api/v1/malls/{mall_id}/reviews": {
             "get": {
-                "description": "List reviews for a given mall",
+                "description": "List reviews for a given mall with optional sorting",
                 "produces": [
                     "application/json"
                 ],
@@ -7513,14 +7541,30 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Page number",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 20,
                         "description": "Page size",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, rating",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],
@@ -8877,7 +8921,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns a paginated list of orders placed by the current user, sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.",
+                "description": "Returns a paginated list of orders placed by the current user with optional sorting. Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.",
                 "produces": [
                     "application/json"
                 ],
@@ -8906,6 +8950,20 @@ const docTemplate = `{
                         "default": 20,
                         "description": "Items per page (max 100)",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, order_number, total, status",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],
@@ -9990,7 +10048,7 @@ const docTemplate = `{
         },
         "/api/v1/public/offers": {
             "get": {
-                "description": "Returns a paginated list of active offers. Supports filtering by store_id, type, and discount_type.",
+                "description": "Returns a paginated list of active offers with optional sorting. Supports filtering by store_id, type, and discount_type.",
                 "produces": [
                     "application/json"
                 ],
@@ -10048,6 +10106,20 @@ const docTemplate = `{
                         "default": 20,
                         "description": "Items per page (default: 20, max: 100)",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, expires_at",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],
@@ -12759,7 +12831,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns a paginated list of orders for a specific store (store owner or admin only). Sorted by creation date (newest first). Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.",
+                "description": "Returns a paginated list of orders for a specific store (store owner or admin only) with optional sorting. Each order includes the store name, store logo, customer name, customer phone, address, and item count when available.",
                 "produces": [
                     "application/json"
                 ],
@@ -12814,6 +12886,20 @@ const docTemplate = `{
                         "description": "Filter by payment status: pending, paid, failed, refunded",
                         "name": "payment_status",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, order_number, total, status",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -12858,7 +12944,7 @@ const docTemplate = `{
         },
         "/api/v1/stores/{store_id}/reviews": {
             "get": {
-                "description": "List reviews for a given store",
+                "description": "List reviews for a given store with optional sorting",
                 "produces": [
                     "application/json"
                 ],
@@ -12876,14 +12962,30 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "description": "Page number",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 20,
                         "description": "Page size",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, rating",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],
@@ -13352,7 +13454,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns a paginated list of all users in the system. Admin role required.\nFor driver users, includes a ` + "`" + `profile_completed` + "`" + ` boolean field indicating whether their driver profile is complete.\nA driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.\nImages are optional and do NOT affect completion status.",
+                "description": "Returns a paginated list of all users in the system with optional sorting. Admin role required.\nFor driver users, includes a ` + "`" + `profile_completed` + "`" + ` boolean field indicating whether their driver profile is complete.\nA driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.\nImages are optional and do NOT affect completion status.",
                 "produces": [
                     "application/json"
                 ],
@@ -13421,6 +13523,20 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Filter drivers by profile completion (true/false). Automatically filters for role=driver when provided.",
                         "name": "profile_completed",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, email, first_name, role, status",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],
@@ -14958,6 +15074,20 @@ const docTemplate = `{
                         "default": 20,
                         "description": "Items per page (default: 20)",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field: created_at, name",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
                         "in": "query"
                     }
                 ],

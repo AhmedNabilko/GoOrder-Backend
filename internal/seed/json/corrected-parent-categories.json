@@ -1,0 +1,191 @@
+[
+    {
+        "id": 5,
+        "default_name": "Restaurants",
+        "order": 1,
+        "is_active": 1,
+        "created_at": "2024-12-25 20:59:25",
+        "updated_at": "2025-01-18 22:44:36",
+        "image": "images/1c375ef3-0761-4d07-980d-66bd5d0b9d82.png"
+    },
+    {
+        "id": 6,
+        "default_name": "Hospitals",
+        "order": 7,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:00:23",
+        "updated_at": "2025-03-13 21:46:00",
+        "image": "images/ee84971f-7de1-4492-9380-1aa525deda4c.jpg"
+    },
+    {
+        "id": 7,
+        "default_name": "Doctors",
+        "order": 6,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:02:23",
+        "updated_at": "2025-03-12 03:05:11",
+        "image": "images/dcf0a6bf-e6ab-4d07-868d-27aa2dd8dd51.jpg"
+    },
+    {
+        "id": 10,
+        "default_name": "Schools",
+        "order": 11,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:13:25",
+        "updated_at": "2025-03-13 21:47:00",
+        "image": "images/4dc5a0a7-22e0-43b9-bd3e-5c2bdcf222bc.jpg"
+    },
+    {
+        "id": 12,
+        "default_name": "Service centers",
+        "order": 17,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:15:17",
+        "updated_at": "2025-03-13 21:47:33",
+        "image": "images/eb7dba35-90a0-48bc-93a6-e4cc0f83afac.jpg"
+    },
+    {
+        "id": 14,
+        "default_name": "Helpers",
+        "order": 18,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:17:30",
+        "updated_at": "2025-03-13 21:47:23",
+        "image": "images/4ca624a5-83b1-4e4e-99ba-45b18b4ab984.jpg"
+    },
+    {
+        "id": 15,
+        "default_name": "Sports",
+        "order": 13,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:18:20",
+        "updated_at": "2025-03-13 21:48:22",
+        "image": "images/b645cc9d-9f1e-4e80-924d-9563d174e34a.png"
+    },
+    {
+        "id": 16,
+        "default_name": "Parties",
+        "order": 12,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:19:18",
+        "updated_at": "2025-03-13 21:48:08",
+        "image": "images/495500e2-f1c8-4a61-936c-c2723c72215a.jpg"
+    },
+    {
+        "id": 17,
+        "default_name": "Government services",
+        "order": 15,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:20:10",
+        "updated_at": "2025-03-13 21:47:59",
+        "image": "images/4db699da-19e9-4a14-95c5-12d0f917b704.png"
+    },
+    {
+        "id": 18,
+        "default_name": "Entertainment places",
+        "order": 10,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:21:05",
+        "updated_at": "2025-03-13 21:45:32",
+        "image": "images/de417e6a-f17f-4e09-9788-d84e9c0291fc.png"
+    },
+    {
+        "id": 19,
+        "default_name": "Homemade food",
+        "order": 4,
+        "is_active": 1,
+        "created_at": "2024-12-25 21:22:02",
+        "updated_at": "2025-03-27 02:24:18",
+        "image": "images/9ebd9bf8-1eda-4618-a6ef-a746cbe13621.jpg"
+    },
+    {
+        "id": 27,
+        "default_name": "Banks",
+        "order": 9,
+        "is_active": 1,
+        "created_at": "2024-12-26 00:03:38",
+        "updated_at": "2025-03-13 21:48:46",
+        "image": "images/1b329771-8c0c-49c9-9a7c-7457c5b26055.jpg"
+    },
+    {
+        "id": 28,
+        "default_name": "Car services",
+        "order": 14,
+        "is_active": 1,
+        "created_at": "2024-12-26 00:05:11",
+        "updated_at": "2025-03-13 21:48:36",
+        "image": "images/4de7c945-6420-4b67-896a-af36e2f20f68.jpg"
+    },
+    {
+        "id": 29,
+        "default_name": "Pharmacies",
+        "order": 8,
+        "is_active": 1,
+        "created_at": "2024-12-26 00:06:13",
+        "updated_at": "2025-03-13 21:46:09",
+        "image": "images/05e2df32-1816-420b-a271-7ff417301f4f.jpg"
+    },
+    {
+        "id": 30,
+        "default_name": "Fashion & Beauty",
+        "order": 5,
+        "is_active": 1,
+        "created_at": "2024-12-26 00:07:17",
+        "updated_at": "2025-03-13 21:45:41",
+        "image": "images/36b4afc6-31be-41c3-9680-1ea90b19d690.png"
+    },
+    {
+        "id": 42,
+        "default_name": "workshopandfactorysupplies",
+        "order": 21,
+        "is_active": 1,
+        "created_at": "2025-03-03 22:32:50",
+        "updated_at": "2025-03-13 21:49:38",
+        "image": "images/14ab495c-a7ba-46ec-811b-287dbc9a9af2.jpg"
+    },
+    {
+        "id": 43,
+        "default_name": "Electronics",
+        "order": 20,
+        "is_active": 1,
+        "created_at": "2025-03-03 22:34:48",
+        "updated_at": "2025-03-13 21:49:20",
+        "image": "images/328dd1d5-9712-4a3f-bd04-90d8dfd465f0.jpg"
+    },
+    {
+        "id": 44,
+        "default_name": "cafes",
+        "order": 3,
+        "is_active": 1,
+        "created_at": "2025-03-03 23:24:26",
+        "updated_at": "2025-03-27 02:24:07",
+        "image": "images/dce0bf80-5eac-41b1-a5c9-72d154a64542.jpg"
+    },
+    {
+        "id": 47,
+        "default_name": "Groceries",
+        "order": 2,
+        "is_active": 1,
+        "created_at": "2025-03-13 19:01:47",
+        "updated_at": "2025-03-27 02:42:46",
+        "image": "images/ffd69eff-fe67-4779-81a8-f09503bb8463.jpg"
+    },
+    {
+        "id": 48,
+        "default_name": "Legal & Real Estate Services",
+        "order": 16,
+        "is_active": 1,
+        "created_at": "2025-03-13 19:56:57",
+        "updated_at": "2025-03-13 21:47:50",
+        "image": "images/ac3150d9-cca1-43d1-bac8-418bb24e5cff.jpg"
+    },
+    {
+        "id": 49,
+        "default_name": "Finishing & Decor",
+        "order": 19,
+        "is_active": 1,
+        "created_at": "2025-03-13 20:46:57",
+        "updated_at": "2025-03-13 21:45:08",
+        "image": "images/3bb51e65-21dc-4c18-9257-4463487ff5f1.jpg"
+    }
+]
