@@ -609,13 +609,19 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	// Driver profile (admin-managed)
 	driverRepo := driverRepository.NewDriverRepository(db)
 	driverSvc := driverService.NewDriverService(driverRepo, userRepository, userRepository, bunnySvc)
-	adminDriverHandler := adminDriverHandlers.NewAdminDriverHandler(driverSvc)
+	adminDriverHandler := adminDriverHandlers.NewAdminDriverHandler(driverSvc, userSvc)
 
 	adminDrivers := v1.Group("/admin/drivers",
 		authMW,
 		prefLang,
 		middleware.RequireAdmin(),
 	)
+	drivers := v1.Group("/drivers",
+		authMW,
+		prefLang,
+		middleware.RequireAdminOrStoreOwner(),
+	)
+	drivers.Get("", adminDriverHandler.ListDrivers)
 	adminDrivers.Get("/:driverId/profile", adminDriverHandler.GetDriverProfile)
 	adminDrivers.Put("/:driverId/profile", adminDriverHandler.UpdateDriverProfile)
 
