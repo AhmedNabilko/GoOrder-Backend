@@ -750,9 +750,8 @@ func (s *UserService) ListUsers(ctx context.Context, req dto.UserListQueryReques
 			CreatedAt:     u.CreatedAt,
 		}
 
-		// Attach wallet ID (best-effort — nil if wallet not yet created for user)
-		if w, wErr := s.walletRepo.GetByUserID(ctx, u.ID); wErr == nil && w != nil {
-			resp.WalletID = &w.ID
+		if u.WalletID != nil {
+			resp.WalletID = u.WalletID
 		}
 
 		// Compute profile_completed for drivers

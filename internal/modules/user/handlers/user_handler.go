@@ -452,6 +452,7 @@ func (h *UserHandler) UpgradeUserRole(c *fiber.Ctx) error {
 // @Description  For driver users, includes a `profile_completed` boolean field indicating whether their driver profile is complete.
 // @Description  A driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.
 // @Description  Images are optional and do NOT affect completion status.
+// @Description  Includes each user's `wallet_id` when a wallet exists.
 // @ID           list-users
 // @Tags         admin
 // @Produce      json

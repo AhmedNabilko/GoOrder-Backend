@@ -3073,6 +3073,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/admin/stores/{store_id}/wallet": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "wallets"
+                ],
+                "summary": "Get wallet by store ID (admin)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Store ID",
+                        "name": "store_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/updates": {
             "get": {
                 "security": [
@@ -13609,7 +13645,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns a paginated list of all users in the system with optional sorting. Admin role required.\nFor driver users, includes a ` + "`" + `profile_completed` + "`" + ` boolean field indicating whether their driver profile is complete.\nA driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.\nImages are optional and do NOT affect completion status.",
+                "description": "Returns a paginated list of all users in the system with optional sorting. Admin role required.\nFor driver users, includes a ` + "`" + `profile_completed` + "`" + ` boolean field indicating whether their driver profile is complete.\nA driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.\nImages are optional and do NOT affect completion status.\nIncludes each user's ` + "`" + `wallet_id` + "`" + ` when a wallet exists.",
                 "produces": [
                     "application/json"
                 ],

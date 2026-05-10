@@ -624,6 +624,14 @@ func (r *UserRepository) FindAll(ctx context.Context, req dto.UserListQueryReque
 		}
 	}
 
+	query = query.Joins(`LEFT JOIN LATERAL (
+		SELECT id
+		FROM wallets w
+		WHERE w.user_id = users.id AND w.deleted_at IS NULL
+		ORDER BY w.created_at DESC, w.updated_at DESC, w.id DESC
+		LIMIT 1
+	) wallet ON true`).Select("users.*, wallet.id AS wallet_id")
+
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, apperrors.InternalServerError("Failed to count users", err)

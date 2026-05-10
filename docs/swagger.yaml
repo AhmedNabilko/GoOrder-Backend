@@ -5728,6 +5728,28 @@ paths:
       summary: List menu items across stores (Admin)
       tags:
       - menu-items
+  /api/v1/admin/stores/{store_id}/wallet:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: Store ID
+        in: path
+        name: store_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+      security:
+      - BearerAuth: []
+      summary: Get wallet by store ID (admin)
+      tags:
+      - wallets
   /api/v1/admin/stores/catalog/import/templates:
     get:
       description: Downloads ZIP archive containing CSV templates for importing store
@@ -12728,6 +12750,7 @@ paths:
         For driver users, includes a `profile_completed` boolean field indicating whether their driver profile is complete.
         A driver profile is complete when assigned_city_id, max_concurrent_orders, platform_commission, vehicle_type, and license_plate are all set.
         Images are optional and do NOT affect completion status.
+        Includes each user's `wallet_id` when a wallet exists.
       operationId: list-users
       parameters:
       - default: en

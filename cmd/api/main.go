@@ -797,6 +797,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	adminStore.Post("", adminStoreHandler.CreateStore)
 	adminStore.Get("/:id", adminStoreHandler.AdminGetStore)
 	adminStore.Put("/:id", adminStoreHandler.AdminUpdateStore)
+	adminStore.Get("/:store_id/wallet", walletHandler.AdminGetWalletByStoreID)
 	adminStore.Patch("/:id/status", adminStoreHandler.UpdateStoreStatus)
 	adminStore.Patch("/:id/featured", adminStoreHandler.ToggleFeatured)
 	adminStore.Get("/:id/status-reason", adminStoreHandler.GetStoreStatusReason)

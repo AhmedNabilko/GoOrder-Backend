@@ -77,6 +77,7 @@ type User struct {
 	// Security
 	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`
 	TokenVersion int        `gorm:"not null;default:1" json:"-"` // Incremented on role change to invalidate old tokens
+	WalletID     *uuid.UUID `gorm:"column:wallet_id;->;-:migration" json:"-"`
 
 	// Timestamps are inherited from BaseModel (CreatedAt, UpdatedAt, DeletedAt)
 }

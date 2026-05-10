@@ -18,6 +18,7 @@ import (
 type WalletService interface {
 	DeductForDeliveredOrder(ctx context.Context, order *ordermodels.Order) error
 	GetWalletByUserID(ctx context.Context, userID uuid.UUID) (*walletmodels.Wallet, error)
+	GetWalletByStoreID(ctx context.Context, storeID uuid.UUID) (*walletmodels.Wallet, error)
 	GetOrCreateWalletByUserID(ctx context.Context, userID uuid.UUID) (*walletmodels.Wallet, error)
 	GetWalletByID(ctx context.Context, id uuid.UUID) (*walletmodels.Wallet, error)
 	ListWallets(ctx context.Context, search string, page, pageSize int, sortBy, sortDir string) ([]walletmodels.Wallet, int64, error)
@@ -96,6 +97,18 @@ func (s *walletService) DeductForDeliveredOrder(ctx context.Context, order *orde
 
 func (s *walletService) GetWalletByUserID(ctx context.Context, userID uuid.UUID) (*walletmodels.Wallet, error) {
 	return s.repo.GetByUserID(ctx, userID)
+}
+
+func (s *walletService) GetWalletByStoreID(ctx context.Context, storeID uuid.UUID) (*walletmodels.Wallet, error) {
+	store, err := s.storeRepo.GetByID(ctx, storeID)
+	if err != nil {
+		return nil, err
+	}
+	if store == nil {
+		return nil, gorm.ErrRecordNotFound
+	}
+
+	return s.GetOrCreateWalletByUserID(ctx, store.OwnerID)
 }
 
 func (s *walletService) GetOrCreateWalletByUserID(ctx context.Context, userID uuid.UUID) (*walletmodels.Wallet, error) {

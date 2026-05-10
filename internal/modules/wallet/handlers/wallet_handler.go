@@ -10,7 +10,7 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/contextutil"
 	apperrors "github.com/robaa12/goorder-backend/internal/common/errors"
 	"github.com/robaa12/goorder-backend/internal/common/responses"
-	"github.com/robaa12/goorder-backend/internal/modules/wallet/dto"
+	walletdto "github.com/robaa12/goorder-backend/internal/modules/wallet/dto"
 	walletmodels "github.com/robaa12/goorder-backend/internal/modules/wallet/models"
 	walletsvc "github.com/robaa12/goorder-backend/internal/modules/wallet/service"
 )
@@ -101,6 +101,36 @@ func (h *WalletHandler) AdminListWallets(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, "Wallets retrieved", map[string]interface{}{"items": items, "total": total, "page": page, "page_size": pageSize})
+}
+
+// Admin: Get wallet by store ID
+// @Summary Get wallet by store ID (admin)
+// @Tags wallets
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param store_id path string true "Store ID"
+// @Success 200 {object} responses.Response
+// @Router /api/v1/admin/stores/{store_id}/wallet [get]
+func (h *WalletHandler) AdminGetWalletByStoreID(c *fiber.Ctx) error {
+	storeIDStr := c.Params("store_id")
+	storeID, err := uuid.Parse(storeIDStr)
+	if err != nil {
+		return responses.Error(c, apperrors.BadRequest("Invalid store id", err))
+	}
+
+	w, err := h.svc.GetWalletByStoreID(c.UserContext(), storeID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return responses.Error(c, apperrors.NotFound("Wallet not found", err))
+		}
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.Error(c, appErr)
+		}
+		return responses.Error(c, apperrors.InternalServerError("Failed to get wallet", err))
+	}
+
+	return responses.OK(c, "Wallet retrieved", walletdto.ToWalletResponse(w))
 }
 
 // Admin: Get wallet by ID
