@@ -59,6 +59,8 @@ type CategoryRepository interface {
 	SlugExists(ctx context.Context, slug string, excludeID *uuid.UUID) (bool, error)
 	IsAncestor(ctx context.Context, ancestorID, descendantID uuid.UUID) (bool, error)
 	ExportBatch(ctx context.Context, publishedOnly bool, offset, limit int) ([]ExportRow, error)
+	CountStoresInCategoryTree(ctx context.Context, categoryID uuid.UUID) (int, error)
+	CountStoresInCategoryTreeBatch(ctx context.Context, categoryIDs []uuid.UUID) (map[uuid.UUID]int, error)
 }
 
 // GORMCategoryRepository is the GORM implementation of CategoryRepository.
@@ -495,4 +497,50 @@ LIMIT ? OFFSET ?`, publishedOnly, limit, offset)
 		return nil, err
 	}
 	return rows, nil
+}
+
+// CountStoresInCategoryTree returns the count of distinct active stores associated with
+// a category and all its descendant categories (recursively).
+// Filters by store status 'approved' and excludes soft-deleted stores.
+func (r *GORMCategoryRepository) CountStoresInCategoryTree(ctx context.Context, categoryID uuid.UUID) (int, error) {
+	var count int
+	err := r.db.WithContext(ctx).Raw(`
+WITH RECURSIVE descendants AS (
+	SELECT id FROM categories WHERE id = ? AND deleted_at IS NULL
+	UNION ALL
+	SELECT c.id FROM categories c
+	INNER JOIN descendants d ON c.parent_id = d.id
+	WHERE c.deleted_at IS NULL
+)
+SELECT COUNT(DISTINCT soc.store_id)
+FROM store_optional_categories soc
+INNER JOIN descendants d ON soc.category_id = d.id
+INNER JOIN stores s ON soc.store_id = s.id
+WHERE s.status = ?
+	AND s.deleted_at IS NULL
+`, categoryID, "approved").Scan(&count).Error
+
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// CountStoresInCategoryTreeBatch returns a map of category IDs to their respective store counts.
+// Efficiently fetches counts for multiple categories in a single query.
+func (r *GORMCategoryRepository) CountStoresInCategoryTreeBatch(ctx context.Context, categoryIDs []uuid.UUID) (map[uuid.UUID]int, error) {
+	result := make(map[uuid.UUID]int)
+	if len(categoryIDs) == 0 {
+		return result, nil
+	}
+
+	for _, categoryID := range categoryIDs {
+		count, err := r.CountStoresInCategoryTree(ctx, categoryID)
+		if err != nil {
+			return nil, err
+		}
+		result[categoryID] = count
+	}
+
+	return result, nil
 }

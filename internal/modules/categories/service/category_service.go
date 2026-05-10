@@ -120,7 +120,7 @@ func (s *categoryService) Create(ctx context.Context, req *dto.CreateCategoryReq
 		return nil, apperrors.InternalServerError("Failed to fetch created category", err)
 	}
 
-	return buildResponse(created, lang), nil
+	return buildResponse(created, lang, 0), nil
 }
 
 // resolveSlug determines the slug for a new category.
@@ -196,9 +196,16 @@ func (s *categoryService) GetByID(ctx context.Context, id uuid.UUID, lang string
 	if err != nil {
 		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
 	}
-	return buildResponse(cat, lang), nil
+	// Fetch store count for this category
+	storeCount, err := s.repo.CountStoresInCategoryTree(ctx, id)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch store count", err)
+	}
+
+	return buildResponse(cat, lang, storeCount), nil
 }
 
+// GetByID fetches a single category by UUID and returns a translated response.
 // GetBySlug fetches a single category by slug and returns a translated response.
 // Excludes soft-deleted categories.
 func (s *categoryService) GetBySlug(ctx context.Context, slug string, lang string) (*dto.CategoryResponse, error) {
@@ -206,7 +213,13 @@ func (s *categoryService) GetBySlug(ctx context.Context, slug string, lang strin
 	if err != nil {
 		return nil, apperrors.NewAppError("category.not_found", "Category not found", http.StatusNotFound, err)
 	}
-	return buildResponse(cat, lang), nil
+	// Fetch store count for this category
+	storeCount, err := s.repo.CountStoresInCategoryTree(ctx, cat.ID)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch store count", err)
+	}
+
+	return buildResponse(cat, lang, storeCount), nil
 }
 
 // ─── List ───────────────────────────────────────────────────────────────────
@@ -228,9 +241,21 @@ func (s *categoryService) List(ctx context.Context, params ListParams, lang stri
 		return nil, 0, apperrors.InternalServerError("Failed to list categories", err)
 	}
 
+	// Batch fetch store counts for all returned categories
+	categoryIDs := make([]uuid.UUID, 0, len(cats))
+	for i := range cats {
+		categoryIDs = append(categoryIDs, cats[i].ID)
+	}
+
+	storeCounts, err := s.repo.CountStoresInCategoryTreeBatch(ctx, categoryIDs)
+	if err != nil {
+		return nil, 0, apperrors.InternalServerError("Failed to fetch store counts", err)
+	}
+
 	resp := make([]dto.CategoryResponse, 0, len(cats))
 	for i := range cats {
-		resp = append(resp, *buildResponse(&cats[i], lang))
+		count := storeCounts[cats[i].ID]
+		resp = append(resp, *buildResponse(&cats[i], lang, count))
 	}
 	return resp, total, nil
 }
@@ -246,9 +271,20 @@ func (s *categoryService) ListUsed(ctx context.Context, source, lang string, sor
 		return nil, apperrors.InternalServerError("Failed to list categories", err)
 	}
 
+	categoryIDs := make([]uuid.UUID, 0, len(cats))
+	for i := range cats {
+		categoryIDs = append(categoryIDs, cats[i].ID)
+	}
+
+	storeCounts, err := s.repo.CountStoresInCategoryTreeBatch(ctx, categoryIDs)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch store counts", err)
+	}
+
 	resp := make([]dto.CategoryResponse, 0, len(cats))
 	for i := range cats {
-		resp = append(resp, *buildResponse(&cats[i], lang))
+		count := storeCounts[cats[i].ID]
+		resp = append(resp, *buildResponse(&cats[i], lang, count))
 	}
 	return resp, nil
 }
@@ -260,9 +296,20 @@ func (s *categoryService) ListUsedInZone(ctx context.Context, zoneID uuid.UUID, 
 		return nil, apperrors.InternalServerError("Failed to list categories", err)
 	}
 
+	categoryIDs := make([]uuid.UUID, 0, len(cats))
+	for i := range cats {
+		categoryIDs = append(categoryIDs, cats[i].ID)
+	}
+
+	storeCounts, err := s.repo.CountStoresInCategoryTreeBatch(ctx, categoryIDs)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch store counts", err)
+	}
+
 	resp := make([]dto.CategoryResponse, 0, len(cats))
 	for i := range cats {
-		resp = append(resp, *buildResponse(&cats[i], lang))
+		count := storeCounts[cats[i].ID]
+		resp = append(resp, *buildResponse(&cats[i], lang, count))
 	}
 	return resp, nil
 }
@@ -277,9 +324,15 @@ func (s *categoryService) ListTree(ctx context.Context, publishedOnly bool, lang
 		return nil, apperrors.InternalServerError("Failed to fetch category tree", err)
 	}
 
+	allCategoryIDs := collectAllCategoryIDsFromTree(cats)
+	storeCounts, err := s.repo.CountStoresInCategoryTreeBatch(ctx, allCategoryIDs)
+	if err != nil {
+		return nil, apperrors.InternalServerError("Failed to fetch store counts", err)
+	}
+
 	resp := make([]dto.CategoryResponse, 0, len(cats))
 	for i := range cats {
-		resp = append(resp, *buildResponse(&cats[i], lang))
+		resp = append(resp, *buildResponseWithCounts(&cats[i], lang, storeCounts))
 	}
 	return resp, nil
 }
@@ -368,7 +421,7 @@ func (s *categoryService) Update(ctx context.Context, id uuid.UUID, req *dto.Upd
 	if err != nil {
 		return nil, apperrors.InternalServerError("Failed to fetch updated category", err)
 	}
-	return buildResponse(updated, lang), nil
+	return buildResponse(updated, lang, 0), nil
 }
 
 // ─── Delete ─────────────────────────────────────────────────────────────────
@@ -417,8 +470,6 @@ func (s *categoryService) ExportCSV(ctx context.Context, w io.Writer, publishedO
 
 	return cw.Error()
 }
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
 
 // validateTranslationCoverage ensures every supported language has a translation entry.
 func (s *categoryService) validateTranslationCoverage(inputs []dto.TranslationInput) error {
@@ -508,8 +559,24 @@ func buildCategoryImages(imageURLs []string) []models.CategoryImage {
 	return images
 }
 
+// collectAllCategoryIDsFromTree recursively collects all category IDs from a tree structure.
+func collectAllCategoryIDsFromTree(cats []models.Category) []uuid.UUID {
+	var ids []uuid.UUID
+	var collect func(cat *models.Category)
+	collect = func(cat *models.Category) {
+		ids = append(ids, cat.ID)
+		for i := range cat.Children {
+			collect(&cat.Children[i])
+		}
+	}
+	for i := range cats {
+		collect(&cats[i])
+	}
+	return ids
+}
+
 // buildResponse assembles a CategoryResponse from a Category model for the given lang.
-func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
+func buildResponse(cat *models.Category, lang string, storeCount int) *dto.CategoryResponse {
 	name, description := resolveTranslation(cat.Translations, lang)
 
 	resp := &dto.CategoryResponse{
@@ -526,6 +593,7 @@ func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
 		Description:  description,
 		CreatedAt:    cat.CreatedAt,
 		UpdatedAt:    cat.UpdatedAt,
+		StoreCount:   storeCount,
 	}
 
 	if len(cat.Images) > 0 {
@@ -548,9 +616,14 @@ func buildResponse(cat *models.Category, lang string) *dto.CategoryResponse {
 		resp.ParentID = &s
 	}
 
-	for _, child := range cat.Children {
-		resp.Children = append(resp.Children, *buildResponse(&child, lang))
-	}
+	return resp
+}
 
+// buildResponseWithCounts builds category responses recursively using a map of pre-fetched store counts.
+func buildResponseWithCounts(cat *models.Category, lang string, storeCounts map[uuid.UUID]int) *dto.CategoryResponse {
+	resp := buildResponse(cat, lang, storeCounts[cat.ID])
+	for i := range cat.Children {
+		resp.Children = append(resp.Children, *buildResponseWithCounts(&cat.Children[i], lang, storeCounts))
+	}
 	return resp
 }

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"mime/multipart"
 
 	"github.com/gofiber/fiber/v2"
@@ -11,18 +12,39 @@ import (
 	"github.com/robaa12/goorder-backend/internal/common/responses"
 	"github.com/robaa12/goorder-backend/internal/common/validators"
 	adminDto "github.com/robaa12/goorder-backend/internal/modules/admin/dto"
-	"github.com/robaa12/goorder-backend/internal/modules/driver/service"
+	driverservice "github.com/robaa12/goorder-backend/internal/modules/driver/service"
+	userdto "github.com/robaa12/goorder-backend/internal/modules/user/dto"
+	userservice "github.com/robaa12/goorder-backend/internal/modules/user/service"
 	"github.com/robaa12/goorder-backend/internal/pkg/i18n"
 )
 
+type driverProfileService interface {
+	GetDriverProfile(ctx context.Context, userID uuid.UUID, lang string) (*adminDto.DriverProfileResponse, error)
+	UpdateDriverProfileWithImages(
+		ctx context.Context,
+		driverUserID uuid.UUID,
+		req *adminDto.UpdateDriverProfileRequest,
+		images [3]multipart.File,
+		headers [3]*multipart.FileHeader,
+	) (*adminDto.DriverProfileResponse, error)
+}
+
+type userListService interface {
+	ListUsers(ctx context.Context, req userdto.UserListQueryRequest) (*userdto.PaginatedUserResponse, error)
+}
+
 // AdminDriverHandler handles admin-facing driver profile endpoints.
 type AdminDriverHandler struct {
-	driverService *service.DriverService
+	driverService driverProfileService
+	userService   userListService
 }
 
 // NewAdminDriverHandler creates a new AdminDriverHandler.
-func NewAdminDriverHandler(driverService *service.DriverService) *AdminDriverHandler {
-	return &AdminDriverHandler{driverService: driverService}
+func NewAdminDriverHandler(driverService *driverservice.DriverService, userService *userservice.UserService) *AdminDriverHandler {
+	return &AdminDriverHandler{
+		driverService: driverService,
+		userService:   userService,
+	}
 }
 
 // GetDriverProfile godoc
@@ -145,4 +167,54 @@ func (h *AdminDriverHandler) UpdateDriverProfile(c *fiber.Ctx) error {
 	}
 
 	return responses.OK(c, i18n.T(lang, "driver.profile_updated"), result)
+}
+
+// ListDrivers godoc
+// @Summary      List drivers (admin or store owner)
+// @Description  Returns a paginated list of users with role forced to `driver`.
+// @Description  Accessible by admin and store_owner roles.
+// @ID           list-drivers
+// @Tags         driver
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Accept-Language   header string false "Response language (en or ar)" default(en)
+// @Param        page              query  int    false "Page number (default: 1)"
+// @Param        limit             query  int    false "Items per page (default: 20, max: 100)"
+// @Param        search            query  string false "Search by name, email, or phone"
+// @Param        email             query  string false "Filter by email (partial match)"
+// @Param        phone             query  string false "Filter by phone (partial match)"
+// @Param        name              query  string false "Filter by name (partial match)"
+// @Param        status            query  string false "Filter by status (active, inactive, suspended, pending)"
+// @Param        profile_completed query  bool   false "Filter drivers by profile completion (true/false)"
+// @Param        sort_by           query  string false "Sort field: created_at, email, first_name, role, status" default(created_at)
+// @Param        sort_dir          query  string false "Sort direction: asc, desc" default(desc)
+// @Success      200 {object} responses.Response{data=userdto.PaginatedUserResponse}
+// @Failure      401 {object} responses.ErrorResponse
+// @Failure      403 {object} responses.ErrorResponse
+// @Failure      400 {object} responses.ErrorResponse
+// @Router       /api/v1/drivers [get]
+func (h *AdminDriverHandler) ListDrivers(c *fiber.Ctx) error {
+	lang := contextutil.GetLang(c)
+
+	var req userdto.UserListQueryRequest
+	if err := c.QueryParser(&req); err != nil {
+		return responses.I18nError(c, apperrors.BadRequest("Invalid query parameters", err), lang)
+	}
+
+	// Force role filter for this endpoint regardless of caller input.
+	req.Role = "driver"
+
+	if err := validators.ValidateStructI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	result, err := h.userService.ListUsers(c.Context(), req)
+	if err != nil {
+		if appErr, ok := err.(*apperrors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, apperrors.InternalServerError("Failed to list drivers", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "users.fetched"), result)
 }
