@@ -65,4 +65,5 @@ type CategoryResponse struct {
 	Children     []CategoryResponse      `json:"children,omitempty"`
 	CreatedAt    time.Time               `json:"created_at"               example:"2026-03-01T12:00:00Z"`
 	UpdatedAt    time.Time               `json:"updated_at"               example:"2026-03-10T08:30:00Z"`
+	StoreCount   int                     `json:"store_count"              example:"5"`
 }

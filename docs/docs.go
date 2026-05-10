@@ -16817,6 +16817,10 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 1
                 },
+                "store_count": {
+                    "type": "integer",
+                    "example": 5
+                },
                 "updated_at": {
                     "type": "string",
                     "example": "2026-03-10T08:30:00Z"

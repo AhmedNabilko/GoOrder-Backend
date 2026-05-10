@@ -744,6 +744,9 @@ definitions:
       sort_order:
         example: 1
         type: integer
+      store_count:
+        example: 5
+        type: integer
       updated_at:
         example: "2026-03-10T08:30:00Z"
         type: string
