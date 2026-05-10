@@ -5181,8 +5181,7 @@
                         "description": "Items per page, 1–100 (default: 20)",
                         "name": "limit",
                         "in": "query"
-                    }
-                    ,
+                    },
                     {
                         "type": "string",
                         "description": "Sort field: sort_order, created_at, name",
@@ -5467,8 +5466,7 @@
                         "name": "source",
                         "in": "query",
                         "required": true
-                    }
-                    ,
+                    },
                     {
                         "type": "string",
                         "description": "Sort field: sort_order, created_at, name",

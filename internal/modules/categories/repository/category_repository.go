@@ -19,9 +19,9 @@ const (
 
 // UsageFilter defines query parameters for listing categories by entity usage.
 type UsageFilter struct {
-	Source string
-	ZoneID *uuid.UUID
-	SortBy string // optional sort field
+	Source  string
+	ZoneID  *uuid.UUID
+	SortBy  string // optional sort field
 	SortDir string // optional sort direction
 }
 
