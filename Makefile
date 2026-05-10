@@ -1,4 +1,4 @@
-.PHONY: help build run test clean docker-build docker-up docker-down docker-deploy docker-deploy-manual migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get seed seed-docker seed-reset
+.PHONY: help build run test clean docker-build docker-up docker-down docker-deploy docker-deploy-manual migrate-up migrate-down migrate-create db-reset dev dev-infra dev-local dev-local-air migrate-docker-up auth-login auth-token api-get seed seed-docker seed-reset seed-reset-docker
 
 # Variables
 APP_NAME=goorder-backend
@@ -262,6 +262,26 @@ seed-docker: ## Seed database with demo data using Docker
 		-w /app \
 		golang:1.25-alpine \
 		sh -c "apk add --no-cache git >/dev/null && go run cmd/seed/main.go"
+
+# Reset seeded application data via Docker while preserving registered users
+seed-reset-docker: ## Truncate seeded data except users via Docker, then seed again
+	@echo "Resetting seeded data via Docker while preserving users..."
+	@docker compose up -d postgres redis
+	@postgres_container_id=$$(docker compose ps -q postgres); \
+	network_name=$$(docker inspect -f '{{range $$k, $$v := .NetworkSettings.Networks}}{{$$k}}{{end}}' "$$postgres_container_id"); \
+	if [ -z "$$network_name" ]; then \
+		echo "Failed to determine Docker network for postgres service"; \
+		exit 1; \
+	fi; \
+	docker run --rm \
+		--network "$$network_name" \
+		--env-file .env \
+		-e DB_HOST=postgres \
+		-e DB_PORT=5432 \
+		-v "$$(pwd):/app" \
+		-w /app \
+		golang:1.25-alpine \
+		sh -c "apk add --no-cache git >/dev/null && go run cmd/seed/main.go --reset-preserve-users"
 
 # Reset seeded application data but keep registered users
 seed-reset: ## Truncate seeded data except users, then seed demo data again
