@@ -263,14 +263,8 @@ seed-docker: ## Seed database with demo data using Docker
 		golang:1.25-alpine \
 		sh -c "apk add --no-cache git >/dev/null && go run cmd/seed/main.go"
 
-# Reset database and seed with demo data
-seed-reset: ## Drop database, run migrations, then seed with demo data
-	@echo "Resetting database and seeding with demo data..."
-	@docker compose down -v
-	@docker compose up -d postgres
-	@echo "Waiting for PostgreSQL to start..."
-	@sleep 3
-	@$(MAKE) migrate-docker-up
-	@echo "Running seeding script..."
-	@$(MAKE) seed-docker
-	@echo "Database reset and seeding complete"
+# Reset seeded application data but keep registered users
+seed-reset: ## Truncate seeded data except users, then seed demo data again
+	@echo "Resetting seeded data while preserving users..."
+	@go run cmd/seed/main.go --reset-preserve-users
+	@echo "Seed reset complete"

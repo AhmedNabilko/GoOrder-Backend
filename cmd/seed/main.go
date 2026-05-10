@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"time"
@@ -18,6 +19,8 @@ type seedStep struct {
 
 func main() {
 	startTime := time.Now()
+	resetPreserveUsers := flag.Bool("reset-preserve-users", false, "Truncate all seed data except registered users before seeding")
+	flag.Parse()
 
 	// Initialize logger
 	logger.InitLogger("development")
@@ -38,6 +41,13 @@ func main() {
 
 	// Get database instance
 	db := database.GetDB()
+
+	if *resetPreserveUsers {
+		logger.Info("Resetting seed data while preserving registered users...")
+		if err := seed.ResetSeedDataPreserveUsers(db); err != nil {
+			logger.Fatal(err, "Failed to reset seed data")
+		}
+	}
 
 	// Check for existing demo data (idempotency marker)
 	if seed.DemoDataExists(db) {
