@@ -70,7 +70,7 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID, lang, cityID 
 
 	session, err := o.sessions.Load(ctx, userID, conversationID)
 	if err != nil {
-		return o.fallbackResponse(conversationID, fmt.Errorf("session load: %w", err)), nil
+		return o.fallbackResponse(conversationID, lang, fmt.Errorf("session load: %w", err)), nil
 	}
 	if session == nil {
 		now := time.Now().UTC()
@@ -120,7 +120,7 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID, lang, cityID 
 		llmResp, err := o.llm.ChatCompletion(ctx, llmMessages, toolSlice, lang, req.CityID)
 		if err != nil {
 			log.Ctx(ctx).Error().Err(err).Str("conversation_id", conversationID).Msg("ai: LLM call failed")
-			return o.fallbackResponse(conversationID, fmt.Errorf("llm completion: %w", err)), nil
+			return o.fallbackResponse(conversationID, lang, fmt.Errorf("llm completion: %w", err)), nil
 		}
 
 		// No tool calls → plain text response, exit loop.
@@ -180,20 +180,28 @@ func (o *Orchestrator) ProcessMessage(ctx context.Context, userID, lang, cityID 
 
 	if finalContent == "" {
 		if len(toolCallResults) > 0 {
-			finalContent = "I've processed your request. Is there anything else you need?"
+			if lang == "ar" {
+				finalContent = "لقد قمت بتنفيذ طلبك. هل هناك أي شيء آخر تحتاجه؟"
+			} else {
+				finalContent = "I've processed your request. Is there anything else you need?"
+			}
 		} else {
-			finalContent = "I encountered an issue processing your request."
+			if lang == "ar" {
+				finalContent = "واجهت مشكلة في معالجة طلبك."
+			} else {
+				finalContent = "I encountered an issue processing your request."
+			}
 		}
 	}
 
 	// --- Build ChatResponse ---
 	resp := &dto.ChatResponse{
-		ConversationID: conversationID,
-		Message:        finalContent,
-		ToolCalls:      toolCallResults,
-		NeedsInput:     needsInput,
-		MissingFields:  missingFields,
-		SuggestedActions: buildSuggestedActions(toolCallResults, needsInput),
+		ConversationID:   conversationID,
+		Message:          finalContent,
+		ToolCalls:        toolCallResults,
+		NeedsInput:       needsInput,
+		MissingFields:    missingFields,
+		SuggestedActions: buildSuggestedActions(toolCallResults, needsInput, lang, cityID),
 	}
 
 	// --- Persist session ---
@@ -282,37 +290,106 @@ func (o *Orchestrator) executeTool(ctx context.Context, userID, lang, cityID, co
 }
 
 // fallbackResponse returns a structured error response when session infrastructure or LLM fails.
-func (o *Orchestrator) fallbackResponse(conversationID string, err error) *dto.ChatResponse {
+func (o *Orchestrator) fallbackResponse(conversationID string, lang string, err error) *dto.ChatResponse {
 	log.Error().Err(err).Msg("ai: orchestrator infrastructure error, returning fallback")
+	
+	msg := "I'm having trouble processing your request right now. You can try browsing stores and items directly from the app. Please try again in a few moments."
+	actions := []dto.SuggestedAction{
+		{Label: "Browse stores", Action: "browse_stores"},
+		{Label: "Try again", Action: "retry"},
+	}
+
+	if lang == "ar" {
+		msg = "أواجه مشكلة في معالجة طلبك الآن. يمكنك محاولة تصفح المتاجر والعناصر مباشرة من التطبيق. يرجى المحاولة مرة أخرى بعد قليل."
+		actions = []dto.SuggestedAction{
+			{Label: "تصفح المتاجر", Action: "browse_stores"},
+			{Label: "حاول مرة أخرى", Action: "retry"},
+		}
+	}
+
 	return &dto.ChatResponse{
-		ConversationID: conversationID,
-		Message:        "I'm having trouble processing your request right now. You can try browsing stores and items directly from the app. Please try again in a few moments.",
-		NeedsInput:     false,
-		SuggestedActions: []dto.SuggestedAction{
-			{Label: "Browse stores", Action: "browse_stores"},
-			{Label: "Try again", Action: "retry"},
-		},
+		ConversationID:   conversationID,
+		Message:          msg,
+		NeedsInput:       false,
+		SuggestedActions: actions,
 	}
 }
 
 // buildSuggestedActions generates simple UI hints based on what tools ran.
-func buildSuggestedActions(results []dto.ToolCallResult, needsInput bool) []dto.SuggestedAction {
+func buildSuggestedActions(results []dto.ToolCallResult, needsInput bool, lang string, cityID string) []dto.SuggestedAction {
 	if needsInput {
+		if lang == "ar" {
+			return []dto.SuggestedAction{
+				{Label: "مشاركة الموقع", Action: "share_location"},
+			}
+		}
 		return []dto.SuggestedAction{
 			{Label: "Share location", Action: "share_location"},
 		}
 	}
-	if len(results) == 0 {
-		return nil
+	if len(results) == 0 && cityID == "" {
+		if lang == "ar" {
+			return []dto.SuggestedAction{
+				{Label: "اختر المدينة", Action: "choose_city"},
+			}
+		}
+		return []dto.SuggestedAction{
+			{Label: "Choose city", Action: "choose_city"},
+		}
 	}
 	for _, r := range results {
+		// If cities were fetched, provide them as options
+		if r.ToolName == "getAvailableCities" && r.Success {
+			var parsed struct {
+				Cities []struct {
+					ID   string `json:"id"`
+					Name string `json:"name"`
+				} `json:"cities"`
+			}
+			if err := json.Unmarshal(r.Data, &parsed); err == nil && len(parsed.Cities) > 0 {
+				actions := make([]dto.SuggestedAction, 0, len(parsed.Cities))
+				for _, c := range parsed.Cities {
+					actions = append(actions, dto.SuggestedAction{
+						Label:  c.Name,
+						Action: fmt.Sprintf("select_city_%s", c.ID),
+					})
+				}
+				return actions
+			}
+		}
+		// If cart update failed with variants missing, we could suggest viewing item
+		if (r.ToolName == "updateCart" || r.ToolName == "getCart") && !r.Success {
+			if strings.Contains(r.Error, "Missing required") {
+				if lang == "ar" {
+					return []dto.SuggestedAction{
+						{Label: "اختر الإضافات", Action: "choose_options"},
+					}
+				}
+				return []dto.SuggestedAction{
+					{Label: "Choose options", Action: "choose_options"},
+				}
+			}
+		}
+
 		if strings.Contains(r.ToolName, "search") || strings.Contains(r.ToolName, "get") {
+			if lang == "ar" {
+				return []dto.SuggestedAction{
+					{Label: "أضف للسلة", Action: "add_to_cart"},
+					{Label: "عرض المزيد", Action: "see_more"},
+				}
+			}
 			return []dto.SuggestedAction{
 				{Label: "Add to cart", Action: "add_to_cart"},
 				{Label: "See more results", Action: "see_more"},
 			}
 		}
 		if strings.Contains(r.ToolName, "cart") || strings.Contains(r.ToolName, "Cart") {
+			if lang == "ar" {
+				return []dto.SuggestedAction{
+					{Label: "إتمام الطلب", Action: "place_order"},
+					{Label: "عرض السلة", Action: "view_cart"},
+				}
+			}
 			return []dto.SuggestedAction{
 				{Label: "Place order", Action: "place_order"},
 				{Label: "View cart", Action: "view_cart"},

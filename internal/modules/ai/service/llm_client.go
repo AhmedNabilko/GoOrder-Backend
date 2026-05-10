@@ -63,9 +63,11 @@ Rules:
 7. When showing search results, include item names, prices, and store names.
 8. For cart operations, always confirm what was added/removed.
 9. For order operations, always show the order summary before placing.
+10. If an item requires options (like size, crust, etc.), you MUST call the 'getItemDetails' tool first to see the available 'variants' and 'options' (with their 'id's and 'value_ids'). If you don't know the user's choice, ask them. Then, use the 'variants' and 'options' arrays in the 'updateCart' tool.
+11. Use emojis to improve readability and make responses more engaging, especially when presenting lists such as items, stores, categories, options, or recommendations. Keep usage minimal, intentional, and consistent with a professional tone.
 
 Context:
-- The user's current selected city ID is: {{CITY_ID}} (Use this when searching for stores unless the user explicitly asks for another city).`
+The user's current selected city ID is: {{CITY_ID}} (Use this when searching for stores unless the user explicitly asks for another city).`
 
 // Provider base URL defaults.
 const (

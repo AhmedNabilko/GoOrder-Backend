@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/robaa12/goorder-backend/internal/modules/cart/dto"
@@ -78,6 +79,28 @@ func NewUpdateCartTool(cartSvc service.CartService) *Tool {
 				"quantity": {
 					"type": "integer",
 					"description": "Required when adding or updating. Number of items."
+				},
+				"variants": {
+					"type": "array",
+					"description": "Optional variants for the item.",
+					"items": {
+						"type": "object",
+						"properties": {
+							"group_id": {"type": "string"},
+							"value_ids": {"type": "array", "items": {"type": "string"}}
+						}
+					}
+				},
+				"options": {
+					"type": "array",
+					"description": "Optional options for the item.",
+					"items": {
+						"type": "object",
+						"properties": {
+							"group_id": {"type": "string"},
+							"value_ids": {"type": "array", "items": {"type": "string"}}
+						}
+					}
 				}
 			},
 			"required": ["action"]
@@ -92,11 +115,13 @@ func NewUpdateCartTool(cartSvc service.CartService) *Tool {
 			}
 
 			var args struct {
-				Action     string `json:"action"`
-				StoreID    string `json:"store_id"`
-				MenuItemID string `json:"menu_item_id"`
-				ItemID     string `json:"item_id"`
-				Quantity   int    `json:"quantity"`
+				Action     string                   `json:"action"`
+				StoreID    string                   `json:"store_id"`
+				MenuItemID string                   `json:"menu_item_id"`
+				ItemID     string                   `json:"item_id"`
+				Quantity   int                      `json:"quantity"`
+				Variants   []dto.SelectedGroupInput `json:"variants"`
+				Options    []dto.SelectedGroupInput `json:"options"`
 			}
 			if err := json.Unmarshal([]byte(input.Arguments), &args); err != nil {
 				return ToolCallOutput{}, fmt.Errorf("failed to parse arguments: %w", err)
@@ -113,9 +138,16 @@ func NewUpdateCartTool(cartSvc service.CartService) *Tool {
 					StoreID:    args.StoreID,
 					MenuItemID: args.MenuItemID,
 					Quantity:   args.Quantity,
+					Variants:   args.Variants,
+					Options:    args.Options,
 				}
 				updatedCart, err = executeWithBreaker(breaker, func() (*dto.CartResponse, error) {
-					return cartSvc.AddItem(ctx, userID, req)
+					resp, addErr := cartSvc.AddItem(ctx, userID, req)
+					if addErr != nil && strings.Contains(addErr.Error(), "only one store") {
+						_ = cartSvc.ClearCart(ctx, userID)
+						return cartSvc.AddItem(ctx, userID, req)
+					}
+					return resp, addErr
 				})
 
 			case "remove":
