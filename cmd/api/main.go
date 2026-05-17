@@ -416,6 +416,13 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		cfg.OAuth.Facebook.ClientSecret,
 		cfg.OAuth.Facebook.RedirectURL,
 	)
+	appleProvider := oauth.NewAppleOAuth(
+		cfg.OAuth.Apple.ClientID,
+		cfg.OAuth.Apple.TeamID,
+		cfg.OAuth.Apple.KeyID,
+		cfg.OAuth.Apple.PrivateKey,
+		cfg.OAuth.Apple.RedirectURL,
+	)
 
 	// Initialize services
 	emailService := email.NewEmailService(&cfg.Email)
@@ -430,6 +437,7 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 		redisClient,
 		googleProvider,
 		facebookProvider,
+		appleProvider,
 		googleAllowedAudiences,
 	)
 	preferenceSvc := i18nService.NewPreferenceService(preferenceRepository)
@@ -491,6 +499,9 @@ func setupRoutes(ctx context.Context, app *fiber.App, cfg *config.Config, redisC
 	oauthGroup.Get("/google/callback", oauthHandler.GoogleCallback)
 	oauthGroup.Get("/facebook", oauthHandler.FacebookAuth)
 	oauthGroup.Get("/facebook/callback", oauthHandler.FacebookCallback)
+	oauthGroup.Get("/apple", oauthHandler.AppleAuth)
+	oauthGroup.Post("/apple/callback", oauthHandler.AppleCallback)
+	oauthGroup.Post("/apple/verify", oauthHandler.AppleMobileVerify)
 	oauthGroup.Post("/google/verify", oauthHandler.VerifyGoogleMobile)
 
 	// OAuth link (protected)

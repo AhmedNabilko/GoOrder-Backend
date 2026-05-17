@@ -78,6 +78,15 @@ type PayMobConfig struct {
 type OAuthConfig struct {
 	Google   OAuthProvider
 	Facebook OAuthProvider
+	Apple    AppleOAuthConfig
+}
+
+type AppleOAuthConfig struct {
+	ClientID    string
+	TeamID      string
+	KeyID       string
+	PrivateKey  string
+	RedirectURL string
 }
 
 type OAuthProvider struct {
@@ -222,6 +231,13 @@ func LoadConfig() (*Config, error) {
 				ClientID:     viper.GetString("FACEBOOK_APP_ID"),
 				ClientSecret: viper.GetString("FACEBOOK_APP_SECRET"),
 				RedirectURL:  viper.GetString("FACEBOOK_REDIRECT_URL"),
+			},
+			Apple: AppleOAuthConfig{
+				ClientID:    viper.GetString("APPLE_CLIENT_ID"),
+				TeamID:      viper.GetString("APPLE_TEAM_ID"),
+				KeyID:       viper.GetString("APPLE_KEY_ID"),
+				PrivateKey:  viper.GetString("APPLE_PRIVATE_KEY"),
+				RedirectURL: viper.GetString("APPLE_REDIRECT_URL"),
 			},
 		},
 		FCM: FCMConfig{

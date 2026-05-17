@@ -34,6 +34,7 @@ const (
 	ProviderLocal    AuthProvider = "local"
 	ProviderGoogle   AuthProvider = "google"
 	ProviderFacebook AuthProvider = "facebook"
+	ProviderApple    AuthProvider = "apple"
 )
 
 // User represents a user in the system

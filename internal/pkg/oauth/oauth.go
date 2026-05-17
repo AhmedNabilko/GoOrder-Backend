@@ -6,6 +6,7 @@ import "time"
 const (
 	ProviderGoogle   = "google"
 	ProviderFacebook = "facebook"
+	ProviderApple    = "apple"
 )
 
 // UserInfo holds the user information returned by an OAuth provider
@@ -24,6 +25,7 @@ type Token struct {
 	AccessToken  string
 	RefreshToken string
 	ExpiresAt    time.Time
+	IDToken      string // For providers like Apple that return an id_token
 }
 
 // Provider is the common interface for all OAuth2 providers

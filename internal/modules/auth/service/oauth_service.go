@@ -31,6 +31,7 @@ type OAuthService struct {
 	redisClient   *cache.RedisClient
 	googleOAuth   oauth.Provider
 	facebookOAuth oauth.Provider
+	appleOAuth    oauth.Provider
 	googleClients []string
 }
 
@@ -42,6 +43,7 @@ func NewOAuthService(
 	redisClient *cache.RedisClient,
 	googleOAuth oauth.Provider,
 	facebookOAuth oauth.Provider,
+	appleOAuth oauth.Provider,
 	googleClients []string,
 ) *OAuthService {
 	return &OAuthService{
@@ -51,6 +53,7 @@ func NewOAuthService(
 		redisClient:   redisClient,
 		googleOAuth:   googleOAuth,
 		facebookOAuth: facebookOAuth,
+		appleOAuth:    appleOAuth,
 		googleClients: googleClients,
 	}
 }
@@ -100,8 +103,14 @@ func (s *OAuthService) HandleCallback(provider, code, state string, meta *dto.Se
 		return nil, errors.BadRequest("Failed to exchange OAuth code", err)
 	}
 
-	// Fetch user info from the provider
-	userInfo, err := p.GetUserInfo(oauthToken.AccessToken)
+	// Fetch user info from the provider.
+	// Some providers (e.g. Apple) return user info in an id_token rather than
+	// requiring a separate API call with the access token.
+	userInfoAccessToken := oauthToken.AccessToken
+	if oauthToken.IDToken != "" {
+		userInfoAccessToken = oauthToken.IDToken
+	}
+	userInfo, err := p.GetUserInfo(userInfoAccessToken)
 	if err != nil {
 		return nil, errors.BadRequest("Failed to fetch user info from provider", err)
 	}
@@ -166,6 +175,122 @@ func (s *OAuthService) LinkProvider(userID uuid.UUID, req *dto.OAuthLinkRequest)
 	return s.upsertOAuthProvider(userID, req.Provider, userInfo.ID, oauthToken)
 }
 
+// HandleAppleCallback handles Apple's form_post callback, which includes an id_token
+// and optionally a user JSON string (first login only).
+func (s *OAuthService) HandleAppleCallback(code, idToken, userJSON, state string, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
+	if err := s.validateAndConsumeState(state, oauth.ProviderApple); err != nil {
+		return nil, err
+	}
+
+	if code == "" {
+		return nil, errors.BadRequest("Missing authorization code", nil)
+	}
+
+	oauthToken, err := s.appleOAuth.ExchangeCode(code)
+	if err != nil {
+		return nil, errors.BadRequest("Failed to exchange Apple authorization code", err)
+	}
+
+	// Use id_token from the callback if available, otherwise from the token exchange.
+	userInfoAccessToken := idToken
+	if userInfoAccessToken == "" {
+		userInfoAccessToken = oauthToken.IDToken
+	}
+	if userInfoAccessToken == "" {
+		userInfoAccessToken = oauthToken.AccessToken
+	}
+
+	userInfo, err := s.appleOAuth.GetUserInfo(userInfoAccessToken)
+	if err != nil {
+		return nil, errors.BadRequest("Failed to parse Apple user info", err)
+	}
+
+	// Apple only sends the user's name on the very first login via the user JSON param.
+	// Apply it here so the user record is created with the real name.
+	if userJSON != "" {
+		if appleProvider, ok := s.appleOAuth.(*oauth.AppleOAuth); ok {
+			firstName, lastName := appleProvider.ParseUserJSON(userJSON)
+			if firstName != "" {
+				userInfo.FirstName = firstName
+			}
+			if lastName != "" {
+				userInfo.LastName = lastName
+			}
+		}
+	}
+
+	if userInfo.Email == "" {
+		return nil, errors.BadRequest("Apple did not return an email address", nil)
+	}
+
+	user, err := s.findOrCreateUser(oauth.ProviderApple, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.upsertOAuthProvider(user.ID, oauth.ProviderApple, userInfo.ID, oauthToken); err != nil {
+		return nil, err
+	}
+
+	return s.authService.CreateSessionAndTokens(user, meta)
+}
+
+// HandleAppleMobileVerify validates an Apple authorization code from a mobile app
+// (native ASAuthorizationAppleIDButton) and returns an AuthResponse.
+// Unlike the web flow, mobile apps obtain the code directly from the OS SDK,
+// so there is no state to validate.
+func (s *OAuthService) HandleAppleMobileVerify(code, idToken, userJSON string, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
+	if code == "" {
+		return nil, errors.BadRequest("Missing authorization code", nil)
+	}
+
+	oauthToken, err := s.appleOAuth.ExchangeCode(code)
+	if err != nil {
+		return nil, errors.BadRequest("Failed to exchange Apple authorization code", err)
+	}
+
+	// Use id_token from the mobile SDK if provided, otherwise from the token exchange.
+	userInfoAccessToken := idToken
+	if userInfoAccessToken == "" {
+		userInfoAccessToken = oauthToken.IDToken
+	}
+	if userInfoAccessToken == "" {
+		userInfoAccessToken = oauthToken.AccessToken
+	}
+
+	userInfo, err := s.appleOAuth.GetUserInfo(userInfoAccessToken)
+	if err != nil {
+		return nil, errors.BadRequest("Failed to parse Apple user info", err)
+	}
+
+	if userJSON != "" {
+		if appleProvider, ok := s.appleOAuth.(*oauth.AppleOAuth); ok {
+			firstName, lastName := appleProvider.ParseUserJSON(userJSON)
+			if firstName != "" {
+				userInfo.FirstName = firstName
+			}
+			if lastName != "" {
+				userInfo.LastName = lastName
+			}
+		}
+	}
+
+	if userInfo.Email == "" {
+		return nil, errors.BadRequest("Apple did not return an email address", nil)
+	}
+
+	user, err := s.findOrCreateUser(oauth.ProviderApple, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.upsertOAuthProvider(user.ID, oauth.ProviderApple, userInfo.ID, oauthToken); err != nil {
+		return nil, err
+	}
+
+	return s.authService.CreateSessionAndTokens(user, meta)
+}
+
 // VerifyGoogleMobile validates a Google ID token from a mobile app and returns an AuthResponse
 func (s *OAuthService) VerifyGoogleMobile(ctx context.Context, req *dto.GoogleVerifyRequest, meta *dto.SessionMetadata) (*dto.AuthResponse, error) {
 	var payload *idtoken.Payload
@@ -228,6 +353,8 @@ func (s *OAuthService) resolveProvider(provider string) (oauth.Provider, error) 
 		return s.googleOAuth, nil
 	case oauth.ProviderFacebook:
 		return s.facebookOAuth, nil
+	case oauth.ProviderApple:
+		return s.appleOAuth, nil
 	default:
 		return nil, errors.BadRequest(fmt.Sprintf("Unsupported OAuth provider: %s", provider), nil)
 	}

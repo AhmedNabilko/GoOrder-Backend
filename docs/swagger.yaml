@@ -289,6 +289,17 @@ definitions:
         example: 12000
         type: number
     type: object
+  github_com_robaa12_goorder-backend_internal_modules_auth_dto.AppleVerifyRequest:
+    properties:
+      code:
+        type: string
+      id_token:
+        type: string
+      state:
+        type: string
+    required:
+    - code
+    type: object
   github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse:
     properties:
       access_token:
@@ -359,6 +370,7 @@ definitions:
         enum:
         - google
         - facebook
+        - apple
         example: google
         type: string
     required:
@@ -3413,11 +3425,13 @@ definitions:
     - local
     - google
     - facebook
+    - apple
     type: string
     x-enum-varnames:
     - ProviderLocal
     - ProviderGoogle
     - ProviderFacebook
+    - ProviderApple
   github_com_robaa12_goorder-backend_internal_modules_user_models.PublicUser:
     properties:
       avatar:
@@ -6264,6 +6278,120 @@ paths:
       summary: Logout user
       tags:
       - auth
+  /api/v1/auth/oauth/apple:
+    get:
+      description: Redirects the client to Apple's authorization page for OAuth2 login.
+        Returns a 302 redirect with the Apple consent screen URL.
+      operationId: apple-auth
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      produces:
+      - application/json
+      responses:
+        "302":
+          description: Redirect to Apple consent screen
+        "500":
+          description: Failed to initiate OAuth flow
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Initiate Apple OAuth2 login
+      tags:
+      - oauth
+  /api/v1/auth/oauth/apple/callback:
+    post:
+      consumes:
+      - application/x-www-form-urlencoded
+      description: Handles Apple's form_post callback containing the authorization
+        code, id_token, and optionally user info (first login only). Exchanges the
+        code for tokens and creates or updates the user account. Returns JWT access
+        and refresh tokens along with the user profile.
+      operationId: apple-callback
+      parameters:
+      - description: Authorization code from Apple
+        in: formData
+        name: code
+        required: true
+        type: string
+      - description: ID token from Apple
+        in: formData
+        name: id_token
+        type: string
+      - description: State token for CSRF protection
+        in: formData
+        name: state
+        required: true
+        type: string
+      - description: JSON string with user info (first login only)
+        in: formData
+        name: user
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OAuth login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+              type: object
+        "400":
+          description: Invalid or missing code/state parameters
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: OAuth callback processing failed
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Handle Apple OAuth2 callback
+      tags:
+      - oauth
+  /api/v1/auth/oauth/apple/verify:
+    post:
+      consumes:
+      - application/json
+      description: Validates an Apple authorization code obtained natively via ASAuthorizationAppleIDButton
+        on iOS and signs the user in or registers them.
+      operationId: apple-mobile-verify
+      parameters:
+      - description: 'Preferred language (en or ar). Default: en'
+        in: header
+        name: Accept-Language
+        type: string
+      - description: Apple authorization code and optional id_token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AppleVerifyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OAuth login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_modules_auth_dto.AuthResponse'
+              type: object
+        "400":
+          description: Invalid request body or authorization code
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_robaa12_goorder-backend_internal_common_responses.ErrorResponse'
+      summary: Verify Apple ID Token from Mobile App
+      tags:
+      - oauth
   /api/v1/auth/oauth/facebook:
     get:
       description: Redirects the client to Facebook's authorization page for OAuth2

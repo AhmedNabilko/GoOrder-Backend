@@ -118,13 +118,20 @@ type OAuthCallbackRequest struct {
 
 // OAuthLinkRequest is used to link an OAuth provider to an already-authenticated account
 type OAuthLinkRequest struct {
-	Provider string `json:"provider" validate:"required,oneof=google facebook" example:"google"`
+	Provider string `json:"provider" validate:"required,oneof=google facebook apple" example:"google"`
 	Code     string `json:"code" validate:"required" example:"4/0AX4XfWj..."`
 }
 
 // GoogleVerifyRequest represents the payload from mobile apps to verify a Google ID token
 type GoogleVerifyRequest struct {
 	IDToken string `json:"id_token" validate:"required"`
+}
+
+// AppleVerifyRequest represents the payload from mobile apps to verify an Apple authorization
+type AppleVerifyRequest struct {
+	Code    string `json:"code" validate:"required"`
+	IDToken string `json:"id_token,omitempty"`
+	State   string `json:"state,omitempty"`
 }
 
 // SessionMetadata holds device/client info extracted from the HTTP request

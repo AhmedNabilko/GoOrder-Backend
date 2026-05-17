@@ -81,6 +81,99 @@ func (h *OAuthHandler) FacebookCallback(c *fiber.Ctx) error {
 	return h.handleCallback(c, "facebook")
 }
 
+// AppleAuth godoc
+// @Summary Initiate Apple OAuth2 login
+// @Description Redirects the client to Apple's authorization page for OAuth2 login. Returns a 302 redirect with the Apple consent screen URL.
+// @ID           apple-auth
+// @Tags oauth
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Success 302 "Redirect to Apple consent screen"
+// @Failure 500 {object} responses.ErrorResponse "Failed to initiate OAuth flow"
+// @Router /api/v1/auth/oauth/apple [get]
+func (h *OAuthHandler) AppleAuth(c *fiber.Ctx) error {
+	return h.initiateOAuth(c, "apple")
+}
+
+// AppleCallback godoc
+// @Summary Handle Apple OAuth2 callback
+// @Description Handles Apple's form_post callback containing the authorization code, id_token, and optionally user info (first login only). Exchanges the code for tokens and creates or updates the user account. Returns JWT access and refresh tokens along with the user profile.
+// @ID           apple-callback
+// @Tags oauth
+// @Accept application/x-www-form-urlencoded
+// @Produce json
+// @Param code formData string true "Authorization code from Apple"
+// @Param id_token formData string false "ID token from Apple"
+// @Param state formData string true "State token for CSRF protection"
+// @Param user formData string false "JSON string with user info (first login only)"
+// @Success 200 {object} responses.Response{data=dto.AuthResponse} "OAuth login successful"
+// @Failure 400 {object} responses.ErrorResponse "Invalid or missing code/state parameters"
+// @Failure 500 {object} responses.ErrorResponse "OAuth callback processing failed"
+// @Router /api/v1/auth/oauth/apple/callback [post]
+func (h *OAuthHandler) AppleCallback(c *fiber.Ctx) error {
+	lang := getLang(c)
+
+	if errParam := c.FormValue("error"); errParam != "" {
+		errDesc := c.FormValue("error_description")
+		if errDesc == "" {
+			errDesc = errParam
+		}
+		return responses.I18nError(c, errors.BadRequest("Apple authorization denied: "+errDesc, nil), lang)
+	}
+
+	code := c.FormValue("code")
+	state := c.FormValue("state")
+	idToken := c.FormValue("id_token")
+	userJSON := c.FormValue("user")
+
+	if code == "" || state == "" {
+		return responses.I18nError(c, errors.BadRequest("Missing code or state parameter", nil), lang)
+	}
+
+	meta := extractSessionMetadata(c)
+	result, err := h.oauthService.HandleAppleCallback(code, idToken, userJSON, state, meta)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Apple callback failed", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "auth.oauth_login_success"), result)
+}
+
+// AppleMobileVerify godoc
+// @Summary Verify Apple ID Token from Mobile App
+// @Description Validates an Apple authorization code obtained natively via ASAuthorizationAppleIDButton on iOS and signs the user in or registers them.
+// @ID           apple-mobile-verify
+// @Tags oauth
+// @Accept json
+// @Produce json
+// @Param Accept-Language header string false "Preferred language (en or ar). Default: en"
+// @Param request body dto.AppleVerifyRequest true "Apple authorization code and optional id_token"
+// @Success 200 {object} responses.Response{data=dto.AuthResponse} "OAuth login successful"
+// @Failure 400 {object} responses.ErrorResponse "Invalid request body or authorization code"
+// @Failure 500 {object} responses.ErrorResponse "Internal server error"
+// @Router /api/v1/auth/oauth/apple/verify [post]
+func (h *OAuthHandler) AppleMobileVerify(c *fiber.Ctx) error {
+	lang := getLang(c)
+	var req dto.AppleVerifyRequest
+	if err := validators.ValidateRequestI18n(c, &req, lang); err != nil {
+		return err
+	}
+
+	meta := extractSessionMetadata(c)
+	result, err := h.oauthService.HandleAppleMobileVerify(req.Code, req.IDToken, "", meta)
+	if err != nil {
+		if appErr, ok := err.(*errors.AppError); ok {
+			return responses.I18nError(c, appErr, lang)
+		}
+		return responses.I18nError(c, errors.InternalServerError("Apple mobile verification failed", err), lang)
+	}
+
+	return responses.OK(c, i18n.T(lang, "auth.oauth_login_success"), result)
+}
+
 // LinkProvider godoc
 // @Summary Link an OAuth provider to the current account
 // @Description Links a Google or Facebook account to an already-authenticated user. Allows users to add OAuth login methods to their existing email/password account. The authorization code comes from the OAuth provider's login flow.
